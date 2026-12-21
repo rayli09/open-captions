@@ -448,3 +448,8 @@ pub fn ass_event_from_line(line: String) -> Result<crate::builder::AssEvent, OcE
     conv(crate::builder::AssEvent::from_line(&line))
 }
 
+#[uniffi::export]
+pub fn word_text(text: String, style: Style) -> String {
+    crate::grouping::word_text(&text, &style)
+}
+
