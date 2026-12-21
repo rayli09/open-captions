@@ -291,7 +291,7 @@ pub fn kinetic_stack(
             let lead = texts[..kw].join(" ");
             let fs = fit(&lead, &fonts.body, small_want);
             let tags = tier_tags(&fonts.body, fs, y - pitch, vec![fade()])?;
-            out.push(line(4, card[0].start, end, "Caption", &format!("{}{}", tags, lead)));
+            out.push(line(4, card[0].start, end, "Caption", &format!("{{{}}}{}", tags, lead)));
         }
         let kw_tags = tier_tags(
             &kw_font,
@@ -308,12 +308,12 @@ pub fn kinetic_stack(
                 },
             ],
         )?;
-        out.push(line(4, card[kw].start, end, "Caption", &format!("{}{}", kw_tags, texts[kw])));
+        out.push(line(4, card[kw].start, end, "Caption", &format!("{{{}}}{}", kw_tags, texts[kw])));
         if kw + 1 < texts.len() {
             let tail = texts[kw + 1..].join(" ");
             let fs = fit(&tail, &fonts.body, small_want);
             let tags = tier_tags(&fonts.body, fs, y + pitch, vec![fade()])?;
-            out.push(line(4, card[kw + 1].start, end, "Caption", &format!("{}{}", tags, tail)));
+            out.push(line(4, card[kw + 1].start, end, "Caption", &format!("{{{}}}{}", tags, tail)));
         }
     }
     Ok(out)

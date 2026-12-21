@@ -111,6 +111,7 @@ fn kinetic_stack_tiers_keyword_and_no_dropped_words() {
     assert!(kw_event.contains("\\t(0,140,"), "kw_event: {kw_event}");
     assert!(kw_event.contains("\\fad(120,0)"), "kw_event: {kw_event}");
     assert!(kw_event.contains("0:00:00.60"), "kw_event: {kw_event}");
+    assert!(out.iter().all(|e| e.contains("{\\an5")), "override tags must sit inside braces: {joined}");
     // Three distinct tiers: keyword size is the largest.
     let lead_event = out.iter().find(|e| e.contains("alpha")).unwrap();
     let tail_event = out.iter().find(|e| e.contains("delta")).unwrap();
