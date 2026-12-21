@@ -44,6 +44,10 @@ def main(out: Path) -> None:
         ("netflix", Style.netflix()),
         ("plain", Style.plain()),
         ("dialogue", Style.dialogue()),
+        ("blender", Style.blender()),
+        ("retrieval", Style.retrieval()),
+        ("upper", Style.uppercase()),
+        ("paper", Style.paper()),
     ]
     width, row_h = 1080, 210
     img = Image.new("RGB", (width, row_h * len(presets) + 90), (18, 18, 20))

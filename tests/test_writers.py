@@ -22,7 +22,9 @@ def test_netflix_style_is_a_translucent_box_without_highlight():
         line for line in text.splitlines() if line.startswith("Style: Card")
     )
     assert "Arial,58" in style_line
-    assert ",3,6,0,2," in style_line  # BorderStyle 3 (box), Outline 6 (box padding), Shadow 0
+    assert (
+        ",3,6,0,2," in style_line
+    )  # BorderStyle 3 (box), Outline 6 (box padding), Shadow 0
     assert "&H40000000" in style_line  # black at 75% opacity
 
 

@@ -24,8 +24,8 @@ From GitHub (PyPI coming later):
     uv add "open-captions @ git+https://github.com/rayli09/open-captions"
     # or: pip install git+https://github.com/rayli09/open-captions
 
-The library itself has **no runtime dependencies**. Burning needs ffmpeg
-(with libass) and ffprobe on PATH.
+One runtime dependency: Pillow, for measuring text when rendering the
+overlay looks. Burning needs ffmpeg (with libass) and ffprobe on PATH.
 
 ## Quickstart
 
@@ -57,8 +57,14 @@ Words JSON format: [{"text": "Hello", "start": 0.0, "end": 1.0}]
 | Style.netflix() | White sans on a 75%-black rounded box, no highlight |
 | Style.plain() | Monospace cards, every word the same colour |
 | Style.dialogue() | Larger cards for multi-speaker scenes (prefix the speaker name yourself) |
+| Style.blender() | Sized from the frame (portrait 81px), amber speaking word |
+| Style.retrieval() | Small text on a dark backing strip, amber word |
+| Style.upper() | The default in capitals |
+| Style.paper() | Dark mono ink on paper-white outline, no highlight |
 
 Every field is overridable: Style(size=64, active="#FFD700", ...).
+
+Heavy overlay looks (ASS events drawn on the render, not the Card style) live in open_captions.overlay: caption, emphasis, karaoke, hook, credit, nametag, label, callout, counter and chip — assemble them with overlay.ass(events) and burn the result with any ASS burner.
 
 ## Requirements
 

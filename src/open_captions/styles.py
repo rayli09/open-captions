@@ -46,16 +46,77 @@ class Style:
         )
 
     @classmethod
-    def plain(cls, font: str = "Courier New") -> "Style":
+    def plain(
+        cls,
+        font: str = "Courier New",
+        color: str = "#FFFFFF",
+        outline: str = "#000000",
+        outline_width: float = 2,
+    ) -> "Style":
         """Monospace cards with no speaking-word highlight: every word the same
         colour, so nothing moves except the card itself."""
-        return cls(font=font, size=54, active="#FFFFFF", outline_width=2, bottom=440)
+        return cls(
+            font=font,
+            size=54,
+            color=color,
+            active=color,
+            outline=outline,
+            outline_width=outline_width,
+            bottom=440,
+        )
 
     @classmethod
     def dialogue(cls) -> "Style":
         """Larger cards for multi-speaker scenes, where the speaker's name is
         prefixed by the caller and the speaking word takes the speaker tint."""
         return cls(size=68, max_chars=20)
+
+    @classmethod
+    def paper(cls) -> "Style":
+        """Ink-on-paper plain cards: dark mono text with a paper-white
+        outline (invisible on a light background), no highlight."""
+        return cls(
+            font="OpenMono",
+            size=54,
+            color="#0D0D0D",
+            active="#0D0D0D",
+            outline="#FFFFFF",
+            outline_width=6,
+            bottom=440,
+            max_chars=22,
+        )
+
+    @classmethod
+    def uppercase(cls) -> "Style":
+        """The default with every card in capitals."""
+        return cls(upper=True)
+
+    @classmethod
+    def blender(cls, width: int = 1080, height: int = 1920) -> "Style":
+        """Sized from the frame, the way the Blender take helper does it:
+        about 7.5% of width, sitting 27% up a portrait frame (6.5% of a
+        landscape one), speaking word in amber."""
+        return cls(
+            size=round(min(width * 0.075, height * 0.067)),
+            bottom=round(height * (0.27 if height > width else 0.065)),
+            active="#FFB54D",
+        )
+
+    @classmethod
+    def retrieval(cls) -> "Style":
+        """Small text on a dark backing strip, amber speaking word: the
+        look for source-montage explainers. The ASS box approximates the
+        strip (square corners; Outline is the padding)."""
+        return cls(
+            size=52,
+            bottom=246,
+            max_chars=23,
+            max_words=5,
+            active="#FFB243",
+            border_style=3,
+            back_color="&H00181121",
+            outline_width=6,
+        )
 
 
 DEFAULT_STYLE = Style()  # the immutable default every writer shares

@@ -15,6 +15,10 @@ PRESETS: dict[str, Style] = {
     "netflix": Style.netflix(),
     "plain": Style.plain(),
     "dialogue": Style.dialogue(),
+    "blender": Style.blender(),
+    "retrieval": Style.retrieval(),
+    "upper": Style.uppercase(),
+    "paper": Style.paper(),
 }
 
 
