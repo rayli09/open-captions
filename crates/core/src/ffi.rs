@@ -513,3 +513,8 @@ pub fn hero_swap(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, ac
     conv(crate::overlay::text::hero_swap(&said, &fonts_or(fonts), &accent, y, size, upper))
 }
 
+#[uniffi::export]
+pub fn word_plate(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, y: f64, size: i64, plate: String, wrap: u32) -> Result<Vec<String>, OcError> {
+    conv(crate::overlay::text::word_plate(&said, &fonts_or(fonts), y, size, &plate, wrap as usize))
+}
+

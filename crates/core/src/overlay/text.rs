@@ -82,12 +82,14 @@ fn cards<'a>(
                 if lit && card[i].start <= t0 && t0 < until {
                     let swell = render_tags(&[
                         Tag::Color { primary: Some(AssColor::from_hex(INK, 0)?), secondary: None, outline: None, back: None },
+                        Tag::Blur { amount: 2.0 },
                         Tag::Transform {
                             start_ms: 0,
                             end_ms: 140,
                             tags: crate::builder::TagList { tags: vec![
                                 Tag::Color { primary: Some(AssColor::from_hex(accent, 0)?), secondary: None, outline: None, back: None },
                                 Tag::Scale { x_percent: (grow * 100.0).round(), y_percent: (grow * 100.0).round() },
+                                Tag::Blur { amount: 0.4 },
                             ] },
                         },
                         Tag::Border { width: Some(round1(fs * 0.028)), shadow: None },
@@ -271,7 +273,18 @@ pub fn kinetic_stack(
                 kw = i;
             }
         }
-        let kw_fs = fit(&texts[kw], &kw_font, size as f64);
+        // Multiword keyword tier (Motion's 2-word slam): a short keyword
+        // absorbs the following word when the phrase stays compact.
+        let kw_end = if kw + 1 < raw.len()
+            && raw[kw].chars().count() <= 6
+            && raw[kw].chars().count() + 1 + raw[kw + 1].chars().count() <= 13
+        {
+            kw + 2
+        } else {
+            kw + 1
+        };
+        let kw_text = texts[kw..kw_end].join(" ");
+        let kw_fs = fit(&kw_text, &kw_font, size as f64);
         let small_want = size as f64 * 0.36;
         let pitch = kw_fs * 0.72;
         let tier_tags = |font: &str, fs: f64, ty: f64, blur: f64, track: f64, extra: Vec<Tag>| -> Result<String, String> {
@@ -301,13 +314,13 @@ pub fn kinetic_stack(
             0.004,
             entrance_pop(Tag::Color { primary: Some(AssColor::from_hex(accent, 0)?), secondary: None, outline: None, back: None }),
         )?;
-        out.push(line(4, card[kw].start, end, "Caption", &format!("{{{}}}{}", kw_tags, texts[kw])));
-        if kw + 1 < texts.len() {
+        out.push(line(4, card[kw].start, end, "Caption", &format!("{{{}}}{}", kw_tags, kw_text)));
+        if kw_end < texts.len() {
             // Tail accumulates word by word (VEED's secondary line): each
             // event from a tail word's start shows the tail so far.
-            let tail_fs = fit(&texts[kw + 1..].join(" "), &fonts.body, small_want);
-            for j in (kw + 1)..texts.len() {
-                let upto = texts[kw + 1..=j].join(" ");
+            let tail_fs = fit(&texts[kw_end..].join(" "), &fonts.body, small_want);
+            for j in kw_end..texts.len() {
+                let upto = texts[kw_end..=j].join(" ");
                 let tags = tier_tags(&fonts.body, tail_fs, y + pitch, 0.4, TRACK, vec![fade()])?;
                 // Each cumulative snapshot ends when the next word lands,
                 // so snapshots never overprint at the same position.
@@ -412,6 +425,86 @@ pub fn hero_swap(
             Tag::Fade { fade_in_ms: Some(150), fade_out_ms: Some(0) },
         ])?;
         out.push(line(4, said[k].start, until, "Caption", &format!("{{{}}}{}", tags, upto)));
+    }
+    Ok(out)
+}
+/// Descript pattern: a persistent white line where only the speaking
+/// word carries a filled plate behind it, moving word to word.
+pub fn word_plate(
+    said: &[Word],
+    fonts: &Fonts,
+    y: f64,
+    size: i64,
+    plate: &str,
+    wrap: usize,
+) -> Result<Vec<Event>, String> {
+    let style = Style { max_chars: wrap.max(8) as i64, max_words: 0, ..Style::default() };
+    // Space advance via probe string: a lone trailing space can measure 0.
+    let space_w = |fs: f64| -> f64 {
+        let probe = width("a a", &fonts.body, fs, fonts, 0.0) - 2.0 * width("a", &fonts.body, fs, fonts, 0.0);
+        probe.max(fs * 0.18)
+    };
+    let mut out: Vec<Event> = Vec::new();
+    for shown in spans(said, &style)? {
+        let card = &shown.words;
+        let end = shown.end;
+        if card.is_empty() { continue; }
+        let texts: Vec<String> = card
+            .iter()
+            .map(|w| escape_text(w.text.trim_end_matches(|c: char| ",.;:!?\u{2014}".contains(c))))
+            .collect();
+        let full = texts.join(" ");
+        let want_w = width(&full, &fonts.body, size as f64, fonts, size as f64 * TRACK);
+        let fs = if want_w > 900.0 { size as f64 * 900.0 / want_w } else { size as f64 };
+        let sp = space_w(fs);
+        let tw = width(&full, &fonts.body, fs, fonts, fs * TRACK);
+        let x0 = (W as f64 - tw) / 2.0;
+        let ink = AssColor::from_hex(INK, 0)?;
+        let white = AssColor::from_hex("#FFFFFF", 0)?;
+        let mut offsets: Vec<f64> = Vec::new();
+        let mut acc = x0;
+        for (i, t) in texts.iter().enumerate() {
+            offsets.push(acc);
+            let ww = width(t, &fonts.body, fs, fonts, fs * TRACK);
+            acc += ww + if i + 1 < texts.len() { sp } else { 0.0 };
+        }
+        for i in 0..card.len() {
+            let until = if i + 1 < card.len() { card[i + 1].start } else { end };
+            if until <= card[i].start { continue; }
+            // Plate behind the speaking word (layer below the text line).
+            let ww = width(&texts[i], &fonts.body, fs, fonts, fs * TRACK);
+            let pad = fs * 0.22;
+            out.push(shape(
+                1,
+                card[i].start,
+                until,
+                (offsets[i] - pad, y - fs * 0.62),
+                &round_rect(ww + pad * 2.0, fs * 1.24, fs * 0.2),
+                plate,
+                &ShapeOpts { alpha: 0, shadow: 2.0, border: 0.0, ..ShapeOpts::default() },
+            )?);
+            // Persistent line; speaking word bold white on the plate.
+            let mut body = String::new();
+            for (j, t) in texts.iter().enumerate() {
+                if j == i {
+                    let inline = render_tags(&[Tag::Color { primary: Some(white), secondary: None, outline: None, back: None }, Tag::Border { width: Some(round1(fs * 0.02)), shadow: Some(round1(fs * 0.025)) }])?;
+                    body.push_str(&format!("{{{}}}{}{{\\r}}", inline, t));
+                } else {
+                    body.push_str(t);
+                }
+                if j + 1 < texts.len() { body.push(' '); }
+            }
+            let tags = render_tags(&[
+                Tag::Align { alignment: Alignment::MiddleLeft },
+                Tag::Pos { x: x0, y },
+                Tag::Font { name: Some(fonts.body.clone()), size: Some(fs.round()) },
+                Tag::Spacing { pixels: round1(fs * TRACK) },
+                Tag::Color { primary: Some(ink), secondary: None, outline: None, back: None },
+                Tag::Border { width: Some(round1(fs * 0.02)), shadow: Some(round1(fs * 0.025)) },
+                Tag::Blur { amount: 0.4 },
+            ])?;
+            out.push(line(4, card[i].start, until, "Caption", &format!("{{{}}}{}", tags, body)));
+        }
     }
     Ok(out)
 }

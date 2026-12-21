@@ -38,6 +38,7 @@ from open_captions.open_captions import emphasis as _emphasis
 from open_captions.open_captions import hook as _hook
 from open_captions.open_captions import karaoke as _karaoke
 from open_captions.open_captions import hero_swap as _hero_swap
+from open_captions.open_captions import word_plate as _word_plate
 from open_captions.open_captions import kinetic_stack as _kinetic_stack
 from open_captions.open_captions import label as _label
 from open_captions.open_captions import nametag as _nametag
@@ -93,6 +94,7 @@ __all__ = [
     "hook",
     "karaoke",
     "hero_swap",
+    "word_plate",
     "kinetic_stack",
     "label",
     "line",
@@ -376,3 +378,15 @@ def hero_swap(
     """VEED pattern: huge hero phrases swap beat by beat while the full
     sentence accumulates word by word in a small line below."""
     return _hero_swap(said, fonts, accent, y, size, upper)
+
+
+def word_plate(
+    said: list[Word],
+    fonts: Fonts | None = None,
+    y: float = 1450.0,
+    size: int = 54,
+    plate: str = "#6FA8C9",
+    wrap: int = 32,
+) -> list[str]:
+    """Descript pattern: persistent white line, speaking word boxed."""
+    return _word_plate(said, fonts, y, size, plate, wrap)

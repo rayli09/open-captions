@@ -1,5 +1,5 @@
 use open_captions::overlay::core::{Fonts, Track, TrackPoint};
-use open_captions::overlay::text::{hero_swap, kinetic_stack, wordpop};
+use open_captions::overlay::text::{hero_swap, kinetic_stack, word_plate, wordpop};
 use open_captions::overlay::{caption, credit, hook, karaoke, label, nametag, Anchor};
 use open_captions::words::Word;
 
@@ -160,3 +160,35 @@ fn caption_at_explicit_safe_y_1080() {
     assert!(out.iter().any(|e| e.contains("\\pos(540,1080)")));
 }
 
+
+#[test]
+fn kinetic_stack_multiword_keyword_tier() {
+    let said: Vec<Word> = ["go", "big", "win", "now"]
+        .iter()
+        .enumerate()
+        .map(|(i, t)| Word::new(*t, i as f64 * 0.4, i as f64 * 0.4 + 0.35).unwrap())
+        .collect();
+    let out = kinetic_stack(&said, &Fonts::default(), "#E5C97E", 960.0, 170, false, false).unwrap();
+    let joined = out.join("\n");
+    let kw_event = out.iter().find(|e| e.contains("big win")).expect("two-word keyword tier");
+    assert!(kw_event.contains("\\t(0,70,"), "kw pop: {kw_event}");
+    assert!(joined.contains("go"), "lead present: {joined}");
+    assert!(joined.contains("now"), "tail present: {joined}");
+}
+
+#[test]
+fn word_plate_boxes_speaking_word() {
+    let said: Vec<Word> = ["the", "word", "lands"]
+        .iter()
+        .enumerate()
+        .map(|(i, t)| Word::new(*t, i as f64 * 0.4, i as f64 * 0.4 + 0.35).unwrap())
+        .collect();
+    let out = word_plate(&said, &Fonts::default(), 1450.0, 54, "#6FA8C9", 32).unwrap();
+    let joined = out.join("\n");
+    // One plate shape per word, in the plate colour (BGR of #6FA8C9).
+    assert_eq!(joined.matches("\\p1").count(), 3, "one plate per word: {joined}");
+    assert!(joined.contains("&H00C9A86F"), "plate colour: {joined}");
+    for w in ["the", "word", "lands"] {
+        assert!(joined.contains(w), "line keeps {w}: {joined}");
+    }
+}

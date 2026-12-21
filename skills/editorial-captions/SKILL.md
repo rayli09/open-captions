@@ -41,6 +41,7 @@ reverse-engineered), `docs/caption-styles-research.md`.
 | `overlay::hero_swap` | Hero phrases swap + sentence accumulates below (VEED) | ≤2w/14c hero chunks, entrance pop baked in |
 | `overlay::emphasis` / `caption` / `wordpop` / `hook` | Talking-head keyword swell, heavy cards, top hook | swell in accent, fade+pop entrances |
 | `overlay::karaoke` | Word plates with sweep | plate = warm dark, active word white |
+| `overlay::word_plate` | Persistent line, speaking word boxed (Descript) | plate colour caller-set (muted steel `#6FA8C9` default in Python) |
 
 Accent constants in `overlay::core` are the muted set: ACCENT #E5C97E (gold),
 RED #DE6B5E (coral), BLUE #6FA8C9. INK is warm paper white #F6F1E7, never
@@ -50,7 +51,8 @@ RED #DE6B5E (coral), BLUE #6FA8C9. INK is warm paper white #F6F1E7, never
 
 ### 1. Kinetic stack (InVideo/Motion signature) — default choice for statements
 - `kinetic_stack(words, fonts, accent, y≈900–1000, size≈170–190, upper, serif)`
-- Script shape: 2–6 words. Keyword (longest word) takes accent + pop;
+- Script shape: 2–6 words. Keyword (longest word, absorbing a following
+  short word into a 2-word slam when compact) takes accent + pop;
   lead/tail stay small (36%) in `fonts.body`.
 - Variants: `upper=true` + Anton heavy face for energy ("Make them
   IMPOSSIBLE to ignore!"); `serif=true` + white accent for cinematic
