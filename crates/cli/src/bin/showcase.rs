@@ -11,7 +11,7 @@ use std::time::Instant;
 use fontdue::layout::{CoordinateSystem, Layout, LayoutSettings, TextStyle};
 use fontdue::Font;
 use image::imageops::{self, FilterType};
-use image::{DynamicImage, GenericImageView, RgbaImage};
+use image::{DynamicImage, RgbaImage};
 use open_captions::overlay::core::font_for;
 use open_captions::styles::{HighlightMode, Style};
 use open_captions::words::Word;
