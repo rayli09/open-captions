@@ -1,6 +1,7 @@
 """How captions look, in video pixels: one Style record plus named presets."""
 
 from dataclasses import dataclass
+from typing import Literal
 
 
 @dataclass(frozen=True)
@@ -25,8 +26,20 @@ class Style:
     max_gap: float = 0.6  # a pause longer than this starts a new card, in seconds
     hold: float = 0.35  # how long a card stays after its last word
     upper: bool = False
+    highlight: Literal["word", "karaoke", "none"] = "word"
+    active_bold: bool = False
     border_style: int = 1
     back_color: str = "&H80000000"
+
+    def __post_init__(self) -> None:
+        if self.highlight not in ("word", "karaoke", "none"):
+            raise ValueError(
+                "highlight must be word, karaoke or none, got " + repr(self.highlight)
+            )
+        if self.size <= 0 or self.max_chars < 1 or self.max_words < 1:
+            raise ValueError("size, max_chars and max_words must be positive")
+        if self.hold < 0 or self.max_gap < 0 or self.outline_width < 0:
+            raise ValueError("hold, max_gap and outline_width must not be negative")
 
     @classmethod
     def netflix(cls) -> "Style":
@@ -43,6 +56,7 @@ class Style:
             max_words=8,
             border_style=3,
             back_color="&H40000000",  # black at 75% opacity
+            highlight="none",
         )
 
     @classmethod
@@ -63,6 +77,7 @@ class Style:
             outline=outline,
             outline_width=outline_width,
             bottom=440,
+            highlight="none",
         )
 
     @classmethod
@@ -83,6 +98,7 @@ class Style:
             outline="#FFFFFF",
             outline_width=6,
             bottom=440,
+            highlight="none",
             max_chars=22,
         )
 

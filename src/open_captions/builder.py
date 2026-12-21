@@ -304,6 +304,24 @@ def override(*tags: Tag) -> str:
 
 
 @dataclass(frozen=True)
+class KaraokeTag:
+    """Karaoke sweep for one word: filled mode sweeps in the primary
+    colour over duration_cs centiseconds; outline mode sweeps an outline."""
+
+    duration_cs: int
+    filled: bool = True
+
+    def __post_init__(self) -> None:
+        if self.duration_cs < 0:
+            raise ValueError(
+                "karaoke duration must not be negative, got " + str(self.duration_cs)
+            )
+
+    def render(self) -> str:
+        return ("\\kf" if self.filled else "\\ko") + str(self.duration_cs)
+
+
+@dataclass(frozen=True)
 class DrawingTag:
     """Drawing mode: drawing commands follow (enabled) or text resumes."""
 
@@ -460,6 +478,15 @@ class AssFile:
     wrap_style: int = 2
     scaled_border_shadow: bool = True
     script_type: str = "v4.00+"
+
+    def __post_init__(self) -> None:
+        names = [style.name for style in self.styles]
+        if len(set(names)) != len(names):
+            raise ValueError("duplicate style names in " + repr(names))
+        if self.styles:
+            unknown = {event.style for event in self.events} - set(names)
+            if unknown:
+                raise ValueError("events use unknown styles: " + repr(sorted(unknown)))
 
     def with_style(self, style: AssStyle) -> "AssFile":
         return replace(self, styles=self.styles + (style,))

@@ -64,6 +64,13 @@ Words JSON format: [{"text": "Hello", "start": 0.0, "end": 1.0}]
 
 Every field is overridable: Style(size=64, active="#FFD700", ...).
 
+Word highlighting is a mode, not a fork: Style.highlight is "word" (one event
+per word, the speaking word recolours live), "karaoke" (one event per card
+with a \\kf sweep filling each word as it is spoken) or "none" (plain cards,
+used by the Netflix and plain presets). active_bold additionally bolds the
+speaking word in word mode. Timings are clamped, never dropped: zero-
+duration or overlapping words from an aligner still produce valid cues.
+
 Heavy overlay looks (ASS events drawn on the render, not the Card style) live in open_captions.overlay: caption, emphasis, karaoke, hook, credit, nametag, label, callout, counter and chip — assemble them with overlay.ass(events) and burn the result with any ASS burner.
 
 ## Architecture: three layers

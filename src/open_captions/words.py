@@ -1,5 +1,6 @@
 """The words everything else reads: a spoken word with its times."""
 
+import math
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -12,6 +13,16 @@ class Word:
     text: str
     start: float
     end: float
+
+    def __post_init__(self) -> None:
+        if not self.text.strip():
+            raise ValueError("word text must not be empty")
+        if not (math.isfinite(self.start) and math.isfinite(self.end)):
+            raise ValueError(f"word times must be finite, got {self.start}..{self.end}")
+        if self.start < 0:
+            raise ValueError(f"word start must not be negative, got {self.start}")
+        if self.end < self.start:
+            raise ValueError(f"word end {self.end} is before start {self.start}")
 
 
 @dataclass(frozen=True, slots=True)

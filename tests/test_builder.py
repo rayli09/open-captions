@@ -10,6 +10,7 @@ from open_captions.builder import (
     AssStyle,
     ColorTag,
     FadeTag,
+    KaraokeTag,
     MoveTag,
     PosTag,
     ResetTag,
@@ -100,3 +101,19 @@ Dialogue: 0,0:00:00.70,0:00:01.45,Card,,0,0,0,,the model {\\c&H006FD9F7}writes{\
     assert ass(SAID, 1080, 1920) == expected_default
     assert "&H40000000" in ass(SAID, 1080, 1920, Style.netflix())
     assert Alignment.BOTTOM_CENTER == 2
+
+
+def test_karaoke_tag_and_file_validation() -> None:
+    assert override(KaraokeTag(40)) == "{\\kf40}"
+    assert override(KaraokeTag(40, filled=False)) == "{\\ko40}"
+    with pytest.raises(ValueError):
+        KaraokeTag(-1)
+    style = AssStyle(name="Card")
+    with pytest.raises(ValueError):
+        AssFile(play_res=(1080, 1920), styles=(style, style))
+    with pytest.raises(ValueError):
+        AssFile(
+            play_res=(1080, 1920),
+            styles=(style,),
+            events=(AssEvent(start=0.0, end=1.0, text="x", style="Nope"),),
+        )
