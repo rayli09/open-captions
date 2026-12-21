@@ -1,0 +1,63 @@
+---
+title: CLI reference
+description: The standalone open-captions binary — make subtitle files from words JSON, list style presets, and burn captions in.
+sidebar:
+  order: 2
+---
+
+The engine ships as a standalone Rust binary with three subcommands. Install it from a clone of the repository:
+
+```bash
+cargo install --path crates/cli
+```
+
+The Python package installs the same three commands as an `open-captions` script (see `python/open_captions/cli.py`); flags and output match.
+
+## make
+
+Words JSON in, subtitle file out. The output suffix picks the writer.
+
+```bash
+open-captions make words.json captions.ass --style netflix --width 1080 --height 1920
+open-captions make words.json captions.srt
+open-captions make words.json captions.vtt --style plain
+```
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `words` (positional) | — | JSON file: `[{"text": "Hello", "start": 0.0, "end": 1.0}]` |
+| `out` (positional) | — | Output path. Suffix must be `.ass`, `.srt`, or `.vtt` |
+| `--style` | `default` | `default`, `netflix`, `plain`, `dialogue`, `blender`, `retrieval`, `upper`, or `paper` |
+| `--width` / `--height` | 1080 / 1920 | Frame size for ASS output (and for sizing the blender preset) |
+
+## styles
+
+List the style presets with the parameters that define each line:
+
+```bash
+open-captions styles
+```
+
+Each line prints the preset name, font, size, active colour, border style, and bottom offset — handy for checking what a preset resolves to before a long render.
+
+## burn
+
+Burn an `.ass` file into a video with ffmpeg/libass:
+
+```bash
+open-captions burn in.mp4 out.mp4 captions.ass
+open-captions burn in.mp4 out.mp4 captions.ass --fontsdir ./fonts --fps 30
+```
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `video` (positional) | — | Input video |
+| `out` (positional) | — | Output video |
+| `captions` (positional) | — | The `.ass` file to burn in |
+| `--fontsdir` | — | Fonts folder passed to libass as `fontsdir=...` |
+| `--fps` | probed from the video | Constant frame rate for the burn filter |
+
+<Aside type="caution" title="ffmpeg with libass required">
+  `burn` needs `ffmpeg` and `ffprobe` with libass on PATH. `make` and `styles`
+  need neither — they only write text.
+</Aside>

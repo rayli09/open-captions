@@ -21,7 +21,6 @@ from open_captions.open_captions import (
     RunList,
     Shown,
     Speech,
-    Style,
     Tag,
     TagList,
     Word,
@@ -39,12 +38,14 @@ from open_captions.open_captions import (
     ass_file_write,
     ass_style_to_line,
     blender_style,
+    broadcast_sdh_style,
     burn_command,
     cards,
     color,
     default_style,
     dialogue_style,
     escape_text,
+    hormozi_style,
     netflix_style,
     override_tags,
     paper_style,
@@ -55,11 +56,17 @@ from open_captions.open_captions import (
     spans,
     srt,
     stamp,
+    stream_lower_third_style,
     tag_render,
+    tiktok_pop_style,
     timed,
     uppercase_style,
+    validate_captions,
     vtt,
+    youtube_player_style,
+    zackd_style,
 )
+from open_captions.open_captions import Style as _Style
 from open_captions.open_captions import override_tags as override
 from open_captions.overlay import (
     callout,
@@ -72,7 +79,62 @@ from open_captions.overlay import (
     karaoke,
     label,
     nametag,
+    wordpop,
 )
+
+
+class Style(_Style):
+    """Style with the generated record's required enum fields defaulted:
+    highlight defaults to word mode, alignment to bottom-center."""
+
+    def __init__(
+        self,
+        font: str = "NewComputerModern10",
+        size: int = 76,
+        color: str = "#FFFFFF",
+        active: str = "#F7D96F",
+        outline: str = "#000000",
+        outline_width: float = 4.0,
+        bottom: int = 520,
+        max_chars: int = 18,
+        max_words: int = 4,
+        max_gap: float = 0.6,
+        hold: float = 0.35,
+        upper: bool = False,
+        highlight: HighlightMode = HighlightMode.WORD,
+        active_bold: bool = False,
+        border_style: int = 1,
+        back_color: str = "&H80000000",
+        max_lines: int = 1,
+        alignment: Alignment = Alignment.BOTTOM_CENTER,
+        margin_left: int = 60,
+        margin_right: int = 60,
+        future_color: str = "#9AA0A6",
+    ) -> None:
+        super().__init__(
+            font=font,
+            size=size,
+            color=color,
+            active=active,
+            outline=outline,
+            outline_width=outline_width,
+            bottom=bottom,
+            max_chars=max_chars,
+            max_words=max_words,
+            max_gap=max_gap,
+            hold=hold,
+            upper=upper,
+            highlight=highlight,
+            active_bold=active_bold,
+            border_style=border_style,
+            back_color=back_color,
+            max_lines=max_lines,
+            alignment=alignment,
+            margin_left=margin_left,
+            margin_right=margin_right,
+            future_color=future_color,
+        )
+
 
 AssFile = AssFileData
 
@@ -109,6 +171,7 @@ __all__ = [
     "ass_file_write",
     "ass_style_to_line",
     "blender_style",
+    "broadcast_sdh_style",
     "burn",
     "burn_command",
     "callout",
@@ -123,6 +186,7 @@ __all__ = [
     "emphasis",
     "escape_text",
     "hook",
+    "hormozi_style",
     "karaoke",
     "label",
     "nametag",
@@ -137,8 +201,14 @@ __all__ = [
     "spans",
     "srt",
     "stamp",
+    "stream_lower_third_style",
     "tag_render",
+    "tiktok_pop_style",
     "timed",
     "uppercase_style",
+    "validate_captions",
     "vtt",
+    "wordpop",
+    "youtube_player_style",
+    "zackd_style",
 ]

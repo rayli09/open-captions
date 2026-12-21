@@ -1,0 +1,49 @@
+---
+title: Styles & presets
+description: The eight style presets, their parameters, and the word, karaoke, and none highlight modes.
+sidebar:
+  order: 2
+---
+
+A preset is a `Style` record: font, size, colours, card limits, and how the speaking word is highlighted. Sizes are in target-frame pixels and scale with PlayRes, so a style written for a 1080×1920 Short holds its proportions on any frame.
+
+| Preset | Python / CLI name | Look | Key parameters |
+| --- | --- | --- | --- |
+| default | `Style()` / `default` | Serif card low in a portrait frame, speaking word highlighted | NewComputerModern10, 76px, white on black outline 4px, active `#F7D96F`, bottom 520, ≤18 chars / 4 words, border 1 |
+| netflix | `Style.netflix()` / `netflix` | White sans on a 75%-black rounded box, no highlight | Arial, 58px, bottom 240, ≤42 chars / 8 words, border_style 3, back `&H40000000`, highlight none |
+| plain | `Style.plain(font, color, outline, width)` / `plain` | Monospace cards, every word the same colour | 54px, bottom 440, highlight none. The CLI preset is Courier New, `#FFFFFF` on `#000000`, outline 2.0 |
+| paper | `Style.paper()` / `paper` | Dark mono ink on paper, no highlight | OpenMono, 54px, `#0D0D0D` ink, bottom 440, ≤22 chars, highlight none |
+| uppercase | `Style.uppercase()` / `upper` | The default in capitals | `upper=true`, everything else default; highlight word. The CLI name is `upper` |
+| blender | `Style.blender(width, height)` / `blender` | Sized from the frame — 81px on a 1080×1920 portrait frame — amber speaking word | size = min(7.5% of width, 6.7% of height); bottom 27% of height in portrait, 6.5% otherwise; active `#FFB54D` |
+| retrieval | `Style.retrieval()` / `retrieval` | Small text on a dark backing strip, amber word | 52px, bottom 246, ≤23 chars / 5 words, border_style 3, back `&H00181121`, outline 6px, active `#FFB243` |
+| dialogue | `Style.dialogue()` / `dialogue` | Larger cards for multi-speaker scenes (prefix the speaker name yourself) | 68px, ≤20 chars, everything else default; highlight word |
+
+## Highlight modes
+
+Highlighting is a mode on the style, not a fork. `Style.highlight` takes one of three values:
+
+| Mode | Behaviour |
+| --- | --- |
+| `word` | One ASS event per word; the speaking word recolours live. The default for most presets |
+| `karaoke` | One event per card, with a `\kf` sweep filling each word as it is spoken |
+| `none` | Plain cards, no per-word events. Used by the netflix, plain, and paper presets |
+
+In `word` mode, `active_bold` additionally bolds the speaking word. The inactive words use `color`; the speaking word uses `active`.
+
+## Customising a preset
+
+Every field is overridable — start from a preset (or the default) and change what you need:
+
+```python
+from open_captions import Style
+
+style = Style(size=64, active="#FFD700")
+```
+
+The `Style` fields are `font`, `size`, `color`, `active`, `outline`, `outline_width`, `bottom`, `max_chars`, `max_words`, `max_gap`, `hold`, `upper`, `highlight`, `active_bold`, `border_style`, and `back_color`. Card grouping is driven by `max_chars`, `max_words`, `max_gap`, and `hold` — see [Architecture](/guide/architecture/).
+
+<Aside type="tip" title="See every preset at once">
+  The repo's style gallery renders a contact sheet with one row per preset:
+  `uv run --with pillow python examples/gallery.py gallery.png` (from the
+  repository root). Use it to compare looks before burning a whole video.
+</Aside>

@@ -1,4 +1,5 @@
 use open_captions::overlay::core::{Fonts, Track, TrackPoint};
+use open_captions::overlay::text::wordpop;
 use open_captions::overlay::{caption, credit, hook, karaoke, label, nametag, Anchor};
 use open_captions::words::Word;
 
@@ -48,5 +49,47 @@ fn karaoke_and_label_and_track() {
     let labelled = label("Tag", &Anchor::Track(track), 0.0, 2.0, &Fonts::default(), (230.0, -150.0), "#FFFFFF", 30.0).unwrap();
     assert!(!labelled.is_empty());
     assert!(labelled.iter().any(|e| e.contains("Tag")));
+}
+
+fn wordpop_accents() -> Vec<String> {
+    vec!["#FF4343".to_string(), "#14A8FF".to_string()]
+}
+
+fn wordpop_main_swells(out: &[String]) -> Vec<&String> {
+    out.iter()
+        .filter(|e| e.contains("\\fscx118") && !e.contains("\\1a&H58"))
+        .collect()
+}
+
+#[test]
+fn wordpop_swells_each_word_at_its_start() {
+    let out = wordpop(&said(), &Fonts::default(), &wordpop_accents(), 1080.0, 116, false).unwrap();
+    let swells = wordpop_main_swells(&out);
+    assert_eq!(swells.len(), 6, "one swell per word: {swells:?}");
+    assert!(swells.iter().all(|e| e.contains("\\t(0,140,")));
+    assert!(swells[0].contains("AI") && swells[1].contains("has"));
+}
+
+#[test]
+fn wordpop_rotates_accent_per_card() {
+    let out = wordpop(&said(), &Fonts::default(), &wordpop_accents(), 1080.0, 116, false).unwrap();
+    let swells = wordpop_main_swells(&out);
+    assert!(swells[0].contains("&H004343FF"), "card 1 accent #FF4343: {}", swells[0]);
+    assert!(swells.iter().any(|e| e.contains("&H00FFA814")), "later card accent #14A8FF");
+    assert!(!swells[0].contains("&H00FFA814"));
+}
+
+#[test]
+fn wordpop_uppercase_and_empty_accents_fallback() {
+    let out = wordpop(&said(), &Fonts::default(), &[], 1080.0, 116, true).unwrap();
+    assert!(out.iter().any(|e| e.contains("HANDS")));
+    assert!(!out.iter().any(|e| e.contains("hands")));
+    assert!(wordpop_main_swells(&out)[0].contains("&H003BD4FF"), "fallback ACCENT #FFD43B");
+}
+
+#[test]
+fn caption_at_explicit_safe_y_1080() {
+    let out = caption(&said(), &Fonts::default(), &[], 1080.0, 116, "#FF4343", false).unwrap();
+    assert!(out.iter().any(|e| e.contains("\\pos(540,1080)")));
 }
 

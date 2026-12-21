@@ -7,6 +7,44 @@ fn has_alnum(text: &str) -> bool {
     text.chars().any(|c| c.is_alphanumeric())
 }
 
+/// Greedy word-boundary wrapping: split word indices into lines of at most
+/// `max_chars` characters (words joined by single spaces). A single word
+/// longer than `max_chars` occupies its own line (overflow is emitted,
+/// never dropped or split). Empty input yields no lines.
+pub fn wrap_indices(lengths: &[i64], max_chars: i64) -> Vec<Vec<usize>> {
+    let limit = max_chars.max(1);
+    let mut lines: Vec<Vec<usize>> = Vec::new();
+    let mut cur: Vec<usize> = Vec::new();
+    let mut cur_len: i64 = 0;
+    for (i, &len) in lengths.iter().enumerate() {
+        if cur.is_empty() {
+            cur.push(i);
+            cur_len = len;
+        } else if cur_len + 1 + len <= limit {
+            cur.push(i);
+            cur_len += 1 + len;
+        } else {
+            lines.push(std::mem::take(&mut cur));
+            cur.push(i);
+            cur_len = len;
+        }
+    }
+    if !cur.is_empty() {
+        lines.push(cur);
+    }
+    lines
+}
+
+/// Lines a card of the given word lengths wraps to at `style.max_chars`
+/// (1 for the single-line behaviour).
+fn wrapped_line_count(lengths: &[i64], style: &Style) -> usize {
+    if style.max_lines <= 1 {
+        1
+    } else {
+        wrap_indices(lengths, style.max_chars).len()
+    }
+}
+
 pub fn cards(said: &[Word], style: &Style) -> Vec<Vec<Word>> {
     let mut out: Vec<Vec<Word>> = Vec::new();
     let mut card: Vec<Word> = Vec::new();
@@ -18,8 +56,16 @@ pub fn cards(said: &[Word], style: &Style) -> Vec<Vec<Word>> {
             let mut text: String = card.iter().map(|x| x.text.as_str()).collect::<Vec<_>>().join(" ");
             text.push(' ');
             text.push_str(&w.text);
-            if text.chars().count() as i64 > style.max_chars
-                || card.len() as i64 >= style.max_words
+            let over_chars = if style.max_lines > 1 {
+                let mut lengths: Vec<i64> =
+                    card.iter().map(|x| x.text.chars().count() as i64).collect();
+                lengths.push(w.text.chars().count() as i64);
+                wrapped_line_count(&lengths, style) > style.max_lines as usize
+            } else {
+                text.chars().count() as i64 > style.max_chars
+            };
+            if over_chars
+                || (style.max_words > 0 && card.len() as i64 >= style.max_words)
                 || w.start - card[card.len() - 1].end > style.max_gap
             {
                 out.push(std::mem::take(&mut card));
@@ -83,4 +129,49 @@ pub fn word_text(text: &str, style: &Style) -> String {
     } else {
         trimmed.to_string()
     }
+}
+
+/// Reading-speed and shape warnings for the cards `style` produces from
+/// `said` (never errors: an over-fast or over-long card still renders).
+/// Warns when a card exceeds 20 CPS or 180 WPM, lasts less than
+/// max(0.83s, chars/20), or wraps to more lines than `style.max_lines`.
+/// Invalid word timing is reported as a single warning string.
+pub fn validate_captions(said: &[Word], style: &Style) -> Vec<String> {
+    let shown = match spans(said, style) {
+        Ok(shown) => shown,
+        Err(e) => return vec![e],
+    };
+    let mut warnings: Vec<String> = Vec::new();
+    for (n, entry) in shown.iter().enumerate() {
+        let card = &entry.words;
+        let texts: Vec<String> = card.iter().map(|w| word_text(&w.text, style)).collect();
+        let chars = texts.join(" ").chars().count() as f64;
+        let duration = entry.end - card[0].start;
+        let label = format!("card {} ({:?})", n + 1, texts.join(" "));
+        if duration > 0.0 {
+            let cps = chars / duration;
+            if cps > 20.0 {
+                warnings.push(format!("{label}: {cps:.1} CPS exceeds the 20 CPS limit"));
+            }
+            let wpm = card.len() as f64 / duration * 60.0;
+            if wpm > 180.0 {
+                warnings.push(format!("{label}: {wpm:.0} WPM exceeds the 180 WPM limit"));
+            }
+        }
+        let min_duration = (chars / 20.0).max(0.83);
+        if duration < min_duration {
+            warnings.push(format!(
+                "{label}: duration {duration:.2}s is below the minimum {min_duration:.2}s for {chars:.0} chars"
+            ));
+        }
+        let lengths: Vec<i64> = texts.iter().map(|t| t.chars().count() as i64).collect();
+        let lines = if style.max_lines <= 1 { 1 } else { wrap_indices(&lengths, style.max_chars).len() };
+        if lines as i64 > style.max_lines {
+            warnings.push(format!(
+                "{label}: wraps to {lines} lines, over the {}-line limit",
+                style.max_lines
+            ));
+        }
+    }
+    warnings
 }

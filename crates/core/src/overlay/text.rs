@@ -4,7 +4,7 @@ use crate::builder::{
     escape_text, override_tags, render_tags, Alignment, AssColor, Tag,
 };
 use crate::grouping::spans;
-use crate::overlay::core::{heavy, line, width, Event, Fonts, GAP, INK, TRACK, W};
+use crate::overlay::core::{heavy, line, width, Event, Fonts, ACCENT, GAP, INK, TRACK, W};
 use crate::overlay::shapes::{gap as shapes_gap, round_rect, shape, ShapeOpts};
 use crate::styles::Style;
 use crate::words::Word;
@@ -13,20 +13,23 @@ fn round1(v: f64) -> f64 {
     (v * 10.0).round() / 10.0
 }
 
-fn cards(
+fn cards<'a>(
     said: &[Word],
     fonts: &Fonts,
     keywords: &[String],
     stress: &[String],
     y: f64,
     size: i64,
-    accent: &str,
+    accent_for: &dyn Fn(usize) -> &'a str,
     upper: bool,
     grow: f64,
+    max_words: i64,
+    max_chars: i64,
 ) -> Result<Vec<Event>, String> {
-    let style = Style { max_chars: 16, max_words: 3, ..Style::default() };
+    let style = Style { max_chars, max_words, ..Style::default() };
     let mut out: Vec<Event> = Vec::new();
-    for shown in spans(said, &style)? {
+    for (card_index, shown) in spans(said, &style)?.iter().enumerate() {
+        let accent = accent_for(card_index);
         let card = &shown.words;
         let end = shown.end;
         let raw: Vec<String> = card
@@ -151,7 +154,7 @@ pub fn caption(
     accent: &str,
     upper: bool,
 ) -> Result<Vec<Event>, String> {
-    cards(said, fonts, keywords, &[], y, size, accent, upper, 1.0)
+    cards(said, fonts, keywords, &[], y, size, &|_| accent, upper, 1.0, 3, 16)
 }
 
 pub fn hook(
@@ -162,7 +165,7 @@ pub fn hook(
     size: i64,
     accent: &str,
 ) -> Result<Vec<Event>, String> {
-    cards(said, fonts, keywords, &[], y, size, accent, true, 1.0)
+    cards(said, fonts, keywords, &[], y, size, &|_| accent, true, 1.0, 3, 16)
 }
 
 pub fn emphasis(
@@ -176,7 +179,46 @@ pub fn emphasis(
     scale: f64,
 ) -> Result<Vec<Event>, String> {
     let stress: Vec<String> = words.iter().map(|w| w.to_lowercase()).collect();
-    cards(said, fonts, &[], &stress, y, size, accent, upper, scale)
+    cards(said, fonts, &[], &stress, y, size, &|_| accent, upper, scale, 3, 16)
+}
+
+/// MrBeast-grade wordpop (research section 8 P5): every word transiently
+/// takes its card's accent colour and swells to 118% over 140 ms at its
+/// own start (the emphasis stress machinery with every word stressed);
+/// accents rotate per card, cycling through the accents slice (empty
+/// falls back to the yellow ACCENT). Cards group to 2 words / 24 chars;
+/// the card pop-in already comes from cards.
+pub fn wordpop(
+    said: &[Word],
+    fonts: &Fonts,
+    accents: &[String],
+    y: f64,
+    size: i64,
+    upper: bool,
+) -> Result<Vec<Event>, String> {
+    let stress: Vec<String> = said
+        .iter()
+        .map(|w| w.text.trim_end_matches(|c: char| ",.;:!?\u{2014}".contains(c)).to_lowercase())
+        .collect();
+    cards(
+        said,
+        fonts,
+        &[],
+        &stress,
+        y,
+        size,
+        &|card_index| {
+            if accents.is_empty() {
+                ACCENT
+            } else {
+                accents[card_index % accents.len()].as_str()
+            }
+        },
+        upper,
+        1.18,
+        2,
+        24,
+    )
 }
 
 pub fn karaoke(

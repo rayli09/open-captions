@@ -242,6 +242,23 @@ fn face(name: &str, dir: Option<&Path>) -> Option<Arc<Font>> {
     result
 }
 
+/// The installed font file for a face name, via fc-match. Native-only:
+/// there is no fontconfig or subprocess in the browser, so wasm gets
+/// None and callers fall back to their estimate.
+#[cfg(not(target_family = "wasm"))]
+fn fc_match_file(name: &str) -> Option<String> {
+    let output = std::process::Command::new("fc-match")
+        .args(["-f", "%{file}", name])
+        .output()
+        .ok()?;
+    Some(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
+#[cfg(target_family = "wasm")]
+fn fc_match_file(_name: &str) -> Option<String> {
+    None
+}
+
 fn face_uncached(name: &str, dir: Option<&Path>) -> Option<Arc<Font>> {
     let mut files: Vec<PathBuf> = Vec::new();
     if let Some(dir) = dir {
@@ -259,11 +276,7 @@ fn face_uncached(name: &str, dir: Option<&Path>) -> Option<Arc<Font>> {
             }
             files.sort();
         }
-    } else if let Ok(output) = std::process::Command::new("fc-match")
-        .args(["-f", "%{file}", name])
-        .output()
-    {
-        let found = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    } else if let Some(found) = fc_match_file(name) {
         if !found.is_empty() {
             files.push(PathBuf::from(found));
         }

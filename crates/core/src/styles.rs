@@ -1,6 +1,66 @@
 //! How captions look, in video pixels: one Style record plus named presets.
 
-use serde::{Deserialize, Serialize};
+use serde::de::Visitor;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+use crate::builder::Alignment;
+
+/// Serde for the builder's Alignment, needed because Style is a serde
+/// record embedding it (builder.rs itself stays untouched). Serializes as
+/// the variant name ("BottomCenter"); deserialization accepts the variant
+/// name, its lowercase form, and snake_case.
+impl Serialize for Alignment {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        serializer.serialize_str(match self {
+            Alignment::BottomLeft => "BottomLeft",
+            Alignment::BottomCenter => "BottomCenter",
+            Alignment::BottomRight => "BottomRight",
+            Alignment::MiddleLeft => "MiddleLeft",
+            Alignment::MiddleCenter => "MiddleCenter",
+            Alignment::MiddleRight => "MiddleRight",
+            Alignment::TopLeft => "TopLeft",
+            Alignment::TopCenter => "TopCenter",
+            Alignment::TopRight => "TopRight",
+        })
+    }
+}
+
+impl<'de> Deserialize<'de> for Alignment {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        struct AlignVisitor;
+        impl Visitor<'_> for AlignVisitor {
+            type Value = Alignment;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                write!(f, "an alignment name like \"BottomCenter\"")
+            }
+            fn visit_str<E>(self, v: &str) -> Result<Alignment, E>
+            where
+                E: serde::de::Error,
+            {
+                let key: String = v.chars().filter(|c| *c != '_').collect::<String>().to_lowercase();
+                Ok(match key.as_str() {
+                    "bottomleft" => Alignment::BottomLeft,
+                    "bottomcenter" => Alignment::BottomCenter,
+                    "bottomright" => Alignment::BottomRight,
+                    "middleleft" => Alignment::MiddleLeft,
+                    "middlecenter" => Alignment::MiddleCenter,
+                    "middleright" => Alignment::MiddleRight,
+                    "topleft" => Alignment::TopLeft,
+                    "topcenter" => Alignment::TopCenter,
+                    "topright" => Alignment::TopRight,
+                    _ => return Err(E::custom(format!("unknown alignment {v:?}"))),
+                })
+            }
+        }
+        deserializer.deserialize_str(AlignVisitor)
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default, uniffi::Enum)]
 #[serde(rename_all = "lowercase")]
@@ -9,6 +69,7 @@ pub enum HighlightMode {
     Word,
     Karaoke,
     None,
+    ActiveFuture,
 }
 
 impl std::fmt::Debug for HighlightMode {
@@ -17,6 +78,7 @@ impl std::fmt::Debug for HighlightMode {
             HighlightMode::Word => "Word",
             HighlightMode::Karaoke => "Karaoke",
             HighlightMode::None => "None",
+            HighlightMode::ActiveFuture => "ActiveFuture",
         };
         write!(f, "HighlightMode::{}", name)
     }
@@ -56,6 +118,17 @@ pub struct Style {
     pub border_style: i64,
     #[uniffi(default = "&H80000000")]
     pub back_color: String,
+    /// Lines per card when wrapping (1 = single line, the historical behaviour).
+    #[uniffi(default = 1)]
+    pub max_lines: i64,
+    pub alignment: Alignment,
+    #[uniffi(default = 60)]
+    pub margin_left: i64,
+    #[uniffi(default = 60)]
+    pub margin_right: i64,
+    /// Colour of not-yet-spoken words in HighlightMode::ActiveFuture.
+    #[uniffi(default = "#9AA0A6")]
+    pub future_color: String,
 }
 
 impl Default for Style {
@@ -77,14 +150,22 @@ impl Default for Style {
             active_bold: false,
             border_style: 1,
             back_color: "&H80000000".to_string(),
+            max_lines: 1,
+            alignment: Alignment::BottomCenter,
+            margin_left: 60,
+            margin_right: 60,
+            future_color: "#9AA0A6".to_string(),
         }
     }
 }
 
 impl Style {
     pub fn validate(&self) -> Result<(), String> {
-        if self.size <= 0 || self.max_chars < 1 || self.max_words < 1 {
-            return Err("size, max_chars and max_words must be positive".to_string());
+        if self.size <= 0 || self.max_chars < 1 || self.max_words < 0 || self.max_lines < 1 {
+            return Err(
+                "size and max_chars must be positive, max_words must not be negative (0 = unlimited by words), max_lines must be at least 1"
+                    .to_string(),
+            );
         }
         if self.hold < 0.0 || self.max_gap < 0.0 || self.outline_width < 0.0 {
             return Err("hold, max_gap and outline_width must not be negative".to_string());
@@ -152,6 +233,118 @@ impl Style {
 
     pub fn dialogue() -> Self {
         Self { size: 68, max_chars: 20, ..Self::default() }
+    }
+
+
+    /// Broadcast/streaming SDH look (research P1): Arial white on an opaque
+    /// black box, 42 chars x 2 lines, no word highlight. Portrait keeps a
+    /// large bottom margin so text clears Shorts/Reels app chrome.
+    pub fn broadcast_sdh(width: i64, height: i64) -> Self {
+        let portrait = height >= width;
+        Self {
+            font: "Arial".to_string(),
+            size: (height as f64 * if portrait { 0.040 } else { 0.062 }).round() as i64,
+            active: "#FFFFFF".to_string(),
+            outline_width: (0.011 * height as f64).round(),
+            bottom: (height as f64 * if portrait { 0.36 } else { 0.065 }).round() as i64,
+            max_chars: 42,
+            max_lines: 2,
+            max_words: 0,
+            max_gap: 1.0,
+            hold: 0.0,
+            highlight: HighlightMode::None,
+            border_style: 3,
+            back_color: "&H00000000".to_string(),
+            ..Self::default()
+        }
+    }
+
+    /// YouTube player CC box (research P2): Roboto white on 75%-opaque black,
+    /// 42x2, no highlight. Portrait bottom is a fixed 240px (documented
+    /// choice; the landscape rule is frame-relative above the progress bar).
+    pub fn youtube_player(width: i64, height: i64) -> Self {
+        let portrait = height >= width;
+        Self {
+            font: "Roboto".to_string(),
+            size: (0.050 * height as f64).round() as i64,
+            active: "#FFFFFF".to_string(),
+            outline_width: (0.009 * height as f64).round(),
+            bottom: if portrait { 240 } else { (0.065 * height as f64).round() as i64 },
+            max_chars: 42,
+            max_lines: 2,
+            max_words: 0,
+            highlight: HighlightMode::None,
+            border_style: 3,
+            back_color: "&H40000000".to_string(),
+            ..Self::default()
+        }
+    }
+
+    /// TikTok word-pop (research P3): huge Inter Black, thick black outline,
+    /// <=3 words, spoken word in the caller's accent colour (bold).
+    pub fn tiktok_pop(accent: &str, height: i64) -> Self {
+        let size = (0.060 * height as f64).round() as i64;
+        Self {
+            font: "Inter Black".to_string(),
+            size,
+            active: accent.to_string(),
+            outline_width: (0.086 * size as f64).round(),
+            bottom: (0.44 * height as f64).round() as i64,
+            max_chars: 16,
+            max_words: 3,
+            highlight: HighlightMode::Word,
+            active_bold: true,
+            ..Self::default()
+        }
+    }
+
+    /// Hormozi variant of tiktok_pop: green accent, uppercase, 18 chars.
+    pub fn hormozi(height: i64) -> Self {
+        Self {
+            upper: true,
+            max_chars: 18,
+            ..Self::tiktok_pop("#22C55E", height)
+        }
+    }
+
+    /// Zack D calm narration (research P4): Verdana, thin outline, no
+    /// highlight, 3 words/24 chars, sitting low-third.
+    pub fn zackd(height: i64) -> Self {
+        Self {
+            font: "Verdana".to_string(),
+            size: (0.0375 * height as f64).round() as i64,
+            active: "#FFFFFF".to_string(),
+            outline_width: 3.0,
+            bottom: (0.22 * height as f64).round() as i64,
+            max_chars: 24,
+            max_words: 3,
+            hold: 0.15,
+            highlight: HighlightMode::None,
+            ..Self::default()
+        }
+    }
+
+    /// Twitch/news lower-third (research P6): Inter SemiBold white on an
+    /// 85%-opaque black box, bottom-left, 42x2, no hold games.
+    pub fn stream_lower_third(width: i64, height: i64) -> Self {
+        Self {
+            font: "Inter SemiBold".to_string(),
+            size: (0.055 * height as f64).round() as i64,
+            active: "#FFFFFF".to_string(),
+            outline_width: (0.009 * height as f64).round(),
+            bottom: (0.08 * height as f64).round() as i64,
+            max_chars: 42,
+            max_lines: 2,
+            max_words: 0,
+            hold: 0.0,
+            highlight: HighlightMode::None,
+            border_style: 3,
+            back_color: "&H26000000".to_string(),
+            alignment: Alignment::BottomLeft,
+            margin_left: (0.05 * width as f64).round() as i64,
+            margin_right: 60,
+            ..Self::default()
+        }
     }
 
     pub fn retrieval() -> Self {

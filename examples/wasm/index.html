@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>open-captions — WASM demo</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 880px; padding: 0 1rem; }
+  textarea, pre { width: 100%; box-sizing: border-box; }
+  textarea { min-height: 9rem; font-family: ui-monospace, monospace; }
+  pre { background: #111; color: #eee; padding: 1rem; overflow: auto; min-height: 8rem; white-space: pre-wrap; }
+  .row { display: flex; gap: .75rem; flex-wrap: wrap; align-items: end; margin: .75rem 0; }
+  label { display: grid; gap: .25rem; font-size: .85rem; }
+  #error { color: #b00020; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>open-captions (WASM)</h1>
+<p>Timed words JSON in, ASS/SRT/VTT out — generated entirely in your browser.
+<span id="version"></span></p>
+
+<label for="words">Words JSON</label>
+<textarea id="words">[
+  {"text": "Hello", "start": 0.0, "end": 0.4},
+  {"text": "world.", "start": 0.4, "end": 0.9},
+  {"text": "This", "start": 1.2, "end": 1.6},
+  {"text": "runs", "start": 1.6, "end": 2.0},
+  {"text": "in", "start": 2.0, "end": 2.2},
+  {"text": "the", "start": 2.2, "end": 2.4},
+  {"text": "browser!", "start": 2.4, "end": 3.0}
+]</textarea>
+
+<div class="row">
+  <label>Format
+    <select id="format">
+      <option value="ass" selected>ASS</option>
+      <option value="srt">SRT</option>
+      <option value="vtt">WebVTT</option>
+    </select>
+  </label>
+  <label>Style
+    <select id="style"></select>
+  </label>
+  <label>Width <input id="width" type="number" value="1080" min="1"></label>
+  <label>Height <input id="height" type="number" value="1920" min="1"></label>
+  <button id="generate" disabled>Generate</button>
+  <button id="download" disabled>Download output</button>
+</div>
+
+<p id="error" role="alert"></p>
+<pre id="output">(build the pkg/ with wasm-pack — see README.md — then serve this folder)</pre>
+
+<script type="module">
+import init, { generate, list_styles, version } from "./pkg/open_captions_wasm.js";
+
+const words = document.querySelector("#words");
+const format = document.querySelector("#format");
+const style = document.querySelector("#style");
+const width = document.querySelector("#width");
+const height = document.querySelector("#height");
+const output = document.querySelector("#output");
+const error = document.querySelector("#error");
+const run = document.querySelector("#generate");
+const download = document.querySelector("#download");
+
+await init();
+document.querySelector("#version").textContent = `Version ${version()}.`;
+
+try {
+  for (const entry of JSON.parse(list_styles())) {
+    style.add(new Option(entry.name, entry.name));
+  }
+} catch { /* fall through to the single option below */ }
+if (!style.options.length) style.add(new Option("default", "default"));
+run.disabled = false;
+download.disabled = false;
+
+function regenerate() {
+  error.textContent = "";
+  try {
+    output.textContent = generate(words.value, format.value, style.value,
+                                  Number(width.value), Number(height.value));
+  } catch (e) {
+    output.textContent = "";
+    error.textContent = String(e);
+  }
+}
+run.addEventListener("click", regenerate);
+regenerate();
+
+download.addEventListener("click", () => {
+  const blob = new Blob([output.textContent], { type: "text/plain;charset=utf-8" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `captions.${format.value}`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+});
+</script>
+</body>
+</html>

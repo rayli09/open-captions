@@ -1,5 +1,6 @@
 import pytest
 from open_captions import (
+    Alignment,
     HighlightMode,
     OcError,
     Style,
@@ -10,6 +11,7 @@ from open_captions import (
     netflix_style,
     uppercase_style,
 )
+from open_captions.open_captions import broadcast_sdh_style, validate_captions
 
 SAID = [
     Word(text="the", start=0.0, end=0.3),
@@ -31,11 +33,52 @@ def test_generated_style_presets_and_validation() -> None:
     assert blender_style(1080, 1920).size == 81
     assert uppercase_style().upper is True
     with pytest.raises((TypeError, ValueError, OcError.Message)):
-        ass(SAID, 1080, 1920, Style(highlight="bogus"))  # ty: ignore[invalid-argument-type]
+        ass(
+            SAID,
+            1080,
+            1920,
+            Style(alignment=Alignment.BOTTOM_CENTER, highlight="bogus"),  # ty: ignore[invalid-argument-type]
+        )
     with pytest.raises(OcError.Message):
         ass([Word(text="x", start=1.0, end=0.5)], 1080, 1920, default_style())
 
 
 def test_generated_highlight_modes() -> None:
-    karaoke = ass(SAID, 1080, 1920, Style(highlight=HighlightMode.KARAOKE))
+    karaoke = ass(
+        SAID,
+        1080,
+        1920,
+        Style(alignment=Alignment.BOTTOM_CENTER, highlight=HighlightMode.KARAOKE),
+    )
     assert "\\kf30" in karaoke
+
+
+def test_generated_active_future_and_validator() -> None:
+    style = default_style()
+    style.highlight = HighlightMode.ACTIVE_FUTURE
+    text = ass(SAID, 1080, 1920, style)
+    assert "&H00A6A09A" in text
+    fast = [
+        Word(text=t, start=i * 0.1, end=i * 0.1 + 0.1)
+        for i, t in enumerate(["the", "quick", "brown", "fox", "jumps", "over"])
+    ]
+    assert any(
+        "CPS" in x for x in validate_captions(fast, broadcast_sdh_style(1920, 1080))
+    )
+    slow = [
+        Word(text=t, start=i * 0.5, end=i * 0.5 + 0.5)
+        for i, t in enumerate(["the", "quick", "brown", "fox", "jumps", "over"])
+    ]
+    assert validate_captions(slow, broadcast_sdh_style(1920, 1080)) == []
+
+
+def test_generated_broadcast_preset_fields() -> None:
+    b = broadcast_sdh_style(1920, 1080)
+    assert (b.font, b.size, b.max_chars, b.max_lines, b.max_words) == (
+        "Arial",
+        67,
+        42,
+        2,
+        0,
+    )
+    assert b.highlight == HighlightMode.NONE

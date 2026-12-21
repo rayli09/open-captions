@@ -35,7 +35,7 @@ def test_caption_is_heavy_text_as_spoken_in_the_lower_band_with_keyword_colour()
     cards = events(overlay.caption(SAID, keywords=("hands",)), "Caption")
     assert len(cards) >= 2
     assert "AI has no" in spoken(cards[0])
-    assert "\\pos(540,1400)" in cards[0]
+    assert "\\pos(540,1080)" in cards[0]
     assert any("\\c&H004343FF}hands" in c for c in cards)  # #FFD43B in ASS BGR
     caps = events(overlay.caption(SAID, upper=True), "Caption")
     assert "AI HAS NO" in spoken(caps[0])

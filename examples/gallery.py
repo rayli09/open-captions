@@ -4,18 +4,26 @@ import subprocess
 import sys
 from pathlib import Path
 
+from open_captions import (
+    Style,
+    Word,
+    blender_style,
+    default_style,
+    dialogue_style,
+    netflix_style,
+    paper_style,
+    plain_style,
+    retrieval_style,
+    uppercase_style,
+)
 from PIL import Image, ImageDraw, ImageFont
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-from open_captions import Style, Word
-
 WORDS = [
-    Word("the", 0.0, 0.3),
-    Word("model", 0.3, 0.7),
-    Word("writes", 0.7, 1.1),
-    Word("a", 1.1, 1.3),
-    Word("click.", 1.3, 1.8),
+    Word(text="the", start=0.0, end=0.3),
+    Word(text="model", start=0.3, end=0.7),
+    Word(text="writes", start=0.7, end=1.1),
+    Word(text="a", start=1.1, end=1.3),
+    Word(text="click.", start=1.3, end=1.8),
 ]
 
 
@@ -40,14 +48,14 @@ def hx(hex_rgb: str) -> tuple[int, int, int]:
 
 def main(out: Path) -> None:
     presets: list[tuple[str, Style]] = [
-        ("default", Style()),
-        ("netflix", Style.netflix()),
-        ("plain", Style.plain()),
-        ("dialogue", Style.dialogue()),
-        ("blender", Style.blender()),
-        ("retrieval", Style.retrieval()),
-        ("upper", Style.uppercase()),
-        ("paper", Style.paper()),
+        ("default", default_style()),
+        ("netflix", netflix_style()),
+        ("plain", plain_style("Courier New", "#FFFFFF", "#000000", 2.0)),
+        ("dialogue", dialogue_style()),
+        ("blender", blender_style(1080, 1920)),
+        ("retrieval", retrieval_style()),
+        ("upper", uppercase_style()),
+        ("paper", paper_style()),
     ]
     width, row_h = 1080, 210
     img = Image.new("RGB", (width, row_h * len(presets) + 90), (18, 18, 20))

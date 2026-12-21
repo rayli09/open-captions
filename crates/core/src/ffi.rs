@@ -12,7 +12,7 @@ use crate::builder::{
     render_tags as render_tags_core, stamp as stamp_core, AssColor, Tag,
 };
 use crate::burn::{burn_file as burn_file_core, burn_text as burn_text_core, burn_words as burn_words_core};
-use crate::grouping::{cards as cards_core, spans as spans_core, Shown};
+use crate::grouping::{cards as cards_core, spans as spans_core, validate_captions as validate_captions_core, Shown};
 use crate::styles::Style;
 use crate::words::{timed as timed_core, Word};
 use crate::writers::{ass as ass_core, color as color_core, srt as srt_core, vtt as vtt_core};
@@ -120,6 +120,41 @@ pub fn dialogue_style() -> Style {
 #[uniffi::export]
 pub fn retrieval_style() -> Style {
     Style::retrieval()
+}
+
+#[uniffi::export]
+pub fn validate_captions(words: Vec<Word>, style: Option<Style>) -> Vec<String> {
+    validate_captions_core(&words, &style.unwrap_or_default())
+}
+
+#[uniffi::export]
+pub fn broadcast_sdh_style(width: i64, height: i64) -> Style {
+    Style::broadcast_sdh(width, height)
+}
+
+#[uniffi::export]
+pub fn youtube_player_style(width: i64, height: i64) -> Style {
+    Style::youtube_player(width, height)
+}
+
+#[uniffi::export]
+pub fn tiktok_pop_style(accent: String, height: i64) -> Style {
+    Style::tiktok_pop(&accent, height)
+}
+
+#[uniffi::export]
+pub fn hormozi_style(height: i64) -> Style {
+    Style::hormozi(height)
+}
+
+#[uniffi::export]
+pub fn zackd_style(height: i64) -> Style {
+    Style::zackd(height)
+}
+
+#[uniffi::export]
+pub fn stream_lower_third_style(width: i64, height: i64) -> Style {
+    Style::stream_lower_third(width, height)
 }
 
 #[uniffi::export]
@@ -451,5 +486,10 @@ pub fn ass_event_from_line(line: String) -> Result<crate::builder::AssEvent, OcE
 #[uniffi::export]
 pub fn word_text(text: String, style: Style) -> String {
     crate::grouping::word_text(&text, &style)
+}
+
+#[uniffi::export]
+pub fn wordpop(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, accents: Vec<String>, y: f64, size: i64, upper: bool) -> Result<Vec<String>, OcError> {
+    conv(crate::overlay::text::wordpop(&said, &fonts_or(fonts), &accents, y, size, upper))
 }
 

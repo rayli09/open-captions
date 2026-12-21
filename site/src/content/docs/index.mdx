@@ -1,0 +1,84 @@
+---
+title: open-captions
+description: Timed-word captions for video — grouping, ASS/SRT/WebVTT writers, style presets, and ffmpeg/libass burn-in.
+sidebar:
+  order: 0
+---
+
+Timed-word captions for video: group spoken words into readable cards, write ASS/SRT/WebVTT, pick a look from presets, and burn it in with ffmpeg/libass — first-party, one call.
+
+The engine is Rust, exposed to Python through UniFFI-generated bindings. Distilled from production Shorts tooling, the value is not parsing subtitle files — it is the parts above the file format:
+
+- **Grouping rules** — cards break on punctuation, length, word count and pauses, and hold the way viewers expect.
+- **Speaking-word highlight** — ASS events per word, so the word being said lights up live (or doesn't, if the style says so).
+- **Style presets** — default, Netflix-style translucent box, plain mono cards, dialogue, and more. Sizes are in target-frame pixels and scale with PlayRes.
+- **Burn-in included** — ffmpeg + libass with the constant-rate step that keeps libass frame-accurate.
+
+## Install
+
+<Tabs syncKey="install">
+  <TabItem label="Python">
+    ```bash
+    uv add "open-captions @ git+https://github.com/rayli09/open-captions"
+    # or: pip install git+https://github.com/rayli09/open-captions
+    ```
+  </TabItem>
+  <TabItem label="Rust CLI">
+    ```bash
+    # from a clone of the repository
+    cargo install --path crates/cli
+    ```
+  </TabItem>
+</Tabs>
+
+## Quickstart
+
+<Tabs syncKey="quickstart">
+  <TabItem label="Python">
+    ```python
+    from open_captions import Style, Word, ass, burn
+
+    words = [
+        Word("the", 0.0, 0.3), Word("model", 0.3, 0.7),
+        Word("writes", 0.7, 1.1), Word("a", 1.1, 1.3), Word("click.", 1.3, 1.8),
+    ]
+
+    text = ass(words, 1080, 1920, Style.netflix())   # ASS subtitle file
+    # or: srt(words) / vtt(words) for plain-text formats
+
+    burn("in.mp4", "out.mp4", words, style=Style.netflix())
+    ```
+  </TabItem>
+  <TabItem label="CLI">
+    ```bash
+    open-captions make words.json captions.ass --style netflix --width 1080 --height 1920
+    open-captions burn in.mp4 out.mp4 captions.ass
+    ```
+  </TabItem>
+</Tabs>
+
+<Aside type="note" title="Burning needs ffmpeg">
+  Writing ASS/SRT/VTT needs nothing extra. Burning in needs `ffmpeg` and
+  `ffprobe` with libass on PATH, plus the fonts your style names. See
+  [Getting started](/guide/getting-started/).
+</Aside>
+
+## Where to next
+
+<CardGrid>
+  <Card title="Getting started" icon="ph:rocket-launch" href="/guide/getting-started/">
+    Install, your first ASS file, and your first burn-in.
+  </Card>
+  <Card title="Styles & presets" icon="ph:palette" href="/guide/styles/">
+    Every preset, its parameters, and the three highlight modes.
+  </Card>
+  <Card title="Architecture" icon="ph:stack" href="/guide/architecture/">
+    The three layers: presets, building blocks, and the raw ASS builder.
+  </Card>
+  <Card title="API reference" icon="ph:code" href="/api/">
+    The Python bindings surface: Word, Style, writers, builder, overlay.
+  </Card>
+  <Card title="CLI reference" icon="ph:terminal" href="/cli/">
+    The standalone `open-captions` binary: make, styles, burn.
+  </Card>
+</CardGrid>

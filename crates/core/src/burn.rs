@@ -1,13 +1,20 @@
 //! Burning captions into video with ffmpeg and libass: first-party, one call.
 
 use std::path::{Path, PathBuf};
+#[allow(unused_imports)] // unreachable on wasm: probe/run_burn return early there
 use std::process::Command;
 
 use crate::styles::Style;
 use crate::words::Word;
 use crate::writers::ass;
 
+#[allow(unreachable_code)]
 fn probe(video: &Path, entries: &str, select: Option<&str>) -> Result<String, String> {
+    #[cfg(target_family = "wasm")]
+    {
+        let _ = (video, entries, select);
+        return Err("ffprobe is not available in the browser (wasm32-unknown-unknown)".to_string());
+    }
     let mut cmd = Command::new("ffprobe");
     cmd.arg("-v").arg("error");
     if let Some(sel) = select {
@@ -99,7 +106,13 @@ pub fn burn_command(
     ]
 }
 
+#[allow(unreachable_code)]
 fn run_burn(video: &Path, out: &Path, ass_path: &Path, fps: &str, fontsdir: Option<&Path>) -> Result<(), String> {
+    #[cfg(target_family = "wasm")]
+    {
+        let _ = (video, out, ass_path, fps, fontsdir);
+        return Err("ffmpeg burn-in is not available in the browser (wasm32-unknown-unknown)".to_string());
+    }
     if let Some(parent) = out.parent() {
         if !parent.as_os_str().is_empty() {
             std::fs::create_dir_all(parent)
@@ -122,7 +135,12 @@ fn run_burn(video: &Path, out: &Path, ass_path: &Path, fps: &str, fontsdir: Opti
     Ok(())
 }
 
+#[allow(unreachable_code)]
 fn temp_ass_dir() -> Result<PathBuf, String> {
+    #[cfg(target_family = "wasm")]
+    {
+        return Err("temp files are not available in the browser (wasm32-unknown-unknown)".to_string());
+    }
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())

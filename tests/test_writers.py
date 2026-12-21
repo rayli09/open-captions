@@ -1,4 +1,5 @@
 from open_captions import (
+    Alignment,
     HighlightMode,
     Style,
     Word,
@@ -8,6 +9,7 @@ from open_captions import (
     srt,
     vtt,
 )
+from open_captions.open_captions import broadcast_sdh_style, stream_lower_third_style
 
 SAID = [
     Word(text="the", start=0.0, end=0.3),
@@ -49,7 +51,12 @@ def test_srt_and_vtt_cues():
 
 def test_upper_style_shouts():
     assert "MODEL" in ass(
-        SAID, 1080, 1920, Style(highlight=HighlightMode.WORD, upper=True)
+        SAID,
+        1080,
+        1920,
+        Style(
+            alignment=Alignment.BOTTOM_CENTER, highlight=HighlightMode.WORD, upper=True
+        ),
     )
 
 
@@ -60,14 +67,27 @@ def test_zero_duration_word_is_not_dropped() -> None:
         Word(text="c", start=0.5, end=0.5),
     ]
     text = ass(
-        said, 1080, 1920, Style(highlight=HighlightMode.WORD, max_words=3, max_chars=99)
+        said,
+        1080,
+        1920,
+        Style(
+            alignment=Alignment.BOTTOM_CENTER,
+            highlight=HighlightMode.WORD,
+            max_words=3,
+            max_chars=99,
+        ),
     )
     assert "}a{" in text or "}a " in text or "{\\c" in text
     assert text.count("Dialogue:") == 3
 
 
 def test_highlight_modes() -> None:
-    karaoke = ass(SAID, 1080, 1920, Style(highlight=HighlightMode.KARAOKE))
+    karaoke = ass(
+        SAID,
+        1080,
+        1920,
+        Style(alignment=Alignment.BOTTOM_CENTER, highlight=HighlightMode.KARAOKE),
+    )
     assert karaoke.count("Dialogue:") == 2  # one event per card
     assert "\\kf30" in karaoke  # "the" sweeps for 0.3 s
     plain = ass(SAID, 1080, 1920, netflix_style())
@@ -76,7 +96,16 @@ def test_highlight_modes() -> None:
 
 
 def test_active_bold_bolds_only_the_speaking_word() -> None:
-    text = ass(SAID, 1080, 1920, Style(highlight=HighlightMode.WORD, active_bold=True))
+    text = ass(
+        SAID,
+        1080,
+        1920,
+        Style(
+            alignment=Alignment.BOTTOM_CENTER,
+            highlight=HighlightMode.WORD,
+            active_bold=True,
+        ),
+    )
     assert "\\b1}writes" in text
 
 
@@ -95,7 +124,7 @@ def test_events_are_monotonic_on_messy_timings() -> None:
             t += dur + rng.choice([0.0, 0.02, 0.4])
         for style in (
             default_style(),
-            Style(highlight=HighlightMode.KARAOKE),
+            Style(alignment=Alignment.BOTTOM_CENTER, highlight=HighlightMode.KARAOKE),
             netflix_style(),
         ):
             text = ass(words, 1080, 1920, style)
@@ -107,3 +136,63 @@ def test_events_are_monotonic_on_messy_timings() -> None:
             assert all(e.end > e.start for e in events), (trial, style, text)
             starts = [e.start for e in events]
             assert starts == sorted(starts), (trial, style, text)
+
+
+LONG = [
+    Word(text=t, start=i * 0.4, end=i * 0.4 + 0.4)
+    for i, t in enumerate(
+        [
+            "the",
+            "quick",
+            "brown",
+            "fox",
+            "jumps",
+            "over",
+            "the",
+            "lazy",
+            "dog",
+            "again",
+            "today",
+        ]
+    )
+]
+
+
+def test_two_line_wrap_ass_srt_vtt() -> None:
+    style = broadcast_sdh_style(1920, 1080)
+    text = ass(LONG, 1920, 1080, style)
+    assert "lazy\\Ndog" in text
+    assert "lazy\ndog" in srt(LONG, style)
+    assert "lazy\ndog" in vtt(LONG, style)
+    assert "\\N" not in ass(LONG, 1920, 1080, default_style())
+
+
+def test_wrap_in_word_and_karaoke_modes() -> None:
+    style = broadcast_sdh_style(1920, 1080)
+    style.highlight = HighlightMode.WORD
+    assert "lazy\\N" in ass(LONG, 1920, 1080, style)
+    style.highlight = HighlightMode.KARAOKE
+    karaoke = ass(LONG, 1920, 1080, style)
+    assert "lazy\\N" in karaoke and "\\kf40" in karaoke
+
+
+def test_active_future_colours_future_words() -> None:
+    style = default_style()
+    style.highlight = HighlightMode.ACTIVE_FUTURE
+    text = ass(SAID, 1080, 1920, style)
+    assert "&H00A6A09A" in text  # future colour #9AA0A6
+    assert "&H006FD9F7" in text  # active colour
+    style.future_color = "#112233"
+    assert "&H00332211" in ass(SAID, 1080, 1920, style)
+    style.active_bold = True
+    assert "\\b1}writes" in ass(SAID, 1080, 1920, style)
+
+
+def test_stream_lower_third_uses_style_alignment_and_margins() -> None:
+    text = ass(SAID, 1920, 1080, stream_lower_third_style(1920, 1080))
+    style_line = next(
+        line for line in text.splitlines() if line.startswith("Style: Card")
+    )
+    assert (
+        ",1,96,60,86,1" in style_line
+    )  # BottomLeft, MarginL 96, MarginR 60, MarginV 86

@@ -1,7 +1,7 @@
-use open_captions::grouping::{cards, spans};
-use open_captions::styles::Style;
+use open_captions::grouping::{cards, spans, validate_captions};
+use open_captions::styles::{HighlightMode, Style};
 use open_captions::words::{timed, Word};
-use open_captions::writers::ass;
+use open_captions::writers::{ass, srt};
 
 fn w(text: &str, start: f64, end: f64) -> Word {
     Word::new(text, start, end).unwrap()
@@ -69,4 +69,146 @@ fn word_validation() {
     assert!(Word::new("", 0.0, 1.0).is_err());
     assert!(Word::new("x", 1.0, 0.5).is_err());
     assert!(Word::new("x", f64::NAN, 1.0).is_err());
+}
+
+#[test]
+fn two_line_wrapping_ass_and_srt() {
+    let words = ["the", "quick", "brown", "fox", "jumps", "over", "the", "lazy", "dog", "again", "today"];
+    let said: Vec<Word> = words.iter().enumerate().map(|(i, t)| w(t, i as f64 * 0.4, i as f64 * 0.4 + 0.4)).collect();
+    let style = Style::broadcast_sdh(1920, 1080);
+    let text = ass(&said, 1920, 1080, &style).unwrap();
+    assert!(text.contains(r"lazy\Ndog"), "{text}");
+    let cue = srt(&said, &style).unwrap();
+    assert!(cue.contains("lazy\ndog"), "{cue}");
+    // Default single-line style never emits a break.
+    let plain = ass(&said, 1920, 1080, &Style::default()).unwrap();
+    assert!(!plain.contains(r"\N"), "{plain}");
+}
+
+#[test]
+fn wrapped_word_and_karaoke_events_carry_breaks() {
+    let words = ["the", "quick", "brown", "fox", "jumps", "over", "the", "lazy", "dog", "again"];
+    let said: Vec<Word> = words.iter().enumerate().map(|(i, t)| w(t, i as f64 * 0.4, i as f64 * 0.4 + 0.4)).collect();
+    let mut style = Style::broadcast_sdh(1920, 1080);
+    style.highlight = HighlightMode::Word;
+    let text = ass(&said, 1920, 1080, &style).unwrap();
+    assert!(text.contains(r"lazy\N"), "{text}");
+    style.highlight = HighlightMode::Karaoke;
+    let text = ass(&said, 1920, 1080, &style).unwrap();
+    assert!(text.contains(r"\kf40"), "{text}");
+    assert!(text.contains(r"lazy\N"), "{text}");
+}
+
+#[test]
+fn validator_warns_on_fast_speech_only() {
+    let fast: Vec<Word> = ["the", "quick", "brown", "fox", "jumps", "over"]
+        .iter().enumerate().map(|(i, t)| w(t, i as f64 * 0.1, i as f64 * 0.1 + 0.1)).collect();
+    let style = Style::broadcast_sdh(1920, 1080);
+    let warnings = validate_captions(&fast, &style);
+    assert!(warnings.iter().any(|x| x.contains("CPS")), "{warnings:?}");
+    assert!(warnings.iter().any(|x| x.contains("WPM")), "{warnings:?}");
+    let slow: Vec<Word> = ["the", "quick", "brown", "fox", "jumps", "over"]
+        .iter().enumerate().map(|(i, t)| w(t, i as f64 * 0.5, i as f64 * 0.5 + 0.5)).collect();
+    assert!(validate_captions(&slow, &style).is_empty());
+}
+
+#[test]
+fn style_validation_lines_and_unlimited_words() {
+    assert!(Style { max_lines: 0, ..Style::default() }.validate().is_err());
+    assert!(Style { max_words: 0, ..Style::default() }.validate().is_ok());
+    assert!(Style { max_words: -1, ..Style::default() }.validate().is_err());
+}
+
+#[test]
+fn preset_broadcast_and_youtube_fields() {
+    let b = Style::broadcast_sdh(1920, 1080);
+    assert_eq!(b.font, "Arial");
+    assert_eq!(b.size, 67);
+    assert_eq!(b.outline_width, 12.0);
+    assert_eq!(b.bottom, 70);
+    assert_eq!(b.border_style, 3);
+    assert_eq!(b.back_color, "&H00000000");
+    assert_eq!(b.max_chars, 42);
+    assert_eq!(b.max_lines, 2);
+    assert_eq!(b.max_words, 0);
+    assert_eq!(b.max_gap, 1.0);
+    assert_eq!(b.hold, 0.0);
+    assert_eq!(b.highlight, HighlightMode::None);
+    assert_eq!(b.active, b.color);
+    let bp = Style::broadcast_sdh(1080, 1920);
+    assert_eq!(bp.size, 77);
+    assert_eq!(bp.bottom, 691);
+    let y = Style::youtube_player(1920, 1080);
+    assert_eq!(y.font, "Roboto");
+    assert_eq!(y.size, 54);
+    assert_eq!(y.outline_width, 10.0);
+    assert_eq!(y.bottom, 70);
+    assert_eq!(y.border_style, 3);
+    assert_eq!(y.back_color, "&H40000000");
+    assert_eq!(y.max_chars, 42);
+    assert_eq!(y.max_lines, 2);
+    assert_eq!(y.highlight, HighlightMode::None);
+    let yp = Style::youtube_player(1080, 1920);
+    assert_eq!(yp.size, 96);
+    assert_eq!(yp.bottom, 240);
+}
+
+#[test]
+fn preset_tiktok_hormozi_zackd_stream_fields() {
+    let t = Style::tiktok_pop("#FFD43B", 1920);
+    assert_eq!(t.font, "Inter Black");
+    assert_eq!(t.size, 115);
+    assert_eq!(t.active, "#FFD43B");
+    assert_eq!(t.outline_width, 10.0);
+    assert_eq!(t.bottom, 845);
+    assert_eq!(t.max_words, 3);
+    assert_eq!(t.max_chars, 16);
+    assert_eq!(t.highlight, HighlightMode::Word);
+    assert!(t.active_bold);
+    let h = Style::hormozi(1920);
+    assert!(h.upper);
+    assert_eq!(h.max_chars, 18);
+    assert_eq!(h.active, "#22C55E");
+    assert_eq!(h.max_words, 3);
+    let z = Style::zackd(1920);
+    assert_eq!(z.font, "Verdana");
+    assert_eq!(z.size, 72);
+    assert_eq!(z.outline_width, 3.0);
+    assert_eq!(z.bottom, 422);
+    assert_eq!(z.max_words, 3);
+    assert_eq!(z.max_chars, 24);
+    assert_eq!(z.hold, 0.15);
+    assert_eq!(z.highlight, HighlightMode::None);
+    let st = Style::stream_lower_third(1920, 1080);
+    assert_eq!(st.font, "Inter SemiBold");
+    assert_eq!(st.size, 59);
+    assert_eq!(st.outline_width, 10.0);
+    assert_eq!(st.bottom, 86);
+    assert_eq!(st.border_style, 3);
+    assert_eq!(st.back_color, "&H26000000");
+    assert_eq!(st.max_chars, 42);
+    assert_eq!(st.max_lines, 2);
+    assert_eq!(st.highlight, HighlightMode::None);
+    assert_eq!(st.alignment, open_captions::builder::Alignment::BottomLeft);
+    assert_eq!(st.margin_left, 96);
+    assert_eq!(st.margin_right, 60);
+    let said = vec![w("hello", 0.0, 0.5)];
+    let text = ass(&said, 1920, 1080, &st).unwrap();
+    assert!(text.contains(",3,10,0,1,96,60,86,1"), "{text}");
+}
+
+#[test]
+fn active_future_colours_future_words() {
+    let said = vec![w("the", 0.0, 0.3), w("model", 0.3, 0.7), w("writes", 0.7, 1.1)];
+    let style = Style { highlight: HighlightMode::ActiveFuture, ..Style::default() };
+    let text = ass(&said, 1080, 1920, &style).unwrap();
+    assert!(text.contains(r"model{\c&H00A6A09A} writes"), "{text}");
+    assert!(text.contains("&H006FD9F7"), "{text}");
+}
+
+#[test]
+fn highlight_mode_serde_active_future_is_lowercase() {
+    let mode: HighlightMode = serde_json::from_str("\"activefuture\"").unwrap();
+    assert_eq!(mode, HighlightMode::ActiveFuture);
+    assert_eq!(serde_json::to_string(&mode).unwrap(), "\"activefuture\"");
 }

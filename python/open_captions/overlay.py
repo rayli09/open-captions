@@ -40,6 +40,7 @@ from open_captions.open_captions import karaoke as _karaoke
 from open_captions.open_captions import label as _label
 from open_captions.open_captions import nametag as _nametag
 from open_captions.open_captions import overlay_ass as _overlay_ass
+from open_captions.open_captions import wordpop as _wordpop
 
 W = 1080
 H = 1920
@@ -156,7 +157,7 @@ def caption(
     said: list[Word],
     fonts: Fonts | None = None,
     keywords: tuple[str, ...] = (),
-    y: float = 1400.0,
+    y: float = 1080.0,
     size: int = 116,
     accent: str = RED,
     upper: bool = False,
@@ -179,7 +180,7 @@ def emphasis(
     said: list[Word],
     words: tuple[str, ...],
     fonts: Fonts | None = None,
-    y: float = 1400.0,
+    y: float = 1080.0,
     size: int = 116,
     accent: str = RED,
     upper: bool = False,
@@ -330,3 +331,15 @@ class Fonts(_Fonts):
             number=number,
             dir=str(dir) if dir is not None else None,
         )
+
+
+def wordpop(
+    said: list[Word],
+    fonts: Fonts | None = None,
+    accents: tuple[str, ...] = ("#FFD43B",),
+    y: float = 520.0,
+    size: int = 132,
+    upper: bool = True,
+) -> list[str]:
+    """MrBeast-grade pop: every word swells in accent at its own start."""
+    return _wordpop(said, fonts, list(accents), y, size, upper)
