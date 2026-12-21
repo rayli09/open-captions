@@ -5,7 +5,7 @@ description = "Timed-word captions: card grouping, ASS/SRT/VTT writing, style pr
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
-dependencies = ["pillow>=12"]
+dependencies = []
 
 [project.scripts]
 open-captions = "open_captions.cli:main"

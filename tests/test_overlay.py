@@ -1,7 +1,6 @@
 import re
 
-from open_captions import overlay
-from open_captions.words import Word
+from open_captions import Word, overlay
 
 SAID = [
     Word(t, i * 0.3, i * 0.3 + 0.25)

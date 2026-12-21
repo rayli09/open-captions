@@ -5,10 +5,8 @@ import json
 import sys
 from pathlib import Path
 
+from open_captions._core import Style, Word, ass, srt, vtt
 from open_captions.burn import burn
-from open_captions.styles import Style
-from open_captions.words import Word
-from open_captions.writers import ass, srt, vtt
 
 PRESETS: dict[str, Style] = {
     "default": Style(),

@@ -1,49 +1,55 @@
-"""Captions, labels, arrows and counters burned onto a render: one ASS file.
+"""Overlay looks, implemented in the Rust core (open_captions._core).
 
-Every function returns ASS Dialogue lines; ass(events) wraps them in a file that
-the finish pass paints with libass. Coordinates are a 1080x1920 frame's pixels.
-"""
+Captions, labels, arrows and counters burned onto a render: every function
+returns ASS Dialogue event strings; ass(events) wraps them in one file.
+Coordinates are a 1080x1920 frame's pixels."""
 
-from open_captions.overlay.core import (
+from open_captions._core import (
     ACCENT,
     BLUE,
     DIM,
     EM,
+    FPS,
     GAP,
     INK,
     PLATE,
     RED,
     SAFE,
     TRACK,
-    Anchor,
-    Event,
     Fonts,
     H,
     Projection,
     Track,
     W,
     anchors,
-    ass,
-    line,
-    projected,
-    width,
-)
-from open_captions.overlay.labels import (
     arrow,
     callout,
+    caption,
+    chip,
     count_to,
     counter,
     credit,
+    emphasis,
+    heavy,
+    hook,
+    karaoke,
     label,
+    line,
     nametag,
+    projected,
+    width,
 )
-from open_captions.overlay.text import caption, chip, emphasis, hook, karaoke
+from open_captions._core import overlay_ass as ass
+
+Anchor = tuple[float, float] | Track
+Event = str
 
 __all__ = [
     "ACCENT",
     "BLUE",
     "DIM",
     "EM",
+    "FPS",
     "GAP",
     "INK",
     "PLATE",
@@ -67,6 +73,7 @@ __all__ = [
     "counter",
     "credit",
     "emphasis",
+    "heavy",
     "hook",
     "karaoke",
     "label",

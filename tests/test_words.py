@@ -1,7 +1,7 @@
 import math
 
 import pytest
-from open_captions.words import Word
+from open_captions import Word
 
 
 def test_word_validation() -> None:

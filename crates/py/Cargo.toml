@@ -12,3 +12,4 @@ crate-type = ["cdylib"]
 [dependencies]
 open-captions-core = { path = "../core" }
 pyo3 = { version = "0.24", features = ["abi3-py311", "extension-module"] }
+serde_json = "1"

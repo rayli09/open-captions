@@ -6,11 +6,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from open_captions import overlay
+from open_captions import Style, Word, overlay, spans
 from open_captions.burn import burn as finish
-from open_captions.grouping import spans
-from open_captions.styles import Style
-from open_captions.words import Word
 
 SAID = [
     Word(t, i * 0.3, i * 0.3 + 0.25)

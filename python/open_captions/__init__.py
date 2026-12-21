@@ -6,21 +6,6 @@ here as open_captions._core via PyO3; the raw ASS builder and overlay looks
 are currently Python (open_captions.builder, open_captions.overlay)."""
 
 from open_captions._core import (
-    Shown,
-    Speech,
-    Style,
-    Word,
-    ass,
-    burn_command,
-    cards,
-    color,
-    spans,
-    srt,
-    stamp,
-    timed,
-    vtt,
-)
-from open_captions.builder import (
     Alignment,
     AlphaTag,
     AssColor,
@@ -40,12 +25,24 @@ from open_captions.builder import (
     ResetTag,
     Run,
     ScaleTag,
+    Shown,
     SpacingTag,
-    Tag,
+    Speech,
+    Style,
     TransformTag,
+    Word,
+    ass,
+    burn_command,
+    cards,
+    color,
     escape_text,
     override,
     render_tags,
+    spans,
+    srt,
+    stamp,
+    timed,
+    vtt,
 )
 from open_captions.burn import burn
 from open_captions.overlay import (

@@ -1,6 +1,5 @@
 import pytest
-from open_captions import Style, Word, ass
-from open_captions.builder import (
+from open_captions import (
     Alignment,
     AlphaTag,
     AssColor,
@@ -15,6 +14,9 @@ from open_captions.builder import (
     ResetTag,
     Run,
     ScaleTag,
+    Style,
+    Word,
+    ass,
     escape_text,
     override,
 )
@@ -70,7 +72,7 @@ def test_file_render_and_chaining_are_immutable() -> None:
     two = one.with_event(
         AssEvent(start=0.0, end=1.0, text=(Run("Hello"),), style="Card")
     )
-    assert empty.styles == () and empty.events == ()
+    assert empty.styles == [] and empty.events == []
     assert len(one.styles) == 1 and len(two.events) == 1
     text = two.render()
     assert "PlayResX: 1080" in text
@@ -99,7 +101,7 @@ Dialogue: 0,0:00:00.70,0:00:01.45,Card,,0,0,0,,the model {\\c&H006FD9F7}writes{\
 """
     assert ass(SAID, 1080, 1920) == expected_default
     assert "&H40000000" in ass(SAID, 1080, 1920, Style.netflix())
-    assert Alignment.BOTTOM_CENTER == 2
+    assert int(Alignment.BOTTOM_CENTER) == 2
 
 
 def test_karaoke_tag_and_file_validation() -> None:

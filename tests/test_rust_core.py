@@ -1,8 +1,5 @@
 import pytest
 from open_captions import _core
-from open_captions.styles import Style as PyStyle
-from open_captions.words import Word as PyWord
-from open_captions.writers import ass as py_ass
 
 SAID = [
     _core.Word("the", 0.0, 0.3),
@@ -11,12 +8,12 @@ SAID = [
 ]
 
 
-def test_rust_ass_matches_python_writer() -> None:
-    py_words = [PyWord(w.text, w.start, w.end) for w in SAID]
-    assert _core.ass(SAID, 1080, 1920) == py_ass(py_words, 1080, 1920)
-    assert _core.ass(SAID, 1080, 1920, _core.Style.netflix()) == py_ass(
-        py_words, 1080, 1920, PyStyle.netflix()
-    )
+def test_rust_ass_golden() -> None:
+    text = _core.ass(SAID, 1080, 1920)
+    assert "Style: Card,NewComputerModern10,76,&H00FFFFFF,&H006FD9F7" in text
+    assert "Dialogue: 0,0:00:00.70,0:00:01.45,Card,,0,0,0,,the model" in text
+    netflix = _core.ass(SAID, 1080, 1920, _core.Style.netflix())
+    assert netflix.count("Dialogue:") == 1
 
 
 def test_rust_style_presets_and_validation() -> None:
@@ -32,5 +29,3 @@ def test_rust_style_presets_and_validation() -> None:
 def test_rust_highlight_modes() -> None:
     karaoke = _core.ass(SAID, 1080, 1920, _core.Style(highlight="karaoke"))
     assert "\\kf30" in karaoke
-    none = _core.ass(SAID, 1080, 1920, _core.Style.netflix())
-    assert none.count("Dialogue:") == 1

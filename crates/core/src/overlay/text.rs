@@ -1,0 +1,345 @@
+//! Overlay text: captions, emphasis, karaoke lines and chips.
+
+use crate::builder::{
+    escape_text, override_tags, render_tags, Alignment, AssColor, Tag,
+};
+use crate::grouping::spans;
+use crate::overlay::core::{heavy, line, width, Event, Fonts, GAP, INK, TRACK, W};
+use crate::overlay::shapes::{gap as shapes_gap, round_rect, shape, ShapeOpts};
+use crate::styles::Style;
+use crate::words::Word;
+
+fn round1(v: f64) -> f64 {
+    (v * 10.0).round() / 10.0
+}
+
+fn cards(
+    said: &[Word],
+    fonts: &Fonts,
+    keywords: &[String],
+    stress: &[String],
+    y: f64,
+    size: i64,
+    accent: &str,
+    upper: bool,
+    grow: f64,
+) -> Result<Vec<Event>, String> {
+    let style = Style { max_chars: 16, max_words: 3, ..Style::default() };
+    let mut out: Vec<Event> = Vec::new();
+    for shown in spans(said, &style)? {
+        let card = &shown.words;
+        let end = shown.end;
+        let raw: Vec<String> = card
+            .iter()
+            .map(|w| w.text.trim_end_matches(|c: char| ",.;:!?\u{2014}".contains(c)).to_string())
+            .collect();
+        let words: Vec<String> = raw
+            .iter()
+            .map(|t| escape_text(&if upper { t.to_uppercase() } else { t.clone() }))
+            .collect();
+        let plain = words.join(" ");
+        let mut fit = width(&plain, &fonts.heavy, size as f64, fonts, 0.0)
+            + size as f64 * GAP * (words.len() as f64 - 1.0);
+        if raw.iter().any(|t| stress.contains(&t.to_lowercase())) {
+            let widest = words
+                .iter()
+                .map(|t| width(t, &fonts.heavy, size as f64, fonts, 0.0))
+                .fold(0.0f64, f64::max);
+            fit += (grow - 1.0) * widest;
+        }
+        let fs = (size as f64).min(size as f64 * 920.0 / fit);
+        let gap = shapes_gap(fs, TRACK);
+        let edge = fs * 0.042;
+        let base = render_tags(&[
+            Tag::Align { alignment: Alignment::MiddleCenter },
+            Tag::Pos { x: (W / 2) as f64, y },
+            Tag::Font { name: Some(fonts.heavy.clone()), size: Some(fs.round()) },
+            Tag::Spacing { pixels: round1(fs * TRACK) },
+            Tag::Border { width: Some(round1(edge)), shadow: Some(0.0) },
+            Tag::Blur { amount: 0.5 },
+        ])?;
+        let mut cuts: Vec<f64> = vec![card[0].start];
+        for (i, t) in raw.iter().enumerate() {
+            if stress.contains(&t.to_lowercase()) {
+                cuts.push(card[i].start);
+                cuts.push(if i + 1 < card.len() { card[i + 1].start } else { end });
+            }
+        }
+        cuts.retain(|c| *c >= card[0].start && *c < end);
+        cuts.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        cuts.dedup();
+        cuts.push(end);
+        for (n, pair) in cuts.windows(2).enumerate() {
+            let (t0, t1) = (pair[0], pair[1]);
+            let mut shown_text = String::new();
+            let mut now = String::new();
+            for i in 0..words.len() {
+                let lit = stress.contains(&raw[i].to_lowercase());
+                let until = if i + 1 < card.len() { card[i + 1].start } else { end };
+                if lit && card[i].start <= t0 && t0 < until {
+                    let swell = render_tags(&[
+                        Tag::Color { primary: Some(AssColor::from_hex(INK, 0)?), secondary: None, outline: None, back: None },
+                        Tag::Transform {
+                            start_ms: 0,
+                            end_ms: 140,
+                            tags: vec![
+                                Tag::Color { primary: Some(AssColor::from_hex(accent, 0)?), secondary: None, outline: None, back: None },
+                                Tag::Scale { x_percent: (grow * 100.0).round(), y_percent: (grow * 100.0).round() },
+                            ],
+                        },
+                        Tag::Border { width: Some(round1(fs * 0.05)), shadow: None },
+                    ])?;
+                    shown_text.push_str(&gap);
+                    shown_text.push_str(&format!("{{{}}}", swell));
+                    shown_text.push_str(&words[i]);
+                    shown_text.push_str(&override_tags(&[
+                        Tag::Scale { x_percent: 100.0, y_percent: 100.0 },
+                        Tag::Border { width: Some(round1(edge)), shadow: None },
+                    ])?);
+                    now.clear();
+                    continue;
+                }
+                let on = keywords.contains(&raw[i].to_lowercase()) || (lit && t0 >= until);
+                let tag = render_tags(&[Tag::Color {
+                    primary: Some(AssColor::from_hex(if on { accent } else { INK }, 0)?),
+                    secondary: None,
+                    outline: None,
+                    back: None,
+                }])?;
+                if lit && on {
+                    shown_text.push_str(&gap);
+                    shown_text.push_str(&format!(
+                        "{{{}}}",
+                        render_tags(&[
+                            Tag::Color { primary: Some(AssColor::from_hex(accent, 0)?), secondary: None, outline: None, back: None },
+                            Tag::Border { width: Some(round1(fs * 0.05)), shadow: None },
+                        ])?
+                    ));
+                    shown_text.push_str(&words[i]);
+                    shown_text.push_str(&override_tags(&[Tag::Border { width: Some(round1(edge)), shadow: None }])?);
+                    now.clear();
+                    continue;
+                }
+                if tag != now {
+                    shown_text.push_str(&format!("{}{{{}}}{}", gap, tag, words[i]));
+                } else {
+                    shown_text.push_str(&format!("{}{}", gap, words[i]));
+                }
+                now = tag;
+            }
+            let shown_text = shown_text.strip_prefix(&gap).unwrap_or(&shown_text).to_string();
+            let pop = if n == 0 {
+                render_tags(&[
+                    Tag::Scale { x_percent: 82.0, y_percent: 82.0 },
+                    Tag::Transform { start_ms: 0, end_ms: 120, tags: vec![Tag::Scale { x_percent: 100.0, y_percent: 100.0 }] },
+                ])?
+            } else {
+                String::new()
+            };
+            out.extend(heavy(4, t0, t1, "Caption", &format!("{}{}", base, pop), &shown_text, fs, 0x58)?);
+        }
+    }
+    Ok(out)
+}
+
+pub fn caption(
+    said: &[Word],
+    fonts: &Fonts,
+    keywords: &[String],
+    y: f64,
+    size: i64,
+    accent: &str,
+    upper: bool,
+) -> Result<Vec<Event>, String> {
+    cards(said, fonts, keywords, &[], y, size, accent, upper, 1.0)
+}
+
+pub fn hook(
+    said: &[Word],
+    fonts: &Fonts,
+    keywords: &[String],
+    y: f64,
+    size: i64,
+    accent: &str,
+) -> Result<Vec<Event>, String> {
+    cards(said, fonts, keywords, &[], y, size, accent, true, 1.0)
+}
+
+pub fn emphasis(
+    said: &[Word],
+    words: &[String],
+    fonts: &Fonts,
+    y: f64,
+    size: i64,
+    accent: &str,
+    upper: bool,
+    scale: f64,
+) -> Result<Vec<Event>, String> {
+    let stress: Vec<String> = words.iter().map(|w| w.to_lowercase()).collect();
+    cards(said, fonts, &[], &stress, y, size, accent, upper, scale)
+}
+
+pub fn karaoke(
+    said: &[Word],
+    fonts: &Fonts,
+    keywords: &[String],
+    y: f64,
+    size: i64,
+    accent: &str,
+    wrap: usize,
+) -> Result<Vec<Event>, String> {
+    let style = Style { max_chars: 2 * wrap, max_words: 7, ..Style::default() };
+    let mut out: Vec<Event> = Vec::new();
+    for shown in spans(said, &style)? {
+        let card = &shown.words;
+        let end = shown.end;
+        let texts: Vec<String> = card
+            .iter()
+            .map(|w| escape_text(w.text.trim_end_matches(|c: char| ",.;:\u{2014}".contains(c))))
+            .collect();
+        let raw: Vec<String> = card
+            .iter()
+            .map(|w| w.text.trim_end_matches(|c: char| ",.;:\u{2014}".contains(c)).to_lowercase())
+            .collect();
+        let mut rows: Vec<Vec<usize>> = vec![Vec::new()];
+        for i in 0..texts.len() {
+            let mut new_row = false;
+            if !rows[rows.len() - 1].is_empty() {
+                let mut idx: Vec<usize> = rows[rows.len() - 1].clone();
+                idx.push(i);
+                let joined = idx.iter().map(|j| texts[*j].as_str()).collect::<Vec<_>>().join(" ");
+                new_row = joined.chars().count() > wrap;
+            }
+            if new_row {
+                rows.push(Vec::new());
+            }
+            let last_row = rows.len() - 1;
+            rows[last_row].push(i);
+        }
+        let row_text = |r: &[usize]| r.iter().map(|j| texts[*j].as_str()).collect::<Vec<_>>().join(" ");
+        let widest_at_size = rows.iter().map(|r| width(&row_text(r), &fonts.plate, size as f64, fonts, 0.0)).fold(0.0f64, f64::max);
+        let fs = (size as f64).min(size as f64 * 900.0 / widest_at_size);
+        let pitch = fs * 1.4;
+        let w = rows
+            .iter()
+            .map(|r| width(&row_text(r), &fonts.plate, fs, fonts, 0.0))
+            .fold(0.0f64, f64::max)
+            + fs * 0.8;
+        for (n, row) in rows.iter().enumerate() {
+            let ry = y + (n as f64 - (rows.len() - 1) as f64 / 2.0) * pitch;
+            out.push(shape(
+                1,
+                card[0].start,
+                end,
+                ((W as f64 - w) / 2.0, ry - fs * 0.62),
+                &round_rect(w, fs * 1.24, fs * 0.2),
+                crate::overlay::core::PLATE,
+                &ShapeOpts {
+                    alpha: 0x28,
+                    shadow: 3.0,
+                    border: 2.0,
+                    outline: INK.to_string(),
+                    oa: Some(0xB8),
+                    ..ShapeOpts::default()
+                },
+            )?);
+            for i in 0..card.len() {
+                let until = if i + 1 < card.len() { card[i + 1].start } else { end };
+                if until <= card[i].start {
+                    continue;
+                }
+                let mut shown_parts: Vec<String> = Vec::new();
+                for j in row {
+                    let col = if keywords.contains(&raw[*j]) {
+                        accent
+                    } else if *j == i {
+                        INK
+                    } else {
+                        crate::overlay::core::DIM
+                    };
+                    shown_parts.push(format!(
+                        "{}{}",
+                        override_tags(&[
+                            Tag::Color { primary: Some(AssColor::from_hex(col, 0)?), secondary: None, outline: None, back: None },
+                            Tag::Bold { enabled: true },
+                        ])?,
+                        texts[*j]
+                    ));
+                }
+                let tags = override_tags(&[
+                    Tag::Align { alignment: Alignment::MiddleCenter },
+                    Tag::Pos { x: (W / 2) as f64, y: round1(ry + fs * 0.04) },
+                    Tag::Font { name: None, size: Some(fs.round()) },
+                    Tag::Border { width: Some(0.0), shadow: Some(0.0) },
+                ])?;
+                out.push(line(2, card[i].start, until, "Plate", &format!("{}{}", tags, shown_parts.join(" "))));
+            }
+        }
+    }
+    Ok(out)
+}
+
+pub fn chip(
+    tag: &str,
+    title: &str,
+    t0: f64,
+    t1: f64,
+    fonts: &Fonts,
+    at: (i64, i64),
+    color: &str,
+) -> Result<Vec<Event>, String> {
+    let (x, y) = (at.0 as f64, at.1 as f64);
+    let tag_text = escape_text(&tag.to_uppercase());
+    let tw = width(&tag_text, &fonts.caption, 44.0, fonts, 2.5) - 2.5 + 52.0;
+    let rows: Vec<String> = escape_text(title).split('\n').take(2).map(|s| s.to_string()).collect();
+    let (fs, pitch) = (86.0f64, 92.0f64);
+    let mut out: Vec<Event> = vec![
+        shape(3, t0, t1, (x, y), &round_rect(tw, 76.0, 16.0), color, &ShapeOpts { fade: (250, 250), slide: 40.0, ..ShapeOpts::default() })?,
+        line(
+            4,
+            t0,
+            t1,
+            "Tag",
+            &format!(
+                "{}{}",
+                override_tags(&[
+                    Tag::Align { alignment: Alignment::MiddleCenter },
+                    Tag::Move { x1: x + tw / 2.0 + 1.25 - 40.0, y1: y + 40.0, x2: x + tw / 2.0 + 1.25, y2: y + 40.0, start_ms: 0, end_ms: 250 },
+                    Tag::Font { name: None, size: Some(44.0) },
+                    Tag::Spacing { pixels: 2.5 },
+                    Tag::Border { width: Some(0.0), shadow: Some(0.0) },
+                    Tag::Fade { fade_in_ms: Some(250), fade_out_ms: Some(250) },
+                ])?,
+                tag_text
+            ),
+        ),
+    ];
+    let gap = shapes_gap(fs, TRACK);
+    for (i, row) in rows.iter().enumerate() {
+        let ry = y + 76.0 + 62.0 + i as f64 * pitch;
+        let tags = render_tags(&[
+            Tag::Align { alignment: Alignment::MiddleLeft },
+            Tag::Move { x1: x - 40.0, y1: ry, x2: x, y2: ry, start_ms: 0, end_ms: 250 },
+            Tag::Font { name: Some(fonts.heavy.clone()), size: Some(fs) },
+            Tag::Spacing { pixels: round1(fs * TRACK) },
+            Tag::Border { width: Some(round1(fs * 0.035)), shadow: Some(0.0) },
+            Tag::Blur { amount: 0.4 },
+            Tag::Fade { fade_in_ms: Some(250), fade_out_ms: Some(250) },
+        ])?;
+        out.extend(heavy(4, t0, t1, "Title", &tags, &row.replace(' ', &gap), fs, 0x58)?);
+    }
+    let wide = rows
+        .iter()
+        .map(|r| width(r, &fonts.heavy, fs, fonts, fs * TRACK) + fs * GAP * r.matches(' ').count() as f64)
+        .fold(0.0f64, f64::max);
+    out.push(shape(
+        3,
+        t0,
+        t1,
+        (x, y + 76.0 + 62.0 + (rows.len() - 1) as f64 * pitch + fs * 0.74),
+        &round_rect(wide, 9.0, 4.5),
+        color,
+        &ShapeOpts { fade: (250, 250), slide: 40.0, ..ShapeOpts::default() },
+    )?);
+    Ok(out)
+}

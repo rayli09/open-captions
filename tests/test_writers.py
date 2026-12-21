@@ -66,7 +66,7 @@ def test_active_bold_bolds_only_the_speaking_word() -> None:
 def test_events_are_monotonic_on_messy_timings() -> None:
     import random
 
-    from open_captions.builder import AssEvent
+    from open_captions import AssEvent
 
     rng = random.Random(7)
     for trial in range(60):

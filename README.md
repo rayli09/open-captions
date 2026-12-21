@@ -29,10 +29,9 @@ The same engine also ships as a standalone Rust CLI binary:
     cargo install --path crates/cli
     open-captions burn in.mp4 out.mp4 captions.ass
 
-The core engine is Rust (word model, grouping, writers, presets, raw
-builder, burn), exposed to Python as open_captions._core via PyO3; the
-overlay looks and builder classes are currently Python. One Python
-runtime dependency: Pillow, for measuring text in the overlay looks.
+The whole engine is Rust (word model, grouping, writers, presets, raw
+builder, overlay looks, burn), exposed to Python as open_captions._core
+via PyO3. No Python runtime dependencies.
 Burning needs ffmpeg (with libass) and ffprobe on PATH.
 
 ## Quickstart

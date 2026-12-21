@@ -8,7 +8,7 @@ presets, ffmpeg/libass burn-in. Pure-Python library, zero runtime deps.
 - crates/core — the Rust engine: words, styles, grouping, builder, writers, burn (layer 3 lives here)
 - crates/py — PyO3 bindings, built by maturin as open_captions._core
 - crates/cli — the standalone open-captions binary (make / styles / burn)
-- python/open_captions — Python package: _core re-exports, builder.py + overlay/ (Python for now), burn dispatcher, cli.py
+- python/open_captions — Python package: _core re-exports, overlay.py shim over the Rust overlay, burn dispatcher, cli.py
 - examples/gallery.py — renders the preset contact sheet PNG (needs Pillow)
 
 ## Commands
