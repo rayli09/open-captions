@@ -1,62 +1,71 @@
-"""Writers: timed words out as ASS (with the speaking word lit), SRT and WebVTT."""
+"""Writers: timed words out as ASS (with the speaking word lit), SRT and WebVTT.
 
+The ASS writer is built on the raw builder (open_captions.builder): presets
+and grouping rules become AssStyle/AssEvent records here."""
+
+from open_captions.builder import (
+    Alignment,
+    AssColor,
+    AssEvent,
+    AssFile,
+    AssStyle,
+    ColorTag,
+    ResetTag,
+    Run,
+    stamp,
+)
 from open_captions.grouping import spans, word_text
 from open_captions.styles import DEFAULT_STYLE, Style
 from open_captions.words import Word
 
+__all__ = ["ass", "color", "srt", "stamp", "vtt"]
+
 
 def color(hex_rgb: str) -> str:
     """A #RRGGBB colour as ASS &HBBGGRR."""
-    r, g, b = (
-        hex_rgb.lstrip("#")[0:2],
-        hex_rgb.lstrip("#")[2:4],
-        hex_rgb.lstrip("#")[4:6],
-    )
-    return f"&H00{b}{g}{r}".upper()
-
-
-def stamp(t: float, comma: bool = False) -> str:
-    """ASS timestamp (h:mm:ss.cc), or SRT/VTT style (h:mm:ss,mmm) when comma."""
-    cs = max(0, round(t * 100))
-    base = f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}"
-    return base + (f",{cs % 100:02d}0" if comma else f".{cs % 100:02d}")
+    return AssColor.from_hex(hex_rgb).to_ass()
 
 
 def ass(said: list[Word], width: int, height: int, style: Style = DEFAULT_STYLE) -> str:
     """An ASS subtitle file of said, in a width x height video's pixels: each card from
     its first word until the next card (or hold after its last word), one event per
     word so that the word being said is highlighted in style.active."""
-    head = f"""[Script Info]
-ScriptType: v4.00+
-PlayResX: {width}
-PlayResY: {height}
-WrapStyle: 2
-ScaledBorderAndShadow: yes
-
-[V4+ Styles]
-Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Card,{style.font},{style.size},{color(style.color)},{color(style.active)},{color(style.outline)},{style.back_color},-1,0,0,0,100,100,0,0,{style.border_style},{style.outline_width:g},0,2,60,60,{style.bottom},1
-
-[Events]
-Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-"""
-    lines = []
+    record = AssStyle(
+        name="Card",
+        font=style.font,
+        size=style.size,
+        primary=AssColor.from_hex(style.color),
+        secondary=AssColor.from_hex(style.active),
+        outline=AssColor.from_hex(style.outline),
+        back=AssColor.parse_ass(style.back_color),
+        bold=True,
+        border_style=style.border_style,
+        outline_width=style.outline_width,
+        alignment=Alignment.BOTTOM_CENTER,
+        margin_vertical=style.bottom,
+    )
+    active = AssColor.from_hex(style.active)
+    events: list[AssEvent] = []
     for entry in spans(said, style):
         card, end = entry.words, entry.end
+        texts = [word_text(w.text, style) for w in card]
         for i, w in enumerate(card):
             until = card[i + 1].start if i + 1 < len(card) else end
             if until <= w.start:
                 continue
-            parts = []
-            for j, x in enumerate(card):
-                t = word_text(x.text, style)
-                if j == i:
-                    t = f"{{\\c{color(style.active)}}}{t}{{\\r}}"
-                parts.append(t)
-            lines.append(
-                f"Dialogue: 0,{stamp(w.start)},{stamp(until)},Card,,0,0,0,,{' '.join(parts)}"
+            runs: list[Run] = []
+            before = " ".join(texts[:i])
+            if before:
+                runs.append(Run(before + " "))
+            runs.append(Run(texts[i], (ColorTag(primary=active),)))
+            after = " ".join(texts[i + 1 :])
+            runs.append(Run((" " + after) if after else "", (ResetTag(),)))
+            events.append(
+                AssEvent(start=w.start, end=until, text=tuple(runs), style="Card")
             )
-    return head + chr(10).join(lines) + chr(10)
+    return AssFile(
+        play_res=(width, height), styles=(record,), events=tuple(events)
+    ).render()
 
 
 def srt(said: list[Word], style: Style = DEFAULT_STYLE) -> str:

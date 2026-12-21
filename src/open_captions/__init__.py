@@ -2,6 +2,30 @@
 and first-party ffmpeg/libass burn-in. Grouping rules and looks distilled from
 production Shorts."""
 
+from open_captions.builder import (
+    Alignment,
+    AlphaTag,
+    AssColor,
+    AssEvent,
+    AssFile,
+    AssStyle,
+    BlurTag,
+    BoldTag,
+    BorderTag,
+    ColorTag,
+    FadeTag,
+    FontTag,
+    MoveTag,
+    PosTag,
+    ResetTag,
+    Run,
+    ScaleTag,
+    SpacingTag,
+    Tag,
+    TransformTag,
+    escape_text,
+    override,
+)
 from open_captions.burn import burn
 from open_captions.grouping import Shown, cards, spans
 from open_captions.overlay import (
@@ -21,9 +45,29 @@ from open_captions.words import Speech, Word, timed
 from open_captions.writers import ass, color, srt, stamp, vtt
 
 __all__ = [
+    "Alignment",
+    "AlphaTag",
+    "AssColor",
+    "AssEvent",
+    "AssFile",
+    "AssStyle",
+    "BlurTag",
+    "BoldTag",
+    "BorderTag",
+    "ColorTag",
+    "FadeTag",
+    "FontTag",
+    "MoveTag",
+    "PosTag",
+    "ResetTag",
+    "Run",
+    "ScaleTag",
     "Shown",
+    "SpacingTag",
     "Speech",
     "Style",
+    "Tag",
+    "TransformTag",
     "Word",
     "ass",
     "burn",
@@ -35,10 +79,12 @@ __all__ = [
     "counter",
     "credit",
     "emphasis",
+    "escape_text",
     "hook",
     "karaoke",
     "label",
     "nametag",
+    "override",
     "spans",
     "srt",
     "stamp",

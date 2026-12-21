@@ -66,6 +66,18 @@ Every field is overridable: Style(size=64, active="#FFD700", ...).
 
 Heavy overlay looks (ASS events drawn on the render, not the Card style) live in open_captions.overlay: caption, emphasis, karaoke, hook, credit, nametag, label, callout, counter and chip — assemble them with overlay.ass(events) and burn the result with any ASS burner.
 
+## Architecture: three layers
+
+1. **Presets (out of the box)** — Style.netflix(), Style.plain(), the
+   default look. Pick one and go.
+2. **Building blocks (progressive disclosure)** — grouping.cards/spans,
+   the writers, and the overlay looks (caption, karaoke, hook, credit,
+   nametag...): compose these to build your own styles.
+3. **Raw ASS builder (open_captions.builder)** — fully typed AssFile,
+   AssStyle, AssEvent, AssColor, alignment and override tags. Everything
+   above is being rebuilt on this layer; drop to it directly when no
+   preset or block fits.
+
 ## Requirements
 
 - Python 3.11+
