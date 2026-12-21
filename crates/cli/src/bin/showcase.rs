@@ -45,6 +45,14 @@ fn text_advance(font: &Font, text: &str, size: f32) -> f32 {
     }
 }
 
+/// Space width via "a a" vs "a": some fonts (Georgia) report a lone or
+/// trailing space glyph with no advance, which would collapse word spacing.
+fn space_advance(font: &Font, size: f32) -> f32 {
+    let pair = text_advance(font, "a a", size);
+    let single = text_advance(font, "a", size);
+    (pair - 2.0 * single).max(size * 0.18)
+}
+
 fn blend_pixel(img: &mut RgbaImage, x: i32, y: i32, src: [u8; 4]) {
     if x < 0 || y < 0 || x as u32 >= img.width() || y as u32 >= img.height() {
         return;
@@ -60,20 +68,42 @@ fn blend_pixel(img: &mut RgbaImage, x: i32, y: i32, src: [u8; 4]) {
     px[3] = 255;
 }
 
-fn blit_glyph(img: &mut RgbaImage, gx: i32, gy: i32, coverage: &[u8], width: usize, height: usize, color: [u8; 4]) {
-    for py in 0..height {
-        for px in 0..width {
-            let a = coverage[py * width + px];
-            if a == 0 {
-                continue;
+/// Dilate an alpha mask by a disc of radius r (max filter), for smooth outlines.
+fn dilate_mask(mask: &RgbaImage, r: i32) -> RgbaImage {
+    let (w, h) = (mask.width() as i32, mask.height() as i32);
+    let mut out = RgbaImage::new(mask.width(), mask.height());
+    for y in 0..h {
+        for x in 0..w {
+            let a = mask.get_pixel(x as u32, y as u32)[3];
+            if a == 0 { continue; }
+            for dy in -r..=r {
+                let dx_max = (((r * r - dy * dy).max(0) as f32).sqrt()).round() as i32;
+                for dx in -dx_max..=dx_max {
+                    let (nx, ny) = (x + dx, y + dy);
+                    if nx >= 0 && ny >= 0 && nx < w && ny < h {
+                        let px = out.get_pixel_mut(nx as u32, ny as u32);
+                        if a > px[3] { px[3] = a; }
+                    }
+                }
             }
-            blend_pixel(img, gx + px as i32, gy + py as i32, [color[0], color[1], color[2], a]);
+        }
+    }
+    out
+}
+
+fn composite_mask(img: &mut RgbaImage, mask: &RgbaImage, ox: i32, oy: i32, rgb: [u8; 3], scale: f32) {
+    for y in 0..mask.height() {
+        for x in 0..mask.width() {
+            let a = mask.get_pixel(x, y)[3] as f32 / 255.0 * scale;
+            if a <= 0.004 { continue; }
+            blend_pixel(img, ox + x as i32, oy + y as i32, [rgb[0], rgb[1], rgb[2], (a * 255.0).round() as u8]);
         }
     }
 }
 
-/// Draw text with its baseline at (x, baseline_y); glyph tops sit above it
-/// (fontdue PositiveYDown: glyph.y is the bbox top relative to the line).
+/// Draw text with its baseline at (x, baseline_y) via an alpha mask: soft
+/// shadow (blurred mask), smooth dilated outline, then the fill on top.
+/// This replaces per-offset stamping, which produced blobby, uneven edges.
 #[allow(clippy::too_many_arguments)]
 fn draw_text(
     img: &mut RgbaImage,
@@ -83,29 +113,53 @@ fn draw_text(
     font: &Font,
     size: f32,
     fill: [u8; 4],
-    stroke_w: i32,
+    stroke_w: f32,
     stroke: [u8; 4],
+    shadow: bool,
 ) {
     let mut layout = Layout::new(CoordinateSystem::PositiveYDown);
     layout.reset(&LayoutSettings::default());
     layout.append(&[font], &TextStyle::new(text, size, 0));
+    let mut stamps: Vec<(i32, i32, usize, usize, Vec<u8>)> = Vec::new();
+    let (mut min_x, mut min_y, mut max_x, mut max_y) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
     for glyph in layout.glyphs() {
-        let (metrics, coverage) = font.rasterize_indexed(glyph.key.glyph_index, size);
-        let gx = x + glyph.x.round() as i32;
-        let gy = baseline_y + glyph.y.round() as i32;
-        if stroke_w > 0 {
-            for dy in -stroke_w..=stroke_w {
-                for dx in -stroke_w..=stroke_w {
-                    if dx * dx + dy * dy <= stroke_w * stroke_w + 1 {
-                        blit_glyph(img, gx + dx, gy + dy, &coverage, metrics.width, metrics.height, stroke);
-                    }
-                }
+        let (m, cov) = font.rasterize_indexed(glyph.key.glyph_index, size);
+        if m.width == 0 || m.height == 0 { continue; }
+        let gx = glyph.x.round() as i32 + m.xmin;
+        let gy = glyph.y.round() as i32;
+        min_x = min_x.min(gx); max_x = max_x.max(gx + m.width as i32);
+        min_y = min_y.min(gy); max_y = max_y.max(gy + m.height as i32);
+        stamps.push((gx, gy, m.width, m.height, cov));
+    }
+    if stamps.is_empty() { return; }
+    let pad = 12i32;
+    let mut mask = RgbaImage::new((max_x - min_x + 2 * pad) as u32, (max_y - min_y + 2 * pad) as u32);
+    for (gx, gy, w, h, cov) in &stamps {
+        for py in 0..*h {
+            for px in 0..*w {
+                let a = cov[py * w + px];
+                if a == 0 { continue; }
+                let mx = (gx - min_x + pad + px as i32) as u32;
+                let my = (gy - min_y + pad + py as i32) as u32;
+                let p = mask.get_pixel_mut(mx, my);
+                if a > p[3] { p[3] = a; }
             }
         }
-        blit_glyph(img, gx, gy, &coverage, metrics.width, metrics.height, fill);
     }
+    let ox = x + min_x - pad;
+    let oy = baseline_y + min_y - pad;
+    if shadow {
+        let soft = imageops::blur(&mask, 1.6);
+        composite_mask(img, &soft, ox + 2, oy + 3, [12, 10, 8], 0.42);
+    }
+    if stroke_w > 0.05 {
+        let r = stroke_w.ceil() as i32;
+        let dil = dilate_mask(&mask, r);
+        let soft = imageops::blur(&dil, 0.8);
+        composite_mask(img, &soft, ox, oy, [stroke[0], stroke[1], stroke[2]], stroke[3] as f32 / 255.0);
+    }
+    composite_mask(img, &mask, ox, oy, [fill[0], fill[1], fill[2]], fill[3] as f32 / 255.0);
 }
-
 fn hex_rgb(hex: &str) -> [u8; 3] {
     let v = hex.trim_start_matches('#');
     [
@@ -156,8 +210,8 @@ struct Ctx {
 impl Ctx {
     fn label(&mut self, x: i32, y: i32, text: &str) {
         let tw = text_advance(&self.label_font, text, 25.0);
-        fill_rounded(&mut self.img, x, y, x + tw as i32 + 30, y + 36, 10, [0, 0, 0, 170]);
-        draw_text(&mut self.img, x + 14, y + 6, text, &self.label_font, 25.0, rgba("#EBD169", 255), 0, [0, 0, 0, 255]);
+        fill_rounded(&mut self.img, x, y, x + tw as i32 + 30, y + 36, 10, [20, 17, 13, 175]);
+        draw_text(&mut self.img, x + 14, y + 6, text, &self.label_font, 25.0, rgba("#DCC794", 255), 0.0, [0, 0, 0, 255], false);
     }
 
     fn fit_size(&self, font: &Font, text: &str, size: f32, max_w: f32) -> f32 {
@@ -191,12 +245,9 @@ impl Ctx {
                 back_rgba(&style.back_color),
             );
         }
-        let stroke_w = if style.border_style == 1 {
-            ((style.outline_width * 0.5).round() as i32).max(1)
-        } else {
-            0
-        };
-        let space_w = text_advance(&font, " ", size);
+        let stroke_w = if style.border_style == 1 { (style.outline_width * 0.5) as f32 } else { 0.0 };
+        let shadow = style.border_style == 1;
+        let space_w = space_advance(&font, size);
         let mut pen = tx;
         for (i, word) in words.iter().enumerate() {
             let fill = if style.highlight == HighlightMode::Word && i == ACTIVE {
@@ -204,7 +255,7 @@ impl Ctx {
             } else {
                 rgba(&style.color, 255)
             };
-            draw_text(&mut self.img, pen, baseline, word, &font, size, fill, stroke_w, rgba(&style.outline, 255));
+            draw_text(&mut self.img, pen, baseline, word, &font, size, fill, stroke_w, rgba(&style.outline, 255), shadow);
             pen += text_advance(&font, word, size) as i32 + space_w as i32;
         }
     }
@@ -222,45 +273,22 @@ impl Ctx {
         let tw = text_advance(&font, &text, size);
         let tx = x0 as i32 + ((CELL_W as f32 - tw) / 2.0) as i32;
         let baseline = y0 as i32 + CELL_H as i32 / 2 - (size * 0.625) as i32;
-        // shadow: draw text black into a transparent layer, blur, composite
-        let mut layer = RgbaImage::new(CELL_W, CELL_H);
-        let sp = text_advance(&font, " ", size);
-        let mut pen = tx - x0 as i32 + 4;
-        for (i, word) in sample.iter().enumerate() {
-            let (f2, adv) = if mode == "wordpop" && i == ACTIVE {
-                let big = load_font("Inter ExtraBold");
-                let adv = text_advance(&big, word, size * 1.18);
-                (big, adv)
-            } else {
-                (font.clone(), text_advance(&font, word, size))
-            };
-            draw_text(&mut layer, pen, baseline - y0 as i32 + 5, word, &f2, if mode == "wordpop" && i == ACTIVE { size * 1.18 } else { size }, [0, 0, 0, 170], 3, [0, 0, 0, 170]);
-            pen += adv as i32 + sp as i32;
-        }
-        let blurred = imageops::blur(&layer, 2.5);
-        for yy in 0..CELL_H {
-            for xx in 0..CELL_W {
-                let s = blurred.get_pixel(xx, yy);
-                if s[3] > 0 {
-                    blend_pixel(&mut self.img, x0 as i32 + xx as i32, y0 as i32 + yy as i32, [s[0], s[1], s[2], s[3]]);
-                }
-            }
-        }
+        let sp = space_advance(&font, size);
         let mut pen = tx;
         for (i, word) in sample.iter().enumerate() {
-            let (f2, sz, adv) = if mode == "wordpop" && i == ACTIVE {
+            let pop = mode == "wordpop" && i == ACTIVE;
+            let (f2, sz, adv) = if pop {
                 let big = load_font("Inter ExtraBold");
                 let a = text_advance(&big, word, size * 1.18);
-                (big.clone(), size * 1.18, a)
+                (big, size * 1.18, a)
             } else {
                 (font.clone(), size, text_advance(&font, word, size))
             };
-            let fill = if mode != "hook" && i == ACTIVE { rgba("#FF4343", 255) } else { rgba("#FFFFFF", 255) };
-            draw_text(&mut self.img, pen, baseline, word, &f2, sz, fill, 4, [0, 0, 0, 255]);
+            let fill = if pop || (mode == "caption" && i == ACTIVE) { rgba("#DE6B5E", 255) } else { rgba("#F6F1E7", 255) };
+            draw_text(&mut self.img, pen, baseline, word, &f2, sz, fill, 3.0, [22, 19, 15, 255], true);
             pen += adv as i32 + sp as i32;
         }
     }
-
     fn karaoke_cell(&mut self, idx: usize) {
         let (x0, y0) = cell_origin(idx);
         let words: Vec<String> = sample_words().iter().map(|w| w.text.trim_end_matches(|c: char| ",.;:".contains(c)).to_string()).collect();
@@ -274,9 +302,9 @@ impl Ctx {
         let top = y0 as i32 + (CELL_H as i32 - (size * 1.45) as i32) / 2;
         for (i, word) in words.iter().enumerate() {
             let pw = widths[i] as i32 + 2 * pad;
-            fill_rounded(&mut self.img, pen, top, pen + pw, top + (size * 1.45) as i32, 10, [14, 16, 20, 215]);
-            let fill = if i == ACTIVE { [255, 255, 255, 255] } else if i == words.len() - 1 { rgba("#FF4343", 255) } else { [170, 170, 175, 255] };
-            draw_text(&mut self.img, pen + pad, top + (size * 0.1) as i32, word, &font, size, fill, 0, [0, 0, 0, 255]);
+            fill_rounded(&mut self.img, pen, top, pen + pw, top + (size * 1.45) as i32, 10, [42, 37, 30, 225]);
+            let fill = if i == ACTIVE { [246, 241, 231, 255] } else if i == words.len() - 1 { rgba("#DE6B5E", 255) } else { [168, 162, 150, 255] };
+            draw_text(&mut self.img, pen + pad, top + (size * 0.1) as i32, word, &font, size, fill, 0.0, [0, 0, 0, 255], false);
             pen += pw + gap;
         }
     }
@@ -285,25 +313,25 @@ impl Ctx {
         let (x0, y0) = cell_origin(idx);
         let plate_y1 = y0 as i32 + CELL_H as i32 - 22;
         let plate = (x0 as i32 + 28, plate_y1 - 64, x0 as i32 + 28 + 240, plate_y1);
-        fill_rounded(&mut self.img, plate.0, plate.1, plate.2, plate.3, 12, [14, 16, 20, 235]);
-        fill_rounded(&mut self.img, plate.0 + 14, plate.1 + 12, plate.0 + 20, plate.3 - 12, 3, rgba("#FF4343", 255));
-        draw_text(&mut self.img, plate.0 + 32, plate.1 + 12, "RAY", &load_font("Inter ExtraBold"), 26.0, [255, 255, 255, 255], 0, [0, 0, 0, 255]);
-        draw_text(&mut self.img, plate.0 + 32, plate.1 + 42, "HOST", &load_font("Inter SemiBold"), 18.0, rgba("#A8B3BD", 255), 0, [0, 0, 0, 255]);
+        fill_rounded(&mut self.img, plate.0, plate.1, plate.2, plate.3, 12, [23, 20, 16, 235]);
+        fill_rounded(&mut self.img, plate.0 + 14, plate.1 + 12, plate.0 + 20, plate.3 - 12, 3, rgba("#DE6B5E", 255));
+        draw_text(&mut self.img, plate.0 + 32, plate.1 + 12, "RAY", &load_font("Inter ExtraBold"), 26.0, [246, 241, 231, 255], 0.0, [0, 0, 0, 255], false);
+        draw_text(&mut self.img, plate.0 + 32, plate.1 + 42, "HOST", &load_font("Inter SemiBold"), 18.0, rgba("#A8A29A", 255), 0.0, [0, 0, 0, 255], false);
         let words: Vec<String> = sample_words().iter().map(|w| w.text.trim_end_matches(|c: char| ",.;:".contains(c)).to_string()).collect();
-        let font = load_font("NewComputerModern10");
+        let font = load_font("Georgia");
         let size = self.fit_size(&font, &words.join(" "), 28.0, (CELL_W - 320) as f32);
         let tw = text_advance(&font, &words.join(" "), size);
         let mut pen = x0 as i32 + ((CELL_W as f32 - tw) / 2.0) as i32 + 80;
         let baseline = y0 as i32 + (CELL_H as f32 * 0.4) as i32 - (size * 0.8) as i32;
-        let sp = text_advance(&font, " ", size);
+        let sp = space_advance(&font, size);
         for word in &words {
-            draw_text(&mut self.img, pen, baseline, word, &font, size, [255, 255, 255, 255], 2, [0, 0, 0, 255]);
+            draw_text(&mut self.img, pen, baseline, word, &font, size, rgba("#F6F1E7", 255), 1.4, [22, 19, 15, 255], true);
             pen += text_advance(&font, word, size) as i32 + sp as i32;
         }
         let cf = load_font("Inter Regular");
         let txt = "Source: NASA - CC BY-SA";
         let cw = text_advance(&cf, txt, 17.0);
-        draw_text(&mut self.img, x0 as i32 + CELL_W as i32 - 24 - cw as i32, y0 as i32 + CELL_H as i32 - 26, txt, &cf, 17.0, [220, 220, 225, 255], 0, [0, 0, 0, 255]);
+        draw_text(&mut self.img, x0 as i32 + CELL_W as i32 - 24 - cw as i32, y0 as i32 + CELL_H as i32 - 26, txt, &cf, 17.0, [196, 190, 178, 255], 0.0, [0, 0, 0, 255], false);
     }
 }
 
@@ -333,7 +361,7 @@ fn main() {
         ("paper", Style::paper()),
         ("broadcast_sdh", Style::broadcast_sdh(1080, 1920)),
         ("youtube_player", Style::youtube_player(1080, 1920)),
-        ("tiktok_pop", Style::tiktok_pop("#FFD43B", 1920)),
+        ("tiktok_pop", Style::tiktok_pop("#E5C97E", 1920)),
         ("hormozi", Style::hormozi(1920)),
         ("zackd", Style::zackd(1920)),
         ("blender", Style::blender(1080, 1920)),
@@ -356,23 +384,23 @@ fn main() {
     for px in canvas.pixels_mut() {
         let luma = 0.299 * px[0] as f32 + 0.587 * px[1] as f32 + 0.114 * px[2] as f32;
         for c in 0..3 {
-            px[c] = (px[c] as f32 * 0.72 + luma * 0.28) as u8;
+            px[c] = (px[c] as f32 * 0.82 + luma * 0.18) as u8;
         }
     }
-    canvas = imageops::blur(&canvas, 6.0);
+    canvas = imageops::blur(&canvas, 3.5);
     for px in canvas.pixels_mut() {
         for c in 0..3 {
-            px[c] = (px[c] as f32 * 0.62) as u8;
+            px[c] = (px[c] as f32 * 0.60) as u8;
         }
     }
     let mut ctx = Ctx {
         img: canvas,
         label_font: load_font("Inter SemiBold"),
-        title_font: load_font("Inter SemiBold"),
+        title_font: load_font("Inter ExtraBold"),
         sub_font: load_font("Inter Regular"),
     };
-    draw_text(&mut ctx.img, 44, 24, "open-captions - every style", &ctx.title_font.clone(), 52.0, [245, 245, 245, 255], 0, [0, 0, 0, 255]);
-    draw_text(&mut ctx.img, 44, 96, "Presets and overlay looks over footage, rendered at 50% (540px cells)", &ctx.sub_font.clone(), 28.0, [210, 210, 225, 255], 0, [0, 0, 0, 255]);
+    draw_text(&mut ctx.img, 44, 24, "open-captions - every style", &ctx.title_font.clone(), 52.0, [247, 242, 232, 255], 0.0, [0, 0, 0, 255], false);
+    draw_text(&mut ctx.img, 44, 96, "Presets and overlay looks over footage, rendered at 50% (540px cells)", &ctx.sub_font.clone(), 28.0, [216, 210, 198, 255], 0.0, [0, 0, 0, 255], false);
     for (idx, (name, style)) in presets.iter().enumerate() {
         let (x0, y0) = cell_origin(idx);
         ctx.label(x0 as i32 + 16, y0 as i32 + 14, name);

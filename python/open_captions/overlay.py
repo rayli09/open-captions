@@ -50,9 +50,9 @@ TRACK = 0.012
 EM = 0.83
 GAP = 0.08
 INK = "#FFFFFF"
-ACCENT = "#FFD43B"
-RED = "#FF4343"
-BLUE = "#14A8FF"
+ACCENT = "#E5C97E"
+RED = "#DE6B5E"
+BLUE = "#6FA8C9"
 DIM = "#EEF1F5"
 PLATE = "#0E1014"
 
@@ -279,7 +279,7 @@ def credit(
     t1: float,
     fonts: Fonts | None = None,
     at: tuple[int, int] = (1020, 1500),
-    color: str = "#9AA0A6",
+    color: str = "#A8A29A",
 ) -> list[str]:
     return _credit(text, t0, t1, fonts, _intpoint(at), color)
 
@@ -336,7 +336,7 @@ class Fonts(_Fonts):
 def wordpop(
     said: list[Word],
     fonts: Fonts | None = None,
-    accents: tuple[str, ...] = ("#FFD43B",),
+    accents: tuple[str, ...] = ("#E5C97E",),
     y: float = 520.0,
     size: int = 132,
     upper: bool = True,

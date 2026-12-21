@@ -47,8 +47,8 @@ fn spans_reject_out_of_order() {
 fn ass_golden_default_and_netflix() {
     let said = vec![w("the", 0.0, 0.3), w("model", 0.3, 0.7), w("writes", 0.7, 1.1)];
     let text = ass(&said, 1080, 1920, &Style::default()).unwrap();
-    assert!(text.contains("Style: Card,NewComputerModern10,76,&H00FFFFFF,&H006FD9F7,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,0,2,60,60,520,1"));
-    assert!(text.contains("Dialogue: 0,0:00:00.70,0:00:01.45,Card,,0,0,0,,the model {\\c&H006FD9F7}writes{\\r}"));
+    assert!(text.contains("Style: Card,Georgia,76,&H00E7F1F6,&H00A6D9E9,&H000F1316,&H80000000,-1,0,0,0,100,100,0,0,1,4,1.2,2,60,60,520,1"));
+    assert!(text.contains("Dialogue: 0,0:00:00.70,0:00:01.45,Card,,0,0,0,,the model {\\c&H00A6D9E9}writes{\\r}"));
     let netflix = ass(&said, 1080, 1920, &Style::netflix()).unwrap();
     assert!(netflix.contains("&H40000000"));
     assert!(netflix.contains(",3,6,0,2,"));
@@ -124,7 +124,7 @@ fn preset_broadcast_and_youtube_fields() {
     let b = Style::broadcast_sdh(1920, 1080);
     assert_eq!(b.font, "Arial");
     assert_eq!(b.size, 67);
-    assert_eq!(b.outline_width, 12.0);
+    assert_eq!(b.outline_width, 10.3);
     assert_eq!(b.bottom, 70);
     assert_eq!(b.border_style, 3);
     assert_eq!(b.back_color, "&H00000000");
@@ -139,9 +139,9 @@ fn preset_broadcast_and_youtube_fields() {
     assert_eq!(bp.size, 77);
     assert_eq!(bp.bottom, 691);
     let y = Style::youtube_player(1920, 1080);
-    assert_eq!(y.font, "Roboto");
+    assert_eq!(y.font, "Inter");
     assert_eq!(y.size, 54);
-    assert_eq!(y.outline_width, 10.0);
+    assert_eq!(y.outline_width, 8.6);
     assert_eq!(y.bottom, 70);
     assert_eq!(y.border_style, 3);
     assert_eq!(y.back_color, "&H40000000");
@@ -159,7 +159,7 @@ fn preset_tiktok_hormozi_zackd_stream_fields() {
     assert_eq!(t.font, "Inter Black");
     assert_eq!(t.size, 115);
     assert_eq!(t.active, "#FFD43B");
-    assert_eq!(t.outline_width, 10.0);
+    assert_eq!(t.outline_width, 8.5);
     assert_eq!(t.bottom, 845);
     assert_eq!(t.max_words, 3);
     assert_eq!(t.max_chars, 16);
@@ -168,12 +168,12 @@ fn preset_tiktok_hormozi_zackd_stream_fields() {
     let h = Style::hormozi(1920);
     assert!(h.upper);
     assert_eq!(h.max_chars, 18);
-    assert_eq!(h.active, "#22C55E");
+    assert_eq!(h.active, "#7FA98C");
     assert_eq!(h.max_words, 3);
     let z = Style::zackd(1920);
     assert_eq!(z.font, "Verdana");
     assert_eq!(z.size, 72);
-    assert_eq!(z.outline_width, 3.0);
+    assert_eq!(z.outline_width, 2.5);
     assert_eq!(z.bottom, 422);
     assert_eq!(z.max_words, 3);
     assert_eq!(z.max_chars, 24);
@@ -182,7 +182,7 @@ fn preset_tiktok_hormozi_zackd_stream_fields() {
     let st = Style::stream_lower_third(1920, 1080);
     assert_eq!(st.font, "Inter SemiBold");
     assert_eq!(st.size, 59);
-    assert_eq!(st.outline_width, 10.0);
+    assert_eq!(st.outline_width, 8.6);
     assert_eq!(st.bottom, 86);
     assert_eq!(st.border_style, 3);
     assert_eq!(st.back_color, "&H26000000");
@@ -194,7 +194,7 @@ fn preset_tiktok_hormozi_zackd_stream_fields() {
     assert_eq!(st.margin_right, 60);
     let said = vec![w("hello", 0.0, 0.5)];
     let text = ass(&said, 1920, 1080, &st).unwrap();
-    assert!(text.contains(",3,10,0,1,96,60,86,1"), "{text}");
+    assert!(text.contains(",3,8.6,0,1,96,60,86,1"), "{text}");
 }
 
 #[test]
@@ -202,8 +202,8 @@ fn active_future_colours_future_words() {
     let said = vec![w("the", 0.0, 0.3), w("model", 0.3, 0.7), w("writes", 0.7, 1.1)];
     let style = Style { highlight: HighlightMode::ActiveFuture, ..Style::default() };
     let text = ass(&said, 1080, 1920, &style).unwrap();
-    assert!(text.contains(r"model{\c&H00A6A09A} writes"), "{text}");
-    assert!(text.contains("&H006FD9F7"), "{text}");
+    assert!(text.contains(r"model{\c&H009AA2A8} writes"), "{text}");
+    assert!(text.contains("&H00A6D9E9"), "{text}");
 }
 
 #[test]

@@ -125,6 +125,8 @@ pub fn ass(said: &[Word], width: i64, height: i64, style: &Style) -> Result<Stri
         outline: AssColor::from_hex(&style.outline, 0)?,
         back: AssColor::parse_ass(&style.back_color)?,
         bold: true,
+        // Soft depth for outline styles; box styles (3) carry their own backing.
+        shadow: if style.border_style == 3 { 0.0 } else { (style.outline_width * 0.3 * 10.0).round() / 10.0 },
         border_style: style.border_style,
         outline_width: style.outline_width,
         alignment: style.alignment,

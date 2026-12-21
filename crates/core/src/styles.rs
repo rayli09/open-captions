@@ -87,15 +87,15 @@ impl std::fmt::Debug for HighlightMode {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, uniffi::Record)]
 pub struct Style {
-    #[uniffi(default = "NewComputerModern10")]
+    #[uniffi(default = "Georgia")]
     pub font: String,
     #[uniffi(default = 76)]
     pub size: i64,
-    #[uniffi(default = "#FFFFFF")]
+    #[uniffi(default = "#F6F1E7")]
     pub color: String,
-    #[uniffi(default = "#F7D96F")]
+    #[uniffi(default = "#E9D9A6")]
     pub active: String,
-    #[uniffi(default = "#000000")]
+    #[uniffi(default = "#16130F")]
     pub outline: String,
     #[uniffi(default = 4.0)]
     pub outline_width: f64,
@@ -127,18 +127,18 @@ pub struct Style {
     #[uniffi(default = 60)]
     pub margin_right: i64,
     /// Colour of not-yet-spoken words in HighlightMode::ActiveFuture.
-    #[uniffi(default = "#9AA0A6")]
+    #[uniffi(default = "#A8A29A")]
     pub future_color: String,
 }
 
 impl Default for Style {
     fn default() -> Self {
         Self {
-            font: "NewComputerModern10".to_string(),
+            font: "Georgia".to_string(),
             size: 76,
-            color: "#FFFFFF".to_string(),
-            active: "#F7D96F".to_string(),
-            outline: "#000000".to_string(),
+            color: "#F6F1E7".to_string(),
+            active: "#E9D9A6".to_string(),
+            outline: "#16130F".to_string(),
             outline_width: 4.0,
             bottom: 520,
             max_chars: 18,
@@ -154,7 +154,7 @@ impl Default for Style {
             alignment: Alignment::BottomCenter,
             margin_left: 60,
             margin_right: 60,
-            future_color: "#9AA0A6".to_string(),
+            future_color: "#A8A29A".to_string(),
         }
     }
 }
@@ -177,7 +177,8 @@ impl Style {
         Self {
             font: "Arial".to_string(),
             size: 58,
-            active: "#FFFFFF".to_string(),
+            color: "#F5F5F5".to_string(),
+            active: "#F5F5F5".to_string(),
             outline_width: 6.0,
             bottom: 240,
             max_chars: 42,
@@ -207,9 +208,9 @@ impl Style {
         Self {
             font: "OpenMono".to_string(),
             size: 54,
-            color: "#0D0D0D".to_string(),
-            active: "#0D0D0D".to_string(),
-            outline: "#FFFFFF".to_string(),
+            color: "#1C1917".to_string(),
+            active: "#1C1917".to_string(),
+            outline: "#F6F1E7".to_string(),
             outline_width: 6.0,
             bottom: 440,
             max_chars: 22,
@@ -226,7 +227,7 @@ impl Style {
         Self {
             size: (0.075 * width as f64).min(0.067 * height as f64).round() as i64,
             bottom: (height as f64 * if height > width { 0.27 } else { 0.065 }).round() as i64,
-            active: "#FFB54D".to_string(),
+            active: "#D9AE7C".to_string(),
             ..Self::default()
         }
     }
@@ -244,8 +245,9 @@ impl Style {
         Self {
             font: "Arial".to_string(),
             size: (height as f64 * if portrait { 0.040 } else { 0.062 }).round() as i64,
-            active: "#FFFFFF".to_string(),
-            outline_width: (0.011 * height as f64).round(),
+            color: "#F5F5F5".to_string(),
+            active: "#F5F5F5".to_string(),
+            outline_width: ((0.0095 * height as f64) * 10.0).round() / 10.0,
             bottom: (height as f64 * if portrait { 0.36 } else { 0.065 }).round() as i64,
             max_chars: 42,
             max_lines: 2,
@@ -265,10 +267,11 @@ impl Style {
     pub fn youtube_player(width: i64, height: i64) -> Self {
         let portrait = height >= width;
         Self {
-            font: "Roboto".to_string(),
+            font: "Inter".to_string(),
             size: (0.050 * height as f64).round() as i64,
-            active: "#FFFFFF".to_string(),
-            outline_width: (0.009 * height as f64).round(),
+            color: "#F5F5F5".to_string(),
+            active: "#F5F5F5".to_string(),
+            outline_width: ((0.008 * height as f64) * 10.0).round() / 10.0,
             bottom: if portrait { 240 } else { (0.065 * height as f64).round() as i64 },
             max_chars: 42,
             max_lines: 2,
@@ -288,7 +291,7 @@ impl Style {
             font: "Inter Black".to_string(),
             size,
             active: accent.to_string(),
-            outline_width: (0.086 * size as f64).round(),
+            outline_width: ((0.074 * size as f64) * 10.0).round() / 10.0,
             bottom: (0.44 * height as f64).round() as i64,
             max_chars: 16,
             max_words: 3,
@@ -303,7 +306,7 @@ impl Style {
         Self {
             upper: true,
             max_chars: 18,
-            ..Self::tiktok_pop("#22C55E", height)
+            ..Self::tiktok_pop("#7FA98C", height)
         }
     }
 
@@ -314,7 +317,7 @@ impl Style {
             font: "Verdana".to_string(),
             size: (0.0375 * height as f64).round() as i64,
             active: "#FFFFFF".to_string(),
-            outline_width: 3.0,
+            outline_width: 2.5,
             bottom: (0.22 * height as f64).round() as i64,
             max_chars: 24,
             max_words: 3,
@@ -331,7 +334,7 @@ impl Style {
             font: "Inter SemiBold".to_string(),
             size: (0.055 * height as f64).round() as i64,
             active: "#FFFFFF".to_string(),
-            outline_width: (0.009 * height as f64).round(),
+            outline_width: ((0.008 * height as f64) * 10.0).round() / 10.0,
             bottom: (0.08 * height as f64).round() as i64,
             max_chars: 42,
             max_lines: 2,
@@ -353,7 +356,7 @@ impl Style {
             bottom: 246,
             max_chars: 23,
             max_words: 5,
-            active: "#FFB243".to_string(),
+            active: "#DCAE6A".to_string(),
             border_style: 3,
             back_color: "&H00181121".to_string(),
             outline_width: 6.0,

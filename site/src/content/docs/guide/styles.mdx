@@ -9,13 +9,13 @@ A preset is a `Style` record: font, size, colours, card limits, and how the spea
 
 | Preset | Python / CLI name | Look | Key parameters |
 | --- | --- | --- | --- |
-| default | `Style()` / `default` | Serif card low in a portrait frame, speaking word highlighted | NewComputerModern10, 76px, white on black outline 4px, active `#F7D96F`, bottom 520, ≤18 chars / 4 words, border 1 |
+| default | `Style()` / `default` | Serif card low in a portrait frame, speaking word highlighted | Georgia, 76px, warm paper white on warm-black outline 4px, active `#E9D9A6` (muted butter), bottom 520, ≤18 chars / 4 words, border 1 |
 | netflix | `Style.netflix()` / `netflix` | White sans on a 75%-black rounded box, no highlight | Arial, 58px, bottom 240, ≤42 chars / 8 words, border_style 3, back `&H40000000`, highlight none |
 | plain | `Style.plain(font, color, outline, width)` / `plain` | Monospace cards, every word the same colour | 54px, bottom 440, highlight none. The CLI preset is Courier New, `#FFFFFF` on `#000000`, outline 2.0 |
 | paper | `Style.paper()` / `paper` | Dark mono ink on paper, no highlight | OpenMono, 54px, `#0D0D0D` ink, bottom 440, ≤22 chars, highlight none |
 | uppercase | `Style.uppercase()` / `upper` | The default in capitals | `upper=true`, everything else default; highlight word. The CLI name is `upper` |
-| blender | `Style.blender(width, height)` / `blender` | Sized from the frame — 81px on a 1080×1920 portrait frame — amber speaking word | size = min(7.5% of width, 6.7% of height); bottom 27% of height in portrait, 6.5% otherwise; active `#FFB54D` |
-| retrieval | `Style.retrieval()` / `retrieval` | Small text on a dark backing strip, amber word | 52px, bottom 246, ≤23 chars / 5 words, border_style 3, back `&H00181121`, outline 6px, active `#FFB243` |
+| blender | `Style.blender(width, height)` / `blender` | Sized from the frame — 81px on a 1080×1920 portrait frame — amber speaking word | size = min(7.5% of width, 6.7% of height); bottom 27% of height in portrait, 6.5% otherwise; active `#D9AE7C` |
+| retrieval | `Style.retrieval()` / `retrieval` | Small text on a dark backing strip, amber word | 52px, bottom 246, ≤23 chars / 5 words, border_style 3, back `&H00181121`, outline 6px, active `#DCAE6A` |
 | dialogue | `Style.dialogue()` / `dialogue` | Larger cards for multi-speaker scenes (prefix the speaker name yourself) | 68px, ≤20 chars, everything else default; highlight word |
 
 ## Highlight modes

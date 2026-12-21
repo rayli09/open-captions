@@ -84,7 +84,7 @@ fn wordpop_uppercase_and_empty_accents_fallback() {
     let out = wordpop(&said(), &Fonts::default(), &[], 1080.0, 116, true).unwrap();
     assert!(out.iter().any(|e| e.contains("HANDS")));
     assert!(!out.iter().any(|e| e.contains("hands")));
-    assert!(wordpop_main_swells(&out)[0].contains("&H003BD4FF"), "fallback ACCENT #FFD43B");
+    assert!(wordpop_main_swells(&out)[0].contains("&H007EC9E5"), "fallback ACCENT #E5C97E");
 }
 
 #[test]

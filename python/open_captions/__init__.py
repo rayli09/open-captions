@@ -91,9 +91,9 @@ class Style(_Style):
         self,
         font: str = "NewComputerModern10",
         size: int = 76,
-        color: str = "#FFFFFF",
-        active: str = "#F7D96F",
-        outline: str = "#000000",
+        color: str = "#F6F1E7",
+        active: str = "#E9D9A6",
+        outline: str = "#16130F",
         outline_width: float = 4.0,
         bottom: int = 520,
         max_chars: int = 18,
@@ -109,7 +109,7 @@ class Style(_Style):
         alignment: Alignment = Alignment.BOTTOM_CENTER,
         margin_left: int = 60,
         margin_right: int = 60,
-        future_color: str = "#9AA0A6",
+        future_color: str = "#A8A29A",
     ) -> None:
         super().__init__(
             font=font,

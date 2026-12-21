@@ -19,12 +19,12 @@ pub const FPS: f64 = 30.0;
 pub const TRACK: f64 = 0.012;
 pub const EM: f64 = 0.83;
 pub const GAP: f64 = 0.08;
-pub const INK: &str = "#FFFFFF";
-pub const ACCENT: &str = "#FFD43B";
-pub const RED: &str = "#FF4343";
-pub const BLUE: &str = "#14A8FF";
-pub const DIM: &str = "#EEF1F5";
-pub const PLATE: &str = "#0E1014";
+pub const INK: &str = "#F6F1E7";
+pub const ACCENT: &str = "#E5C97E";
+pub const RED: &str = "#DE6B5E";
+pub const BLUE: &str = "#6FA8C9";
+pub const DIM: &str = "#E8E4DA";
+pub const PLATE: &str = "#171512";
 
 pub type Event = String;
 
