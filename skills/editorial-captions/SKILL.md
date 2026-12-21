@@ -37,11 +37,15 @@ reverse-engineered), `docs/caption-styles-research.md`.
 | `Style::default` / `dialogue` / `uppercase` | Serif card (Georgia) | warm white, butter active, fine outline |
 | `Style::zackd` | Calm narration | Verdana, thin outline, no highlight |
 | `Style::stream_lower_third` | News lower-third box | Inter SemiBold, bottom-left |
+| `Style::glass()` | VEED Glass tiny reveal line | Inter 44px, BottomLeft, ActiveFuture dim future words, fine 0.9 outline |
 | `overlay::kinetic_stack` | 3-tier stack: small lead / huge keyword / small tail | keyword = longest word; serif=true → Georgia Italic keyword; tail accumulates |
 | `overlay::hero_swap` | Hero phrases swap + sentence accumulates below (VEED) | ≤2w/14c hero chunks, entrance pop baked in |
 | `overlay::emphasis` / `caption` / `wordpop` / `hook` | Talking-head keyword swell, heavy cards, top hook | swell in accent, fade+pop entrances |
 | `overlay::karaoke` | Word plates with sweep | plate = warm dark, active word white |
 | `overlay::word_plate` | Persistent line, speaking word boxed (Descript) | plate colour caller-set (muted steel `#6FA8C9` default in Python) |
+| `overlay::accumulate_stack` | Submagic side stack beside the speaker | chunks <=4w/24c accumulate downward (persistent lines); final chunk = Georgia Italic tail at 70% in accent when >1 chunk |
+| `overlay::scatter` | InVideo multi-position scattered words | one word per event, deterministic pseudo-random \pos in the safe band, entrance pop, accent on every word; words fit <=420px |
+| `overlay::glide_card` | VEED Glide 2 bottom-left accumulating card | snapshots accumulate word-by-word; keyword..card-end switches inline to the heavy face at 1.25x in accent |
 
 Accent constants in `overlay::core` are the muted set: ACCENT #E5C97E (gold),
 RED #DE6B5E (coral), BLUE #6FA8C9. INK is warm paper white #F6F1E7, never
@@ -74,6 +78,29 @@ RED #DE6B5E (coral), BLUE #6FA8C9. INK is warm paper white #F6F1E7, never
 ### 5. Boxed/broadcast (accessibility-first)
 - `broadcast_sdh` / `netflix` / `youtube_player`: no highlight games,
   42×2, box carries contrast. Editorial = restraint here.
+
+### 6. Side accumulate stack (Submagic)
+- `accumulate_stack(words, fonts, accent, x≈70, y≈700, size≈58, upper)`
+- Chunks (<=4 words / 24 chars) land as persistent left-aligned lines
+  stacked downward at 1.35x pitch, uniform bold `fonts.body`; every line
+  stays to the statement end. The final chunk drops to a small Georgia
+  Italic tail in accent — the quiet coda. Use beside a face, not centred.
+
+### 7. Scatter heroes (InVideo Multi Position)
+- `scatter(words, fonts, accent, size≈120, upper)`
+- One heavy word per event, entrance-popped in accent at a deterministic
+  pseudo-random position in the safe band (x 90..990, y 420..1480); each
+  word replaces the last at its own start. Energy/poster moments only —
+  never for readability-first captions.
+
+### 8. Glide accumulating card (VEED Glide 2) + Glass reveal
+- `glide_card(words, fonts, accent, x≈65, y≈1350, size≈54, upper)` —
+  bottom-left snapshots accumulate word by word; from the keyword
+  (longest word) to the card end the text switches inline to the heavy
+  face at 1.25x in accent. The calm wide-shot sibling is
+  `Style::glass()`: a tiny 44px bottom-left line where unspoken words
+  sit dim and brighten as spoken (ActiveFuture) — restraint itself is
+  the effect; keep the page quiet around it.
 
 ## Motion rules (non-negotiable for "dynamic")
 

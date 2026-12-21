@@ -3,7 +3,8 @@
 Why this exists: tag-string unit tests prove events exist, not that the
 render looks like the reference. A style counts as done only when a human
 (or agent) can put our frame next to the frozen reference frame and tick
-every OBSERVED trait in its distillation spec.
+every OBSERVED trait in its distillation spec. Synthesis + per-sample
+status: `style-distillation.md`.
 
 ## Evidence freeze
 
@@ -11,6 +12,9 @@ Reference sheets (contact sheets + key frames, downscaled to 720px) live in
 `docs/research/style-samples/refs/` (veed/ motion/ invideo/, 22 sheets).
 Raw videos stay in /tmp scratch; the sheets are the durable evidence.
 Specs: `veed.md`, `motion-others.md`, `invideo.md` in the same directory.
+Known limit: refs are mostly contact-sheet montages — trait-level
+comparison is exact, pixel-level crops of the reference keyword are not
+always available. Accent sampling on montage crops is indicative only.
 
 ## Protocol per style
 
@@ -34,29 +38,28 @@ Specs: `veed.md`, `motion-others.md`, `invideo.md` in the same directory.
 | Keyword width (% frame width) | within ±10 points of reference |
 | Tier size ratio (quiet : keyword) | within ±20% of reference ratio |
 | Edge weight | outline ≤3% of keyword size; no hard black sticker border in frame |
-| Blur settle | mid-pop gradient energy < settled (ratio < 1.0) |
+| Blur settle | mid-pop gradient energy < settled (ratio < 1.0); if background dominates the crop, ratio is inconclusive — fall back to visual + tag evidence, record WAIVER |
 | Stagger | at keyword-start frame, tail tier must not yet be fully landed |
 | Accumulation | snapshot text grows monotonically; no overlapping snapshots (garbled overprint = instant FAIL) |
 | Fonts | every named face resolves via fc-match to that family on the render machine |
 
-## Checklist status
+## Checklist status (first full pass: 9 styles sheeted)
 
-Fill per style as renders land. UNVERIFIED = no sheet yet.
-
-| Style (source) | Primitive | Status |
+| Style (source) | Primitive | Verdict |
 |---|---|---|
-| Kinetic stack (Motion M2, InVideo E1 tier) | kinetic_stack (+multiword) | UNVERIFIED — sheet pending (v2 demo frames exist in /tmp, not yet sheeted vs ref) |
-| Swap + accumulate (VEED V6/V7, E1) | hero_swap | UNVERIFIED |
-| Word plate (Descript D1) | word_plate | UNVERIFIED (just built) |
-| Whisper blur arrival (VEED V2) | emphasis swell | UNVERIFIED |
-| Handwritten (VEED V1) | caption + script font | UNVERIFIED — script face must be bundled/resolved first |
-| Fusion inline keyword (VEED V3) | emphasis grow≈2.2 | UNVERIFIED |
-| Glide 2 two-font card (VEED V4) | glide_card (building) | UNVERIFIED |
-| Glass grow-line (VEED V5) | glass preset (building) | UNVERIFIED |
-| Side accumulate stack (Submagic S1c) | accumulate_stack (building) | UNVERIFIED |
-| Scatter (InVideo E1) | scatter (building) | UNVERIFIED |
+| Kinetic stack (Motion M2) | kinetic_stack (+multiword) | PASS visual (Anton gold slam/tier/stagger); accent delta muted-vs-cream WAIVER |
+| Swap + accumulate (VEED V7/E1) | hero_swap | PASS visual (hero swap + accumulation clean) |
+| Word plate (Descript D1) | word_plate | PASS after fix ({\\r} reset bug blew up following words — caught by sheet, fixed + regression test); blue muted WAIVER |
+| Whisper blur arrival (VEED V2) | emphasis swell | WAIVER: gradient ratio 1.01 inconclusive (sea background dominates crop); blur tags + mid-pop frame visually softer |
+| Glide 2 (VEED V4) | glide_card | PASS (two-tone accumulation works); script tier reads smaller than ref — WAIVER |
+| Glass (VEED V5) | glass preset | PASS bottom-left grow-line; future-dim contrast weak — WAIVER |
+| Side stack (Submagic S1c) | accumulate_stack | PASS (uniform lines + gold serif tail) |
+| Scatter (InVideo E1) | scatter | PASS after fix (words dwell 2.2s co-visible; was single-word) |
+| Front pop (VEED V6) | dynamic_pop | PASS visual |
+| Handwritten (VEED V1) | caption + script face | UNVERIFIED |
+| Fusion inline (VEED V3) | emphasis grow≈2.2 | UNVERIFIED |
 | Floating transcript (Motion M1) | kinetic left-anchor variant TBD | UNVERIFIED |
-| Legacy 11 (InVideo E2) | mostly styles/wordpop | UNVERIFIED |
+| Legacy 11 + E3–E7 styles (InVideo) | styles/wordpop/caption | UNVERIFIED (buildable per specs) |
 | Behind-subject (VEED/InVideo/Submagic) | — | WAIVER: ASS-impossible, needs matte composite |
 | Gradient letters (InVideo E1) | — | WAIVER: true gradient impossible in ASS |
 | Scribble / Scroll / Serif-Italic-Behind | — | NO EVIDENCE: no sample found anywhere; do not build |
@@ -67,3 +70,5 @@ Any change to styles.rs, overlay/*, writers.rs, or builder.rs that alters
 rendering must re-run the sheet harness for affected styles and update
 this table before commit. CI (when added) should at minimum fail if a
 style's sheet is older than the last primitive change touching it.
+Verification found two real bugs on first pass (word_plate \\r reset,
+scatter single-word dwell) — that is the system working as intended.

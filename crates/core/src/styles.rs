@@ -392,6 +392,32 @@ impl Style {
         }
     }
 
+    /// VEED Glass (research V5): tiny bottom-left reveal line. Spoken
+    /// and settled words in warm paper ink, not-yet-spoken words dim
+    /// (HighlightMode::ActiveFuture). Muted-palette form of the V5
+    /// spec: #FFFFFF -> ink #F6F1E7, neutral future grey -> warm dim
+    /// #A8A29A, outline #16130F at ~2% of the 44px size (0.9). The
+    /// V5 baseline y~1500/1920 is a 420 bottom margin at margin-left
+    /// 65; grouping follows the V5 clause accumulation (~8 words).
+    pub fn glass() -> Self {
+        Self {
+            font: "Inter".to_string(),
+            size: 44,
+            color: "#F6F1E7".to_string(),
+            active: "#F6F1E7".to_string(),
+            outline: "#16130F".to_string(),
+            outline_width: 0.9,
+            bottom: 420,
+            max_chars: 42,
+            max_words: 8,
+            highlight: HighlightMode::ActiveFuture,
+            future_color: "#A8A29A".to_string(),
+            alignment: Alignment::BottomLeft,
+            margin_left: 65,
+            ..Self::default()
+        }
+    }
+
     pub fn retrieval() -> Self {
         Self {
             size: 52,

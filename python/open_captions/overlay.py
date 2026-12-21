@@ -40,6 +40,9 @@ from open_captions.open_captions import karaoke as _karaoke
 from open_captions.open_captions import hero_swap as _hero_swap
 from open_captions.open_captions import word_plate as _word_plate
 from open_captions.open_captions import kinetic_stack as _kinetic_stack
+from open_captions.open_captions import accumulate_stack as _accumulate_stack
+from open_captions.open_captions import glide_card as _glide_card
+from open_captions.open_captions import scatter as _scatter
 from open_captions.open_captions import label as _label
 from open_captions.open_captions import nametag as _nametag
 from open_captions.open_captions import overlay_ass as _overlay_ass
@@ -96,6 +99,9 @@ __all__ = [
     "hero_swap",
     "word_plate",
     "kinetic_stack",
+    "accumulate_stack",
+    "glide_card",
+    "scatter",
     "label",
     "line",
     "nametag",
@@ -390,3 +396,43 @@ def word_plate(
 ) -> list[str]:
     """Descript pattern: persistent white line, speaking word boxed."""
     return _word_plate(said, fonts, y, size, plate, wrap)
+
+
+def accumulate_stack(
+    said: list[Word],
+    fonts: Fonts | None = None,
+    accent: str = ACCENT,
+    x: float = 70.0,
+    y: float = 700.0,
+    size: int = 58,
+    upper: bool = False,
+) -> list[str]:
+    """Submagic side stack: chunks accumulate downward as persistent
+    lines; the final chunk is the serif tail tier in accent."""
+    return _accumulate_stack(said, fonts, accent, x, y, size, upper)
+
+
+def scatter(
+    said: list[Word],
+    fonts: Fonts | None = None,
+    accent: str = ACCENT,
+    size: int = 120,
+    upper: bool = False,
+) -> list[str]:
+    """InVideo multi-position scatter: one word per event at
+    deterministic pseudo-random positions in the safe band."""
+    return _scatter(said, fonts, accent, size, upper)
+
+
+def glide_card(
+    said: list[Word],
+    fonts: Fonts | None = None,
+    accent: str = ACCENT,
+    x: float = 65.0,
+    y: float = 1350.0,
+    size: int = 54,
+    upper: bool = False,
+) -> list[str]:
+    """VEED Glide 2: bottom-left accumulating card; the keyword onward
+    switches inline to the heavy face at 1.25x in accent."""
+    return _glide_card(said, fonts, accent, x, y, size, upper)

@@ -1,5 +1,7 @@
 use open_captions::overlay::core::{Fonts, Track, TrackPoint};
-use open_captions::overlay::text::{hero_swap, kinetic_stack, word_plate, wordpop};
+use open_captions::overlay::text::{
+    accumulate_stack, glide_card, hero_swap, kinetic_stack, scatter, word_plate, wordpop,
+};
 use open_captions::overlay::{caption, credit, hook, karaoke, label, nametag, Anchor};
 use open_captions::words::Word;
 
@@ -188,7 +190,156 @@ fn word_plate_boxes_speaking_word() {
     // One plate shape per word, in the plate colour (BGR of #6FA8C9).
     assert_eq!(joined.matches("\\p1").count(), 3, "one plate per word: {joined}");
     assert!(joined.contains("&H00C9A86F"), "plate colour: {joined}");
+    assert!(!joined.contains("{\\r}"), "no style-reset after active word (would jump size): {joined}");
     for w in ["the", "word", "lands"] {
         assert!(joined.contains(w), "line keeps {w}: {joined}");
     }
+}
+
+fn parse_pos(event: &str) -> (f64, f64) {
+    let i = event.find("\\pos(").expect("event carries \\pos");
+    let rest = &event[i + 5..];
+    let mut parts = rest.split([',', ')']);
+    let x: f64 = parts.next().unwrap().parse().unwrap();
+    let y: f64 = parts.next().unwrap().parse().unwrap();
+    (x, y)
+}
+
+fn fs_after(event: &str, marker: &str) -> f64 {
+    let i = event.find(marker).unwrap_or_else(|| panic!("{marker} in {event}"));
+    let digits: String = event[i + marker.len()..]
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || *c == '.')
+        .collect();
+    digits.parse().unwrap()
+}
+
+fn event_end(event: &str) -> &str {
+    event.split(',').nth(2).unwrap()
+}
+
+fn stack_words() -> Vec<Word> {
+    ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india"]
+        .iter()
+        .enumerate()
+        .map(|(i, t)| Word::new(*t, i as f64 * 0.3, i as f64 * 0.3 + 0.25).unwrap())
+        .collect()
+}
+
+#[test]
+fn accumulate_stack_persists_with_serif_tail() {
+    let said = stack_words();
+    let chunk_style = open_captions::styles::Style { max_words: 4, max_chars: 24, ..Default::default() };
+    let expected = open_captions::grouping::spans(&said, &chunk_style).unwrap().len();
+    assert!(expected > 1, "fixture must chunk more than once");
+    let out = accumulate_stack(&said, &Fonts::default(), "#E5C97E", 70.0, 700.0, 58, false).unwrap();
+    assert_eq!(out.len(), expected, "one persistent line per chunk: {out:?}");
+    let joined = out.join("\n");
+    for w in ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india"] {
+        assert_eq!(joined.matches(w).count(), 1, "word {w} exactly once: {joined}");
+    }
+    // Body lines: uniform bold size in fonts.body, left-aligned, fading in.
+    let first = &out[0];
+    assert!(first.contains("\\fnInter SemiBold"), "body face: {first}");
+    assert!(first.contains("\\b1"), "bold body line: {first}");
+    assert_eq!(event_fs(first), 58.0, "uniform body size: {first}");
+    assert!(first.contains("\\an4"), "left-aligned: {first}");
+    assert_eq!(parse_pos(first), (70.0, 700.0), "stack starts at (x, y): {first}");
+    let (_, y1) = parse_pos(&out[1]);
+    assert!((y1 - 700.0 - 58.0 * 1.35).abs() < 0.01, "pitch 1.35x: {y1}");
+    assert!(out.iter().all(|e| e.contains("\\fad(120,0)")), "fade-in per line: {joined}");
+    // The stack persists: every line ends at the statement end.
+    assert!(out.iter().all(|e| event_end(e) == event_end(&out[expected - 1])), "persistent stack: {joined}");
+    // Final chunk: serif tail tier in accent at 70% size.
+    let tail = out.last().unwrap();
+    assert!(tail.contains("hotel india"), "tail chunk text: {tail}");
+    assert!(tail.contains("\\fnGeorgia Italic"), "serif tail face: {tail}");
+    assert!(tail.contains("&H007EC9E5"), "tail accent colour: {tail}");
+    assert_eq!(fs_after(tail, "\\fnGeorgia Italic\\fs"), 41.0, "tail at 0.7x58: {tail}");
+}
+
+#[test]
+fn accumulate_stack_single_chunk_has_no_serif_tail() {
+    let said: Vec<Word> = ["alpha", "bravo"]
+        .iter()
+        .enumerate()
+        .map(|(i, t)| Word::new(*t, i as f64 * 0.3, i as f64 * 0.3 + 0.25).unwrap())
+        .collect();
+    let out = accumulate_stack(&said, &Fonts::default(), "#E5C97E", 70.0, 700.0, 58, false).unwrap();
+    assert_eq!(out.len(), 1);
+    assert!(out[0].contains("alpha bravo"), "single chunk line: {}", out[0]);
+    assert!(!out[0].contains("Georgia"), "no serif tail for one chunk: {}", out[0]);
+}
+
+#[test]
+fn scatter_positions_differ_in_bounds_and_deterministic() {
+    let words = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"];
+    let said: Vec<Word> = words
+        .iter()
+        .enumerate()
+        .map(|(i, t)| Word::new(*t, i as f64 * 0.3, i as f64 * 0.3 + 0.25).unwrap())
+        .collect();
+    let out = scatter(&said, &Fonts::default(), "#E5C97E", 120, false).unwrap();
+    assert_eq!(out.len(), words.len(), "one event per word: {out:?}");
+    let joined = out.join("\n");
+    for w in words {
+        assert_eq!(joined.matches(w).count(), 1, "word {w} exactly once: {joined}");
+    }
+    assert!(out.iter().all(|e| e.contains("\\fnInter Black")), "heavy face: {joined}");
+    assert!(out.iter().all(|e| e.contains("&H007EC9E5")), "accent on every word: {joined}");
+    assert!(out.iter().all(|e| e.contains("\\t(0,70,")), "entrance pop: {joined}");
+    let positions: Vec<(f64, f64)> = out.iter().map(|e| parse_pos(e)).collect();
+    for &(x, y) in &positions {
+        assert!((90.0..=990.0).contains(&x), "pos x in safe band: {x}");
+        assert!((420.0..=1480.0).contains(&y), "pos y in safe band: {y}");
+    }
+    for i in 0..positions.len() {
+        for j in i + 1..positions.len() {
+            assert_ne!(positions[i], positions[j], "positions differ per word");
+        }
+    }
+    let again = scatter(&said, &Fonts::default(), "#E5C97E", 120, false).unwrap();
+    assert_eq!(out, again, "scatter positions are deterministic");
+    // Timing: each word dwells 2.2s (several co-visible), capped at last end +0.25s.
+    assert!(out[0].contains(",0:00:02.00,"), "first dwells (capped): {}", out[0]);
+    assert!(out.last().unwrap().contains(",0:00:02.00,"), "last +0.25s: {}", out.last().unwrap());
+    // Long words shrink to fit 420px.
+    let long: Vec<Word> = vec![Word::new("extraordinarily", 0.0, 0.8).unwrap()];
+    let fitted = scatter(&long, &Fonts::default(), "#E5C97E", 120, false).unwrap();
+    assert!(event_fs(&fitted[0]) < 120.0, "long word shrunk to fit: {}", fitted[0]);
+}
+
+#[test]
+fn glide_card_snapshots_switch_face_at_keyword() {
+    let said: Vec<Word> = ["alpha", "bravo", "charlie", "delta"]
+        .iter()
+        .enumerate()
+        .map(|(i, t)| Word::new(*t, i as f64 * 0.4, i as f64 * 0.4 + 0.35).unwrap())
+        .collect();
+    let out = glide_card(&said, &Fonts::default(), "#E5C97E", 65.0, 1350.0, 56, false).unwrap();
+    assert_eq!(out.len(), 4, "one accumulating snapshot per word: {out:?}");
+    let joined = out.join("\n");
+    for w in ["alpha", "bravo", "charlie", "delta"] {
+        assert!(joined.contains(w), "word {w} present: {joined}");
+    }
+    // Before the keyword (charlie, the longest word): body face only.
+    assert!(out[1].contains("alpha bravo"), "pre-keyword snapshot: {}", out[1]);
+    assert!(out[1].contains("\\fnInter SemiBold"), "body face: {}", out[1]);
+    assert!(!out[1].contains("Inter Black"), "no heavy face yet: {}", out[1]);
+    assert_eq!(event_fs(&out[1]), 56.0, "body size: {}", out[1]);
+    assert!(out[0].contains(",0:00:00.40,"), "snapshot ends when next word lands: {}", out[0]);
+    // Keyword snapshot: heavy segment starts, delta not yet landed.
+    assert!(out[2].contains("\\fnInter Black"), "keyword face lands: {}", out[2]);
+    assert!(out[2].contains("charlie") && !out[2].contains("delta"), "keyword only: {}", out[2]);
+    // Final snapshot: both faces, full card text, one braced inline block.
+    let fin = out.last().unwrap();
+    assert!(fin.contains("alpha bravo"), "body segment kept: {fin}");
+    assert!(fin.contains("charlie delta"), "keyword segment to card end: {fin}");
+    assert!(fin.contains("\\fnInter SemiBold"), "body face in final snapshot: {fin}");
+    assert!(fin.contains("\\fnInter Black"), "heavy face in final snapshot: {fin}");
+    assert!(fin.contains("&H007EC9E5"), "accent keyword segment: {fin}");
+    assert!(fin.contains("{\\fnInter Black\\fs70\\c&H007EC9E5}"), "one braced \\fn+\\fs+\\c block: {fin}");
+    assert_eq!(fs_after(fin, "\\fnInter Black\\fs"), 70.0, "keyword at 1.25x56: {fin}");
+    assert!(fin.contains("\\an4"), "left-aligned: {fin}");
+    assert_eq!(parse_pos(fin), (65.0, 1350.0), "anchored at (x, y): {fin}");
 }

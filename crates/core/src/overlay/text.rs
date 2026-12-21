@@ -488,7 +488,8 @@ pub fn word_plate(
             for (j, t) in texts.iter().enumerate() {
                 if j == i {
                     let inline = render_tags(&[Tag::Color { primary: Some(white), secondary: None, outline: None, back: None }, Tag::Border { width: Some(round1(fs * 0.02)), shadow: Some(round1(fs * 0.025)) }])?;
-                    body.push_str(&format!("{{{}}}{}{{\\r}}", inline, t));
+                    body.push_str(&format!("{{{}}}{}", inline, t));
+                    body.push_str(&format!("{{{}}}", render_tags(&[Tag::Font { name: Some(fonts.body.clone()), size: Some(fs.round()) }, Tag::Color { primary: Some(ink), secondary: None, outline: None, back: None }, Tag::Border { width: Some(round1(fs * 0.02)), shadow: Some(round1(fs * 0.025)) }])?));
                 } else {
                     body.push_str(t);
                 }
@@ -670,5 +671,222 @@ pub fn chip(
         color,
         &ShapeOpts { fade: (250, 250), slide: 40.0, ..ShapeOpts::default() },
     )?);
+    Ok(out)
+}
+
+/// Submagic side stack (research S1c): a statement's word chunks
+/// (spans, <=4 words / 24 chars) accumulate as persistent left-aligned
+/// lines stacked downward from (x, y) at size*1.35 pitch, in one
+/// uniform bold size in fonts.body. Every line runs from its chunk's
+/// first word to the statement end, so the stack piles up instead of
+/// replacing. When there is more than one chunk the final chunk drops
+/// to the serif tail tier ("Georgia Italic" at 70% size, in accent),
+/// the quiet coda under the bold stack.
+pub fn accumulate_stack(
+    said: &[Word],
+    fonts: &Fonts,
+    accent: &str,
+    x: f64,
+    y: f64,
+    size: i64,
+    upper: bool,
+) -> Result<Vec<Event>, String> {
+    let style = Style { max_words: 4, max_chars: 24, ..Style::default() };
+    let chunks = spans(said, &style)?;
+    if chunks.is_empty() {
+        return Ok(Vec::new());
+    }
+    let end_all = chunks.last().unwrap().end;
+    let pitch = size as f64 * 1.35;
+    let mut out: Vec<Event> = Vec::new();
+    for (i, shown) in chunks.iter().enumerate() {
+        let card = &shown.words;
+        let text = card
+            .iter()
+            .map(|w| {
+                let clean = w.text.trim_end_matches(|c: char| ",.;:!?—".contains(c));
+                escape_text(&if upper { clean.to_uppercase() } else { clean.to_string() })
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        let is_tail = chunks.len() > 1 && i + 1 == chunks.len();
+        let (font, fs, tail_color): (String, f64, bool) = if is_tail {
+            ("Georgia Italic".to_string(), size as f64 * 0.7, true)
+        } else {
+            (fonts.body.clone(), size as f64, false)
+        };
+        let mut tags = vec![
+            Tag::Align { alignment: Alignment::MiddleLeft },
+            Tag::Pos { x, y: y + i as f64 * pitch },
+            Tag::Font { name: Some(font), size: Some(fs.round()) },
+            Tag::Spacing { pixels: round1(fs * TRACK) },
+            Tag::Border { width: Some(round1(fs * 0.02)), shadow: Some(round1(fs * 0.025)) },
+            Tag::Blur { amount: 0.4 },
+        ];
+        if !tail_color {
+            tags.push(Tag::Bold { enabled: true });
+        } else {
+            tags.push(Tag::Color {
+                primary: Some(AssColor::from_hex(accent, 0)?),
+                secondary: None,
+                outline: None,
+                back: None,
+            });
+        }
+        tags.push(Tag::Fade { fade_in_ms: Some(120), fade_out_ms: Some(0) });
+        let rendered = render_tags(&tags)?;
+        out.push(line(4, card[0].start, end_all, "Caption", &format!("{{{}}}{}", rendered, text)));
+    }
+    Ok(out)
+}
+
+/// SplitMix64-style unit hash: a deterministic pseudo-random fraction
+/// in [0, 1) from an integer seed. Word-index based, so scatter
+/// positions are identical on every run and platform with no rand
+/// crate and no sequential state to keep in sync.
+fn scatter_unit(seed: u64) -> f64 {
+    let mut z = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^= z >> 31;
+    (z >> 11) as f64 / 9_007_199_254_740_992.0
+}
+
+/// InVideo multi-position scatter (research E1): one word per event in
+/// the heavy face, landing (entrance pop, in accent) at a deterministic
+/// pseudo-random position inside the safe band x 90..990, y 420..1480,
+/// derived from the word index. Words shrink to fit 420px. Each event
+/// entrance pop. Words dwell ~2.2s so several positions stay populated
+/// holds 0.25s past its end.
+pub fn scatter(
+    said: &[Word],
+    fonts: &Fonts,
+    accent: &str,
+    size: i64,
+    upper: bool,
+) -> Result<Vec<Event>, String> {
+    for pair in said.windows(2) {
+        if pair[1].start < pair[0].start {
+            return Err(format!(
+                "words must be sorted by start time: {:?} at {} followed by {:?} at {}",
+                pair[0].text, pair[0].start, pair[1].text, pair[1].start
+            ));
+        }
+    }
+    let mut out: Vec<Event> = Vec::new();
+    for (i, w) in said.iter().enumerate() {
+        // Words dwell ~2.2s so several scattered words co-exist on screen
+        // (E1 shows multiple positions populated at once), capped at the end.
+        let until = (w.start + 2.2).min(said.last().map(|l| l.end + 0.25).unwrap_or(w.end + 0.25));
+        if until <= w.start {
+            continue;
+        }
+        let clean = w.text.trim_end_matches(|c: char| ",.;:!?—".contains(c));
+        let text = escape_text(&if upper { clean.to_uppercase() } else { clean.to_string() });
+        let want = size as f64;
+        let measured = width(&text, &fonts.heavy, want, fonts, 0.0);
+        let fs = if measured > 420.0 { want * 420.0 / measured } else { want };
+        let fitted_w = width(&text, &fonts.heavy, fs, fonts, 0.0);
+        let ix = i as u64;
+        let fx = scatter_unit(0xA076_1D64 ^ ix.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+        let fy = scatter_unit(0xE703_7ED1_A0B4_28DB ^ ix.wrapping_mul(0xC2B2_AE3D_27D4_EB4F));
+        let mut px = 90.0 + fx * 900.0;
+        let half = fitted_w / 2.0;
+        px = px.clamp(half + 8.0, W as f64 - half - 8.0);
+        let py = 420.0 + fy * 1060.0;
+        let mut tags = vec![
+            Tag::Align { alignment: Alignment::MiddleCenter },
+            Tag::Pos { x: px, y: py },
+            Tag::Font { name: Some(fonts.heavy.clone()), size: Some(fs.round()) },
+            Tag::Spacing { pixels: round1(fs * 0.004) },
+            Tag::Border { width: Some(round1(fs * 0.02)), shadow: Some(round1(fs * 0.025)) },
+            Tag::Blur { amount: 2.0 },
+        ];
+        tags.extend(entrance_pop(Tag::Color {
+            primary: Some(AssColor::from_hex(accent, 0)?),
+            secondary: None,
+            outline: None,
+            back: None,
+        }));
+        let rendered = render_tags(&tags)?;
+        out.push(line(4, w.start, until, "Caption", &format!("{{{}}}{}", rendered, text)));
+    }
+    Ok(out)
+}
+
+/// VEED Glide 2 (research V4): a bottom-left anchored card (spans,
+/// <=5 words) whose snapshots accumulate word by word, each ending
+/// when the next word lands. Words before the keyword (the longest
+/// word in the card) stay in fonts.body at size; from the keyword to
+/// the card end the face switches inline to fonts.heavy at 1.25x size
+/// in accent, in one braced override block per segment.
+pub fn glide_card(
+    said: &[Word],
+    fonts: &Fonts,
+    accent: &str,
+    x: f64,
+    y: f64,
+    size: i64,
+    upper: bool,
+) -> Result<Vec<Event>, String> {
+    let style = Style { max_words: 5, max_chars: 32, ..Style::default() };
+    let mut out: Vec<Event> = Vec::new();
+    for shown in spans(said, &style)? {
+        let card = &shown.words;
+        let end = shown.end;
+        if card.is_empty() {
+            continue;
+        }
+        let raw: Vec<String> = card
+            .iter()
+            .map(|w| w.text.trim_end_matches(|c: char| ",.;:!?—".contains(c)).to_string())
+            .collect();
+        let texts: Vec<String> = raw
+            .iter()
+            .map(|t| escape_text(&if upper { t.to_uppercase() } else { t.clone() }))
+            .collect();
+        let mut kw = 0usize;
+        for i in 1..raw.len() {
+            if raw[i].chars().count() > raw[kw].chars().count() {
+                kw = i;
+            }
+        }
+        let kw_fs = size as f64 * 1.25;
+        for k in 0..card.len() {
+            let until = if k + 1 < card.len() { card[k + 1].start } else { end };
+            if until <= card[k].start {
+                continue;
+            }
+            let base = render_tags(&[
+                Tag::Align { alignment: Alignment::MiddleLeft },
+                Tag::Pos { x, y },
+                Tag::Font { name: Some(fonts.body.clone()), size: Some(size as f64) },
+                Tag::Spacing { pixels: round1(size as f64 * TRACK) },
+                Tag::Border { width: Some(round1(size as f64 * 0.02)), shadow: Some(round1(size as f64 * 0.025)) },
+                Tag::Blur { amount: 0.4 },
+                Tag::Fade { fade_in_ms: Some(150), fade_out_ms: Some(0) },
+            ])?;
+            let body = if k < kw {
+                format!("{{{}}}{}", base, texts[..=k].join(" "))
+            } else {
+                let inline = render_tags(&[
+                    Tag::Font { name: Some(fonts.heavy.clone()), size: Some(kw_fs.round()) },
+                    Tag::Color {
+                        primary: Some(AssColor::from_hex(accent, 0)?),
+                        secondary: None,
+                        outline: None,
+                        back: None,
+                    },
+                ])?;
+                let seg2 = texts[kw..=k].join(" ");
+                if kw == 0 {
+                    format!("{{{}}}{{{}}}{}", base, inline, seg2)
+                } else {
+                    format!("{{{}}}{} {{{}}}{}", base, texts[..kw].join(" "), inline, seg2)
+                }
+            };
+            out.push(line(4, card[k].start, until, "Caption", &body));
+        }
+    }
     Ok(out)
 }

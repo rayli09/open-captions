@@ -239,3 +239,29 @@ fn preset_dynamic_pop_and_calm_fields() {
     assert_eq!(c.max_chars, 18);
     assert_eq!(c.highlight, HighlightMode::Karaoke);
 }
+
+#[test]
+fn preset_glass_fields() {
+    let g = Style::glass();
+    assert_eq!(g.font, "Inter");
+    assert_eq!(g.size, 44);
+    assert_eq!(g.color, "#F6F1E7");
+    assert_eq!(g.active, "#F6F1E7");
+    assert_eq!(g.outline, "#16130F");
+    assert_eq!(g.outline_width, 0.9);
+    assert_eq!(g.bottom, 420);
+    assert_eq!(g.alignment, open_captions::builder::Alignment::BottomLeft);
+    assert_eq!(g.margin_left, 65);
+    assert_eq!(g.margin_right, 60);
+    assert_eq!(g.max_words, 8);
+    assert_eq!(g.max_chars, 42);
+    assert_eq!(g.highlight, HighlightMode::ActiveFuture);
+    assert_eq!(g.future_color, "#A8A29A");
+    assert!(!g.upper);
+    assert!(!g.active_bold);
+    // Writer integration: bottom-left record + dim future words.
+    let said = vec![w("hello", 0.0, 0.5), w("world", 0.5, 1.0)];
+    let text = ass(&said, 1080, 1920, &g).unwrap();
+    assert!(text.contains(",1,65,60,420,1"), "{text}");
+    assert!(text.contains("&H009AA2A8"), "dim future colour: {text}");
+}

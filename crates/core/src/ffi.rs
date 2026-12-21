@@ -168,6 +168,11 @@ pub fn dynamic_calm_style(height: i64) -> Style {
 }
 
 #[uniffi::export]
+pub fn glass_style() -> Style {
+    Style::glass()
+}
+
+#[uniffi::export]
 pub fn burn_file(
     video: String,
     out: String,
@@ -516,5 +521,20 @@ pub fn hero_swap(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, ac
 #[uniffi::export]
 pub fn word_plate(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, y: f64, size: i64, plate: String, wrap: u32) -> Result<Vec<String>, OcError> {
     conv(crate::overlay::text::word_plate(&said, &fonts_or(fonts), y, size, &plate, wrap as usize))
+}
+
+#[uniffi::export]
+pub fn accumulate_stack(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, accent: String, x: f64, y: f64, size: i64, upper: bool) -> Result<Vec<String>, OcError> {
+    conv(crate::overlay::text::accumulate_stack(&said, &fonts_or(fonts), &accent, x, y, size, upper))
+}
+
+#[uniffi::export]
+pub fn scatter(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, accent: String, size: i64, upper: bool) -> Result<Vec<String>, OcError> {
+    conv(crate::overlay::text::scatter(&said, &fonts_or(fonts), &accent, size, upper))
+}
+
+#[uniffi::export]
+pub fn glide_card(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, accent: String, x: f64, y: f64, size: i64, upper: bool) -> Result<Vec<String>, OcError> {
+    conv(crate::overlay::text::glide_card(&said, &fonts_or(fonts), &accent, x, y, size, upper))
 }
 
