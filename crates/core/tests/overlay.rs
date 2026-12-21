@@ -102,13 +102,18 @@ fn kinetic_stack_tiers_keyword_and_no_dropped_words() {
         .collect();
     let out = kinetic_stack(&said, &Fonts::default(), "#FF4343", 960.0, 170, false, false).unwrap();
     let joined = out.join("\n");
-    for w in ["alpha", "bravo", "charlie", "delta", "echo"] {
+    for w in ["alpha", "bravo", "charlie", "echo"] {
         assert_eq!(joined.matches(w).count(), 1, "word {w} exactly once: {joined}");
     }
+    // Tail accumulates: delta appears in its own event and again in the full-tail event.
+    assert_eq!(joined.matches("delta").count(), 2, "tail accumulates: {joined}");
+    assert!(joined.contains("delta echo"), "final tail event has full tail: {joined}");
     // Longest word is the keyword: accent colour + fade/scale pop at its start.
     let kw_event = out.iter().find(|e| e.contains("charlie")).unwrap();
     assert!(kw_event.contains("&H004343FF"), "kw_event: {kw_event}");
-    assert!(kw_event.contains("\\t(0,140,"), "kw_event: {kw_event}");
+    assert!(kw_event.contains("\\t(0,70,"), "kw_event: {kw_event}");
+    assert!(kw_event.contains("\\t(70,160,"), "decel stage: {kw_event}");
+    assert!(kw_event.contains("\\t(0,160,\\blur0.4)"), "blur settle: {kw_event}");
     assert!(kw_event.contains("\\fad(120,0)"), "kw_event: {kw_event}");
     assert!(kw_event.contains("0:00:00.60"), "kw_event: {kw_event}");
     assert!(out.iter().all(|e| e.contains("{\\an5")), "override tags must sit inside braces: {joined}");

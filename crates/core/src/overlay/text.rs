@@ -274,14 +274,14 @@ pub fn kinetic_stack(
         let kw_fs = fit(&texts[kw], &kw_font, size as f64);
         let small_want = size as f64 * 0.36;
         let pitch = kw_fs * 0.72;
-        let tier_tags = |font: &str, fs: f64, ty: f64, extra: Vec<Tag>| -> Result<String, String> {
+        let tier_tags = |font: &str, fs: f64, ty: f64, blur: f64, track: f64, extra: Vec<Tag>| -> Result<String, String> {
             let mut tags = vec![
                 Tag::Align { alignment: Alignment::MiddleCenter },
                 Tag::Pos { x: (W / 2) as f64, y: ty },
                 Tag::Font { name: Some(font.to_string()), size: Some(fs.round()) },
-                Tag::Spacing { pixels: round1(fs * TRACK) },
-                Tag::Border { width: Some(round1(fs * 0.042)), shadow: Some(0.0) },
-                Tag::Blur { amount: 0.5 },
+                Tag::Spacing { pixels: round1(fs * track) },
+                Tag::Border { width: Some(round1(fs * 0.02)), shadow: Some(round1(fs * 0.025)) },
+                Tag::Blur { amount: blur },
             ];
             tags.extend(extra);
             render_tags(&tags)
@@ -290,30 +290,49 @@ pub fn kinetic_stack(
         if kw > 0 {
             let lead = texts[..kw].join(" ");
             let fs = fit(&lead, &fonts.body, small_want);
-            let tags = tier_tags(&fonts.body, fs, y - pitch, vec![fade()])?;
+            let tags = tier_tags(&fonts.body, fs, y - pitch, 0.4, TRACK, vec![fade()])?;
             out.push(line(4, card[0].start, end, "Caption", &format!("{{{}}}{}", tags, lead)));
         }
         let kw_tags = tier_tags(
             &kw_font,
             kw_fs,
             y,
+            2.0,
+            0.004,
             vec![
                 Tag::Color { primary: Some(AssColor::from_hex(accent, 0)?), secondary: None, outline: None, back: None },
                 fade(),
                 Tag::Scale { x_percent: 82.0, y_percent: 82.0 },
                 Tag::Transform {
                     start_ms: 0,
-                    end_ms: 140,
+                    end_ms: 70,
+                    tags: crate::builder::TagList { tags: vec![Tag::Scale { x_percent: 97.0, y_percent: 97.0 }] },
+                },
+                Tag::Transform {
+                    start_ms: 70,
+                    end_ms: 160,
                     tags: crate::builder::TagList { tags: vec![Tag::Scale { x_percent: 100.0, y_percent: 100.0 }] },
+                },
+                Tag::Transform {
+                    start_ms: 0,
+                    end_ms: 160,
+                    tags: crate::builder::TagList { tags: vec![Tag::Blur { amount: 0.4 }] },
                 },
             ],
         )?;
         out.push(line(4, card[kw].start, end, "Caption", &format!("{{{}}}{}", kw_tags, texts[kw])));
         if kw + 1 < texts.len() {
-            let tail = texts[kw + 1..].join(" ");
-            let fs = fit(&tail, &fonts.body, small_want);
-            let tags = tier_tags(&fonts.body, fs, y + pitch, vec![fade()])?;
-            out.push(line(4, card[kw + 1].start, end, "Caption", &format!("{{{}}}{}", tags, tail)));
+            // Tail accumulates word by word (VEED's secondary line): each
+            // event from a tail word's start shows the tail so far.
+            let tail_fs = fit(&texts[kw + 1..].join(" "), &fonts.body, small_want);
+            for j in (kw + 1)..texts.len() {
+                let upto = texts[kw + 1..=j].join(" ");
+                let tags = tier_tags(&fonts.body, tail_fs, y + pitch, 0.4, TRACK, vec![fade()])?;
+                // Each cumulative snapshot ends when the next word lands,
+                // so snapshots never overprint at the same position.
+                let until = if j + 1 < texts.len() { card[j + 1].start } else { end };
+                out.push(line(4, card[j].start, until, "Caption", &format!("{{{}}}{}", tags, upto)));
+            }
         }
     }
     Ok(out)
