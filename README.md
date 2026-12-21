@@ -1,0 +1,72 @@
+# open-captions
+
+Timed-word captions for video: group spoken words into readable cards, write
+ASS/SRT/WebVTT, pick a look from presets, and burn it in with ffmpeg/libass —
+first-party, one call.
+
+Distilled from production Shorts tooling. The value is not parsing subtitle
+files (plenty of libraries do that); it is the parts above the file format:
+
+- **Grouping rules** — cards break on punctuation, length, word count and
+  pauses, and hold the way viewers expect.
+- **Speaking-word highlight** — ASS events per word, so the word being said
+  lights up live (or doesn't, if the style says so).
+- **Style presets** — default, Netflix-style translucent box, plain
+  mono cards, dialogue. Sizes are in target-frame pixels and scale with
+  PlayRes.
+- **Burn-in included** — ffmpeg + libass with the constant-rate step that
+  keeps libass frame-accurate.
+
+## Install
+
+From GitHub (PyPI coming later):
+
+    uv add "open-captions @ git+https://github.com/rayli09/open-captions"
+    # or: pip install git+https://github.com/rayli09/open-captions
+
+The library itself has **no runtime dependencies**. Burning needs ffmpeg
+(with libass) and ffprobe on PATH.
+
+## Quickstart
+
+    from open_captions import Style, Word, ass, burn
+
+    words = [
+        Word("the", 0.0, 0.3), Word("model", 0.3, 0.7),
+        Word("writes", 0.7, 1.1), Word("a", 1.1, 1.3), Word("click.", 1.3, 1.8),
+    ]
+
+    text = ass(words, 1080, 1920, Style.netflix())   # ASS subtitle file
+    # or: srt(words) / vtt(words) for plain-text formats
+
+    burn("in.mp4", "out.mp4", words, style=Style.netflix())
+
+CLI equivalents:
+
+    open-captions styles
+    open-captions make words.json captions.ass --style netflix --width 1080 --height 1920
+    open-captions burn in.mp4 out.mp4 captions.ass
+
+Words JSON format: [{"text": "Hello", "start": 0.0, "end": 1.0}]
+
+## Presets
+
+| Preset | Look |
+| --- | --- |
+| (default) | Serif card low in a portrait frame, speaking word highlighted |
+| Style.netflix() | White sans on a 75%-black rounded box, no highlight |
+| Style.plain() | Monospace cards, every word the same colour |
+| Style.dialogue() | Larger cards for multi-speaker scenes (prefix the speaker name yourself) |
+
+Every field is overridable: Style(size=64, active="#FFD700", ...).
+
+## Requirements
+
+- Python 3.11+
+- ffmpeg + ffprobe with libass, only for burn()
+- The fonts your style names, installed on the machine doing the burn
+  (pass fontsdir=... to bundle a fonts folder for libass)
+
+## License
+
+MIT
