@@ -37,6 +37,7 @@ from open_captions.open_captions import credit as _credit
 from open_captions.open_captions import emphasis as _emphasis
 from open_captions.open_captions import hook as _hook
 from open_captions.open_captions import karaoke as _karaoke
+from open_captions.open_captions import hero_swap as _hero_swap
 from open_captions.open_captions import kinetic_stack as _kinetic_stack
 from open_captions.open_captions import label as _label
 from open_captions.open_captions import nametag as _nametag
@@ -91,6 +92,7 @@ __all__ = [
     "heavy",
     "hook",
     "karaoke",
+    "hero_swap",
     "kinetic_stack",
     "label",
     "line",
@@ -361,3 +363,16 @@ def kinetic_stack(
     serif=True swaps the keyword to an italic serif face (Motion variant).
     """
     return _kinetic_stack(said, fonts, accent, y, size, upper, serif)
+
+
+def hero_swap(
+    said: list[Word],
+    fonts: Fonts | None = None,
+    accent: str = ACCENT,
+    y: float = 700.0,
+    size: int = 200,
+    upper: bool = False,
+) -> list[str]:
+    """VEED pattern: huge hero phrases swap beat by beat while the full
+    sentence accumulates word by word in a small line below."""
+    return _hero_swap(said, fonts, accent, y, size, upper)

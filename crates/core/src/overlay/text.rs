@@ -52,7 +52,7 @@ fn cards<'a>(
         }
         let fs = (size as f64).min(size as f64 * 920.0 / fit);
         let gap = shapes_gap(fs, TRACK);
-        let edge = fs * 0.042;
+        let edge = fs * 0.024;
         let base = render_tags(&[
             Tag::Align { alignment: Alignment::MiddleCenter },
             Tag::Pos { x: (W / 2) as f64, y },
@@ -90,7 +90,7 @@ fn cards<'a>(
                                 Tag::Scale { x_percent: (grow * 100.0).round(), y_percent: (grow * 100.0).round() },
                             ] },
                         },
-                        Tag::Border { width: Some(round1(fs * 0.05)), shadow: None },
+                        Tag::Border { width: Some(round1(fs * 0.028)), shadow: None },
                     ])?;
                     shown_text.push_str(&gap);
                     shown_text.push_str(&format!("{{{}}}", swell));
@@ -115,7 +115,7 @@ fn cards<'a>(
                         "{{{}}}",
                         render_tags(&[
                             Tag::Color { primary: Some(AssColor::from_hex(accent, 0)?), secondary: None, outline: None, back: None },
-                            Tag::Border { width: Some(round1(fs * 0.05)), shadow: None },
+                            Tag::Border { width: Some(round1(fs * 0.028)), shadow: None },
                         ])?
                     ));
                     shown_text.push_str(&words[i]);
@@ -299,26 +299,7 @@ pub fn kinetic_stack(
             y,
             2.0,
             0.004,
-            vec![
-                Tag::Color { primary: Some(AssColor::from_hex(accent, 0)?), secondary: None, outline: None, back: None },
-                fade(),
-                Tag::Scale { x_percent: 82.0, y_percent: 82.0 },
-                Tag::Transform {
-                    start_ms: 0,
-                    end_ms: 70,
-                    tags: crate::builder::TagList { tags: vec![Tag::Scale { x_percent: 97.0, y_percent: 97.0 }] },
-                },
-                Tag::Transform {
-                    start_ms: 70,
-                    end_ms: 160,
-                    tags: crate::builder::TagList { tags: vec![Tag::Scale { x_percent: 100.0, y_percent: 100.0 }] },
-                },
-                Tag::Transform {
-                    start_ms: 0,
-                    end_ms: 160,
-                    tags: crate::builder::TagList { tags: vec![Tag::Blur { amount: 0.4 }] },
-                },
-            ],
+            entrance_pop(Tag::Color { primary: Some(AssColor::from_hex(accent, 0)?), secondary: None, outline: None, back: None }),
         )?;
         out.push(line(4, card[kw].start, end, "Caption", &format!("{{{}}}{}", kw_tags, texts[kw])));
         if kw + 1 < texts.len() {
@@ -338,6 +319,102 @@ pub fn kinetic_stack(
     Ok(out)
 }
 
+/// Editorial keyword entrance: fade in, then a two-stage decelerating
+/// scale pop (82 -> 97 in 70ms, -> 100 by 160ms) while blur settles
+/// 2.0 -> 0.4 — the arrivals in the Motion/InVideo references.
+fn entrance_pop(color: Tag) -> Vec<Tag> {
+    vec![
+        color,
+        Tag::Fade { fade_in_ms: Some(120), fade_out_ms: Some(0) },
+        Tag::Scale { x_percent: 82.0, y_percent: 82.0 },
+        Tag::Transform {
+            start_ms: 0,
+            end_ms: 70,
+            tags: crate::builder::TagList { tags: vec![Tag::Scale { x_percent: 97.0, y_percent: 97.0 }] },
+        },
+        Tag::Transform {
+            start_ms: 70,
+            end_ms: 160,
+            tags: crate::builder::TagList { tags: vec![Tag::Scale { x_percent: 100.0, y_percent: 100.0 }] },
+        },
+        Tag::Transform {
+            start_ms: 0,
+            end_ms: 160,
+            tags: crate::builder::TagList { tags: vec![Tag::Blur { amount: 0.4 }] },
+        },
+    ]
+}
+
+/// VEED pattern: huge hero phrases (<=2 words / 14 chars) swap beat by
+/// beat at `y` in the heavy face with the editorial entrance, while the
+/// full sentence accumulates word by word in a small line below.
+pub fn hero_swap(
+    said: &[Word],
+    fonts: &Fonts,
+    accent: &str,
+    y: f64,
+    size: i64,
+    upper: bool,
+) -> Result<Vec<Event>, String> {
+    if said.is_empty() {
+        return Ok(Vec::new());
+    }
+    let end_all = said.last().unwrap().end + 0.3;
+    let clean = |w: &Word| w.text.trim_end_matches(|c: char| ",.;:!?\u{2014}".contains(c)).to_string();
+    let shown = |texts: &[String]| -> Vec<String> {
+        texts.iter().map(|t| escape_text(&if upper { t.to_uppercase() } else { t.clone() })).collect()
+    };
+    let fit = |text: &str, font: &str, want: f64| -> f64 {
+        let w = width(text, font, want, fonts, 0.0);
+        if w > 0.0 { want.min(want * 920.0 / w) } else { want }
+    };
+    let mut out: Vec<Event> = Vec::new();
+    let mut i = 0usize;
+    while i < said.len() {
+        let mut j = i + 1;
+        let mut text = clean(&said[i]);
+        while j < said.len() && j - i < 2 {
+            let cand = format!("{} {}", text, clean(&said[j]));
+            if cand.chars().count() > 14 { break; }
+            text = cand;
+            j += 1;
+        }
+        let chunk_end = if j < said.len() { said[j].start } else { end_all };
+        let one = shown(&[text]);
+        let fs = fit(&one[0], &fonts.heavy, size as f64);
+        let tags = render_tags(&[
+            Tag::Align { alignment: Alignment::MiddleCenter },
+            Tag::Pos { x: (W / 2) as f64, y },
+            Tag::Font { name: Some(fonts.heavy.clone()), size: Some(fs.round()) },
+            Tag::Spacing { pixels: round1(fs * 0.004) },
+            Tag::Border { width: Some(round1(fs * 0.018)), shadow: Some(round1(fs * 0.022)) },
+            Tag::Blur { amount: 2.0 },
+        ])?;
+        let pop = entrance_pop(Tag::Color { primary: Some(AssColor::from_hex(accent, 0)?), secondary: None, outline: None, back: None });
+        let combined = format!("{}{}", tags, render_tags(&pop)?);
+        out.push(line(4, said[i].start, chunk_end, "Caption", &format!("{{{}}}{}", combined, one[0])));
+        i = j;
+    }
+    let all: Vec<String> = said.iter().map(&clean).collect();
+    let full = shown(&all);
+    let sub_fs = fit(&full.join(" "), &fonts.body, size as f64 * 0.3);
+    let sub_y = y + size as f64 * 1.35;
+    for k in 0..said.len() {
+        let upto = full[..=k].join(" ");
+        let until = if k + 1 < said.len() { said[k + 1].start } else { end_all };
+        let tags = render_tags(&[
+            Tag::Align { alignment: Alignment::MiddleCenter },
+            Tag::Pos { x: (W / 2) as f64, y: sub_y },
+            Tag::Font { name: Some(fonts.body.clone()), size: Some(sub_fs.round()) },
+            Tag::Spacing { pixels: round1(sub_fs * TRACK) },
+            Tag::Border { width: Some(round1(sub_fs * 0.02)), shadow: Some(round1(sub_fs * 0.025)) },
+            Tag::Blur { amount: 0.4 },
+            Tag::Fade { fade_in_ms: Some(150), fade_out_ms: Some(0) },
+        ])?;
+        out.push(line(4, said[k].start, until, "Caption", &format!("{{{}}}{}", tags, upto)));
+    }
+    Ok(out)
+}
 pub fn karaoke(
     said: &[Word],
     fonts: &Fonts,
@@ -481,7 +558,7 @@ pub fn chip(
             Tag::Move { x1: x - 40.0, y1: ry, x2: x, y2: ry, start_ms: 0, end_ms: 250 },
             Tag::Font { name: Some(fonts.heavy.clone()), size: Some(fs) },
             Tag::Spacing { pixels: round1(fs * TRACK) },
-            Tag::Border { width: Some(round1(fs * 0.035)), shadow: Some(0.0) },
+            Tag::Border { width: Some(round1(fs * 0.024)), shadow: Some(round1(fs * 0.025)) },
             Tag::Blur { amount: 0.4 },
             Tag::Fade { fade_in_ms: Some(250), fade_out_ms: Some(250) },
         ])?;

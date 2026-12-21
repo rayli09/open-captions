@@ -1,5 +1,5 @@
 use open_captions::overlay::core::{Fonts, Track, TrackPoint};
-use open_captions::overlay::text::{kinetic_stack, wordpop};
+use open_captions::overlay::text::{hero_swap, kinetic_stack, wordpop};
 use open_captions::overlay::{caption, credit, hook, karaoke, label, nametag, Anchor};
 use open_captions::words::Word;
 
@@ -135,6 +135,23 @@ fn kinetic_stack_serif_variant_uses_italic_serif_keyword() {
 fn kinetic_stack_empty_input_is_empty() {
     let out = kinetic_stack(&[], &Fonts::default(), "#E5C97E", 960.0, 170, false, false).unwrap();
     assert!(out.is_empty());
+}
+
+#[test]
+fn hero_swap_swaps_hero_and_accumulates() {
+    let said: Vec<Word> = ["honestly", "we", "built", "it", "badly"]
+        .iter()
+        .enumerate()
+        .map(|(i, t)| Word::new(*t, i as f64 * 0.5, i as f64 * 0.5 + 0.4).unwrap())
+        .collect();
+    let out = hero_swap(&said, &Fonts::default(), "#E5C97E", 700.0, 200, false).unwrap();
+    let joined = out.join("\n");
+    // Hero track swaps in <=2-word chunks with the editorial entrance pop.
+    assert!(joined.contains("honestly"), "hero chunk: {joined}");
+    assert!(joined.contains("\\t(0,70,"), "decel pop: {joined}");
+    assert!(joined.contains("\\t(0,160,\\blur0.4)"), "blur settle: {joined}");
+    // Accumulation track ends with the full sentence in one event.
+    assert!(joined.contains("honestly we built it badly"), "accumulated line: {joined}");
 }
 
 #[test]

@@ -508,3 +508,8 @@ pub fn kinetic_stack(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>
     conv(crate::overlay::text::kinetic_stack(&said, &fonts_or(fonts), &accent, y, size, upper, serif))
 }
 
+#[uniffi::export]
+pub fn hero_swap(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, accent: String, y: f64, size: i64, upper: bool) -> Result<Vec<String>, OcError> {
+    conv(crate::overlay::text::hero_swap(&said, &fonts_or(fonts), &accent, y, size, upper))
+}
+
