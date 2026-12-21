@@ -30,8 +30,9 @@ The same engine also ships as a standalone Rust CLI binary:
     open-captions burn in.mp4 out.mp4 captions.ass
 
 The whole engine is Rust (word model, grouping, writers, presets, raw
-builder, overlay looks, burn), exposed to Python as open_captions._core
-via PyO3. No Python runtime dependencies.
+builder, overlay looks, burn), exposed to Python through UniFFI-generated
+bindings (built by maturin from the Rust core; no hand-written glue).
+No Python runtime dependencies.
 Burning needs ffmpeg (with libass) and ffprobe on PATH.
 
 ## Quickstart

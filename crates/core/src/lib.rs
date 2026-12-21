@@ -5,6 +5,7 @@
 //! (grouping, writers) in the middle, the raw builder at the bottom.
 
 pub mod builder;
+pub mod ffi;
 pub mod burn;
 pub mod grouping;
 pub mod overlay;
@@ -20,3 +21,5 @@ pub use grouping::{cards, spans, word_text, Shown};
 pub use styles::{HighlightMode, Style};
 pub use words::{timed, Speech, Word};
 pub use writers::{ass, color, srt, stamp, vtt};
+
+uniffi::setup_scaffolding!();

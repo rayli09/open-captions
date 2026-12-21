@@ -18,8 +18,8 @@ pub fn cards(said: &[Word], style: &Style) -> Vec<Vec<Word>> {
             let mut text: String = card.iter().map(|x| x.text.as_str()).collect::<Vec<_>>().join(" ");
             text.push(' ');
             text.push_str(&w.text);
-            if text.chars().count() > style.max_chars
-                || card.len() >= style.max_words
+            if text.chars().count() as i64 > style.max_chars
+                || card.len() as i64 >= style.max_words
                 || w.start - card[card.len() - 1].end > style.max_gap
             {
                 out.push(std::mem::take(&mut card));
@@ -37,13 +37,16 @@ pub fn cards(said: &[Word], style: &Style) -> Vec<Vec<Word>> {
     out
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct Shown {
     pub words: Vec<Word>,
     pub end: f64,
 }
 
 pub fn spans(said: &[Word], style: &Style) -> Result<Vec<Shown>, String> {
+    for word in said {
+        word.validate()?;
+    }
     for pair in said.windows(2) {
         let (prev, nxt) = (&pair[0], &pair[1]);
         if nxt.start < prev.start {

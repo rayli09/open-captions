@@ -1,7 +1,7 @@
-use open_captions_core::grouping::{cards, spans};
-use open_captions_core::styles::Style;
-use open_captions_core::words::{timed, Word};
-use open_captions_core::writers::ass;
+use open_captions::grouping::{cards, spans};
+use open_captions::styles::Style;
+use open_captions::words::{timed, Word};
+use open_captions::writers::ass;
 
 fn w(text: &str, start: f64, end: f64) -> Word {
     Word::new(text, start, end).unwrap()
@@ -58,7 +58,7 @@ fn ass_golden_default_and_netflix() {
 #[test]
 fn karaoke_mode_sweeps() {
     let said = vec![w("the", 0.0, 0.3), w("model", 0.3, 0.7)];
-    let style = Style { highlight: open_captions_core::styles::HighlightMode::Karaoke, ..Style::default() };
+    let style = Style { highlight: open_captions::styles::HighlightMode::Karaoke, ..Style::default() };
     let text = ass(&said, 1080, 1920, &style).unwrap();
     assert!(text.contains("\\kf30"));
     assert_eq!(text.matches("Dialogue:").count(), 1);

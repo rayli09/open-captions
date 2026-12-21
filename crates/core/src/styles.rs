@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default, uniffi::Enum)]
 #[serde(rename_all = "lowercase")]
 pub enum HighlightMode {
     #[default]
@@ -11,23 +11,50 @@ pub enum HighlightMode {
     None,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+impl std::fmt::Debug for HighlightMode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let name = match self {
+            HighlightMode::Word => "Word",
+            HighlightMode::Karaoke => "Karaoke",
+            HighlightMode::None => "None",
+        };
+        write!(f, "HighlightMode::{}", name)
+    }
+}
+
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, uniffi::Record)]
 pub struct Style {
+    #[uniffi(default = "NewComputerModern10")]
     pub font: String,
+    #[uniffi(default = 76)]
     pub size: i64,
+    #[uniffi(default = "#FFFFFF")]
     pub color: String,
+    #[uniffi(default = "#F7D96F")]
     pub active: String,
+    #[uniffi(default = "#000000")]
     pub outline: String,
+    #[uniffi(default = 4.0)]
     pub outline_width: f64,
+    #[uniffi(default = 520)]
     pub bottom: i64,
-    pub max_chars: usize,
-    pub max_words: usize,
+    #[uniffi(default = 18)]
+    pub max_chars: i64,
+    #[uniffi(default = 4)]
+    pub max_words: i64,
+    #[uniffi(default = 0.6)]
     pub max_gap: f64,
+    #[uniffi(default = 0.35)]
     pub hold: f64,
+    #[uniffi(default = false)]
     pub upper: bool,
     pub highlight: HighlightMode,
+    #[uniffi(default = false)]
     pub active_bold: bool,
+    #[uniffi(default = 1)]
     pub border_style: i64,
+    #[uniffi(default = "&H80000000")]
     pub back_color: String,
 }
 

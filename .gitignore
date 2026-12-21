@@ -1,9 +1,10 @@
-.venv/
-target/
-__pycache__/
+!examples/*.mp4
 *.egg-info/
+*.mp4
+*.so
+.venv/
+__pycache__/
 dist/
 media/
-*.mp4
-!examples/*.mp4
-*.so
+python/open_captions/open_captions/
+target/

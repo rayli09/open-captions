@@ -11,13 +11,13 @@ dependencies = []
 open-captions = "open_captions.cli:main"
 
 [build-system]
-requires = ["maturin>=1.7,<2.0"]
+requires = ["maturin>=1.7,<2.0", "uniffi-bindgen==0.28.3"]
 build-backend = "maturin"
 
 [tool.maturin]
-manifest-path = "crates/py/Cargo.toml"
+manifest-path = "crates/core/Cargo.toml"
+bindings = "uniffi"
 python-source = "python"
-module-name = "open_captions._core"
 
 [dependency-groups]
 dev = ["pytest", "ruff", "ty"]

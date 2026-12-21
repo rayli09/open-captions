@@ -28,15 +28,21 @@ pub const PLATE: &str = "#0E1014";
 
 pub type Event = String;
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct Fonts {
+    #[uniffi(default = "Inter ExtraBold")]
     pub caption: String,
+    #[uniffi(default = "Inter SemiBold")]
     pub body: String,
+    #[uniffi(default = "Inter SemiBold")]
     pub plate: String,
+    #[uniffi(default = "Inter Black")]
     pub heavy: String,
+    #[uniffi(default = "IBM Plex Mono Medium")]
     pub label: String,
+    #[uniffi(default = "IBM Plex Mono Bold")]
     pub number: String,
-    pub dir: Option<PathBuf>,
+    pub dir: Option<String>,
 }
 
 impl Default for Fonts {
@@ -54,29 +60,64 @@ impl Default for Fonts {
 }
 
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct TrackPoint {
+    pub x: f64,
+    pub y: f64,
+    pub visible: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct Point {
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct Rect4 {
+    pub x0: f64,
+    pub y0: f64,
+    pub x1: f64,
+    pub y1: f64,
+}
+
+#[derive(Debug, Clone, uniffi::Object)]
 pub struct Track {
-    pub points: Vec<(f64, f64, bool)>,
+    pub points: Vec<TrackPoint>,
     pub fps: f64,
     pub at: f64,
 }
 
+#[uniffi::export]
 impl Track {
-    pub fn new(points: Vec<(f64, f64, bool)>) -> Self {
-        Self { points, fps: FPS, at: 0.0 }
+    #[uniffi::constructor]
+    pub fn new(points: Vec<TrackPoint>, fps: f64, at: f64) -> Self {
+        Self { points, fps, at }
     }
 
-    pub fn call(&self, t: f64) -> Option<(f64, f64)> {
+    pub fn points(&self) -> Vec<TrackPoint> {
+        self.points.clone()
+    }
+
+    pub fn fps(&self) -> f64 {
+        self.fps
+    }
+
+    pub fn at(&self) -> f64 {
+        self.at
+    }
+
+    pub fn call(&self, t: f64) -> Option<Point> {
         let i = ((t - self.at) * self.fps + 1e-6).floor();
         if i < 0.0 || i as usize >= self.points.len() {
             return None;
         }
-        let (x, y, visible) = self.points[i as usize];
-        if visible { Some((x, y)) } else { None }
+        let p = &self.points[i as usize];
+        if p.visible { Some(Point { x: p.x, y: p.y }) } else { None }
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub enum Anchor {
     Point(f64, f64),
     Track(Track),
@@ -86,7 +127,7 @@ impl Anchor {
     pub fn at(&self, t: f64) -> Option<(f64, f64)> {
         match self {
             Anchor::Point(x, y) => Some((*x, *y)),
-            Anchor::Track(track) => track.call(t),
+            Anchor::Track(track) => track.call(t).map(|p| (p.x, p.y)),
         }
     }
 }
@@ -106,7 +147,7 @@ pub fn anchors(path: &Path, at: f64) -> Result<HashMap<String, Track>, String> {
         .and_then(|v| v.as_object())
         .ok_or_else(|| format!("{:?} has no points object", path))?;
     for (name, frames) in points {
-        let mut pts: Vec<(f64, f64, bool)> = Vec::new();
+        let mut pts: Vec<TrackPoint> = Vec::new();
         if let Some(frames) = frames.as_array() {
             for frame in frames {
                 let (x, y, visible) = if let Some(obj) = frame.as_object() {
@@ -123,7 +164,7 @@ pub fn anchors(path: &Path, at: f64) -> Result<HashMap<String, Track>, String> {
                 } else {
                     continue;
                 };
-                pts.push((x * sx, y * sy, visible));
+                pts.push(TrackPoint { x: x * sx, y: y * sy, visible });
             }
         }
         out.insert(name.clone(), Track { points: pts, fps, at });
@@ -131,10 +172,10 @@ pub fn anchors(path: &Path, at: f64) -> Result<HashMap<String, Track>, String> {
     Ok(out)
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct Projection {
-    pub resolution: (f64, f64),
-    pub pixels: (f64, f64, f64, f64),
+    pub resolution: Point,
+    pub pixels: Rect4,
 }
 
 impl Projection {
@@ -157,17 +198,18 @@ impl Projection {
         }
         if resolution.len() == 2 && box_values.len() == 4 && nums.len() == 6 {
             return Ok(Self {
-                resolution: (nums[0], nums[1]),
-                pixels: (nums[2], nums[3], nums[4], nums[5]),
+                resolution: Point { x: nums[0], y: nums[1] },
+                pixels: Rect4 { x0: nums[2], y0: nums[3], x1: nums[4], y1: nums[5] },
             });
         }
         Err(bad())
     }
 }
 
-pub fn projected(entry: &Projection) -> (f64, f64) {
-    let ((w, h), (x0, y0, x1, y1)) = (entry.resolution, entry.pixels);
-    ((x0 + x1) / 2.0 * W as f64 / w, (y0 + y1) / 2.0 * H as f64 / h)
+pub fn projected(entry: &Projection) -> Point {
+    let (w, h) = (entry.resolution.x, entry.resolution.y);
+    let (x0, y0, x1, y1) = (entry.pixels.x0, entry.pixels.y0, entry.pixels.x1, entry.pixels.y1);
+    Point { x: (x0 + x1) / 2.0 * W as f64 / w, y: (y0 + y1) / 2.0 * H as f64 / h }
 }
 
 type FontCache = HashMap<(String, Option<PathBuf>), Option<Arc<Font>>>;
@@ -244,7 +286,7 @@ fn face_uncached(name: &str, dir: Option<&Path>) -> Option<Arc<Font>> {
 /// it cannot be found). libass sizes by line height, so a glyph em is EM
 /// of size. Measured at 100px then scaled, like the Python did.
 pub fn width(text: &str, font_name: &str, size: f64, fonts: &Fonts, spacing: f64) -> f64 {
-    let wide = match face(font_name, fonts.dir.as_deref()) {
+    let wide = match face(font_name, fonts.dir.as_deref().map(Path::new)) {
         Some(font) => {
             let mut layout = Layout::new(CoordinateSystem::PositiveYDown);
             layout.reset(&LayoutSettings::default());

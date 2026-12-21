@@ -6,11 +6,11 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from open_captions import Style, Word, overlay, spans
+from open_captions import HighlightMode, Style, Word, overlay, spans
 from open_captions.burn import burn as finish
 
 SAID = [
-    Word(t, i * 0.3, i * 0.3 + 0.25)
+    Word(text=t, start=i * 0.3, end=i * 0.3 + 0.25)
     for i, t in enumerate(["AI", "has", "no", "hands", "so", "who"])
 ]
 
@@ -43,7 +43,7 @@ def test_caption_is_heavy_text_as_spoken_in_the_lower_band_with_keyword_colour()
 
 def test_karaoke_has_a_plate_per_line_one_text_per_word_and_keywords_in_red():
     out = overlay.karaoke(SAID, keywords=("hands",))
-    cards = spans(SAID, Style(max_chars=28, max_words=6))
+    cards = spans(SAID, Style(highlight=HighlightMode.WORD, max_chars=28, max_words=6))
     assert len(events(out, "Shape")) >= len(cards)  # a plate per line
     assert len(events(out, "Plate")) >= sum(len(c.words) for c in cards)
     assert all("\\c&H004343FF\\b1}hands" in e for e in out if "hands" in e)  # #FF4343
@@ -170,7 +170,8 @@ def test_label_is_a_bordered_tag_with_a_leader_and_a_dot():
 
 def test_projected_scales_a_bench_row_centre_to_the_frame():
     entry = {"resolution": [540, 960], "row": {"pixels": [100, 200, 300, 400]}}
-    assert overlay.projected(overlay.Projection.from_bench(entry)) == (400, 600)
+    point = overlay.projected(overlay.Projection.from_bench(entry))
+    assert (point.x, point.y) == (400.0, 600.0)
 
 
 def test_every_style_an_overlay_uses_is_defined_in_the_file():

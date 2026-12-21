@@ -6,14 +6,13 @@ presets, ffmpeg/libass burn-in. Pure-Python library, zero runtime deps.
 ## Layout
 
 - crates/core — the Rust engine: words, styles, grouping, builder, writers, burn (layer 3 lives here)
-- crates/py — PyO3 bindings, built by maturin as open_captions._core
 - crates/cli — the standalone open-captions binary (make / styles / burn)
-- python/open_captions — Python package: _core re-exports, overlay.py shim over the Rust overlay, burn dispatcher, cli.py
+- python/open_captions — thin Python facade over the generated bindings: __init__ re-exports, overlay.py defaults shim, burn dispatcher, cli.py (generated bindings + lib land in open_captions/open_captions/ at build time, gitignored)
 - examples/gallery.py — renders the preset contact sheet PNG (needs Pillow)
 
 ## Commands
 
-- uv run pytest (uv sync builds the Rust extension via maturin)
+- uv sync (maturin UniFFI mode: builds the Rust lib and generates the Python bindings; uniffi-bindgen is a build requirement) then uv run pytest
 - uv run ruff check . && uv run ruff format --check . && uv run ty check python tests
 - cargo test -p open-captions-core -p open-captions-cli && cargo clippy -p open-captions-core -p open-captions-cli
 - uv run open-captions styles

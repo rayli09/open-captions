@@ -65,7 +65,7 @@ pub fn ass(said: &[Word], width: i64, height: i64, style: &Style) -> Result<Stri
                 let mut event = AssEvent::new(
                     card[0].start,
                     end.max(card[0].start + 0.01),
-                    EventText::Runs(vec![Run::plain(texts.join(" "))]),
+                    EventText::Runs { list: crate::builder::RunList { runs: vec![Run::plain(texts.join(" "))] } },
                 )?;
                 event.style = "Card".to_string();
                 events.push(event);
@@ -86,7 +86,7 @@ pub fn ass(said: &[Word], width: i64, height: i64, style: &Style) -> Result<Stri
                 let mut event = AssEvent::new(
                     card[0].start,
                     end.max(card[0].start + 0.01),
-                    EventText::Runs(runs),
+                    EventText::Runs { list: crate::builder::RunList { runs } },
                 )?;
                 event.style = "Card".to_string();
                 events.push(event);
@@ -97,7 +97,7 @@ pub fn ass(said: &[Word], width: i64, height: i64, style: &Style) -> Result<Stri
                     let mut event = AssEvent::new(
                         w.start,
                         until.max(w.start + 0.01),
-                        EventText::Runs(word_runs(&texts, i, active, style.active_bold)),
+                        EventText::Runs { list: crate::builder::RunList { runs: word_runs(&texts, i, active, style.active_bold) } },
                     )?;
                     event.style = "Card".to_string();
                     events.push(event);

@@ -119,7 +119,7 @@ pub fn label(
                 if let Some(p) = track.call(ts + 0.5 / fps) {
                     out.extend(label_at(
                         text,
-                        p,
+                        (p.x, p.y),
                         offset,
                         ts,
                         ts + 1.0 / fps,

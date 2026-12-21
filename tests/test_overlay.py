@@ -3,7 +3,7 @@ import re
 from open_captions import Word, overlay
 
 SAID = [
-    Word(t, i * 0.3, i * 0.3 + 0.25)
+    Word(text=t, start=i * 0.3, end=i * 0.3 + 0.25)
     for i, t in enumerate(["AI", "has", "no", "hands", "so", "who"])
 ]
 

@@ -4,10 +4,10 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use open_captions_core::burn::burn_file;
-use open_captions_core::styles::Style;
-use open_captions_core::words::Word;
-use open_captions_core::writers::{ass, srt, vtt};
+use open_captions::burn::burn_file;
+use open_captions::styles::Style;
+use open_captions::words::Word;
+use open_captions::writers::{ass, srt, vtt};
 
 #[derive(Parser)]
 #[command(name = "open-captions", about = "Timed-word captions for video")]

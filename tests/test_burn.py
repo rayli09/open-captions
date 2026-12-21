@@ -8,7 +8,7 @@ from open_captions.burn import burn_command
 
 
 def test_burn_command_is_constant_rate_then_ass() -> None:
-    cmd = burn_command(Path("/v/in.mp4"), Path("/v/out.mp4"), "caps.ass", "30000/1001")
+    cmd = burn_command("/v/in.mp4", "/v/out.mp4", "caps.ass", "30000/1001", None)
     joined = ",".join(cmd)
     assert cmd[0] == "ffmpeg"
     assert "fps=30000/1001,ass=caps.ass" in joined
@@ -17,7 +17,7 @@ def test_burn_command_is_constant_rate_then_ass() -> None:
 
 def test_burn_command_escapes_fontsdir(tmp_path: Path) -> None:
     fonts = tmp_path / "my fonts"
-    cmd = burn_command(Path("/v/in.mp4"), Path("/v/out.mp4"), "caps.ass", "30", fonts)
+    cmd = burn_command("/v/in.mp4", "/v/out.mp4", "caps.ass", "30", str(fonts))
     assert any("fontsdir=" in arg and "my fonts" in arg for arg in cmd)
 
 
@@ -39,7 +39,9 @@ def test_burn_words_end_to_end(tmp_path: Path) -> None:
         check=True,
     )
     out = tmp_path / "out.mp4"
-    burn(src, out, [Word("Hello there", 0.0, 0.8)], width=640, height=360)
+    burn(
+        src, out, [Word(text="Hello there", start=0.0, end=0.8)], width=640, height=360
+    )
     assert out.exists() and out.stat().st_size > 0
     streams = subprocess.run(
         [

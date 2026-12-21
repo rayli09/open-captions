@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, uniffi::Record)]
 pub struct Word {
     pub text: String,
     pub start: f64,
@@ -34,7 +34,7 @@ impl Word {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, uniffi::Record)]
 pub struct Speech {
     pub audio: Vec<u8>,
     pub text: String,

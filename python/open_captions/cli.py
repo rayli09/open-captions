@@ -5,18 +5,32 @@ import json
 import sys
 from pathlib import Path
 
-from open_captions._core import Style, Word, ass, srt, vtt
 from open_captions.burn import burn
+from open_captions.open_captions import (
+    Style,
+    Word,
+    ass,
+    blender_style,
+    default_style,
+    dialogue_style,
+    netflix_style,
+    paper_style,
+    plain_style,
+    retrieval_style,
+    srt,
+    uppercase_style,
+    vtt,
+)
 
 PRESETS: dict[str, Style] = {
-    "default": Style(),
-    "netflix": Style.netflix(),
-    "plain": Style.plain(),
-    "dialogue": Style.dialogue(),
-    "blender": Style.blender(),
-    "retrieval": Style.retrieval(),
-    "upper": Style.uppercase(),
-    "paper": Style.paper(),
+    "default": default_style(),
+    "netflix": netflix_style(),
+    "plain": plain_style("Courier New", "#FFFFFF", "#000000", 2.0),
+    "dialogue": dialogue_style(),
+    "blender": blender_style(1080, 1920),
+    "retrieval": retrieval_style(),
+    "upper": uppercase_style(),
+    "paper": paper_style(),
 }
 
 
@@ -55,7 +69,7 @@ def main(argv: list[str] | None = None) -> None:
         burn(args.video, args.out, args.captions, fps=args.fps, fontsdir=args.fontsdir)
         return
     words = [
-        Word(d["text"], float(d["start"]), float(d["end"]))
+        Word(text=d["text"], start=float(d["start"]), end=float(d["end"]))
         for d in json.loads(args.words.read_text(encoding="utf-8"))
     ]
     style = PRESETS[args.style]

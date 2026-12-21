@@ -47,11 +47,12 @@ pub fn parse_stamp(text: &str) -> Result<f64, String> {
     Ok(hours * 3600.0 + minutes * 60.0 + seconds + frac)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
 pub struct AssColor {
     pub red: i64,
     pub green: i64,
     pub blue: i64,
+    #[uniffi(default = 0)]
     pub alpha: i64,
 }
 
@@ -99,7 +100,7 @@ impl AssColor {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 #[repr(i64)]
 pub enum Alignment {
     BottomLeft = 1,
@@ -113,7 +114,7 @@ pub enum Alignment {
     TopRight = 9,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum Tag {
     Color { primary: Option<AssColor>, secondary: Option<AssColor>, outline: Option<AssColor>, back: Option<AssColor> },
     Alpha { primary: Option<i64>, secondary: Option<i64>, outline: Option<i64>, back: Option<i64>, all: Option<i64> },
@@ -128,7 +129,7 @@ pub enum Tag {
     Scale { x_percent: f64, y_percent: f64 },
     Spacing { pixels: f64 },
     Reset { style_name: Option<String> },
-    Transform { start_ms: i64, end_ms: i64, tags: Vec<Tag> },
+    Transform { start_ms: i64, end_ms: i64, tags: TagList },
     Drawing { enabled: bool },
     Karaoke { duration_cs: i64, filled: bool },
 }
@@ -229,7 +230,7 @@ impl Tag {
             }
             Tag::Transform { start_ms, end_ms, tags } => {
                 let mut body = String::new();
-                for tag in tags {
+                for tag in &tags.tags {
                     body.push_str(&tag.render()?);
                 }
                 out.push_str(&format!("\\t({},{},{})", start_ms, end_ms, body));
@@ -268,7 +269,7 @@ pub fn escape_text(text: &str) -> String {
     text.replace('\\', "\\\\").replace('{', "(").replace('}', ")")
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct Run {
     pub text: String,
     pub tags: Vec<Tag>,
@@ -288,30 +289,48 @@ impl Run {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct AssStyle {
+    #[uniffi(default = "Default")]
     pub name: String,
+    #[uniffi(default = "Arial")]
     pub font: String,
+    #[uniffi(default = 36.0)]
     pub size: f64,
     pub primary: AssColor,
     pub secondary: AssColor,
     pub outline: AssColor,
     pub back: AssColor,
+    #[uniffi(default = false)]
     pub bold: bool,
+    #[uniffi(default = false)]
     pub italic: bool,
+    #[uniffi(default = false)]
     pub underline: bool,
+    #[uniffi(default = false)]
     pub strikeout: bool,
+    #[uniffi(default = 100.0)]
     pub scale_x: f64,
+    #[uniffi(default = 100.0)]
     pub scale_y: f64,
+    #[uniffi(default = 0.0)]
     pub spacing: f64,
+    #[uniffi(default = 0.0)]
     pub angle: f64,
+    #[uniffi(default = 1)]
     pub border_style: i64,
+    #[uniffi(default = 4.0)]
     pub outline_width: f64,
+    #[uniffi(default = 0.0)]
     pub shadow: f64,
     pub alignment: Alignment,
+    #[uniffi(default = 60)]
     pub margin_left: i64,
+    #[uniffi(default = 60)]
     pub margin_right: i64,
+    #[uniffi(default = 60)]
     pub margin_vertical: i64,
+    #[uniffi(default = 1)]
     pub encoding: i64,
 }
 
@@ -388,23 +407,40 @@ impl AssStyle {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
-pub enum EventText {
-    Raw(String),
-    Runs(Vec<Run>),
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct RunList {
+    pub runs: Vec<Run>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct TagList {
+    pub tags: Vec<Tag>,
+}
+
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
+pub enum EventText {
+    Raw(String),
+    Runs { list: RunList },
+}
+
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct AssEvent {
     pub start: f64,
     pub end: f64,
     pub text: EventText,
+    #[uniffi(default = "Default")]
     pub style: String,
+    #[uniffi(default = 0)]
     pub layer: i64,
+    #[uniffi(default = "")]
     pub name: String,
+    #[uniffi(default = 0)]
     pub margin_left: i64,
+    #[uniffi(default = 0)]
     pub margin_right: i64,
+    #[uniffi(default = 0)]
     pub margin_vertical: i64,
+    #[uniffi(default = "")]
     pub effect: String,
 }
 
@@ -463,9 +499,9 @@ impl AssEvent {
     pub fn render_text(&self) -> Result<String, String> {
         match &self.text {
             EventText::Raw(s) => Ok(s.clone()),
-            EventText::Runs(runs) => {
+            EventText::Runs { list } => {
                 let mut out = String::new();
-                for run in runs {
+                for run in &list.runs {
                     out.push_str(&run.render()?);
                 }
                 Ok(out)

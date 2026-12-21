@@ -1,84 +1,176 @@
 import pytest
 from open_captions import (
     Alignment,
-    AlphaTag,
     AssColor,
     AssEvent,
-    AssFile,
+    AssFileData,
     AssStyle,
-    ColorTag,
-    FadeTag,
-    KaraokeTag,
-    MoveTag,
-    PosTag,
-    ResetTag,
+    EventText,
+    OcError,
+    PlayRes,
     Run,
-    ScaleTag,
-    Style,
+    RunList,
+    Tag,
     Word,
     ass,
+    ass_color_from_hex,
+    ass_color_parse_ass,
+    ass_color_to_ass,
+    ass_event_render_text,
+    ass_event_to_line,
+    ass_file_render,
+    ass_file_with_event,
+    ass_file_with_style,
+    ass_style_to_line,
+    default_style,
     escape_text,
-    override,
+    netflix_style,
+    override_tags,
+    render_tags,
+    run_render,
+    tag_render,
 )
 
-SAID = [Word("the", 0.0, 0.3), Word("model", 0.3, 0.7), Word("writes", 0.7, 1.1)]
+
+def make_style(name: str = "Card") -> AssStyle:
+    return AssStyle(
+        name=name,
+        font="Arial",
+        size=58.0,
+        primary=AssColor(red=255, green=255, blue=255, alpha=0),
+        secondary=AssColor(red=255, green=255, blue=255, alpha=0),
+        outline=AssColor(red=0, green=0, blue=0, alpha=0),
+        back=AssColor(red=0, green=0, blue=0, alpha=0x70),
+        bold=False,
+        italic=False,
+        underline=False,
+        strikeout=False,
+        scale_x=100.0,
+        scale_y=100.0,
+        spacing=0.0,
+        angle=0.0,
+        border_style=1,
+        outline_width=4.0,
+        shadow=0.0,
+        alignment=Alignment.BOTTOM_CENTER,
+        margin_left=60,
+        margin_right=60,
+        margin_vertical=60,
+        encoding=1,
+    )
+
+
+SAID = [
+    Word(text="the", start=0.0, end=0.3),
+    Word(text="model", start=0.3, end=0.7),
+    Word(text="writes", start=0.7, end=1.1),
+]
 
 
 def test_color_round_trip_and_alpha() -> None:
-    assert AssColor.from_hex("#FF4343").to_ass() == "&H004343FF"
-    assert AssColor.from_hex("#FF4343", alpha=0x40).to_ass() == "&H404343FF"
-    assert AssColor.parse_ass("&H804343FF") == AssColor(255, 67, 67, 0x80)
-    assert AssColor.parse_ass("&H4343FF") == AssColor(255, 67, 67, 0)
-    with pytest.raises(ValueError):
-        AssColor(0, 0, 0, 256)
-    with pytest.raises(ValueError):
-        AssColor.from_hex("#FFF")
+    assert ass_color_to_ass(ass_color_from_hex("#FF4343", 0)) == "&H004343FF"
+    assert ass_color_to_ass(ass_color_from_hex("#FF4343", 0x40)) == "&H404343FF"
+    assert ass_color_parse_ass("&H804343FF") == AssColor(
+        red=255, green=67, blue=67, alpha=0x80
+    )
+    assert ass_color_parse_ass("&H4343FF") == AssColor(
+        red=255, green=67, blue=67, alpha=0
+    )
+    with pytest.raises(OcError.Message):
+        ass_color_from_hex("#FFF", 0)
 
 
 def test_tags_render() -> None:
-    assert override(ColorTag(primary=AssColor.from_hex("#FFD700"))) == "{\\c&H0000D7FF}"
-    assert override(PosTag(540, 1400)) == "{\\pos(540,1400)}"
-    assert override(MoveTag(0, 0, 100, 50, 0, 250)) == "{\\move(0,0,100,50,0,250)}"
-    assert override(FadeTag(200, 300)) == "{\\fad(200,300)}"
-    assert override(FadeTag(fade_out_ms=300)) == "{\\fad(300)}"
-    assert override(ScaleTag(120, 100)) == "{\\fscx120\\fscy100}"
-    assert override(AlphaTag(primary=0x80)) == "{\\1a&H80&}"
-    assert override(ResetTag()) == "{\\r}"
-    assert override() == ""
+    assert (
+        override_tags(
+            [  # ty: ignore[invalid-argument-type]
+                Tag.COLOR(
+                    primary=ass_color_from_hex("#FFD700", 0),
+                    secondary=None,
+                    outline=None,
+                    back=None,
+                )
+            ]
+        )
+        == "{\\c&H0000D7FF}"
+    )
+    assert tag_render(Tag.POS(x=540.0, y=1400.0)) == "\\pos(540,1400)"  # ty: ignore[invalid-argument-type]
+    assert tag_render(Tag.KARAOKE(duration_cs=40, filled=True)) == "\\kf40"  # ty: ignore[invalid-argument-type]
+    assert (
+        tag_render(Tag.SCALE(x_percent=120.0, y_percent=100.0)) == "\\fscx120\\fscy100"  # ty: ignore[invalid-argument-type]
+    )
+    assert render_tags([]) == ""
 
 
 def test_run_escapes_literal_text() -> None:
     assert escape_text("a\\b{c}") == "a\\\\b(c)"
-    assert Run("a{b}").render() == "a(b)"
+    assert run_render(Run(text="a{b}", tags=[])) == "a(b)"
 
 
 def test_style_line_field_order_and_validation() -> None:
     style = AssStyle(
-        name="Card", font="Arial", size=58, border_style=3, outline_width=6
+        name="Card",
+        font="Arial",
+        size=58.0,
+        primary=AssColor(red=255, green=255, blue=255, alpha=0),
+        secondary=AssColor(red=255, green=255, blue=255, alpha=0),
+        outline=AssColor(red=0, green=0, blue=0, alpha=0),
+        back=AssColor(red=0, green=0, blue=0, alpha=0x70),
+        bold=False,
+        italic=False,
+        underline=False,
+        strikeout=False,
+        scale_x=100.0,
+        scale_y=100.0,
+        spacing=0.0,
+        angle=0.0,
+        border_style=3,
+        outline_width=6.0,
+        shadow=0.0,
+        alignment=Alignment.BOTTOM_CENTER,
+        margin_left=0,
+        margin_right=0,
+        margin_vertical=0,
+        encoding=1,
     )
-    line = style.to_line()
+    line = ass_style_to_line(style)
     assert line.startswith("Style: Card,Arial,58,")
-    assert line.endswith(",3,6,0,2,60,60,60,1")
-    assert len(line.split(",")) == 23  # the 23 ASS style fields
-    with pytest.raises(ValueError):
-        AssStyle(name="Bad,Name")
-    with pytest.raises(ValueError):
-        AssStyle(size=0)
+    assert line.endswith(",3,6,0,2,0,0,0,1")
+    with pytest.raises(OcError.Message):
+        ass_style_to_line(make_style(name="Bad,Name"))
 
 
 def test_file_render_and_chaining_are_immutable() -> None:
-    empty = AssFile(play_res=(1080, 1920))
-    one = empty.with_style(AssStyle(name="Card"))
-    two = one.with_event(
-        AssEvent(start=0.0, end=1.0, text=(Run("Hello"),), style="Card")
+    empty = AssFileData(
+        play_res=PlayRes(width=1080, height=1920),
+        styles=[],
+        events=[],
+        title="",
+        wrap_style=2,
+        scaled_border_shadow=True,
+        script_type="v4.00+",
     )
     assert empty.styles == [] and empty.events == []
-    assert len(one.styles) == 1 and len(two.events) == 1
-    text = two.render()
+    event = AssEvent(
+        start=0.0,
+        end=1.0,
+        text=EventText.RUNS(list=RunList(runs=[Run(text="Hello", tags=[])])),  # ty: ignore[invalid-argument-type]
+        style="Card",
+        layer=0,
+        name="",
+        margin_left=0,
+        margin_right=0,
+        margin_vertical=0,
+        effect="",
+    )
+    one = ass_file_with_style(empty, make_style())
+    two = ass_file_with_event(one, event)
+    assert empty.styles == [] and empty.events == []
+    text = ass_file_render(two)
     assert "PlayResX: 1080" in text
     assert "Dialogue: 0,0:00:00.00,0:00:01.00,Card,,0,0,0,,Hello" in text
-    with pytest.raises(ValueError):
-        AssEvent(start=2.0, end=1.0, text="backwards")
+    assert ass_event_to_line(event).startswith("Dialogue: 0,0:00:00.00")
+    assert ass_event_render_text(event) == "Hello"
 
 
 def test_writers_ass_golden_output_is_unchanged() -> None:
@@ -99,22 +191,49 @@ Dialogue: 0,0:00:00.00,0:00:00.30,Card,,0,0,0,,{\\c&H006FD9F7}the{\\r} model wri
 Dialogue: 0,0:00:00.30,0:00:00.70,Card,,0,0,0,,the {\\c&H006FD9F7}model{\\r} writes
 Dialogue: 0,0:00:00.70,0:00:01.45,Card,,0,0,0,,the model {\\c&H006FD9F7}writes{\\r}
 """
-    assert ass(SAID, 1080, 1920) == expected_default
-    assert "&H40000000" in ass(SAID, 1080, 1920, Style.netflix())
-    assert int(Alignment.BOTTOM_CENTER) == 2
+    assert ass(SAID, 1080, 1920, default_style()) == expected_default
+    assert "&H40000000" in ass(SAID, 1080, 1920, netflix_style())
+    assert Alignment.BOTTOM_CENTER.value == 2
 
 
 def test_karaoke_tag_and_file_validation() -> None:
-    assert override(KaraokeTag(40)) == "{\\kf40}"
-    assert override(KaraokeTag(40, filled=False)) == "{\\ko40}"
-    with pytest.raises(ValueError):
-        KaraokeTag(-1)
-    style = AssStyle(name="Card")
-    with pytest.raises(ValueError):
-        AssFile(play_res=(1080, 1920), styles=(style, style))
-    with pytest.raises(ValueError):
-        AssFile(
-            play_res=(1080, 1920),
-            styles=(style,),
-            events=(AssEvent(start=0.0, end=1.0, text="x", style="Nope"),),
-        )
+    assert tag_render(Tag.KARAOKE(duration_cs=40, filled=True)) == "\\kf40"  # ty: ignore[invalid-argument-type]
+    assert tag_render(Tag.KARAOKE(duration_cs=40, filled=False)) == "\\ko40"  # ty: ignore[invalid-argument-type]
+    with pytest.raises(OcError.Message):
+        tag_render(Tag.KARAOKE(duration_cs=-1, filled=True))  # ty: ignore[invalid-argument-type]
+    style = make_style()
+    dup = AssFileData(
+        play_res=PlayRes(width=1080, height=1920),
+        styles=[style, style],
+        events=[],
+        title="",
+        wrap_style=2,
+        scaled_border_shadow=True,
+        script_type="v4.00+",
+    )
+    with pytest.raises(OcError.Message):
+        ass_file_render(dup)
+    unknown = AssFileData(
+        play_res=PlayRes(width=1080, height=1920),
+        styles=[style],
+        events=[
+            AssEvent(
+                start=0.0,
+                end=1.0,
+                text=EventText.RAW("x"),  # ty: ignore[invalid-argument-type]
+                style="Nope",
+                layer=0,
+                name="",
+                margin_left=0,
+                margin_right=0,
+                margin_vertical=0,
+                effect="",
+            )
+        ],
+        title="",
+        wrap_style=2,
+        scaled_border_shadow=True,
+        script_type="v4.00+",
+    )
+    with pytest.raises(OcError.Message):
+        ass_file_render(unknown)

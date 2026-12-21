@@ -82,10 +82,10 @@ fn cards(
                         Tag::Transform {
                             start_ms: 0,
                             end_ms: 140,
-                            tags: vec![
+                            tags: crate::builder::TagList { tags: vec![
                                 Tag::Color { primary: Some(AssColor::from_hex(accent, 0)?), secondary: None, outline: None, back: None },
                                 Tag::Scale { x_percent: (grow * 100.0).round(), y_percent: (grow * 100.0).round() },
-                            ],
+                            ] },
                         },
                         Tag::Border { width: Some(round1(fs * 0.05)), shadow: None },
                     ])?;
@@ -131,7 +131,7 @@ fn cards(
             let pop = if n == 0 {
                 render_tags(&[
                     Tag::Scale { x_percent: 82.0, y_percent: 82.0 },
-                    Tag::Transform { start_ms: 0, end_ms: 120, tags: vec![Tag::Scale { x_percent: 100.0, y_percent: 100.0 }] },
+                    Tag::Transform { start_ms: 0, end_ms: 120, tags: crate::builder::TagList { tags: vec![Tag::Scale { x_percent: 100.0, y_percent: 100.0 }] } },
                 ])?
             } else {
                 String::new()
@@ -188,7 +188,7 @@ pub fn karaoke(
     accent: &str,
     wrap: usize,
 ) -> Result<Vec<Event>, String> {
-    let style = Style { max_chars: 2 * wrap, max_words: 7, ..Style::default() };
+    let style = Style { max_chars: (2 * wrap) as i64, max_words: 7, ..Style::default() };
     let mut out: Vec<Event> = Vec::new();
     for shown in spans(said, &style)? {
         let card = &shown.words;

@@ -1,6 +1,6 @@
-use open_captions_core::overlay::core::{Fonts, Track};
-use open_captions_core::overlay::{caption, credit, hook, karaoke, label, nametag, Anchor};
-use open_captions_core::words::Word;
+use open_captions::overlay::core::{Fonts, Track, TrackPoint};
+use open_captions::overlay::{caption, credit, hook, karaoke, label, nametag, Anchor};
+use open_captions::words::Word;
 
 fn said() -> Vec<Word> {
     ["AI", "has", "no", "hands", "so", "who"]
@@ -44,7 +44,7 @@ fn nametag_has_name_and_role() {
 fn karaoke_and_label_and_track() {
     let out = karaoke(&said(), &Fonts::default(), &[], 1000.0, 80, "#FF4343", 18).unwrap();
     assert!(!out.is_empty());
-    let track = Track::new(vec![(100.0, 700.0, true); 20]);
+    let track = Track::new(vec![TrackPoint { x: 100.0, y: 700.0, visible: true }; 20], 30.0, 0.0);
     let labelled = label("Tag", &Anchor::Track(track), 0.0, 2.0, &Fonts::default(), (230.0, -150.0), "#FFFFFF", 30.0).unwrap();
     assert!(!labelled.is_empty());
     assert!(labelled.iter().any(|e| e.contains("Tag")));

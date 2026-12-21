@@ -1,47 +1,60 @@
-"""Overlay looks, implemented in the Rust core (open_captions._core).
+"""Overlay looks: generated Rust bindings (open_captions._core successor)
+with Python defaults and anchor conversion as a thin facade.
 
-Captions, labels, arrows and counters burned onto a render: every function
-returns ASS Dialogue event strings; ass(events) wraps them in one file.
-Coordinates are a 1080x1920 frame's pixels."""
+Every function returns ASS Dialogue event strings; ass(events) wraps them
+in one file. Coordinates are a 1080x1920 frame's pixels."""
 
-from open_captions._core import (
-    ACCENT,
-    BLUE,
-    DIM,
-    EM,
-    FPS,
-    GAP,
-    INK,
-    PLATE,
-    RED,
-    SAFE,
-    TRACK,
-    Fonts,
-    H,
-    Projection,
-    Track,
-    W,
-    anchors,
-    arrow,
-    callout,
-    caption,
-    chip,
-    count_to,
-    counter,
-    credit,
-    emphasis,
+from __future__ import annotations
+
+import json
+from collections.abc import Iterable
+from pathlib import Path
+
+from open_captions.open_captions import (
+    FfiAnchor,
+    FfiPoint,
+    IntPoint,
+    TimeValue,
+    TrackPoint,
+    Word,
     heavy,
-    hook,
-    karaoke,
-    label,
     line,
-    nametag,
     projected,
+    projection_from_bench_json,
     width,
 )
-from open_captions._core import overlay_ass as ass
+from open_captions.open_captions import Fonts as _Fonts
+from open_captions.open_captions import Projection as _Projection
+from open_captions.open_captions import Track as _Track
+from open_captions.open_captions import anchors as _anchors
+from open_captions.open_captions import arrow as _arrow
+from open_captions.open_captions import callout as _callout
+from open_captions.open_captions import caption as _caption
+from open_captions.open_captions import chip as _chip
+from open_captions.open_captions import count_to as _count_to
+from open_captions.open_captions import counter as _counter
+from open_captions.open_captions import credit as _credit
+from open_captions.open_captions import emphasis as _emphasis
+from open_captions.open_captions import hook as _hook
+from open_captions.open_captions import karaoke as _karaoke
+from open_captions.open_captions import label as _label
+from open_captions.open_captions import nametag as _nametag
+from open_captions.open_captions import overlay_ass as _overlay_ass
 
-Anchor = tuple[float, float] | Track
+W = 1080
+H = 1920
+SAFE = (60, 380, 1020, 1500)
+FPS = 30.0
+TRACK = 0.012
+EM = 0.83
+GAP = 0.08
+INK = "#FFFFFF"
+ACCENT = "#FFD43B"
+RED = "#FF4343"
+BLUE = "#14A8FF"
+DIM = "#EEF1F5"
+PLATE = "#0E1014"
+
 Event = str
 
 __all__ = [
@@ -82,3 +95,238 @@ __all__ = [
     "projected",
     "width",
 ]
+
+
+class Track:
+    """A tracked point path. Points may be TrackPoint records or plain
+    (x, y, visible) tuples; calling the track returns (x, y) or None."""
+
+    def __init__(
+        self,
+        points: Iterable[tuple[float, float, bool] | TrackPoint],
+        fps: float = 30.0,
+        at: float = 0.0,
+    ) -> None:
+        self.points: list[tuple[float, float, bool]] = [
+            (float(p[0]), float(p[1]), bool(p[2]))
+            if isinstance(p, tuple)
+            else (p.x, p.y, p.visible)
+            for p in points
+        ]
+        self.fps = fps
+        self.at = at
+        self._gen = _Track(
+            points=[TrackPoint(x=x, y=y, visible=v) for x, y, v in self.points],
+            fps=fps,
+            at=at,
+        )
+
+    def __call__(self, t: float) -> tuple[float, float] | None:
+        point = self._gen.call(t)
+        return (point.x, point.y) if point is not None else None
+
+
+Anchor = tuple[float, float] | Track | _Track
+
+
+class Projection(_Projection):
+    @classmethod
+    def from_bench(cls, entry: object) -> _Projection:
+        return projection_from_bench_json(json.dumps(entry))  # type: ignore[return-value]
+
+
+def _anchor(anchor: object) -> FfiAnchor:
+    if isinstance(anchor, Track):
+        return FfiAnchor.TRACK(track=anchor._gen)  # ty: ignore[invalid-explicit-return]
+    if isinstance(anchor, _Track):
+        return FfiAnchor.TRACK(track=anchor)  # ty: ignore[invalid-explicit-return]
+    x, y = anchor  # ty: ignore[not-iterable]
+    return FfiAnchor.POINT(x=float(x), y=float(y))  # ty: ignore[invalid-explicit-return]
+
+
+def _point(pair: tuple[float, float]) -> FfiPoint:
+    return FfiPoint(x=float(pair[0]), y=float(pair[1]))
+
+
+def _intpoint(pair: tuple[int, int]) -> IntPoint:
+    return IntPoint(x=int(pair[0]), y=int(pair[1]))
+
+
+def caption(
+    said: list[Word],
+    fonts: Fonts | None = None,
+    keywords: tuple[str, ...] = (),
+    y: float = 1400.0,
+    size: int = 116,
+    accent: str = RED,
+    upper: bool = False,
+) -> list[str]:
+    return _caption(said, fonts, list(keywords), y, size, accent, upper)
+
+
+def hook(
+    said: list[Word],
+    fonts: Fonts | None = None,
+    keywords: tuple[str, ...] = (),
+    y: float = 520.0,
+    size: int = 132,
+    accent: str = RED,
+) -> list[str]:
+    return _hook(said, fonts, list(keywords), y, size, accent)
+
+
+def emphasis(
+    said: list[Word],
+    words: tuple[str, ...],
+    fonts: Fonts | None = None,
+    y: float = 1400.0,
+    size: int = 116,
+    accent: str = RED,
+    upper: bool = False,
+    scale: float = 1.35,
+) -> list[str]:
+    return _emphasis(said, list(words), fonts, y, size, accent, upper, scale)
+
+
+def karaoke(
+    said: list[Word],
+    fonts: Fonts | None = None,
+    keywords: tuple[str, ...] = (),
+    y: float = 1000.0,
+    size: int = 80,
+    accent: str = RED,
+    wrap: int = 18,
+) -> list[str]:
+    return _karaoke(said, fonts, list(keywords), y, size, accent, wrap)
+
+
+def chip(
+    tag: str,
+    title: str,
+    t0: float,
+    t1: float,
+    fonts: Fonts | None = None,
+    at: tuple[int, int] = (60, 300),
+    color: str = RED,
+) -> list[str]:
+    return _chip(tag, title, t0, t1, fonts, _intpoint(at), color)
+
+
+def label(
+    text: str,
+    anchor: Anchor,
+    t0: float,
+    t1: float,
+    fonts: Fonts | None = None,
+    offset: tuple[float, float] = (230.0, -150.0),
+    color: str = INK,
+    fps: float = 30.0,
+) -> list[str]:
+    return _label(text, _anchor(anchor), t0, t1, fonts, _point(offset), color, fps)
+
+
+def arrow(
+    a: tuple[float, float],
+    b: tuple[float, float],
+    t0: float,
+    t1: float,
+    color: str = INK,
+    thick: float = 26.0,
+    bend: float = 0.3,
+    grow: float = 0.3,
+    fps: float = 30.0,
+) -> list[str]:
+    return _arrow(_point(a), _point(b), t0, t1, color, thick, bend, grow, fps)
+
+
+def count_to(
+    t0: float, t1: float, start: float, end: float, fps: float = 30.0
+) -> list[tuple[float, float]]:
+    return [(p.t, p.value) for p in _count_to(t0, t1, start, end, fps)]
+
+
+def counter(
+    series: list[tuple[float, float]],
+    t_end: float,
+    fonts: Fonts | None = None,
+    at: tuple[int, int] = (540, 1110),
+    fmt: str = "{:,.0f}",
+    unit: str = "",
+    size: int = 170,
+    color: str = INK,
+) -> list[str]:
+    converted = [TimeValue(t=float(t), value=float(v)) for t, v in series]
+    return _counter(converted, t_end, fonts, _intpoint(at), fmt, unit, size, color)
+
+
+def callout(
+    title: str,
+    anchor: Anchor,
+    t0: float,
+    t1: float,
+    fonts: Fonts | None = None,
+    offset: tuple[float, float] = (0.0, -330.0),
+    color: str = INK,
+    fps: float = 30.0,
+) -> list[str]:
+    return _callout(title, _anchor(anchor), t0, t1, fonts, _point(offset), color, fps)
+
+
+def credit(
+    text: str,
+    t0: float,
+    t1: float,
+    fonts: Fonts | None = None,
+    at: tuple[int, int] = (1020, 1500),
+    color: str = "#9AA0A6",
+) -> list[str]:
+    return _credit(text, t0, t1, fonts, _intpoint(at), color)
+
+
+def nametag(
+    name: str,
+    role: str,
+    t0: float,
+    t1: float,
+    fonts: Fonts | None = None,
+    at: tuple[int, int] = (60, 1180),
+    accent: str = RED,
+) -> list[str]:
+    return _nametag(name, role, t0, t1, fonts, _intpoint(at), accent)
+
+
+def anchors(path: Path, at: float = 0.0) -> dict[str, Track]:
+    found = _anchors(str(path), at)
+    return {
+        k: Track([(p.x, p.y, p.visible) for p in v.points()], fps=v.fps(), at=v.at())
+        for k, v in found.items()
+    }
+
+
+def ass(events: list[str], fonts: Fonts | None = None) -> str:
+    """One ASS file of every overlay event, in a 1080x1920 frame."""
+    return _overlay_ass(events, fonts or Fonts())
+
+
+class Fonts(_Fonts):
+    """Fonts with the Python-side defaults (dir optional, as before)."""
+
+    def __init__(
+        self,
+        caption: str = "Inter ExtraBold",
+        body: str = "Inter SemiBold",
+        plate: str = "Inter SemiBold",
+        heavy: str = "Inter Black",
+        label: str = "IBM Plex Mono Medium",
+        number: str = "IBM Plex Mono Bold",
+        dir: str | Path | None = None,
+    ) -> None:
+        super().__init__(
+            caption=caption,
+            body=body,
+            plate=plate,
+            heavy=heavy,
+            label=label,
+            number=number,
+            dir=str(dir) if dir is not None else None,
+        )

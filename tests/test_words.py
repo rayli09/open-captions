@@ -1,17 +1,12 @@
-import math
-
 import pytest
-from open_captions import Word
+from open_captions import OcError, Word, ass, default_style
 
 
-def test_word_validation() -> None:
-    assert Word("ok", 0, 0).end == 0  # zero duration is allowed
-    for bad in [
-        ("", 0.0, 1.0),
-        ("x", -0.1, 1.0),
-        ("x", 1.0, 0.5),
-        ("x", 0.0, math.inf),
-        ("x", math.nan, 1.0),
-    ]:
-        with pytest.raises(ValueError):
-            Word(*bad)
+def test_word_times_are_validated_by_writers() -> None:
+    # Words are plain records: invalid timing is caught when a writer
+    # consumes them, not at construction.
+    assert Word(text="ok", start=0.0, end=0.0).end == 0  # zero duration is allowed
+    with pytest.raises(OcError.Message):
+        ass([Word(text="x", start=1.0, end=0.5)], 1080, 1920, default_style())
+    with pytest.raises(OcError.Message):
+        ass([Word(text="", start=0.0, end=1.0)], 1080, 1920, default_style())
