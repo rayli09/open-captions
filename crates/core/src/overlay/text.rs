@@ -221,6 +221,104 @@ pub fn wordpop(
     )
 }
 
+
+/// Kinetic stack (research P9): three typographic tiers per statement -
+/// small lead-in words, one huge accent keyword, small tail words. The
+/// keyword is the longest word in the card (ties go to the first); every
+/// word appears exactly once across the tiers. `serif` swaps the keyword
+/// face to an italic serif ("Georgia Italic", resolved via fontconfig)
+/// for the Motion/Mosaic variant; otherwise `fonts.heavy` is used.
+/// `size` is the keyword tier size; lead/tail render at 36% of it. The
+/// keyword pops (fade + 82%->100% scale over 140 ms) at its own word
+/// start; lead/tail fade in on their first word starts.
+pub fn kinetic_stack(
+    said: &[Word],
+    fonts: &Fonts,
+    accent: &str,
+    y: f64,
+    size: i64,
+    upper: bool,
+    serif: bool,
+) -> Result<Vec<Event>, String> {
+    let style = Style { max_words: 6, max_chars: 36, ..Style::default() };
+    let kw_font = if serif {
+        "Georgia Italic".to_string()
+    } else {
+        fonts.heavy.clone()
+    };
+    let fit = |text: &str, font: &str, want: f64| -> f64 {
+        let w = width(text, font, want, fonts, 0.0);
+        if w > 0.0 { want.min(want * 920.0 / w) } else { want }
+    };
+    let mut out: Vec<Event> = Vec::new();
+    for shown in spans(said, &style)? {
+        let card = &shown.words;
+        let end = shown.end;
+        if card.is_empty() {
+            continue;
+        }
+        let raw: Vec<String> = card
+            .iter()
+            .map(|w| w.text.trim_end_matches(|c: char| ",.;:!?—".contains(c)).to_string())
+            .collect();
+        let texts: Vec<String> = raw
+            .iter()
+            .map(|t| escape_text(&if upper { t.to_uppercase() } else { t.clone() }))
+            .collect();
+        let mut kw = 0usize;
+        for i in 1..raw.len() {
+            if raw[i].chars().count() > raw[kw].chars().count() {
+                kw = i;
+            }
+        }
+        let kw_fs = fit(&texts[kw], &kw_font, size as f64);
+        let small_want = size as f64 * 0.36;
+        let pitch = kw_fs * 0.72;
+        let tier_tags = |font: &str, fs: f64, ty: f64, extra: Vec<Tag>| -> Result<String, String> {
+            let mut tags = vec![
+                Tag::Align { alignment: Alignment::MiddleCenter },
+                Tag::Pos { x: (W / 2) as f64, y: ty },
+                Tag::Font { name: Some(font.to_string()), size: Some(fs.round()) },
+                Tag::Spacing { pixels: round1(fs * TRACK) },
+                Tag::Border { width: Some(round1(fs * 0.042)), shadow: Some(0.0) },
+                Tag::Blur { amount: 0.5 },
+            ];
+            tags.extend(extra);
+            render_tags(&tags)
+        };
+        let fade = || Tag::Fade { fade_in_ms: Some(120), fade_out_ms: Some(0) };
+        if kw > 0 {
+            let lead = texts[..kw].join(" ");
+            let fs = fit(&lead, &fonts.body, small_want);
+            let tags = tier_tags(&fonts.body, fs, y - pitch, vec![fade()])?;
+            out.push(line(4, card[0].start, end, "Caption", &format!("{}{}", tags, lead)));
+        }
+        let kw_tags = tier_tags(
+            &kw_font,
+            kw_fs,
+            y,
+            vec![
+                Tag::Color { primary: Some(AssColor::from_hex(accent, 0)?), secondary: None, outline: None, back: None },
+                fade(),
+                Tag::Scale { x_percent: 82.0, y_percent: 82.0 },
+                Tag::Transform {
+                    start_ms: 0,
+                    end_ms: 140,
+                    tags: crate::builder::TagList { tags: vec![Tag::Scale { x_percent: 100.0, y_percent: 100.0 }] },
+                },
+            ],
+        )?;
+        out.push(line(4, card[kw].start, end, "Caption", &format!("{}{}", kw_tags, texts[kw])));
+        if kw + 1 < texts.len() {
+            let tail = texts[kw + 1..].join(" ");
+            let fs = fit(&tail, &fonts.body, small_want);
+            let tags = tier_tags(&fonts.body, fs, y + pitch, vec![fade()])?;
+            out.push(line(4, card[kw + 1].start, end, "Caption", &format!("{}{}", tags, tail)));
+        }
+    }
+    Ok(out)
+}
+
 pub fn karaoke(
     said: &[Word],
     fonts: &Fonts,

@@ -1,5 +1,5 @@
 use open_captions::overlay::core::{Fonts, Track, TrackPoint};
-use open_captions::overlay::text::wordpop;
+use open_captions::overlay::text::{kinetic_stack, wordpop};
 use open_captions::overlay::{caption, credit, hook, karaoke, label, nametag, Anchor};
 use open_captions::words::Word;
 
@@ -85,6 +85,50 @@ fn wordpop_uppercase_and_empty_accents_fallback() {
     assert!(out.iter().any(|e| e.contains("HANDS")));
     assert!(!out.iter().any(|e| e.contains("hands")));
     assert!(wordpop_main_swells(&out)[0].contains("&H007EC9E5"), "fallback ACCENT #E5C97E");
+}
+
+fn event_fs(event: &str) -> f64 {
+    let i = event.find("\\fs").unwrap();
+    let digits: String = event[i + 3..].chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+    digits.parse().unwrap()
+}
+
+#[test]
+fn kinetic_stack_tiers_keyword_and_no_dropped_words() {
+    let said: Vec<Word> = ["alpha", "bravo", "charlie", "delta", "echo"]
+        .iter()
+        .enumerate()
+        .map(|(i, t)| Word::new(*t, i as f64 * 0.3, i as f64 * 0.3 + 0.25).unwrap())
+        .collect();
+    let out = kinetic_stack(&said, &Fonts::default(), "#FF4343", 960.0, 170, false, false).unwrap();
+    let joined = out.join("\n");
+    for w in ["alpha", "bravo", "charlie", "delta", "echo"] {
+        assert_eq!(joined.matches(w).count(), 1, "word {w} exactly once: {joined}");
+    }
+    // Longest word is the keyword: accent colour + fade/scale pop at its start.
+    let kw_event = out.iter().find(|e| e.contains("charlie")).unwrap();
+    assert!(kw_event.contains("&H004343FF"), "kw_event: {kw_event}");
+    assert!(kw_event.contains("\\t(0,140,"), "kw_event: {kw_event}");
+    assert!(kw_event.contains("\\fad(120,0)"), "kw_event: {kw_event}");
+    assert!(kw_event.contains("0:00:00.60"), "kw_event: {kw_event}");
+    // Three distinct tiers: keyword size is the largest.
+    let lead_event = out.iter().find(|e| e.contains("alpha")).unwrap();
+    let tail_event = out.iter().find(|e| e.contains("delta")).unwrap();
+    assert!(event_fs(kw_event) > event_fs(lead_event), "kw vs lead");
+    assert!(event_fs(kw_event) > event_fs(tail_event), "kw vs tail");
+}
+
+#[test]
+fn kinetic_stack_serif_variant_uses_italic_serif_keyword() {
+    let out = kinetic_stack(&said(), &Fonts::default(), "#E5C97E", 960.0, 170, false, true).unwrap();
+    let kw_event = out.iter().find(|e| e.contains("hands")).unwrap();
+    assert!(kw_event.contains("Georgia Italic"), "kw_event: {kw_event}");
+}
+
+#[test]
+fn kinetic_stack_empty_input_is_empty() {
+    let out = kinetic_stack(&[], &Fonts::default(), "#E5C97E", 960.0, 170, false, false).unwrap();
+    assert!(out.is_empty());
 }
 
 #[test]

@@ -174,6 +174,13 @@ fn rgba(hex: &str, alpha: u8) -> [u8; 4] {
     [c[0], c[1], c[2], alpha]
 }
 
+#[allow(clippy::too_many_arguments)]
+fn draw_centered(img: &mut RgbaImage, x0: u32, baseline: i32, text: &str, font: &Font, size: f32, fill: [u8; 4], stroke_w: f32) {
+    let tw = text_advance(font, text, size);
+    let x = x0 as i32 + ((CELL_W as f32 - tw) / 2.0) as i32;
+    draw_text(img, x, baseline, text, font, size, fill, stroke_w, [22, 19, 15, 255], true);
+}
+
 fn fill_rounded(img: &mut RgbaImage, x0: i32, y0: i32, x1: i32, y1: i32, r: i32, color: [u8; 4]) {
     for y in y0..=y1 {
         for x in x0..=x1 {
@@ -309,6 +316,35 @@ impl Ctx {
         }
     }
 
+    fn kinetic_cell(&mut self, idx: usize) {
+        let (x0, y0) = cell_origin(idx);
+        let words: Vec<String> = sample_words().iter().map(|w| w.text.trim_end_matches(|c: char| ",.;:".contains(c)).to_string()).collect();
+        let mut kw = 0usize;
+        for i in 1..words.len() {
+            if words[i].len() > words[kw].len() {
+                kw = i;
+            }
+        }
+        let kw_font = load_font("Inter ExtraBold");
+        let small_font = load_font("Inter SemiBold");
+        let kw_size = self.fit_size(&kw_font, &words[kw], 68.0, (CELL_W - 60) as f32);
+        let small_size = kw_size * 0.38;
+        let pitch = kw_size * 1.02;
+        let cy = y0 as i32 + CELL_H as i32 / 2;
+        let kw_base = cy - (kw_size * 0.42) as i32;
+        if kw > 0 {
+            let lead = words[..kw].join(" ");
+            let ls = self.fit_size(&small_font, &lead, small_size, (CELL_W - 60) as f32);
+            draw_centered(&mut self.img, x0, kw_base - pitch as i32, &lead, &small_font, ls, rgba("#F6F1E7", 255), 1.6);
+        }
+        draw_centered(&mut self.img, x0, kw_base, &words[kw], &kw_font, kw_size, rgba("#E5C97E", 255), 3.2);
+        if kw + 1 < words.len() {
+            let tail = words[kw + 1..].join(" ");
+            let ts = self.fit_size(&small_font, &tail, small_size, (CELL_W - 60) as f32);
+            draw_centered(&mut self.img, x0, kw_base + pitch as i32, &tail, &small_font, ts, rgba("#F6F1E7", 255), 1.6);
+        }
+    }
+
     fn credit_cell(&mut self, idx: usize) {
         let (x0, y0) = cell_origin(idx);
         let plate_y1 = y0 as i32 + CELL_H as i32 - 22;
@@ -362,6 +398,7 @@ fn main() {
         ("broadcast_sdh", Style::broadcast_sdh(1080, 1920)),
         ("youtube_player", Style::youtube_player(1080, 1920)),
         ("tiktok_pop", Style::tiktok_pop("#E5C97E", 1920)),
+        ("dynamic_pop", Style::dynamic_pop(1920)),
         ("hormozi", Style::hormozi(1920)),
         ("zackd", Style::zackd(1920)),
         ("blender", Style::blender(1080, 1920)),
@@ -370,7 +407,7 @@ fn main() {
         ("upper", Style::uppercase()),
         ("stream_lower_third", Style::stream_lower_third(1920, 1080)),
     ];
-    let overlay_names = ["caption (heavy)", "karaoke plates", "wordpop", "hook", "credit + nametag"];
+    let overlay_names = ["caption (heavy)", "karaoke plates", "wordpop", "hook", "kinetic_stack", "credit + nametag"];
     let total_cells = presets.len() + overlay_names.len();
     let rows = (total_cells as u32).div_ceil(COLS);
     let poster_h = HEADER_H + rows * CELL_H;
@@ -416,6 +453,7 @@ fn main() {
             "karaoke plates" => ctx.karaoke_cell(idx),
             "wordpop" => ctx.heavy_cell(idx, "wordpop"),
             "hook" => ctx.heavy_cell(idx, "hook"),
+            "kinetic_stack" => ctx.kinetic_cell(idx),
             _ => ctx.credit_cell(idx),
         }
     }

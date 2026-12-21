@@ -212,3 +212,30 @@ fn highlight_mode_serde_active_future_is_lowercase() {
     assert_eq!(mode, HighlightMode::ActiveFuture);
     assert_eq!(serde_json::to_string(&mode).unwrap(), "\"activefuture\"");
 }
+
+#[test]
+fn preset_dynamic_pop_and_calm_fields() {
+    let p = Style::dynamic_pop(1920);
+    assert_eq!(p.font, "Anton");
+    assert_eq!(p.size, 115);
+    assert_eq!(p.color, "#F6F1E7");
+    assert_eq!(p.active, "#E5C97E");
+    assert_eq!(p.outline, "#16130F");
+    assert_eq!(p.outline_width, 6.3);
+    assert_eq!(p.bottom, 768);
+    assert_eq!(p.max_words, 3);
+    assert_eq!(p.max_chars, 18);
+    assert_eq!(p.highlight, HighlightMode::Word);
+    assert!(p.active_bold);
+    let c = Style::dynamic_calm(1920);
+    assert_eq!(c.font, "Inter ExtraBold");
+    assert_eq!(c.size, 100);
+    assert_eq!(c.color, "#F6F1E7");
+    assert_eq!(c.active, "#E5C97E");
+    assert_eq!(c.outline, "#16130F");
+    assert_eq!(c.outline_width, 5.0);
+    assert_eq!(c.bottom, 768);
+    assert_eq!(c.max_words, 3);
+    assert_eq!(c.max_chars, 18);
+    assert_eq!(c.highlight, HighlightMode::Karaoke);
+}

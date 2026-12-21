@@ -13,4 +13,4 @@ pub use core::{
     FPS, GAP, H, INK, PLATE, RED, SAFE, TRACK, ACCENT, BLUE, DIM, EM, W,
 };
 pub use labels::{arrow, callout, count_to, counter, credit, label, nametag};
-pub use text::{caption, chip, emphasis, hook, karaoke, wordpop};
+pub use text::{caption, chip, emphasis, hook, karaoke, kinetic_stack, wordpop};

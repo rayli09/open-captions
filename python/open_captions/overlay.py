@@ -37,6 +37,7 @@ from open_captions.open_captions import credit as _credit
 from open_captions.open_captions import emphasis as _emphasis
 from open_captions.open_captions import hook as _hook
 from open_captions.open_captions import karaoke as _karaoke
+from open_captions.open_captions import kinetic_stack as _kinetic_stack
 from open_captions.open_captions import label as _label
 from open_captions.open_captions import nametag as _nametag
 from open_captions.open_captions import overlay_ass as _overlay_ass
@@ -90,6 +91,7 @@ __all__ = [
     "heavy",
     "hook",
     "karaoke",
+    "kinetic_stack",
     "label",
     "line",
     "nametag",
@@ -343,3 +345,19 @@ def wordpop(
 ) -> list[str]:
     """MrBeast-grade pop: every word swells in accent at its own start."""
     return _wordpop(said, fonts, list(accents), y, size, upper)
+
+
+def kinetic_stack(
+    said: list[Word],
+    fonts: Fonts | None = None,
+    accent: str = ACCENT,
+    y: float = 960.0,
+    size: int = 170,
+    upper: bool = False,
+    serif: bool = False,
+) -> list[str]:
+    """Three tiers: small lead-in, huge accent keyword (longest word), small tail.
+
+    serif=True swaps the keyword to an italic serif face (Motion variant).
+    """
+    return _kinetic_stack(said, fonts, accent, y, size, upper, serif)

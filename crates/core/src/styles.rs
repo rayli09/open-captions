@@ -310,6 +310,48 @@ impl Style {
         }
     }
 
+    /// Dynamic hero pop (research P8): huge Anton word cards <=3 words,
+    /// warm paper-white at rest, muted gold speaking word (bold), sitting
+    /// centre-frame. Anton resolves through fontconfig where unavailable
+    /// as a bundled face, so libass falls back to a heavy sans.
+    pub fn dynamic_pop(height: i64) -> Self {
+        let size = (0.060 * height as f64).round() as i64;
+        Self {
+            font: "Anton".to_string(),
+            size,
+            color: "#F6F1E7".to_string(),
+            active: "#E5C97E".to_string(),
+            outline: "#16130F".to_string(),
+            outline_width: ((0.055 * size as f64) * 10.0).round() / 10.0,
+            bottom: (0.40 * height as f64).round() as i64,
+            max_chars: 18,
+            max_words: 3,
+            highlight: HighlightMode::Word,
+            active_bold: true,
+            ..Self::default()
+        }
+    }
+
+    /// Calm karaoke variant of dynamic_pop (research P10): Inter
+    /// ExtraBold, finer outline; the muted gold is the karaoke sweep
+    /// colour instead of a word pop.
+    pub fn dynamic_calm(height: i64) -> Self {
+        let size = (0.052 * height as f64).round() as i64;
+        Self {
+            font: "Inter ExtraBold".to_string(),
+            size,
+            color: "#F6F1E7".to_string(),
+            active: "#E5C97E".to_string(),
+            outline: "#16130F".to_string(),
+            outline_width: ((0.05 * size as f64) * 10.0).round() / 10.0,
+            bottom: (0.40 * height as f64).round() as i64,
+            max_chars: 18,
+            max_words: 3,
+            highlight: HighlightMode::Karaoke,
+            ..Self::default()
+        }
+    }
+
     /// Zack D calm narration (research P4): Verdana, thin outline, no
     /// highlight, 3 words/24 chars, sitting low-third.
     pub fn zackd(height: i64) -> Self {

@@ -158,6 +158,16 @@ pub fn stream_lower_third_style(width: i64, height: i64) -> Style {
 }
 
 #[uniffi::export]
+pub fn dynamic_pop_style(height: i64) -> Style {
+    Style::dynamic_pop(height)
+}
+
+#[uniffi::export]
+pub fn dynamic_calm_style(height: i64) -> Style {
+    Style::dynamic_calm(height)
+}
+
+#[uniffi::export]
 pub fn burn_file(
     video: String,
     out: String,
@@ -491,5 +501,10 @@ pub fn word_text(text: String, style: Style) -> String {
 #[uniffi::export]
 pub fn wordpop(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, accents: Vec<String>, y: f64, size: i64, upper: bool) -> Result<Vec<String>, OcError> {
     conv(crate::overlay::text::wordpop(&said, &fonts_or(fonts), &accents, y, size, upper))
+}
+
+#[uniffi::export]
+pub fn kinetic_stack(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, accent: String, y: f64, size: i64, upper: bool, serif: bool) -> Result<Vec<String>, OcError> {
+    conv(crate::overlay::text::kinetic_stack(&said, &fonts_or(fonts), &accent, y, size, upper, serif))
 }
 
