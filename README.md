@@ -45,11 +45,11 @@ open-captions burn in.mp4 out.mp4 captions.ass · open-captions styles
 
 ## Showcase
 
-Every preset and overlay look over real footage (1080 wide):
+Every preset and overlay look over footage, in a grid:
 
-<img src="docs/assets/showcase.avif" width="540" alt="All caption styles over a fjord photograph">
+<img src="docs/assets/showcase.avif" width="540" alt="All caption styles over a stormy sea photograph">
 
-Background: Picsum/Unsplash photo id 1015.
+Background: Picsum photo id 1019, blurred and darkened. Regenerate with `cargo run --release -p open-captions-cli --bin showcase`.
 
 ## Presets
 
