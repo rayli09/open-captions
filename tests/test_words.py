@@ -1,7 +1,6 @@
 import math
 
 import pytest
-
 from open_captions.words import Word
 
 

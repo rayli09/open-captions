@@ -6,7 +6,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from open_captions import overlay
 from open_captions.burn import burn as finish
 from open_captions.grouping import spans

@@ -1,6 +1,6 @@
 [project]
 name = "open-captions"
-version = "0.1.0"
+version = "0.2.0"
 description = "Timed-word captions: card grouping, ASS/SRT/VTT writing, style presets and ffmpeg burn-in"
 readme = "README.md"
 license = { text = "MIT" }
@@ -11,11 +11,13 @@ dependencies = ["pillow>=12"]
 open-captions = "open_captions.cli:main"
 
 [build-system]
-requires = ["uv_build>=0.13,<0.14"]
-build-backend = "uv_build"
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
 
-[tool.uv.build-backend]
-module-name = "open_captions"
+[tool.maturin]
+manifest-path = "crates/py/Cargo.toml"
+python-source = "python"
+module-name = "open_captions._core"
 
 [dependency-groups]
 dev = ["pytest", "ruff", "ty"]
@@ -24,7 +26,8 @@ dev = ["pytest", "ruff", "ty"]
 extend-select = ["ANN"]
 
 [tool.ruff.lint.per-file-ignores]
-"!src/**" = ["ANN"]  # the library is typed strictly; tests and examples are not
+"tests/**" = ["ANN"]
+"examples/**" = ["ANN"]  # the library is typed strictly; tests and examples are not
 
 [tool.ty.rules]
 all = "error"

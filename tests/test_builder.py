@@ -1,5 +1,4 @@
 import pytest
-
 from open_captions import Style, Word, ass
 from open_captions.builder import (
     Alignment,

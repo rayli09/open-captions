@@ -1,7 +1,9 @@
 .venv/
+target/
 __pycache__/
 *.egg-info/
 dist/
 media/
 *.mp4
 !examples/*.mp4
+*.so

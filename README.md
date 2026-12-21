@@ -24,8 +24,16 @@ From GitHub (PyPI coming later):
     uv add "open-captions @ git+https://github.com/rayli09/open-captions"
     # or: pip install git+https://github.com/rayli09/open-captions
 
-One runtime dependency: Pillow, for measuring text when rendering the
-overlay looks. Burning needs ffmpeg (with libass) and ffprobe on PATH.
+The same engine also ships as a standalone Rust CLI binary:
+
+    cargo install --path crates/cli
+    open-captions burn in.mp4 out.mp4 captions.ass
+
+The core engine is Rust (word model, grouping, writers, presets, raw
+builder, burn), exposed to Python as open_captions._core via PyO3; the
+overlay looks and builder classes are currently Python. One Python
+runtime dependency: Pillow, for measuring text in the overlay looks.
+Burning needs ffmpeg (with libass) and ffprobe on PATH.
 
 ## Quickstart
 

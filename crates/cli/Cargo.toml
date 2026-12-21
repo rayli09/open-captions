@@ -1,0 +1,15 @@
+[package]
+name = "open-captions-cli"
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+description = "open-captions command line: make, burn and styles"
+
+[[bin]]
+name = "open-captions"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+open-captions-core = { path = "../core" }
+serde_json = "1"

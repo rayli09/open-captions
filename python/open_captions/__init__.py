@@ -1,7 +1,25 @@
 """open-captions: timed-word caption cards, ASS/SRT/VTT writers, style presets,
-and first-party ffmpeg/libass burn-in. Grouping rules and looks distilled from
-production Shorts."""
+and first-party ffmpeg/libass burn-in.
 
+The core engine (words, grouping, styles, writers, burn) is Rust, exposed
+here as open_captions._core via PyO3; the raw ASS builder and overlay looks
+are currently Python (open_captions.builder, open_captions.overlay)."""
+
+from open_captions._core import (
+    Shown,
+    Speech,
+    Style,
+    Word,
+    ass,
+    burn_command,
+    cards,
+    color,
+    spans,
+    srt,
+    stamp,
+    timed,
+    vtt,
+)
 from open_captions.builder import (
     Alignment,
     AlphaTag,
@@ -13,6 +31,7 @@ from open_captions.builder import (
     BoldTag,
     BorderTag,
     ColorTag,
+    DrawingTag,
     FadeTag,
     FontTag,
     KaraokeTag,
@@ -26,9 +45,9 @@ from open_captions.builder import (
     TransformTag,
     escape_text,
     override,
+    render_tags,
 )
 from open_captions.burn import burn
-from open_captions.grouping import Shown, cards, spans
 from open_captions.overlay import (
     callout,
     caption,
@@ -41,9 +60,6 @@ from open_captions.overlay import (
     label,
     nametag,
 )
-from open_captions.styles import Style
-from open_captions.words import Speech, Word, timed
-from open_captions.writers import ass, color, srt, stamp, vtt
 
 __all__ = [
     "Alignment",
@@ -56,6 +72,7 @@ __all__ = [
     "BoldTag",
     "BorderTag",
     "ColorTag",
+    "DrawingTag",
     "FadeTag",
     "FontTag",
     "KaraokeTag",
@@ -73,6 +90,7 @@ __all__ = [
     "Word",
     "ass",
     "burn",
+    "burn_command",
     "callout",
     "caption",
     "cards",
@@ -87,6 +105,7 @@ __all__ = [
     "label",
     "nametag",
     "override",
+    "render_tags",
     "spans",
     "srt",
     "stamp",
