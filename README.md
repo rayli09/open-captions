@@ -43,6 +43,14 @@ ffmpeg/ffprobe with libass on PATH.
 CLI: open-captions make words.json captions.ass --style netflix ·
 open-captions burn in.mp4 out.mp4 captions.ass · open-captions styles
 
+## Showcase
+
+Every preset and overlay look over real footage (1080 wide):
+
+<img src="docs/assets/showcase.avif" width="540" alt="All caption styles over a fjord photograph">
+
+Background: Picsum/Unsplash photo id 1015.
+
 ## Presets
 
 | Preset | Look |

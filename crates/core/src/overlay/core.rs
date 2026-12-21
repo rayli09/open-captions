@@ -230,6 +230,10 @@ fn font_family_style(font: &Font) -> (String, String) {
     (font.name().unwrap_or_default().to_string(), String::new())
   }
 
+pub fn font_for(name: &str, dir: Option<&Path>) -> Option<Arc<Font>> {
+    face(name, dir)
+}
+
 fn face(name: &str, dir: Option<&Path>) -> Option<Arc<Font>> {
     let key = (name.to_string(), dir.map(|d| d.to_path_buf()));
     if let Some(cached) = font_cache().lock().ok().and_then(|c| c.get(&key).cloned()) {

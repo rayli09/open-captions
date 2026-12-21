@@ -1,0 +1,427 @@
+//! Showcase poster generator: every preset and overlay look over a footage
+//! background, encoded as AVIF. Run from the repo root:
+//!   cargo run --release -p open-captions-cli --bin showcase [bg.jpg] [out.avif]
+//! Encoding shells out to ffmpeg (libsvtav1 preferred, libaom fallback).
+
+use std::path::PathBuf;
+use std::process::Command;
+use std::sync::Arc;
+use std::time::Instant;
+
+use fontdue::layout::{CoordinateSystem, Layout, LayoutSettings, TextStyle};
+use fontdue::Font;
+use image::imageops::{self, FilterType};
+use image::{DynamicImage, GenericImageView, RgbaImage};
+use open_captions::overlay::core::font_for;
+use open_captions::styles::{HighlightMode, Style};
+use open_captions::words::Word;
+
+const W: u32 = 1620;
+const ACTIVE: usize = 2;
+const COLS: u32 = 3;
+const CELL_W: u32 = 540;
+const CELL_H: u32 = 360;
+const HEADER_H: u32 = 170;
+
+fn load_font(name: &str) -> Arc<Font> {
+    for cand in [name, "Inter Regular", "Arial", "Sans"] {
+        if let Some(f) = font_for(cand, None) {
+            return f;
+        }
+    }
+    panic!("no usable font found for {}", name);
+}
+
+fn text_advance(font: &Font, text: &str, size: f32) -> f32 {
+    let mut layout = Layout::new(CoordinateSystem::PositiveYDown);
+    layout.reset(&LayoutSettings::default());
+    layout.append(&[font], &TextStyle::new(text, size, 0));
+    match layout.glyphs().last() {
+        Some(g) => {
+            let metrics = font.rasterize_indexed(g.key.glyph_index, size).0;
+            g.x - metrics.xmin as f32 + metrics.advance_width
+        }
+        None => 0.0,
+    }
+}
+
+fn blend_pixel(img: &mut RgbaImage, x: i32, y: i32, src: [u8; 4]) {
+    if x < 0 || y < 0 || x as u32 >= img.width() || y as u32 >= img.height() {
+        return;
+    }
+    let a = src[3] as f32 / 255.0;
+    if a <= 0.0 {
+        return;
+    }
+    let px = img.get_pixel_mut(x as u32, y as u32);
+    for c in 0..3 {
+        px[c] = (src[c] as f32 * a + px[c] as f32 * (1.0 - a)).round() as u8;
+    }
+    px[3] = 255;
+}
+
+fn blit_glyph(img: &mut RgbaImage, gx: i32, gy: i32, coverage: &[u8], width: usize, height: usize, color: [u8; 4]) {
+    for py in 0..height {
+        for px in 0..width {
+            let a = coverage[py * width + px];
+            if a == 0 {
+                continue;
+            }
+            blend_pixel(img, gx + px as i32, gy + py as i32, [color[0], color[1], color[2], a]);
+        }
+    }
+}
+
+/// Draw text with its baseline at (x, baseline_y); glyph tops sit above it
+/// (fontdue PositiveYDown: glyph.y is the bbox top relative to the line).
+#[allow(clippy::too_many_arguments)]
+fn draw_text(
+    img: &mut RgbaImage,
+    x: i32,
+    baseline_y: i32,
+    text: &str,
+    font: &Font,
+    size: f32,
+    fill: [u8; 4],
+    stroke_w: i32,
+    stroke: [u8; 4],
+) {
+    let mut layout = Layout::new(CoordinateSystem::PositiveYDown);
+    layout.reset(&LayoutSettings::default());
+    layout.append(&[font], &TextStyle::new(text, size, 0));
+    for glyph in layout.glyphs() {
+        let (metrics, coverage) = font.rasterize_indexed(glyph.key.glyph_index, size);
+        let gx = x + glyph.x.round() as i32;
+        let gy = baseline_y + glyph.y.round() as i32;
+        if stroke_w > 0 {
+            for dy in -stroke_w..=stroke_w {
+                for dx in -stroke_w..=stroke_w {
+                    if dx * dx + dy * dy <= stroke_w * stroke_w + 1 {
+                        blit_glyph(img, gx + dx, gy + dy, &coverage, metrics.width, metrics.height, stroke);
+                    }
+                }
+            }
+        }
+        blit_glyph(img, gx, gy, &coverage, metrics.width, metrics.height, fill);
+    }
+}
+
+fn hex_rgb(hex: &str) -> [u8; 3] {
+    let v = hex.trim_start_matches('#');
+    [
+        u8::from_str_radix(&v[0..2], 16).unwrap_or(255),
+        u8::from_str_radix(&v[2..4], 16).unwrap_or(255),
+        u8::from_str_radix(&v[4..6], 16).unwrap_or(255),
+    ]
+}
+
+fn rgba(hex: &str, alpha: u8) -> [u8; 4] {
+    let c = hex_rgb(hex);
+    [c[0], c[1], c[2], alpha]
+}
+
+fn fill_rounded(img: &mut RgbaImage, x0: i32, y0: i32, x1: i32, y1: i32, r: i32, color: [u8; 4]) {
+    for y in y0..=y1 {
+        for x in x0..=x1 {
+            let cx = x.clamp(x0 + r, x1 - r);
+            let cy = y.clamp(y0 + r, y1 - r);
+            let dx = x - cx;
+            let dy = y - cy;
+            if dx * dx + dy * dy <= r * r {
+                blend_pixel(img, x, y, color);
+            }
+        }
+    }
+}
+
+fn back_rgba(back_color: &str) -> [u8; 4] {
+    let value = back_color.trim_start_matches("&H").trim_start_matches("&h");
+    if value.len() < 8 {
+        return [0, 0, 0, 255];
+    }
+    let alpha = u8::from_str_radix(&value[0..2], 16).unwrap_or(0);
+    let blue = u8::from_str_radix(&value[2..4], 16).unwrap_or(0);
+    let green = u8::from_str_radix(&value[4..6], 16).unwrap_or(0);
+    let red = u8::from_str_radix(&value[6..8], 16).unwrap_or(0);
+    [red, green, blue, 255 - alpha]
+}
+
+struct Ctx {
+    img: RgbaImage,
+    label_font: Arc<Font>,
+    title_font: Arc<Font>,
+    sub_font: Arc<Font>,
+}
+
+impl Ctx {
+    fn label(&mut self, x: i32, y: i32, text: &str) {
+        let tw = text_advance(&self.label_font, text, 25.0);
+        fill_rounded(&mut self.img, x, y, x + tw as i32 + 30, y + 36, 10, [0, 0, 0, 170]);
+        draw_text(&mut self.img, x + 14, y + 6, text, &self.label_font, 25.0, rgba("#EBD169", 255), 0, [0, 0, 0, 255]);
+    }
+
+    fn fit_size(&self, font: &Font, text: &str, size: f32, max_w: f32) -> f32 {
+        let tw = text_advance(font, text, size);
+        if tw > max_w && tw > 0.0 { size * max_w / tw } else { size }
+    }
+
+    fn preset_cell(&mut self, idx: usize, style: &Style) {
+        let (x0, y0) = cell_origin(idx);
+        let words: Vec<String> = sample_words().iter().map(|w| {
+            let t = w.text.trim_end_matches(|c: char| ",.;:".contains(c)).to_string();
+            if style.upper { t.to_uppercase() } else { t }
+        }).collect();
+        let text = words.join(" ");
+        let font = load_font(&style.font);
+        let size = self.fit_size(&font, &text, style.size as f32 * 0.5, (CELL_W - 90) as f32);
+        let tw = text_advance(&font, &text, size);
+        let th = size * 1.25;
+        let tx = x0 as i32 + ((CELL_W as f32 - tw) / 2.0) as i32;
+        let baseline = y0 as i32 + CELL_H as i32 / 2 - (th * 0.5) as i32;
+        if style.border_style == 3 {
+            let pad_x = (style.outline_width as f32 * 0.5) as i32 + 20;
+            let pad_y = (style.outline_width as f32 * 0.35) as i32 + 10;
+            fill_rounded(
+                &mut self.img,
+                tx - pad_x,
+                baseline - pad_y,
+                tx + tw as i32 + pad_x,
+                baseline + th as i32 + pad_y,
+                14,
+                back_rgba(&style.back_color),
+            );
+        }
+        let stroke_w = if style.border_style == 1 {
+            ((style.outline_width * 0.5).round() as i32).max(1)
+        } else {
+            0
+        };
+        let space_w = text_advance(&font, " ", size);
+        let mut pen = tx;
+        for (i, word) in words.iter().enumerate() {
+            let fill = if style.highlight == HighlightMode::Word && i == ACTIVE {
+                rgba(&style.active, 255)
+            } else {
+                rgba(&style.color, 255)
+            };
+            draw_text(&mut self.img, pen, baseline, word, &font, size, fill, stroke_w, rgba(&style.outline, 255));
+            pen += text_advance(&font, word, size) as i32 + space_w as i32;
+        }
+    }
+
+    fn heavy_cell(&mut self, idx: usize, mode: &str) {
+        let (x0, y0) = cell_origin(idx);
+        let size0 = if mode == "hook" { 132.0 } else { 116.0 } * 0.5;
+        let sample: Vec<String> = sample_words().iter().map(|w| {
+            let t = w.text.trim_end_matches(|c: char| ",.;:".contains(c)).to_string();
+            if mode == "hook" { t.to_uppercase() } else { t }
+        }).collect();
+        let text = sample.join(" ");
+        let font = load_font("Inter ExtraBold");
+        let size = self.fit_size(&font, &text, size0, (CELL_W - 70) as f32);
+        let tw = text_advance(&font, &text, size);
+        let tx = x0 as i32 + ((CELL_W as f32 - tw) / 2.0) as i32;
+        let baseline = y0 as i32 + CELL_H as i32 / 2 - (size * 0.625) as i32;
+        // shadow: draw text black into a transparent layer, blur, composite
+        let mut layer = RgbaImage::new(CELL_W, CELL_H);
+        let sp = text_advance(&font, " ", size);
+        let mut pen = tx - x0 as i32 + 4;
+        for (i, word) in sample.iter().enumerate() {
+            let (f2, adv) = if mode == "wordpop" && i == ACTIVE {
+                let big = load_font("Inter ExtraBold");
+                let adv = text_advance(&big, word, size * 1.18);
+                (big, adv)
+            } else {
+                (font.clone(), text_advance(&font, word, size))
+            };
+            draw_text(&mut layer, pen, baseline - y0 as i32 + 5, word, &f2, if mode == "wordpop" && i == ACTIVE { size * 1.18 } else { size }, [0, 0, 0, 170], 3, [0, 0, 0, 170]);
+            pen += adv as i32 + sp as i32;
+        }
+        let blurred = imageops::blur(&layer, 2.5);
+        for yy in 0..CELL_H {
+            for xx in 0..CELL_W {
+                let s = blurred.get_pixel(xx, yy);
+                if s[3] > 0 {
+                    blend_pixel(&mut self.img, x0 as i32 + xx as i32, y0 as i32 + yy as i32, [s[0], s[1], s[2], s[3]]);
+                }
+            }
+        }
+        let mut pen = tx;
+        for (i, word) in sample.iter().enumerate() {
+            let (f2, sz, adv) = if mode == "wordpop" && i == ACTIVE {
+                let big = load_font("Inter ExtraBold");
+                let a = text_advance(&big, word, size * 1.18);
+                (big.clone(), size * 1.18, a)
+            } else {
+                (font.clone(), size, text_advance(&font, word, size))
+            };
+            let fill = if mode != "hook" && i == ACTIVE { rgba("#FF4343", 255) } else { rgba("#FFFFFF", 255) };
+            draw_text(&mut self.img, pen, baseline, word, &f2, sz, fill, 4, [0, 0, 0, 255]);
+            pen += adv as i32 + sp as i32;
+        }
+    }
+
+    fn karaoke_cell(&mut self, idx: usize) {
+        let (x0, y0) = cell_origin(idx);
+        let words: Vec<String> = sample_words().iter().map(|w| w.text.trim_end_matches(|c: char| ",.;:".contains(c)).to_string()).collect();
+        let font = load_font("Inter SemiBold");
+        let size = self.fit_size(&font, &words.join(" "), 40.0, (CELL_W - 180) as f32);
+        let pad: i32 = 16;
+        let gap = 8;
+        let widths: Vec<f32> = words.iter().map(|w| text_advance(&font, w, size)).collect();
+        let total: f32 = widths.iter().sum::<f32>() + gap as f32 * (words.len() - 1) as f32 + 2.0 * pad as f32 * words.len() as f32;
+        let mut pen = x0 as i32 + ((CELL_W as f32 - total) / 2.0) as i32;
+        let top = y0 as i32 + (CELL_H as i32 - (size * 1.45) as i32) / 2;
+        for (i, word) in words.iter().enumerate() {
+            let pw = widths[i] as i32 + 2 * pad;
+            fill_rounded(&mut self.img, pen, top, pen + pw, top + (size * 1.45) as i32, 10, [14, 16, 20, 215]);
+            let fill = if i == ACTIVE { [255, 255, 255, 255] } else if i == words.len() - 1 { rgba("#FF4343", 255) } else { [170, 170, 175, 255] };
+            draw_text(&mut self.img, pen + pad, top + (size * 0.1) as i32, word, &font, size, fill, 0, [0, 0, 0, 255]);
+            pen += pw + gap;
+        }
+    }
+
+    fn credit_cell(&mut self, idx: usize) {
+        let (x0, y0) = cell_origin(idx);
+        let plate_y1 = y0 as i32 + CELL_H as i32 - 22;
+        let plate = (x0 as i32 + 28, plate_y1 - 64, x0 as i32 + 28 + 240, plate_y1);
+        fill_rounded(&mut self.img, plate.0, plate.1, plate.2, plate.3, 12, [14, 16, 20, 235]);
+        fill_rounded(&mut self.img, plate.0 + 14, plate.1 + 12, plate.0 + 20, plate.3 - 12, 3, rgba("#FF4343", 255));
+        draw_text(&mut self.img, plate.0 + 32, plate.1 + 12, "RAY", &load_font("Inter ExtraBold"), 26.0, [255, 255, 255, 255], 0, [0, 0, 0, 255]);
+        draw_text(&mut self.img, plate.0 + 32, plate.1 + 42, "HOST", &load_font("Inter SemiBold"), 18.0, rgba("#A8B3BD", 255), 0, [0, 0, 0, 255]);
+        let words: Vec<String> = sample_words().iter().map(|w| w.text.trim_end_matches(|c: char| ",.;:".contains(c)).to_string()).collect();
+        let font = load_font("NewComputerModern10");
+        let size = self.fit_size(&font, &words.join(" "), 28.0, (CELL_W - 320) as f32);
+        let tw = text_advance(&font, &words.join(" "), size);
+        let mut pen = x0 as i32 + ((CELL_W as f32 - tw) / 2.0) as i32 + 80;
+        let baseline = y0 as i32 + (CELL_H as f32 * 0.4) as i32 - (size * 0.8) as i32;
+        let sp = text_advance(&font, " ", size);
+        for word in &words {
+            draw_text(&mut self.img, pen, baseline, word, &font, size, [255, 255, 255, 255], 2, [0, 0, 0, 255]);
+            pen += text_advance(&font, word, size) as i32 + sp as i32;
+        }
+        let cf = load_font("Inter Regular");
+        let txt = "Source: NASA - CC BY-SA";
+        let cw = text_advance(&cf, txt, 17.0);
+        draw_text(&mut self.img, x0 as i32 + CELL_W as i32 - 24 - cw as i32, y0 as i32 + CELL_H as i32 - 26, txt, &cf, 17.0, [220, 220, 225, 255], 0, [0, 0, 0, 255]);
+    }
+}
+
+fn sample_words() -> Vec<Word> {
+    ["the", "model", "writes", "a", "click."]
+        .iter()
+        .enumerate()
+        .map(|(i, t)| Word::new(*t, [0.0, 0.3, 0.7, 1.1, 1.3][i], [0.3, 0.7, 1.1, 1.3, 1.8][i]).unwrap())
+        .collect()
+}
+
+fn cell_origin(idx: usize) -> (u32, u32) {
+    let col = (idx as u32) % COLS;
+    let row = (idx as u32) / COLS;
+    (col * CELL_W, HEADER_H + row * CELL_H)
+}
+
+fn main() {
+    let started = Instant::now();
+    let args: Vec<String> = std::env::args().collect();
+    let bg_path = PathBuf::from(args.get(1).cloned().unwrap_or_else(|| "docs/assets/showcase-bg.jpg".to_string()));
+    let out_path = PathBuf::from(args.get(2).cloned().unwrap_or_else(|| "docs/assets/showcase.avif".to_string()));
+    let presets: Vec<(&str, Style)> = vec![
+        ("default", Style::default()),
+        ("netflix", Style::netflix()),
+        ("plain", Style::plain("Courier New", "#FFFFFF", "#000000", 2.0)),
+        ("paper", Style::paper()),
+        ("broadcast_sdh", Style::broadcast_sdh(1080, 1920)),
+        ("youtube_player", Style::youtube_player(1080, 1920)),
+        ("tiktok_pop", Style::tiktok_pop("#FFD43B", 1920)),
+        ("hormozi", Style::hormozi(1920)),
+        ("zackd", Style::zackd(1920)),
+        ("blender", Style::blender(1080, 1920)),
+        ("retrieval", Style::retrieval()),
+        ("dialogue", Style::dialogue()),
+        ("upper", Style::uppercase()),
+        ("stream_lower_third", Style::stream_lower_third(1920, 1080)),
+    ];
+    let overlay_names = ["caption (heavy)", "karaoke plates", "wordpop", "hook", "credit + nametag"];
+    let total_cells = presets.len() + overlay_names.len();
+    let rows = (total_cells as u32).div_ceil(COLS);
+    let poster_h = HEADER_H + rows * CELL_H;
+    let bg: DynamicImage = image::open(&bg_path).unwrap_or_else(|e| panic!("opening {:?}: {}", bg_path, e));
+    let scale = (W as f32 / bg.width() as f32).max(poster_h as f32 / bg.height() as f32);
+    let resized = bg.resize((W as f32 * scale) as u32, (poster_h as f32 * scale) as u32, FilterType::Lanczos3);
+    let crop_x = (resized.width().saturating_sub(W)) / 2;
+    let crop_y = (resized.height().saturating_sub(poster_h)) / 2;
+    let mut canvas = imageops::crop_imm(&resized, crop_x, crop_y, W, poster_h).to_image();
+    // subtle treatment: desaturate + blur + darken so captions carry the poster
+    for px in canvas.pixels_mut() {
+        let luma = 0.299 * px[0] as f32 + 0.587 * px[1] as f32 + 0.114 * px[2] as f32;
+        for c in 0..3 {
+            px[c] = (px[c] as f32 * 0.72 + luma * 0.28) as u8;
+        }
+    }
+    canvas = imageops::blur(&canvas, 6.0);
+    for px in canvas.pixels_mut() {
+        for c in 0..3 {
+            px[c] = (px[c] as f32 * 0.62) as u8;
+        }
+    }
+    let mut ctx = Ctx {
+        img: canvas,
+        label_font: load_font("Inter SemiBold"),
+        title_font: load_font("Inter SemiBold"),
+        sub_font: load_font("Inter Regular"),
+    };
+    draw_text(&mut ctx.img, 44, 24, "open-captions - every style", &ctx.title_font.clone(), 52.0, [245, 245, 245, 255], 0, [0, 0, 0, 255]);
+    draw_text(&mut ctx.img, 44, 96, "Presets and overlay looks over footage, rendered at 50% (540px cells)", &ctx.sub_font.clone(), 28.0, [210, 210, 225, 255], 0, [0, 0, 0, 255]);
+    for (idx, (name, style)) in presets.iter().enumerate() {
+        let (x0, y0) = cell_origin(idx);
+        ctx.label(x0 as i32 + 16, y0 as i32 + 14, name);
+        ctx.preset_cell(idx, style);
+    }
+    let base = presets.len();
+    for (j, name) in overlay_names.iter().enumerate() {
+        let idx = base + j;
+        let (x0, y0) = cell_origin(idx);
+        ctx.label(x0 as i32 + 16, y0 as i32 + 14, name);
+        match *name {
+            "caption (heavy)" => ctx.heavy_cell(idx, "caption"),
+            "karaoke plates" => ctx.karaoke_cell(idx),
+            "wordpop" => ctx.heavy_cell(idx, "wordpop"),
+            "hook" => ctx.heavy_cell(idx, "hook"),
+            _ => ctx.credit_cell(idx),
+        }
+    }
+    for c in 1..COLS {
+        for y in HEADER_H..poster_h {
+            for x in (c * CELL_W - 1)..(c * CELL_W + 1) {
+                blend_pixel(&mut ctx.img, x as i32, y as i32, [0, 0, 0, 120]);
+            }
+        }
+    }
+    for r in 1..rows {
+        let yy = HEADER_H + r * CELL_H;
+        for y in (yy - 1)..(yy + 1) {
+            for x in 0..W {
+                blend_pixel(&mut ctx.img, x as i32, y as i32, [0, 0, 0, 120]);
+            }
+        }
+    }
+    let png_path = std::env::temp_dir().join("open-captions-showcase.png");
+    ctx.img.save(&png_path).unwrap();
+    if let Some(parent) = out_path.parent() {
+        std::fs::create_dir_all(parent).unwrap();
+    }
+    let encode = |encoder: &str, extra: &[&str]| {
+        let mut cmd = Command::new("ffmpeg");
+        cmd.args(["-y", "-v", "error", "-i"]).arg(&png_path).args(["-frames:v", "1", "-c:v", encoder]).args(extra).arg(&out_path);
+        cmd.status()
+    };
+    let status = encode("libsvtav1", &["-preset", "6", "-crf", "38", "-pix_fmt", "yuv420p"]);
+    let status = match status {
+        Ok(s) if s.success() => s,
+        _ => encode("libaom-av1", &["-crf", "38", "-pix_fmt", "yuv420p"]).expect("running ffmpeg"),
+    };
+    assert!(status.success(), "ffmpeg AVIF encode failed");
+    let size = std::fs::metadata(&out_path).map(|m| m.len()).unwrap_or(0);
+    println!("{} ({}x{}, {} bytes, {:.1}s)", out_path.display(), W, poster_h, size, started.elapsed().as_secs_f32());
+}
