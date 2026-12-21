@@ -3,6 +3,22 @@
 import math
 from collections.abc import Callable
 
+from open_captions.builder import (
+    Alignment,
+    AlignTag,
+    AlphaTag,
+    AssColor,
+    BlurTag,
+    BorderTag,
+    ColorTag,
+    FadeTag,
+    FontTag,
+    PosTag,
+    SpacingTag,
+    Tag,
+    override,
+    render_tags,
+)
 from open_captions.overlay.core import (
     DEFAULT_FONTS,
     FPS,
@@ -33,7 +49,6 @@ from open_captions.overlay.shapes import (
     _round_rect,
     _shape,
 )
-from open_captions.writers import color as ass_color
 
 
 def _label_at(
@@ -61,12 +76,18 @@ def _label_at(
         _shape(1, t0, t1, (a[0] - 10, a[1] - 10), _circle(10), color, border=4, fade=fx, alpha=a_, shadow=4),
         _shape(2, t0, t1, (cx - bw / 2, cy - bh / 2), _round_rect(bw, bh, 20), PLATE, alpha=_mix(0x18, a_), border=4, outline=color, oa=a_, fade=fx, shadow=5),
     ]  # fmt: skip
-    tags = (
-        f"\\an5\\pos({cx:.1f},{cy + 2:.1f})\\fn{fonts.caption}\\fs{fs}\\bord0\\shad0"
-        f"\\c{ass_color(color)}&\\fad({fx[0]},{fx[1]})"
-        + (f"\\alpha&H{alpha:02X}&" if alpha is not None else "")
-    )
-    out.append(line(3, t0, t1, "Label", f"{{{tags}}}{_escape(text)}"))
+    label_tags: list[Tag] = [
+        AlignTag(Alignment.MIDDLE_CENTER),
+        PosTag(round(cx, 1), round(cy + 2, 1)),
+        FontTag(name=fonts.caption, size=fs),
+        BorderTag(width=0, shadow=0),
+        ColorTag(primary=AssColor.from_hex(color)),
+        FadeTag(fx[0], fx[1]),
+    ]
+    if alpha is not None:
+        label_tags.append(AlphaTag(all=alpha))
+    tags = override(*label_tags)
+    out.append(line(3, t0, t1, "Label", tags + _escape(text)))
     return out
 
 
@@ -138,11 +159,26 @@ def counter(
         if nxt <= t:
             continue
         shown = _escape(fmt.format(v))
-        tags = f"\\an5\\pos({x},{y})\\fn{fonts.heavy}\\fs{size}\\bord{size * 0.03:.1f}\\3c&H000000&\\shad0\\blur0.6\\c{ass_color(color)}&"
+        tags = render_tags(
+            AlignTag(Alignment.MIDDLE_CENTER),
+            PosTag(x, y),
+            FontTag(name=fonts.heavy, size=size),
+            BorderTag(width=round(size * 0.03, 1), shadow=0),
+            BlurTag(0.6),
+            ColorTag(primary=AssColor.from_hex(color), outline=AssColor(0, 0, 0)),
+        )
         out += _heavy(3, t, nxt, "Number", tags, shown, size)
     if unit:
         fs = size * 0.46
-        tags = f"\\an8\\pos({x},{y + size * 0.6:.0f})\\fn{fonts.heavy}\\fs{fs:.0f}\\fsp{fs * 0.06:.1f}\\bord{fs * 0.035:.1f}\\3c&H000000&\\shad0\\blur0.6\\c{ass_color(color)}&"
+        tags = render_tags(
+            AlignTag(Alignment.TOP_CENTER),
+            PosTag(x, round(y + size * 0.6)),
+            FontTag(name=fonts.heavy, size=round(fs)),
+            SpacingTag(round(fs * 0.06, 1)),
+            BorderTag(width=round(fs * 0.035, 1), shadow=0),
+            BlurTag(0.6),
+            ColorTag(primary=AssColor.from_hex(color), outline=AssColor(0, 0, 0)),
+        )
         out += _heavy(3, series[0][0], t_end, "Label", tags, _escape(unit.upper()), fs)
     return out
 
@@ -231,9 +267,16 @@ def callout(
         out: list[Event] = []
         for i, row in enumerate(rows):
             ry = cy - bh / 2 + fs * 1.15 * (i + 0.5)
-            tags = (
-                f"\\an5\\pos({cx:.1f},{ry:.1f})\\fn{fonts.heavy}\\fs{fs:.0f}\\fsp{fs * TRACK:.1f}\\bord{fs * 0.045:.1f}\\3c&H000000&"
-                f"\\shad0\\blur0.6\\c{ass_color(INK)}&\\fad({fade[0]},{fade[1]})\\alpha&H{alpha:02X}&"
+            tags = render_tags(
+                AlignTag(Alignment.MIDDLE_CENTER),
+                PosTag(round(cx, 1), round(ry, 1)),
+                FontTag(name=fonts.heavy, size=round(fs)),
+                SpacingTag(round(fs * TRACK, 1)),
+                BorderTag(width=round(fs * 0.045, 1), shadow=0),
+                BlurTag(0.6),
+                ColorTag(primary=AssColor.from_hex(INK), outline=AssColor(0, 0, 0)),
+                FadeTag(fade[0], fade[1]),
+                AlphaTag(all=alpha),
             )
             out += _heavy(
                 3, ts, te, "Callout", tags, row.replace(" ", gap), fs, _mix(0x68, alpha)
@@ -273,10 +316,13 @@ def credit(
     """A small quiet source line, right-aligned at (x, y): legible, never competing
     with the caption above it. One line only."""
     x, y = at
-    body = (
-        f"{{\\an3\\pos({x},{y})\\fn{fonts.body}\\fs30\\bord0\\shad0"
-        f"\\c{ass_color(color)}}}{_escape(text)}"
-    )
+    body = override(
+        AlignTag(Alignment.BOTTOM_RIGHT),
+        PosTag(x, y),
+        FontTag(name=fonts.body, size=30),
+        BorderTag(width=0, shadow=0),
+        ColorTag(primary=AssColor.from_hex(color)),
+    ) + _escape(text)
     return [line(1, t0, t1, "Tag", body)]
 
 
@@ -296,8 +342,14 @@ def nametag(
         _shape(3, t0, t1, (x + 22, y + 20), _round_rect(10, bh - 40, 5), accent, fade=(220, 220)),
         line(
             3, t0, t1, "Plate",
-            f"{{\\an7\\pos({x + 52},{y + 18})\\fn{fonts.caption}\\fs44\\bord0\\shad0"
-            f"\\c{ass_color(INK)}}}{_escape(name)}",
+            override(
+                AlignTag(Alignment.TOP_LEFT),
+                PosTag(x + 52, y + 18),
+                FontTag(name=fonts.caption, size=44),
+                BorderTag(width=0, shadow=0),
+                ColorTag(primary=AssColor.from_hex(INK)),
+            )
+            + _escape(name),
         ),
     ]  # fmt: skip
     if role:
@@ -307,8 +359,14 @@ def nametag(
                 t0,
                 t1,
                 "Plate",
-                f"{{\\an7\\pos({x + 52},{y + 72})\\fn{fonts.body}\\fs30\\bord0\\shad0"
-                f"\\c{ass_color('#A8B3BD')}}}{_escape(role)}",
+                override(
+                    AlignTag(Alignment.TOP_LEFT),
+                    PosTag(x + 52, y + 72),
+                    FontTag(name=fonts.body, size=30),
+                    BorderTag(width=0, shadow=0),
+                    ColorTag(primary=AssColor.from_hex("#A8B3BD")),
+                )
+                + _escape(role),
             )
         )
     return out

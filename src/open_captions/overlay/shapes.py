@@ -3,8 +3,22 @@
 import itertools
 import math
 
+from open_captions.builder import (
+    Alignment,
+    AlignTag,
+    AlphaTag,
+    AssColor,
+    BlurTag,
+    BorderTag,
+    ColorTag,
+    DrawingTag,
+    FadeTag,
+    MoveTag,
+    PosTag,
+    SpacingTag,
+    override,
+)
 from open_captions.overlay.core import GAP, PLATE, TRACK, Event, line
-from open_captions.writers import color
 
 
 def _round_rect(w: float, h: float, r: float) -> str:
@@ -34,17 +48,22 @@ def _shape(
     """A drawing with its top-left corner at `at`, optionally sliding in `slide` px. Edges
     are softened by `blur`; `shadow` px adds a soft dark drop shadow."""
     x, y = at
-    move = (
-        f"\\move({x - slide:.1f},{y:.1f},{x:.1f},{y:.1f},0,250)"
-        if slide
-        else f"\\pos({x:.1f},{y:.1f})"
+    place = MoveTag(x - slide, y, x, y, 0, 250) if slide else PosTag(x, y)
+    tags = override(
+        AlignTag(Alignment.TOP_LEFT),
+        place,
+        ColorTag(primary=AssColor.from_hex(fill)),
+        AlphaTag(primary=alpha),
+        ColorTag(outline=AssColor.from_hex(outline)),
+        AlphaTag(outline=alpha if oa is None else oa),
+        BorderTag(width=border, shadow=shadow),
+        ColorTag(back=AssColor(0, 0, 0)),
+        AlphaTag(back=_mix(0x70, alpha)),
+        BlurTag(blur),
+        FadeTag(fade[0], fade[1]),
+        DrawingTag(True),
     )
-    tags = (
-        f"\\an7{move}\\1c{color(fill)}&\\1a&H{alpha:02X}&\\3c{color(outline)}&"
-        f"\\3a&H{alpha if oa is None else oa:02X}&\\bord{border}\\shad{shadow}\\4c&H000000&\\4a&H{_mix(0x70, alpha):02X}&"
-        f"\\blur{blur}\\fad({fade[0]},{fade[1]})\\p1"
-    )
-    return line(layer, t0, t1, "Shape", f"{{{tags}}}{path}{{\\p0}}")
+    return line(layer, t0, t1, "Shape", f"{tags}{path}" + override(DrawingTag(False)))
 
 
 def _polygon(*pts: tuple[float, float]) -> tuple[str, tuple[float, float]]:
@@ -91,7 +110,7 @@ def _pill(
 def _gap(fs: float, base: float = TRACK) -> str:
     """A word space for heavy outlined text: wide enough that the outline leaves it open
     at 1080 (libass puts `\\fsp` after the space glyph, so it widens this gap only)."""
-    return f"{{\\fsp{fs * GAP:.1f}}} {{\\fsp{fs * base:.1f}}}"
+    return f"{override(SpacingTag(round(fs * GAP, 1)))} {override(SpacingTag(round(fs * base, 1)))}"
 
 
 def _ramp(t: float, t0: float, t1: float, fade: float) -> int:

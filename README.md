@@ -72,11 +72,11 @@ Heavy overlay looks (ASS events drawn on the render, not the Card style) live in
    default look. Pick one and go.
 2. **Building blocks (progressive disclosure)** — grouping.cards/spans,
    the writers, and the overlay looks (caption, karaoke, hook, credit,
-   nametag...): compose these to build your own styles.
+   nametag...): compose these to build your own styles. The overlay
+   looks are built on layer 3 like the writers.
 3. **Raw ASS builder (open_captions.builder)** — fully typed AssFile,
    AssStyle, AssEvent, AssColor, alignment and override tags. Everything
-   above is being rebuilt on this layer; drop to it directly when no
-   preset or block fits.
+   above; drop to it directly when no preset or block fits.
 
 ## Requirements
 

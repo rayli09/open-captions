@@ -43,6 +43,20 @@ def _num(value: float) -> str:
     return str(int(number)) if number.is_integer() else f"{number:g}"
 
 
+def parse_stamp(text: str) -> float:
+    """An ASS timestamp (h:mm:ss.cc) back to seconds."""
+    hours, minutes, seconds = text.strip().split(":")
+    whole, dot, frac = seconds.partition(".")
+    centis = int((frac + "00")[:2]) if dot else 0
+    ms = int((frac + "000")[:3]) if len(frac) > 2 else centis * 10
+    return (
+        int(hours) * 3600
+        + int(minutes) * 60
+        + int(float(whole))
+        + (ms if len(frac) > 2 else centis) / (1000 if len(frac) > 2 else 100)
+    )
+
+
 def stamp(t: float, comma: bool = False) -> str:
     """ASS timestamp (h:mm:ss.cc), or SRT/VTT style (h:mm:ss,mmm) when comma."""
     cs = max(0, round(t * 100))
@@ -277,10 +291,26 @@ class TransformTag:
         return f"\\t({self.start_ms},{self.end_ms},{body})"
 
 
+def render_tags(*tags: Tag) -> str:
+    """Override tag bodies concatenated, without braces (for builders that
+    wrap their own braces, like the heavy-text shadow pass)."""
+    return "".join(tag.render() for tag in tags)
+
+
 def override(*tags: Tag) -> str:
     """Override tags in braces, or the empty string when there are none."""
     body = "".join(tag.render() for tag in tags)
     return "{" + body + "}" if body else ""
+
+
+@dataclass(frozen=True)
+class DrawingTag:
+    """Drawing mode: drawing commands follow (enabled) or text resumes."""
+
+    enabled: bool = True
+
+    def render(self) -> str:
+        return "\\p1" if self.enabled else "\\p0"
 
 
 def escape_text(text: str) -> str:
@@ -384,6 +414,26 @@ class AssEvent:
     def __post_init__(self) -> None:
         if self.end < self.start:
             raise ValueError(f"event end {self.end} is before start {self.start}")
+
+    @classmethod
+    def from_line(cls, line: str) -> "AssEvent":
+        """Parse a Dialogue line back into an event (raw text preserved).
+        Inverse of to_line for lines this builder produced."""
+        parts = line.split(",", 9)
+        if len(parts) != 10 or not parts[0].startswith("Dialogue:"):
+            raise ValueError(f"not a Dialogue line: {line!r}")
+        return cls(
+            start=parse_stamp(parts[1]),
+            end=parse_stamp(parts[2]),
+            text=parts[9],
+            style=parts[3],
+            layer=int(parts[0].split(":", 1)[1]),
+            name=parts[4],
+            margin_left=int(parts[5]),
+            margin_right=int(parts[6]),
+            margin_vertical=int(parts[7]),
+            effect=parts[8],
+        )
 
     def render_text(self) -> str:
         if isinstance(self.text, str):

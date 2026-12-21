@@ -12,7 +12,18 @@ from pathlib import Path
 
 from PIL import ImageFont
 
-from open_captions.writers import stamp
+from open_captions.builder import (
+    Alignment,
+    AlphaTag,
+    AssColor,
+    AssEvent,
+    AssFile,
+    AssStyle,
+    BlurTag,
+    BorderTag,
+    ColorTag,
+    render_tags,
+)
 
 W, H = 1080, 1920
 
@@ -183,8 +194,13 @@ def _heavy(
 ) -> list[Event]:  # fmt: skip
     """Heavy outlined text over a wide soft shadow. libass offers only a hard copy as a
     shadow, so the shadow is the same text again underneath: black, fat and blurred."""
-    inked = re.compile(r"\\(?:c&H[0-9A-F]+&|bord[\d.]+)")
-    under = f"\\1c&H000000&\\1a&H{strength:02X}&\\3a&H{strength:02X}&\\bord{fs * 0.05:.1f}\\blur{fs * 0.09:.1f}"
+    inked = re.compile(r"\\(?:[1234]?c&H[0-9A-F]+&?|bord[\d.]+)")
+    under = render_tags(
+        ColorTag(primary=AssColor(0, 0, 0)),
+        AlphaTag(primary=strength, outline=strength),
+        BorderTag(width=round(fs * 0.05, 1)),
+        BlurTag(round(fs * 0.09, 1)),
+    )
     return [
         line(layer - 1, t0, t1, style, f"{{{inked.sub('', tags)}{under}}}{inked.sub('', body)}"),
         line(layer, t0, t1, style, f"{{{tags}}}{body}"),
@@ -198,35 +214,36 @@ def _escape(text: str) -> str:
 def ass(events: list[Event], fonts: Fonts = Fonts()) -> str:
     """One ASS file of every overlay event, in a 1080x1920 frame."""
 
-    def style(
-        name: str, font: str, size: int, bold: int = 0, outline: float = 0
-    ) -> str:
-        return (
-            f"Style: {name},{font},{size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,{bold},0,0,0,"
-            f"100,100,0,0,1,{outline},0,5,0,0,0,1"
+    def record(name: str, font: str, size: int, outline: float = 0) -> AssStyle:
+        return AssStyle(
+            name=name,
+            font=font,
+            size=size,
+            primary=AssColor(255, 255, 255),
+            secondary=AssColor(255, 255, 255),
+            outline=AssColor(0, 0, 0),
+            back=AssColor(0, 0, 0, 0x70),
+            border_style=1,
+            outline_width=outline,
+            alignment=Alignment.MIDDLE_CENTER,
+            margin_left=0,
+            margin_right=0,
+            margin_vertical=0,
         )
 
-    styles = [
-        style("Caption", fonts.caption, 96, outline=8),
-        style("Plate", fonts.plate, 54),
-        style("Tag", fonts.caption, 34),
-        style("Title", fonts.caption, 56, outline=5),
-        style("Label", fonts.label, 30, outline=4),
-        style("Number", fonts.number, 140, outline=8),
-        style("Callout", fonts.body, 46),
-        style("Shape", fonts.body, 20),
-    ]
-    head = (
-        f"[Script Info]\nScriptType: v4.00+\nPlayResX: {W}\nPlayResY: {H}\nWrapStyle: 2\n"
-        "ScaledBorderAndShadow: yes\n\n[V4+ Styles]\n"
-        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
-        "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, "
-        "Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        + "\n".join(styles)
-        + "\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+    styles = (
+        record("Caption", fonts.caption, 96, outline=8),
+        record("Plate", fonts.plate, 54),
+        record("Tag", fonts.caption, 34),
+        record("Title", fonts.caption, 56, outline=5),
+        record("Label", fonts.label, 30, outline=4),
+        record("Number", fonts.number, 140, outline=8),
+        record("Callout", fonts.body, 46),
+        record("Shape", fonts.body, 20),
     )
-    return head + "\n".join(events) + "\n"
+    parsed = tuple(AssEvent.from_line(event) for event in events)
+    return AssFile(play_res=(W, H), styles=styles, events=parsed).render()
 
 
 def line(layer: int, t0: float, t1: float, style: str, body: str) -> Event:
-    return f"Dialogue: {layer},{stamp(t0)},{stamp(t1)},{style},,0,0,0,,{body}"
+    return AssEvent(start=t0, end=t1, text=body, style=style, layer=layer).to_line()

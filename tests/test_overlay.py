@@ -16,7 +16,7 @@ def spoken(event: str) -> str:
 
 def events(lines: list[str], style: str) -> list[str]:
     """The style's events, without the blurred copies that make heavy text's shadow."""
-    return [e for e in lines if f",{style}," in e and "\\1c&H000000&\\1a" not in e]
+    return [e for e in lines if f",{style}," in e and "\\c&H00000000\\1a" not in e]
 
 
 def test_caption_is_heavy_text_with_a_shadow_copy():
@@ -24,7 +24,7 @@ def test_caption_is_heavy_text_with_a_shadow_copy():
     cards = events(out, "Caption")
     assert len(cards) >= 2
     assert any("hands" in spoken(e) for e in cards)
-    assert any("\\1c&H000000&" in e for e in out)  # the blurred shadow copy
+    assert any("\\c&H00000000\\1a&H58&" in e for e in out)  # the blurred shadow copy
 
 
 def test_emphasis_grows_the_stressed_word():

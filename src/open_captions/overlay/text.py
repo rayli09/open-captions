@@ -2,6 +2,24 @@
 
 import itertools
 
+from open_captions.builder import (
+    Alignment,
+    AlignTag,
+    AssColor,
+    BlurTag,
+    BoldTag,
+    BorderTag,
+    ColorTag,
+    FadeTag,
+    FontTag,
+    MoveTag,
+    PosTag,
+    ScaleTag,
+    SpacingTag,
+    TransformTag,
+    override,
+    render_tags,
+)
 from open_captions.grouping import spans
 from open_captions.overlay.core import (
     DEFAULT_FONTS,
@@ -22,7 +40,6 @@ from open_captions.overlay.core import (
 from open_captions.overlay.shapes import _gap, _round_rect, _shape
 from open_captions.styles import Style
 from open_captions.words import Word
-from open_captions.writers import color
 
 
 def _cards(
@@ -43,9 +60,13 @@ def _cards(
             fit += (grow - 1) * max(width(t, fonts.heavy, size, fonts) for t in words)
         fs = min(size, size * 920 / fit)
         gap, edge = _gap(fs), fs * 0.042
-        base = (
-            f"\\an5\\pos({W // 2},{y})\\fn{fonts.heavy}\\fs{fs:.0f}\\fsp{fs * TRACK:.1f}"
-            f"\\bord{edge:.1f}\\shad0\\blur0.5"
+        base = render_tags(
+            AlignTag(Alignment.MIDDLE_CENTER),
+            PosTag(W // 2, y),
+            FontTag(name=fonts.heavy, size=round(fs)),
+            SpacingTag(round(fs * TRACK, 1)),
+            BorderTag(width=round(edge, 1), shadow=0),
+            BlurTag(0.5),
         )
         cuts = [card[0].start]
         for i, t in enumerate(raw):
@@ -58,23 +79,56 @@ def _cards(
                 lit = raw[i].lower() in stress
                 until = card[i + 1].start if i + 1 < len(card) else end
                 if lit and card[i].start <= t0 < until:  # being said: swell
-                    big = f"\\fscx{grow * 100:.0f}\\fscy{grow * 100:.0f}"
-                    tag = f"\\c{color(INK)}&\\t(0,140,\\c{color(accent)}&{big})"
-                    shown += f"{gap}{{{tag}\\bord{fs * 0.05:.1f}}}{t}{{\\fscx100\\fscy100\\bord{edge:.1f}}}"
+                    swell = render_tags(
+                        ColorTag(primary=AssColor.from_hex(INK)),
+                        TransformTag(
+                            0,
+                            140,
+                            (
+                                ColorTag(primary=AssColor.from_hex(accent)),
+                                ScaleTag(round(grow * 100), round(grow * 100)),
+                            ),
+                        ),
+                        BorderTag(width=round(fs * 0.05, 1)),
+                    )
+                    shown += (
+                        gap
+                        + "{"
+                        + swell
+                        + "}"
+                        + t
+                        + override(ScaleTag(100, 100), BorderTag(width=round(edge, 1)))
+                    )
                     now = ""
                     continue
                 on = raw[i].lower() in keywords or (lit and t0 >= until)
-                tag = f"\\c{color(accent if on else INK)}&"
+                tag = render_tags(
+                    ColorTag(primary=AssColor.from_hex(accent if on else INK))
+                )
                 if lit and on:  # a stressed word keeps its heavier outline
                     shown += (
-                        f"{gap}{{{tag}\\bord{fs * 0.05:.1f}}}{t}{{\\bord{edge:.1f}}}"
+                        gap
+                        + "{"
+                        + render_tags(
+                            ColorTag(primary=AssColor.from_hex(accent)),
+                            BorderTag(width=round(fs * 0.05, 1)),
+                        )
+                        + "}"
+                        + t
+                        + override(BorderTag(width=round(edge, 1)))
                     )
                     now = ""
                     continue
                 shown += f"{gap}{{{tag}}}{t}" if tag != now else f"{gap}{t}"
                 now = tag
             shown = shown.removeprefix(gap)
-            pop = "\\fscx82\\fscy82\\t(0,120,\\fscx100\\fscy100)" if n == 0 else ""
+            pop = (
+                render_tags(
+                    ScaleTag(82, 82), TransformTag(0, 120, (ScaleTag(100, 100),))
+                )
+                if n == 0
+                else ""
+            )
             out += _heavy(4, t0, t1, "Caption", base + pop, shown, fs)
     return out
 
@@ -168,11 +222,24 @@ def karaoke(
                 if until <= card[i].start:
                     continue
                 shown = " ".join(
-                    f"{{\\c{color(accent if raw[j] in keywords else INK if j == i else DIM)}&\\b1}}{texts[j]}"
+                    override(
+                        ColorTag(
+                            primary=AssColor.from_hex(
+                                accent if raw[j] in keywords else INK if j == i else DIM
+                            )
+                        ),
+                        BoldTag(True),
+                    )
+                    + texts[j]
                     for j in row
                 )
-                tags = f"\\an5\\pos({W // 2},{ry + fs * 0.04:.1f})\\fs{fs:.0f}\\bord0\\shad0"
-                out.append(line(2, card[i].start, until, "Plate", f"{{{tags}}}{shown}"))
+                tags = override(
+                    AlignTag(Alignment.MIDDLE_CENTER),
+                    PosTag(W // 2, round(ry + fs * 0.04, 1)),
+                    FontTag(size=round(fs)),
+                    BorderTag(width=0, shadow=0),
+                )
+                out.append(line(2, card[i].start, until, "Plate", f"{tags}{shown}"))
     return out
 
 
@@ -191,7 +258,7 @@ def chip(
         _shape(3, t0, t1, (x, y), _round_rect(tw, 76, 16), color, fade=(250, 250), slide=40),
         line(
             4, t0, t1, "Tag",
-            f"{{\\an5\\move({x + tw / 2 + 1.25 - 40:.1f},{y + 40},{x + tw / 2 + 1.25:.1f},{y + 40},0,250)\\fs44\\fsp2.5\\bord0\\shad0\\fad(250,250)}}{tag}",
+            override(AlignTag(Alignment.MIDDLE_CENTER), MoveTag(x + tw / 2 + 1.25 - 40, y + 40, x + tw / 2 + 1.25, y + 40, 0, 250), FontTag(size=44), SpacingTag(2.5), BorderTag(width=0, shadow=0), FadeTag(250, 250)) + tag
         ),
     ]  # fmt: skip
     gap = _gap(fs)
@@ -199,8 +266,15 @@ def chip(
         ry = y + 76 + 62 + i * pitch
         out += _heavy(
             4, t0, t1, "Title",
-            f"\\an4\\move({x - 40},{ry},{x},{ry},0,250)\\fn{fonts.heavy}\\fs{fs}\\fsp{fs * TRACK:.1f}"
-            f"\\bord{fs * 0.035:.1f}\\shad0\\blur0.4\\fad(250,250)",
+            render_tags(
+                AlignTag(Alignment.MIDDLE_LEFT),
+                MoveTag(x - 40, ry, x, ry, 0, 250),
+                FontTag(name=fonts.heavy, size=fs),
+                SpacingTag(round(fs * TRACK, 1)),
+                BorderTag(width=round(fs * 0.035, 1), shadow=0),
+                BlurTag(0.4),
+                FadeTag(250, 250),
+            ),
             row.replace(" ", gap), fs,
         )  # fmt: skip
     wide = max(
