@@ -1,11 +1,11 @@
 # Finished pages
 
-Thirty-seven pages, each made for one clip. They are here to be read, not picked
+Thirty-eight pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
 the clip it was made for. The footage is not in this repository, except for
-`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table` and `two-inks`: you can make those from their comments.
+`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table`, `two-inks` and `drawn-to-scale`: you can make those from their comments.
 
 | Page | Idea |
 |---|---|
@@ -43,6 +43,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [one-dot](one-dot.html) | One dot is the caret, the guesses for the next word, a crowd and the dot of every "i" and "?"; the page makes its own sound; needs no footage |
 | [one-table](one-table.html) | Twelve facts on twelve tiles: the camera flies from one to the next while each acts itself out, and pulls back to a finished poster; needs no footage |
 | [two-inks](two-inks.html) | One line as seven Swiss posters in red and blue ink, each made out of the one before, every move ending on the beat; the page makes its own sound; needs no footage |
+| [drawn-to-scale](drawn-to-scale.html) | An argument in things one can count: one machine becomes 2,000, two files are marked and joined, and the difference is run along a ruler; needs no footage |
 | [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
@@ -61,6 +62,8 @@ Small pieces that work in any design.
 - Grow a line for as long as someone speaks: `documentary-names`, `grow`.
 - Notes that come on words and number themselves, in the note and in the caption, straight from
   the HTML: `footnotes`, `data-on` and `data-till`.
+- A number that runs while the thing it counts grows, from one to thousands in even doublings:
+  `drawn-to-scale`, `chipsAt`.
 - One spring that each new word pushes further: `two-person-chat`, `push` and
   `follow`.
 - A stop that hits: drive everything from one number that is still moving fast in
@@ -97,6 +100,8 @@ Small pieces that work in any design.
 - Pull back evenly from a few letters to the whole picture: `set-in-type`, `camera`.
 - Fly from one view to the next at one even speed, rising a little on the way: `one-table`, `fly`
   and `STOPS`.
+- A race along a ruler in true millimetres, from 1 mm to 46 m, with everything smeared by as much
+  as the camera moves: `drawn-to-scale`, `head`, `view` and `matAt`.
 - Zoom into a drawing for ever, sharp at every depth, from two sizes of it: `log-of-a-film`, `film`.
 - Bend a whole picture into another shape with one formula, not a cross-fade: `log-of-a-film`, `frame`.
 
@@ -198,6 +203,13 @@ Small pieces that work in any design.
   `type`, `mark` and the shader's `desk`.
 - A source shown whole, then out of focus behind the one line that matters, with a highlighter
   that runs on over the line break, in CSS alone: `footnotes`, `.sheet` and `mark`.
+- Two documents compared with no words: the same mark on both, joined by a string of dots that
+  finds its ends by itself: `drawn-to-scale`, `link`, `swipe` and `string`.
+- Solid things from flat pictures laid on three faces, shaded with printed dots: `drawn-to-scale`,
+  `face`, `screen` and `machine`.
+- Thousands of small drawings that never run to grey: a printed one up close gives way to one of
+  flat paper: `drawn-to-scale`, `near` and `far`.
+- Photocopied paper baked once and shared by every sheet: `drawn-to-scale`, `dust`.
 - Letters reflected in moving water: `out-of-the-sea`, `mirror`.
 - Solid letters from any font, with soft shadows and reflections:
   `standing-letters`, `distance` and `trace`.
