@@ -15,7 +15,8 @@ of the ready looks, `oc stage --style NAME` and edit its page.
 
 `oc <command> --help` documents every command. Each one works alone.
 
-1. **Look and listen.** `look` the clip, `see` it at several moments. `words`
+1. **Look and listen.** If it needs trimming, or is several clips, `cut` them into one
+   first: a new cut makes `matte` and `track` start again. `look` the clip, `see` it at several moments. `words`
    writes down what is said; read it through and correct what was misheard. `stage` the part you need (`--size 1080x1920` for vertical), then `look`
    and `hear` it.
    Done when you can say what the shot offers: its free areas, light, colours,
@@ -30,6 +31,7 @@ of the ready looks, `oc stage --style NAME` and edit its page.
    wall, or with `--on` on one thing that moves, `letters` for a font's curves as
    shapes. `shot/index.html` explains itself in its comment: any HTML, CSS, SVG,
    canvas or WebGL.
+   Music and effects are part of it: `stage.score`.
 4. **See it and fix it**, round after round. Keep `oc play` running in the background
    and give the user its link: they watch it move, with sound, as you save. Render
    only when the page is finished. Full size for the finish, strips of
@@ -38,7 +40,8 @@ of the ready looks, `oc stage --style NAME` and edit its page.
    With a reference, `compare` beside it at its own frame rate. If it was filmed or
    photographed, or your page needs real texture, light or grain, follow
    [realistic detail](../../docs/realistic-detail.md).
-5. **Render**, then `see` the video itself, first and last frame included.
+5. **Render**, then `see` the video itself, first and last frame included. You cannot
+   hear the sound: `hear` shows how loud it is, and the user has to listen.
 
 ## What has made results better
 
