@@ -1,11 +1,11 @@
 # Finished pages
 
-Thirty pages, each made for one clip. They are here to be read, not picked
+Thirty-one pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
 the clip it was made for. The footage is not in this repository, except for
-`out-of-the-sea`, `one-horizon` and `kaleidoscope`: you can make those from their comments.
+`out-of-the-sea`, `one-horizon`, `kaleidoscope` and `log-of-a-film`: you can make those from their comments.
 
 | Page | Idea |
 |---|---|
@@ -36,6 +36,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [out-of-the-sea](out-of-the-sea.html) | Letters rise behind the horizon and light the water; the clip is one still photo |
 | [one-horizon](one-horizon.html) | One curve holds still while the world under it changes at every cut; needs no footage |
 | [kaleidoscope](kaleidoscope.html) | Words unfold between mirrors over petals and scales; needs no footage |
+| [log-of-a-film](log-of-a-film.html) | A drawn film that holds itself is unrolled into tiles, tilted and rolled up into a spiral, as a lesson in maths; needs no footage |
 | [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
@@ -69,10 +70,13 @@ Small pieces that work in any design.
 - A flat page seen through a real lens, with tilt and shallow focus:
   `marked-transcript`, `camera` and the shader's `main`.
 - Pull back evenly from a few letters to the whole picture: `set-in-type`, `camera`.
+- Zoom into a drawing for ever, sharp at every depth, from two sizes of it: `log-of-a-film`, `film`.
+- Bend a whole picture into another shape with one formula, not a cross-fade: `log-of-a-film`, `frame`.
 
 **Type**
 - Words that sit on a curve and swell slowly through the cuts: `one-horizon`, `curved`.
 - Words folded by mirrors that open until they can be read: `kaleidoscope`, `fold` and `pane`.
+- Text and formulas written letter by letter, outline first and then ink: `log-of-a-film`, `write`.
 - A caret that writes, a line dragged in by its frame, a word selected and typed over:
   `cursors-at-work`, `strike`, `hand` and `slot`.
 - Fill any box using the font's width axis: `loud-tiles`, `fill`.
