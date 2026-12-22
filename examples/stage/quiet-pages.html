@@ -7,23 +7,30 @@
   Suits a calm claim over busy footage, and lists of two to four verbs.
   Works because the page is empty and holds still, so a cut is an event, and
   because the room behind them is thrown out of focus: no writing to read but ours.
-  Change first: data-crop (x, y, width, height in the footage), then the words.
+  Change first: data-crop (x, y, width, height in the footage), then the words, then
+  data-fold, where the two pages of the magazine meet.
+  Craft: it stays empty, but it is paper. Pictures are printed through a fine screen in
+  three inks and the ink of the words soaks in a little; over both lies the sheet itself,
+  with its fibres, the back of the page showing through and shade running into the fold.
   Layers: plate, subject. Font: Cochin (comes with macOS).
   Rendered with: shutter 180, samples 16.
 -->
 <style>
-  :root { --paper: #e8e6e2; --ink: #1c1b19; }
+  :root { --paper: #f3f1ec; --ink: #211f1d; }
   body { margin: 0; overflow: hidden; background: var(--paper); color: var(--ink); }
-  .page { position: absolute; inset: 0; animation: turn 1ms var(--from) both, turn 1ms var(--to) reverse forwards; }
+  .page { position: absolute; inset: 0; isolation: isolate; background: var(--paper); animation: turn 1ms var(--from) both, turn 1ms var(--to) reverse forwards; }
   @keyframes turn { from { visibility: hidden; } }
 
   canvas, p { position: absolute; margin: 0; }
-  canvas { filter: saturate(.78) contrast(.96); }
-  p { font: 400 72px/1 Cochin; white-space: pre; letter-spacing: -.012em; }
+  /* Ink, like paper, only ever takes light away. */
+  canvas { mix-blend-mode: multiply; }
+  .sheet { inset: 0; }
+  p { filter: url(#soak); font: 400 72px/1 Cochin; white-space: pre; letter-spacing: -.012em; }
   i { font-style: inherit; animation: turn 1ms var(--at) both; }
   .lead { font-size: 46px; line-height: 1.24; letter-spacing: 0; }
   .name { font-size: 118px; line-height: 1.02; letter-spacing: -.022em; }
   em { letter-spacing: -.005em; }
+  .folio { font-size: 23px; letter-spacing: .02em; top: 1004px; }
 
   /* The eye opens like an eye. The last picture widens from one man to both. */
   #eyes, #both { clip-path: inset(0); }
@@ -34,21 +41,34 @@
   @keyframes widen { from { clip-path: inset(0 0 0 52%); } }
 </style>
 
-<div class="page" style="--from: -1s; --to: 4.365s">
+<!-- Ink creeps along the fibres, and takes better in some places than in others. -->
+<svg width="0" height="0"><filter id="soak" x="-2%" y="-10%" width="104%" height="120%">
+  <feTurbulence type="fractalNoise" baseFrequency=".42" numOctaves="2" seed="4" result="fibre" />
+  <feDisplacementMap in="SourceGraphic" in2="fibre" scale="1.3" xChannelSelector="R" yChannelSelector="G" result="crept" />
+  <feColorMatrix in="fibre" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1.9 0 -.02" result="takes" />
+  <feComposite in="crept" in2="takes" operator="in" result="thin" />
+  <feComponentTransfer in="crept" result="flat"><feFuncA type="linear" slope=".84" /></feComponentTransfer>
+  <feMerge><feMergeNode in="flat" /><feMergeNode in="thin" /></feMerge>
+</filter></svg>
+
+<div class="page" data-fold="1120" style="--from: -1s; --to: 4.365s">
   <canvas data-crop="888,0,800,1080" style="left: 1120px; top: 0; width: 800px"></canvas>
   <p class="lead" style="left: 124px; top: 610px" data-say="3">What we’ve got at the end
 of these two weeks is</p>
   <p class="name" style="left: 116px; top: 748px" data-say="14">a natural language
 <em>video editor,</em></p>
+  <p class="folio" style="left: 124px">64</p>
 </div>
 
-<div class="page" style="--from: 4.365s; --to: 99s">
+<div class="page" data-fold="944" style="--from: 4.365s; --to: 99s">
   <canvas id="eyes" data-crop="1074,410,312,110" style="left: 120px; top: 508px; width: 544px"></canvas>
   <canvas id="ear" data-crop="366,424,150,214" style="left: 704px; top: 386px; width: 220px"></canvas>
   <canvas id="both" data-crop="110,170,1600,910" style="left: 964px; top: 224px; width: 836px"></canvas>
   <p style="left: 118px; top: 738px" data-say="19">which <em>sees,</em></p>
   <p style="left: 704px; top: 738px" data-say="21"><em>hears</em></p>
   <p style="left: 962px; top: 738px" data-say="22">and <em>understands</em> your video.</p>
+  <p class="folio" style="left: 120px">66</p>
+  <p class="folio" style="right: 120px">67</p>
 </div>
 
 <script>
@@ -75,6 +95,75 @@ of these two weeks is</p>
   const near = sofa.createLinearGradient(0, 810, 0, 890);
   near.addColorStop(0, "transparent");
   near.addColorStop(1, "#000");
+
+  const TOOLS = `
+    float hash(vec2 p) { p = fract(p * vec2(.1031, .1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+    float noise(vec2 p) {
+      vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f);
+      return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+    }`;
+
+  // A picture as it is printed: three inks, each through its own screen of very fine
+  // dots, laid a hair beside each other. The paper is the white, and black stays soft.
+  const views = [...document.querySelectorAll("[data-crop]")].map((view) => {
+    const [x, y, w, h] = view.dataset.crop.split(",").map(Number);
+    view.width = parseFloat(view.style.width); view.height = Math.round(view.width * h / w);
+    const print = stage.shader(view, `
+      uniform sampler2D shot; uniform vec4 crop; uniform vec2 size;
+      ${TOOLS}
+      float screen(vec2 p, float turn) { p = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * p * 6.2832 / 3.7; return .25 * (cos(p.x) + cos(p.y)); }
+      vec3 seen(vec2 p) {
+        vec3 c = texture(shot, (crop.xy + p / size * crop.zw) / vec2(${width}, ${height})).rgb;
+        c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, .8);
+        return c * (1.06 - .06 * c);
+      }
+      void main() {
+        vec2 p = at * size; float fibre = noise(p / 1.6) * .6 + noise(p / 4.) * .4;
+        vec3 ink = 1. - vec3(seen(p + vec2(.5, .2)).r, seen(p).g, seen(p - vec2(.3, .5)).b);
+        vec3 dots = vec3(screen(p, .262), screen(p, 1.309), screen(p, 0.));
+        ink += dots * .3 * sqrt(clamp(ink * (1. - ink) * 4., 0., 1.));
+        ink *= .985 - .1 * smoothstep(.55, .85, fibre);
+        colour = vec4(vec3(1.02, 1.01, 1.) - clamp(ink, 0., 1.) * vec3(.9, .905, .9), 1);
+      }`);
+    return () => print({ shot: calm.canvas, crop: [x, y, w, h], size: [view.width, view.height] });
+  });
+
+  // The sheet over all of it, drawn once. `back` is what is printed on the other side.
+  for (const page of document.querySelectorAll(".page")) {
+    const back = canvas(), fold = +page.dataset.fold;
+    back.fillStyle = "#fff"; back.fillRect(0, 0, width, height);
+    back.setTransform(-1, 0, 0, 1, width, 0);
+    back.fillStyle = "#000"; back.filter = "blur(1.6px)"; back.font = "25px Cochin";
+    const said = stage.words.map(({ text }) => text).join(" ");
+    for (const left of [width - fold + 210, width - fold - 700]) for (let line = 0; line < 27; line++) {
+      back.fillText(said.slice(line * 37 % 200, line * 37 % 200 + (line % 9 === 8 ? 21 : 46)), left, 130 + line * 31, 500);
+    }
+    const sheet = Object.assign(document.createElement("canvas"), { width, height, className: "sheet" });
+    page.append(sheet);
+    stage.shader(sheet, `
+      uniform sampler2D back; uniform float fold;
+      ${TOOLS}
+      void main() {
+        vec2 p = at * vec2(${width}, ${height}), q = p + fold;
+        // Held to the light, paper is cloudy. Close to, it is a felt of short fibres.
+        float cloud = noise(q / 21.) * .4 + noise(q / 9.) * .3 + noise(q / 64.) * .3, felt = noise(q / 1.4) * .5 + noise(q / vec2(5.5, 1.9)) * .25 + noise(q / vec2(2.1, 6.3)) * .25, hair = 0.;
+        for (int i = 0; i < 2; i++) {
+          vec2 r = q + float(i) * 37., c = floor(r / 46.), o = r - (c + .25 + .5 * vec2(hash(c), hash(c + 9.))) * 46.; float a = 6.28 * hash(c + 3.);
+          o = mat2(cos(a), sin(a), -sin(a), cos(a)) * o; o.y += (.05 * hash(c + 5.) - .02) * o.x * o.x;
+          hair += smoothstep(1.3, .1, abs(o.y)) * smoothstep(13., 5., abs(o.x)) * (hash(c + 11.) - .45);
+        }
+        vec3 c = vec3(1) - .024 * (cloud - .5) - .075 * (felt - .5) - .06 * hair;
+        c -= .035 * (1. - texture(back, at).rgb);
+        // The window is up on the left. The left page falls away from it into the fold,
+        // the right one climbs back out and catches the light.
+        float d = p.x - fold, in_ = abs(d);
+        float shade = d < 0. ? .2 * exp(-in_ / 120.) + .3 * exp(-in_ / 17.) : .42 * exp(-in_ / 13.) + .1 * exp(-in_ / 60.) - .035 * exp(-pow((in_ - 170.) / 110., 2.));
+        shade += .015 + .1 * pow(length((p - vec2(420, 180)) / vec2(1900, 1300)), 1.7);
+        c *= 1. - shade * vec3(.94, 1., 1.05);
+        colour = vec4(clamp(c, 0., 1.), 1);
+      }`)({ back: back.canvas, fold });
+  }
+
   stage.draw(() => {
     const people = stage.image("subject");
     room.globalCompositeOperation = "copy";
@@ -95,10 +184,6 @@ of these two weeks is</p>
     sofa.fillRect(0, 0, width, height);
     calm.drawImage(sofa.canvas, 0, 0);
     calm.drawImage(people, 0, 0);
-    for (const view of document.querySelectorAll("[data-crop]")) {
-      const [x, y, w, h] = view.dataset.crop.split(",");
-      view.width = w * 2; view.height = h * 2;
-      view.getContext("2d").drawImage(calm.canvas, x, y, w, h, 0, 0, w * 2, h * 2);
-    }
+    for (const print of views) print();
   });
 </script>

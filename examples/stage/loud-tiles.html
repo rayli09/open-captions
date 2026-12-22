@@ -8,6 +8,10 @@
   Suits: a fast line with short, stressed words. A calm voice makes it silly.
   Why it works: the voice makes the cuts, and the pauses are left alone.
   Change first: `beats` (times and rectangles), then the colour pairs in the CSS.
+  Craft: letters are measured by their ink, not by the font's box, so the margin round
+  every word is the same to the pixel. Tiles have weight: they arrive a little too far,
+  press a thin shade on to their neighbour and give way. One grade over the footage, one
+  sheet of paper under it all.
   Needs only the "plate" layer. Font: SF Pro (comes from Apple; not open) for its
   width axis, 30 to 150. Roboto Flex is an open font that can do the same.
   Rendered without a shutter: blur turns flat colour to mud, hard steps keep the hit.
@@ -18,7 +22,14 @@
   body { margin: 0; overflow: hidden; background: var(--paper); }
   .tile { position: absolute; overflow: hidden; display: grid; place-content: center;
           background: var(--ground); color: var(--letters); }
-  .tile canvas { position: absolute; transform-origin: 0 0; }
+  /* --press goes from 1 to 0 as a tile lands: the shade it throws on the ones below. */
+  .tile { box-shadow: 0 0 2px rgb(8 7 11 / calc(.3 + .3 * var(--press))), 0 0 calc(9px + 34px * var(--press)) rgb(8 7 11 / calc(.16 + .34 * var(--press))); }
+  .tile::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 1.5px rgb(255 255 255 / .2), inset 1.5px 0 rgb(255 255 255 / .1), inset 0 -1.5px rgb(8 7 11 / .16), inset -1.5px 0 rgb(8 7 11 / .1); }
+  /* Not on what has no ground of its own, nor where one word runs on over two tiles. */
+  #video, #wall, #caret, #cur, #sor, #for, #ing { box-shadow: none; }
+  :is(#film, #video, #wall, #caret, #blue, #cur, #sor, #for, #edit, #ing)::after { content: none; }
+  .tile canvas { position: absolute; transform-origin: 0 0; filter: url(#grade); }
+  #paper { position: absolute; inset: 0; }
   .tile span { font-family: "SF Pro"; white-space: nowrap; line-height: 1; letter-spacing: -.012em; }
 
   #and, #why, #make { --ground: var(--pink); --letters: var(--ink); }
@@ -34,6 +45,12 @@
   #video { --ground: #000; --letters: #fff; mix-blend-mode: multiply; }
   #wall { --ground: var(--blue); --letters: #000; mix-blend-mode: screen; }
 </style>
+
+<!-- The footage in the colours of the tiles: its black is their ink, its white their paper. -->
+<svg width="0" height="0" style="position: absolute"><filter id="grade" color-interpolation-filters="sRGB">
+  <feColorMatrix type="saturate" values=".86"/>
+  <feComponentTransfer><feFuncR type="table" tableValues=".031 .225 .53 .81 1"/><feFuncG type="table" tableValues=".027 .205 .5 .775 .957"/><feFuncB type="table" tableValues=".043 .21 .485 .75 .933"/></feComponentTransfer>
+</filter></svg>
 
 <!-- Later ones lie on top. -->
 <!-- data-view: the part of the footage that must fill the tile. -->
@@ -56,6 +73,7 @@
 <div class="tile" id="edit"><span>EDIT</span></div>
 <div class="tile" id="ing"><span>ING?</span></div>
 <div class="tile" id="caret"></div>
+<canvas id="paper" width="1920" height="1080"></canvas>
 
 <script>
   // [start, frames the move takes, { tile: [x, y, width, height, edge it comes in from] }]
@@ -78,7 +96,7 @@
     [1.933, 0, { blue: all, cur: [40, 0, 1700, 1080], caret: [1770, 26, 90, 1028] }],
     [2.133, 4, { blue: all, cur: [40, 260, 880, 560], sor: [880, 260, 880, 560, "right"], caret: [1790, 286, 50, 508] }],
     [2.567, 0, { blue: all, cur: [40, 260, 880, 560], sor: [880, 260, 880, 560] }],
-    [2.767, 0, { blue: all, for: [90, 440, 330, 200], caret: [430, 440, 22, 200] }],
+    [2.767, 0, { blue: all, for: [90, 440, 330, 200], caret: [422, 466, 15, 148] }],
 
     [3, 0, { film: all, video: all, wall: all, blue: all, caret: [0, 0, 40, 1080] }],
     [3.033, 6, { film: all, video: all, wall: all, blue: [1920, 0, 0, 1080], caret: [1920, 0, 40, 1080] }],
@@ -95,15 +113,23 @@
     top: ([x, y, w, h]) => [x, y, w, 0], bottom: ([x, y, w, h]) => [x, y + h, w, 0],
   };
   const margin = 26, capHeight = .705, widths = [30, 50, 70, 90, 110, 130, 150];
+  // The empty sides of the letters that begin or end a word, in thousandths of the size:
+  // left and right at width 30, left and right at width 150. Read from the font.
+  const air = { A: [15, 15, 14, 14], C: [23, 21, 34, 31], D: [28, 22, 53, 34], E: [27, 23, 53, 48], F: [27, 16, 53, 26], I: [27, 27, 53, 53], M: [27, 27, 53, 53],
+                O: [21, 21, 34, 34], R: [27, 16, 53, 16], S: [17, 17, 30, 31], T: [13, 13, 22, 22], V: [15, 15, 14, 14], W: [16, 16, 20, 20], Y: [16, 16, 14, 14], "?": [15, 16, 18, 36] };
+  const TIGHT = .012; // the letter-spacing, which the last letter has after it too
   const axes = (width) => `"wght" 1000, "wdth" ${width}`;
 
-  // How wide each word is, for a letter height of 1, along the font's width axis.
+  // How wide each word's ink is, for a letter height of 1, along the font's width axis,
+  // and how far the ink lies off the middle of its box.
   const natural = new Map();
   for (const span of document.querySelectorAll(".tile span")) {
     span.style.fontSize = "100px";
     natural.set(span, widths.map((width) => {
       span.style.fontVariationSettings = axes(width);
-      return span.offsetWidth / 100 / capHeight;
+      const side = (letter, n) => (air[letter][n] + (air[letter][n + 2] - air[letter][n]) * (width - 30) / 120) / 1000;
+      const left = side(span.textContent[0], 0), right = side(span.textContent.at(-1), 1) - TIGHT;
+      return [(span.offsetWidth / 100 - left - right) / capHeight, (right - left) / 2];
     }));
   }
 
@@ -111,29 +137,41 @@
   // what the axis cannot reach is stretched.
   function fill(span, long, high, turn) {
     const size = high / capHeight, wanted = long / high, table = natural.get(span);
-    let i = table.findIndex((value) => value >= wanted);
+    let i = table.findIndex(([value]) => value >= wanted);
     i = i < 0 ? table.length - 1 : Math.max(1, i);
-    const part = Math.min(1, Math.max(0, (wanted - table[i - 1]) / (table[i] - table[i - 1])));
-    const width = widths[i - 1] + part * (widths[i] - widths[i - 1]);
-    const reached = table[i - 1] + part * (table[i] - table[i - 1]);
+    const part = Math.min(1, Math.max(0, (wanted - table[i - 1][0]) / (table[i][0] - table[i - 1][0])));
+    const between = (a, b) => a + part * (b - a), [reached, off] = [0, 1].map((n) => between(table[i - 1][n], table[i][n]));
     span.style.fontSize = `${size}px`;
-    span.style.fontVariationSettings = axes(width);
-    span.style.transform = `${turn ? "rotate(-90deg)" : ""} scaleX(${wanted / reached})`;
+    span.style.fontVariationSettings = axes(between(widths[i - 1], widths[i]));
+    // Capitals sit a hair below the middle of their line.
+    span.style.transform = `${turn ? "rotate(-90deg)" : ""} scaleX(${wanted / reached}) translate(${off}em, -.0032em)`;
   }
+
+  // Tooth and a slow cloudiness, as on a printed sheet: felt, not seen.
+  stage.shader(paper, `
+    float hash(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 43.7); }
+    float noise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+    void main() {
+      vec2 px = at * vec2(1920, 1080); float tooth = hash(px) + noise(px * .5 + 40.) - 1., cloud = noise(px * .012) + noise(px * .031 + 9.) - 1.;
+      float g = .07 * tooth + .016 * cloud; colour = vec4(vec3(step(0., g)), 1) * abs(g);
+    }`)();
 
   stage.draw((t) => {
     const now = beats.findLastIndex(([start]) => t >= start - .001);
     const [start, frames, layout] = beats[now];
     // The first frame has already moved, so the hit lands on the voice.
     const p = frames ? Math.min(1, ((t - start) * stage.fps + 1) / frames) : 1;
-    const eased = 1 - (1 - p) ** 3;
+    // Then the weight goes on, past its place, and comes back in two swings.
+    const rest = frames ? Math.max(0, (t - start) * stage.fps + 1 - frames) : 99;
+    const eased = 1 - (1 - p) ** 3 + .05 * Math.sin(rest * 1.9) * Math.exp(-.75 * rest);
     for (const tile of document.querySelectorAll(".tile")) {
       const to = layout[tile.id];
       tile.style.display = to ? "" : "none";
       if (!to) continue;
       const from = beats[now - 1]?.[2][tile.id] ?? (to[4] ? edge[to[4]](to) : to);
       const [x, y, w, h] = from.slice(0, 4).map((value, i) => value + (to[i] - value) * eased);
-      Object.assign(tile.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
+      Object.assign(tile.style, { left: x + "px", top: y + "px", width: Math.max(0, w) + "px", height: Math.max(0, h) + "px" });
+      tile.style.setProperty("--press", to[4] || from !== to ? (p < 1 ? 1 : Math.exp(-.45 * rest)) : 0);
 
       const span = tile.querySelector("span"), turn = "turn" in tile.dataset;
       const long = Math.max(1, (turn ? h : w) - 2 * margin), high = Math.max(1, (turn ? w : h) - 2 * margin);

@@ -11,7 +11,11 @@
   Change first: `quotes` (words by number, and where they lie), `SHOTS` (which part of
   the film, printed how), then `claims`.
   Craft: a cut every four frames is still easy to read when the eye need not move. A
-  strip is as wide as what has been said, so the paper itself keeps time.
+  strip is as wide as what has been said, so the paper itself keeps time. The strips are
+  labels: cut a little crooked, lit from the left, one end lifting off its own shadow, the
+  ink not quite even. Each picture shows how it was made: dots on newsprint, two inks that
+  miss each other, a scan with jumping lines, chalk on a wiped board. A window lights the
+  white page, and everything on it.
   Layer: plate. Fonts: Charter, Helvetica Neue and the faces in `faces`, all of which
   come with macOS. 1920x1080, shutter 180, samples 8.
   After "Introducing Claude Opus 4.6", a film by Anthropic.
@@ -20,25 +24,47 @@
   body { margin: 0; overflow: hidden; background: #fcfcfb; }
   body > * { position: absolute; }
   #shot, #cards { inset: 0; }
-  .quote { font: 500 45px/1 "Helvetica Neue"; letter-spacing: -.02em; color: #161514; }
-  .strip { position: absolute; white-space: pre; padding: 14px 18px 15px; background: #f4f2ee; box-shadow: 0 3px 14px rgb(0 0 0 / .22); }
-  .chip { position: absolute; display: flex; white-space: nowrap; align-items: center; gap: 14px; padding: 9px 20px 9px 9px; background: #f4f2ee; font-size: 28px; box-shadow: 0 3px 14px rgb(0 0 0 / .22); }
+  .quote { font: 500 45px/1 "Helvetica Neue"; letter-spacing: -.02em; color: #1b1917; }
+  .strip, .chip { position: absolute; isolation: isolate; white-space: pre; rotate: var(--turn); transform-origin: 0 50%; filter: drop-shadow(0 1px 1px rgb(20 15 10 / .4)); }
+  .strip { padding: 14px 18px 15px; }
+  .chip { display: flex; align-items: center; gap: 14px; padding: 9px 20px 9px 9px; font-size: 28px; }
+  /* The paper: its tooth, the shade where it bends up, the light on the end that lifts. */
+  .strip::before, .chip::before { content: ""; position: absolute; inset: 0; z-index: -1; clip-path: var(--cut);
+    background: var(--stock) var(--spot), linear-gradient(92deg, #fff0 70%, rgb(90 80 70 / .13) 86%, rgb(255 255 255 / .75) 98%), linear-gradient(#f6f4f0, #ebe8e2); background-blend-mode: hard-light, normal, normal; }
+  /* Its shadow, tight at the left and falling away under the loose end. */
+  .strip::after, .chip::after { content: ""; position: absolute; inset: 5px 5px -4px 3px; z-index: -2; rotate: .5deg; transform-origin: 0 0; filter: blur(5px);
+    background: linear-gradient(90deg, rgb(20 15 10 / .5), rgb(20 15 10 / .34) 60%, rgb(20 15 10 / .46)); }
+  .ink { filter: url(#toner); }
   .chip canvas { width: 60px; height: 60px; border-radius: 50%; }
-  .chip small { font-size: 22px; color: #8b867f; }
+  .chip small { font-size: 22px; color: #75706a; }
   .word[hidden] { display: none; }
-  #print { overflow: hidden; left: 50%; top: 50%; translate: -50% -50%; }
+  #print { overflow: hidden; left: 50%; top: 50%; translate: -50% -50%; box-shadow: 0 2px 3px rgb(20 15 10 / .3), 6px 22px 44px rgb(20 15 10 / .22); }
+  #print::after { content: ""; position: absolute; inset: 0; background: var(--stock) var(--spot); mix-blend-mode: hard-light; }
   #print > div { position: absolute; white-space: pre; }
   #print i { position: absolute; font-style: inherit; top: 0; }
-  #claim { left: 210px; top: 540px; translate: 0 -50%; font: 136px/1 Charter; letter-spacing: -.03em; color: #141312; white-space: pre; }
+  #claim { left: 210px; top: 540px; translate: 0 -50%; font: 136px/1 Charter; letter-spacing: -.03em; color: #1a1816; white-space: pre; filter: url(#toner); }
   #claims { left: 716px; top: 548px; }
-  #claims .strip { translate: 0 -50%; font: 500 58px/1 "Helvetica Neue"; letter-spacing: -.025em; padding: 17px 22px 19px; color: #161514; background: #f1efeb; box-shadow: 0 2px 10px rgb(0 0 0 / .16); }
+  #claims .strip { translate: 0 -50%; font: 500 58px/1 "Helvetica Neue"; letter-spacing: -.025em; padding: 17px 22px 19px; color: #1b1917; }
+  #sheet { inset: 0; background: var(--stock), #f7f5f1; background-blend-mode: hard-light; }
+  #window { inset: 0; mix-blend-mode: multiply; }
 </style>
+<!-- Toner sits unevenly, and its edge follows the paper. -->
+<svg width="0" height="0"><filter id="toner" x="-2%" y="-10%" width="104%" height="120%">
+  <feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="2" seed="8" result="tooth" />
+  <feDisplacementMap in="SourceGraphic" in2="tooth" scale="1.2" xChannelSelector="R" yChannelSelector="G" result="crept" />
+  <feColorMatrix in="tooth" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 2.2 0 -.1" result="takes" />
+  <feComposite in="crept" in2="takes" operator="in" result="even" />
+  <feComponentTransfer in="crept" result="thin"><feFuncA type="linear" slope=".8" /></feComponentTransfer>
+  <feMerge><feMergeNode in="thin" /><feMergeNode in="even" /></feMerge>
+</filter></svg>
+<div id="sheet"></div>
 <canvas id="shot" width="1920" height="1080"></canvas>
 <canvas id="cards" width="1920" height="1080"></canvas>
 <div id="quotes"></div>
 <div id="print"></div>
 <div id="claim"><span aria-label="You">You</span> <span aria-label="can">can</span></div>
 <div id="claims"></div>
+<canvas id="window" width="1920" height="1080"></canvas>
 <script>
   const words = stage.words, W = 1920, H = 1080;
   const on = (n) => Math.round(words[n].start * stage.fps) / stage.fps;
@@ -62,49 +88,115 @@
   // "You can" stays; these follow it: from and to which word, one strip per line.
   const claims = [[[28, 30]], [[31, 33], [34, 35]], [[36, 37]], [[41, 43], [44, 46], [47, 49]], [[50, 51], [52, 54]]];
 
+  const TOOLS = `
+    float hash(vec2 p) { p = fract(p * vec2(.1031, .1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+    float fbm(vec2 p) { const mat2 turn = mat2(1.7, 1.2, -1.2, 1.7); return noise(p) * .5 + noise(turn * p + 7.) * .3 + noise(turn * turn * p + 19.) * .2; }`;
+
   // How a picture is printed. Pictures are small enough to have several at once.
   function press(width, height) {
     const canvas = Object.assign(document.createElement("canvas"), { width, height });
     return [canvas, stage.shader(canvas, `
       uniform sampler2D plate; uniform vec3 crop; uniform float print, time, size;
-      float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-      vec3 film(vec2 p) { return texture(plate, p).rgb; }
-      float light(vec2 p) { return dot(film(p), vec3(.3, .59, .11)); }
+      ${TOOLS}
+      vec2 on(vec2 px) { return (crop.xy + px * size / vec2(1920, 1080) * vec2(crop.z, crop.z * .5625)) / vec2(1920, 1080); }
+      // Enlarged this far, it needs its edges back.
+      vec3 film(vec2 px) { vec3 c = texture(plate, on(px)).rgb; return clamp(c + .35 * (c - textureLod(plate, on(px), 2.).rgb), 0., 1.); }
+      float light(vec2 px) { return dot(film(px), vec3(.3, .59, .11)); }
       void main() {
-        vec2 p = (crop.xy + at * vec2(crop.z, crop.z * .5625)) / vec2(1920, 1080), px = at * vec2(1920, 1080) / size;
-        float l = light(p), grain = hash(floor(px / 1.5) + floor(time * 12.)) - .5; vec3 c = film(p);
-        if (print == 0.) { c = pow(c, vec3(1.12, 1.16, 1.3)) * vec3(1.04, 1., .92) + .02; c = mix(vec3(dot(c, vec3(.33))), c, .82); }
-        if (print == 1.) {                                                        // newspaper dots
-          vec2 g = mat2(.71, .71, -.71, .71) * px / 11.; vec2 mid = (floor(g) + .5) * 11.; mid = mat2(.71, -.71, .71, .71) * mid * size / vec2(1920, 1080);
-          float tone = smoothstep(.04, .8, light((crop.xy + mid * vec2(crop.z, crop.z * .5625)) / vec2(1920, 1080)));
-          c = mix(vec3(.09, .085, .08), vec3(.93, .91, .87), smoothstep(-.09, .09, length(fract(g) - .5) - .74 * sqrt(1. - tone)));
+        vec2 px = at * vec2(1920, 1080) / size, edge = min(px, vec2(1920, 1080) / size - px);
+        float now = floor(time * 12.), l = light(px), border = min(edge.x, edge.y), felt = fbm(px / 2.3), cloud = fbm(px / 90. + print * 40.); vec3 c;
+        // Film: grain in the middle tones, red around the lights, a gloss once it is a print.
+        if (print == 0.) {
+          c = pow(film(px), vec3(1.12, 1.16, 1.3)) * vec3(1.04, 1., .92) + .02; c = mix(vec3(dot(c, vec3(.33))), c, .82); c += pow(textureLod(plate, on(px), 5.).rgb, vec3(3)) * vec3(.07, .025, .01);
+          float g = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) g += (hash(floor(px * .8) + vec2(x, y) + now * 17.) - .5) * (x == 0 && y == 0 ? 1. : .4);
+          c += g * .1 * sqrt(l + .05) * (1.25 - l); c *= 1. - .3 * dot(at - .5, at - .5);
+          if (size > 1.) { c = mix(c, vec3(1), .1 * smoothstep(.3, .0, abs(at.x + at.y * .4 - .75))); c = mix(vec3(.95, .94, .91), c, smoothstep(13., 14., border)); }
         }
-        if (print == 2.) { float k = smoothstep(.08, .75, l + grain * .22); c = mix(vec3(.17, .1, .32), vec3(.95, .35, .25), smoothstep(0., .5, k)); c = mix(c, vec3(.98, .93, .82), smoothstep(.45, 1., k)); }
-        if (print == 3.) { float k = smoothstep(.05, .9, l); c = mix(vec3(.03, .06, .09), vec3(.74, .87, .92), k * k) * (.8 + .2 * step(.5, fract(px.y / 6.))); c += .4 * smoothstep(.02, 0., abs(at.y - fract(time * .9))); }
-        if (print == 4.) {                                                        // chalk along the edges
-          vec2 e = vec2(crop.z / 1920. * 2.2 * size) / vec2(1920, 1080); float x = light(p + e * vec2(1, 0)) - light(p - e * vec2(1, 0)), y = light(p + e * vec2(0, 1)) - light(p - e * vec2(0, 1));
-          float line = smoothstep(.05, .24, length(vec2(x, y))) * (.6 + .8 * hash(floor(px / 2.))); c = mix(vec3(.1, .115, .11) + .05 * l, vec3(.93, .92, .86), clamp(line, 0., 1.));
+        if (print == 1.) {                                                        // newspaper dots, on newsprint
+          vec2 q = px + 1.6 * (vec2(noise(px / 3.), noise(px / 3. + 50.)) - .5), g = mat2(.71, .71, -.71, .71) * q / 11., mid = mat2(.71, -.71, .71, .71) * (floor(g) + .5) * 11.;
+          float tone = smoothstep(.04, .8, light(mid)), dots = smoothstep(.09, -.09, length(fract(g) - .5) - .74 * sqrt(1. - tone));
+          vec3 paper = vec3(.9, .87, .8) * (.9 + .12 * felt + .08 * cloud); paper *= 1. - .3 * smoothstep(.74, .8, noise(px / vec2(9., 2.2))) * smoothstep(.6, .9, noise(px / 5. + 9.));
+          c = mix(paper, vec3(.13, .125, .125) * (.8 + .5 * felt), dots * (.8 + .2 * cloud) * smoothstep(.12, .34, felt));
         }
-        c += grain * .07; colour = vec4(clamp(c, 0., 1.), 1);
+        if (print == 2.) {                                                        // two inks, two passes, never quite in place
+          vec2 slip = vec2(4., -2.5); float speck = noise(px / 1.5) * 1.2 - .1, roll = .93 + .07 * noise(vec2(px.x / 4., px.y / 700.)) - .2 * smoothstep(.6, .85, cloud);
+          float red = smoothstep(0., .22, 1. - smoothstep(.3, .92, light(px + slip)) - max(speck, .04)) * roll, blue = smoothstep(0., .22, 1. - smoothstep(.03, .5, l) - max(speck, .04)) * (1.8 - roll) * smoothstep(.08, .3, felt);
+          float inked = size > 1. ? smoothstep(16., 17., border) : 1.;
+          c = vec3(.965, .93, .85) * (.95 + .07 * felt); c *= mix(vec3(1), vec3(.98, .4, .3), red * inked); c *= mix(vec3(1), vec3(.17, .16, .44), clamp(blue, 0., 1.) * inked);
+        }
+        if (print == 3.) {                                                        // read line by line, some of them late
+          float row = floor(px.y / 3.), bar = fract(time * .9), late = 9. * (hash(vec2(row, now)) - .5) * step(.965, hash(vec2(row, now + 5.))) + 5. * exp(-pow((at.y - bar) * 60., 2.));
+          float k = smoothstep(.05, .9, light(vec2(px.x + late, (row + .5) * 3.))); k += .1 * textureLod(plate, on(px), 4.5).g + .07 * (hash(vec2(floor(px.x / 2.), row) + now) - .5) + .04 * (noise(vec2(px.x / 3., 2.)) - .5);
+          c = mix(vec3(.03, .06, .09), vec3(.74, .87, .92), k * k) * (.74 + .26 * sin(fract(px.y / 3.) * 3.1416)); c += vec3(.36, .42, .44) * (smoothstep(.006, .0, abs(at.y - bar)) + .4 * smoothstep(.16, 0., bar - at.y) * step(at.y, bar));
+          c += .3 * step(.9994, hash(floor(px / 3.) + 3.));
+        }
+        if (print == 4.) {                                                        // chalk along the edges, on a board wiped by hand
+          vec2 q = px + 2. * (vec2(noise(px / 9.), noise(px / 9. + 30.)) - .5); float e = 2.2, x = light(q + vec2(e, 0)) - light(q - vec2(e, 0)), y = light(q + vec2(0, e)) - light(q - vec2(0, e));
+          float wiped = fbm((px + 60. * noise(px / 300.)) * mat2(.9, .43, -.43, .9) / vec2(260., 22.)), tooth = smoothstep(.3, .62, noise(px / 1.7) * .6 + noise(px / 3.4) * .4);
+          float line = smoothstep(.05, .22, length(vec2(x, y))) * (.25 + .85 * tooth), side = smoothstep(.45, .85, l) * smoothstep(.35, .75, noise(vec2(px.x + px.y, (px.x - px.y) / 26.) / 3.1)) * tooth;
+          c = vec3(.085, .1, .094) + .05 * l + vec3(.1, .105, .1) * wiped * wiped + .03 * (tooth - .5); c = mix(c, vec3(.93, .92, .86), clamp(line + side * .2, 0., 1.)); c += .1 * step(.9985, hash(floor(px / 2.)));
+        }
+        // Where a print is cut, its edge is worn white.
+        if (size > 1.) c = mix(c, vec3(.93, .92, .89), .6 * smoothstep(1.6, .4, border + noise(px / 6.)));
+        colour = vec4(clamp(c, 0., 1.), 1);
       }`)];
   }
-  const [full, printFull] = press(W, H), g = document.getElementById("shot").getContext("2d");
-  const small = PRINTS.map(() => press(640, 360)), pile = document.getElementById("cards").getContext("2d");
 
+  // One stock for everything on paper: grey where flat, lighter and darker where its tooth catches the lamp.
+  const stock = Object.assign(document.createElement("canvas"), { width: W, height: H });
+  stage.shader(stock, `
+    ${TOOLS}
+    float tall(vec2 p) {
+      float hair = 0.; for (int i = 0; i < 3; i++) { vec2 r = p + float(i) * 31., c = floor(r / 34.), o = r - (c + .3 + .4 * vec2(hash(c), hash(c + 9.))) * 34.; float a = 6.28 * hash(c + 3.); o = mat2(cos(a), sin(a), -sin(a), cos(a)) * o; o.y += .04 * o.x * o.x; hair += smoothstep(1.4, .0, abs(o.y)) * smoothstep(12., 4., abs(o.x)); }
+      p = mat2(.88, .47, -.47, .88) * p; return fbm(p / 2.3) * 1.3 + fbm(p / 8.) * .9 + .4 * hair;
+    }
+    void main() { vec2 p = at * vec2(1920, 1080); colour = vec4(vec3(.5 + .055 * (tall(p + vec2(1.2, 1.)) - tall(p)) + .02 * (fbm(p / 70.) - .5)), 1); }`)({});
+  const ready = new Promise((done) => stock.toBlob(async (blob) => {
+    const picture = Object.assign(new Image(), { src: URL.createObjectURL(blob) });
+    await picture.decode();
+    document.documentElement.style.setProperty("--stock", `url(${picture.src})`);
+    done();
+  }));
+
+  // The sun through a window, off to the left: panes, a frame out of focus, and the room's own blue.
+  const daylight = document.getElementById("window");
+  stage.shader(daylight, `
+    ${TOOLS}
+    float bar(float x, float wide, float soft) { return smoothstep(wide + soft, wide - soft, abs(x)); }
+    void main() {
+      vec2 p = at * vec2(1920, 1080), q = vec2(p.x + p.y * .62 - 1180., p.y + p.x * .17 - 640.); float soft = 46. + p.x * .035;
+      float sun = bar(q.x, 640., soft) * bar(q.y, 520., soft * 1.2); sun *= 1. - .85 * bar(q.x - 60., 17., soft * .7); sun *= 1. - .85 * bar(q.y + 90., 13., soft * .7);
+      vec3 c = mix(vec3(.885, .888, .9), vec3(1., .995, .98), sun); c *= 1. - .07 * smoothstep(500., 1500., length(p - vec2(700, 380)));
+      colour = vec4(c + (hash(p) - .5) / 160., 1);
+    }`)({});
+  const [full, printFull] = press(W, H), g = document.getElementById("shot").getContext("2d");
+  const small = PRINTS.map(() => press(960, 540)), pile = document.getElementById("cards").getContext("2d");
+
+  // Scissors, not a ruler: corners a little off, and a turn too small to notice.
+  const chance = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+  let cuts = 0;
+  const cut = (el) => {
+    const n = ++cuts * 10, off = (i) => `${(chance(n + i) * 2.6).toFixed(1)}px`;
+    el.style.setProperty("--cut", `polygon(${off(1)} ${off(2)}, 38% ${off(3)}, calc(100% - ${off(4)}) ${off(5)}, calc(100% - ${off(6)}) calc(100% - ${off(7)}), 61% calc(100% - ${off(8)}), ${off(9)} calc(100% - ${off(0)}))`);
+    el.style.setProperty("--turn", `${((chance(n + 11) - .5) * .9).toFixed(2)}deg`); el.style.setProperty("--spot", `${-Math.round(chance(n + 12) * 900)}px ${-Math.round(chance(n + 13) * 900)}px`);
+    return el;
+  };
   const strip = (from, to, place) => {
-    const box = Object.assign(document.createElement("div"), { className: "strip" });
+    const box = cut(Object.assign(document.createElement("div"), { className: "strip" })), ink = Object.assign(document.createElement("span"), { className: "ink" });
+    box.append(ink);
     box.style.left = `${place[0]}px`; box.style.top = `${place[1]}px`;
     for (let n = from; n <= to; n++) {
       const word = Object.assign(document.createElement("span"), { className: "word", textContent: (n > from ? " " : "") + words[n].text });
-      word.dataset.from = on(n); box.append(word);
+      word.dataset.from = on(n); ink.append(word);
     }
     return box;
   };
   const faceless = [];
   for (const quote of quotes) {
-    const el = Object.assign(document.createElement("div"), { className: "quote" }), chip = Object.assign(document.createElement("div"), { className: "chip" });
+    const el = Object.assign(document.createElement("div"), { className: "quote" }), chip = cut(Object.assign(document.createElement("div"), { className: "chip" }));
     const [x, y, code] = quote.chip, face = Object.assign(document.createElement("canvas"), { width: 120, height: 120 });
-    chip.style.left = `${x}px`; chip.style.top = `${y}px`; chip.append(face, "Kitchen-table demo ", Object.assign(document.createElement("small"), { textContent: code }));
+    chip.style.left = `${x}px`; chip.style.top = `${y}px`; chip.append(face, Object.assign(document.createElement("span"), { className: "ink", textContent: "Kitchen-table demo " }), Object.assign(document.createElement("small"), { className: "ink", textContent: code }));
     el.append(chip, ...quote.strips.map(([from, to, left, top]) => strip(from, to, [left, top])));
     document.getElementById("quotes").append(el); faceless.push(face); quote.el = el;
   }
@@ -127,9 +219,9 @@
     const row = (from, y, size) => {
       const line = document.createElement("div"); line.textContent = text(from, from + 14); line.style.cssText = `left:${-60 - (turn * 37) % 90}px;top:${y}px;font:${size}px/1 Charter;opacity:.72`; return line;
     };
-    paper.replaceChildren(); Object.assign(paper.style, { width: `${wide}px`, height: `${high}px`, background: back, color: ink });
+    paper.replaceChildren(); Object.assign(paper.style, { width: `${wide}px`, height: `${high}px`, background: back, color: ink }); paper.style.setProperty("--spot", `${-turn * 331}px ${-turn * 197}px`);
     const head = document.createElement("div"), key = document.createElement("span"), left = document.createElement("i"), right = document.createElement("i");
-    head.style.cssText = `left:50%;top:50%;translate:-50% -50%;font:${font};line-height:1;letter-spacing:-.025em`;
+    head.style.cssText = `left:50%;top:50%;translate:-50% -50%;font:${font};line-height:1;letter-spacing:-.025em;filter:url(#toner)`;
     key.setAttribute("aria-label", words[n].text); key.textContent = words[n].text.replace(",", ""); left.textContent = `${text(n - 5, n)} `; right.textContent = ` ${text(n + 1, n + 6)}`;
     left.style.right = "100%"; right.style.left = "100%"; head.append(left, key, right);
     const above = [0, 1, 2].map((i) => row(i * 5, high / 2 - 235 - i * 44, 27)), below = [0, 1, 2, 3].map((i) => row(18 + i * 7, high / 2 + 140 + i * 44, 27));
@@ -138,27 +230,30 @@
   }
 
   // Cards of the pile: when each lands, where, how big, which print and crop.
-  const chance = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
   const crops = [[0, 0, 1920], [430, 330, 520], [1000, 300, 640], [420, 120, 1000], [1200, 90, 700], [60, 500, 900]];
-  const heap = Array.from({ length: 13 }, (_, i) => ({ at: on(25) + i * 1.4 / 30, x: 960 + (chance(i) - .5) * 1150 * (1 - i / 14), y: 540 + (chance(i + 40) - .5) * 640 * (1 - i / 14), wide: 940 - i * 40, look: (i * 2 + 1) % 5, crop: crops[i % 6] }));
+  const heap = Array.from({ length: 13 }, (_, i) => ({ at: on(25) + i * 1.4 / 30, x: 960 + (chance(i) - .5) * 1150 * (1 - i / 14), y: 540 + (chance(i + 40) - .5) * 640 * (1 - i / 14), wide: 940 - i * 40, look: (i * 2 + 1) % 5, crop: crops[i % 6], turn: (chance(i + 60) - .5) * .07 }));
   // Around the claim: cards at different depths, which slide outward and leave.
   const around = Array.from({ length: 12 }, (_, i) => {
     const turn = i / 12 * 2 * Math.PI + .3, far = .75 + .5 * chance(i + 80);
-    return { x: 960 + Math.cos(turn) * 850, y: 540 + Math.sin(turn) * 440, wide: 190 + 210 * far, far, look: (i * 3) % 5, crop: crops[(i * 5 + 1) % 6] };
+    return { x: 960 + Math.cos(turn) * 850, y: 540 + Math.sin(turn) * 440, wide: 190 + 210 * far, far, look: (i * 3) % 5, crop: crops[(i * 5 + 1) % 6], turn: (chance(i + 30) - .5) * .05 };
   }).filter(({ x, y }) => x > 500 || Math.abs(y - 540) > 200);       // not over "You can"
-  function card({ look, crop }, x, y, wide) {
-    const [canvas, print] = small[look], high = wide * .5625;
+  function card({ look, crop, turn }, x, y, wide) {
+    const [canvas, print] = small[look], high = wide * .5625, place = [-wide / 2, -high / 2, wide, high];
     print({ plate: stage.image("plate"), crop, print: look, time: stage.time, size: 1.6 });
-    Object.assign(pile, { shadowColor: "rgb(0 0 0 / .28)", shadowBlur: 26, shadowOffsetY: 7 });
-    pile.drawImage(canvas, x - wide / 2, y - high / 2, wide, high);
+    pile.save(); pile.translate(x, y); pile.rotate(turn);
+    // Two shadows: the soft one says how far up it lies, the tight one that it touches.
+    Object.assign(pile, { shadowColor: "rgb(20 15 10 / .32)", shadowBlur: 34, shadowOffsetX: 7, shadowOffsetY: 15 }); pile.drawImage(canvas, ...place);
+    Object.assign(pile, { shadowColor: "rgb(20 15 10 / .5)", shadowBlur: 4, shadowOffsetX: 1, shadowOffsetY: 2 }); pile.drawImage(canvas, ...place);
+    pile.restore();
   }
 
   const FLOOD = [on(34), on(39)], END = stage.duration;
-  stage.draw((t) => {
+  stage.draw(async (t) => {
+    await ready;
     t += 1e-6;
     const n = SHOTS.findLastIndex(([start]) => start <= t), [start, crop, look] = SHOTS[n];
     const close = 1 + .035 * (t - start), show = crop && (() => { const wide = crop[2] / close, d = (crop[2] - wide) / 2; return [crop[0] + d, crop[1] + d * .5625, wide]; })();
-    g.canvas.style.visibility = crop ? "visible" : "hidden";
+    g.canvas.style.visibility = crop ? "visible" : "hidden"; daylight.style.visibility = crop ? "hidden" : "visible";
     if (crop) { printFull({ plate: stage.image("plate"), crop: show, print: PRINTS.indexOf(look), time: t, size: 1 }); g.drawImage(full, 0, 0); }
 
     for (const [i, quote] of quotes.entries()) {

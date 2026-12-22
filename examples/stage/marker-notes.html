@@ -7,7 +7,11 @@
   on the hand he holds up, the truck makes it count, and its road underlines the end.
   Change first: `write` and `draw` (words, places, times), then --dim and the two inks.
   No fonts. Letters are centre lines in ALPHABET (SVG path data, 100 high); `pull` drags
-  a slanted nib of eleven bristles along them. Copy those two and draw anything.
+  a slanted nib of bristles along them. Copy those two and draw anything.
+  Craft: the strokes are not drawn in colour but as paint: which pot, how thick, how
+  wet. A shader then puts a lamp beside the glass, so every bristle leaves a ridge that
+  catches it. The brush runs dry on long strokes, pools where it lands, spits where it
+  stops, and shines until it has dried.
   Needs the "subject" cut-out. Rendered with shutter 90, 16 samples.
 -->
 <style>
@@ -16,14 +20,16 @@
   /* The room goes dark, the men do not: white ink reads everywhere. */
   #room { filter: brightness(var(--dim)) saturate(.8); --dim: .3; }
   #lit { opacity: .8; }
-  /* A thin shadow, as ink on glass has. */
-  #ink { filter: drop-shadow(0 3px 3px rgb(0 0 0 / .45)); }
+  /* The counter's glass is smoked, so its digits read over the mural. */
+  body > #pane { inset: 84px 111px auto auto; width: 342px; height: 170px; opacity: 0;
+    background: linear-gradient(168deg, rgb(38 44 56 / .74), rgb(9 12 20 / .74) 34%, rgb(6 8 14 / .78)); }
 </style>
 <canvas data-layer="plate" id="room"></canvas>
 <canvas id="lit" width="1920" height="1080"></canvas>
+<div id="pane"></div>
 <canvas id="ink" width="1920" height="1080"></canvas>
 <script>
-  const WHITE = "#fff9ec", YELLOW = "#ffd22e";
+  const WHITE = 0, YELLOW = 255; // the two pots, as the red of the paint map
 
   // [width, centre lines]. Each M is one stroke, in the order a hand makes them.
   const ALPHABET = {
@@ -59,6 +65,12 @@
   // Smooth noise from -1 to 1: the hand is never quite steady.
   const wobble = (seed, at) => Math.sin(at * 1.7 + seed * 12.9) * .6 + Math.sin(at * 3.9 + seed * 78.2) * .4;
   const smooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const chance = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+  // Streaks, 0 to 1: neighbouring bristles run dry together.
+  const streak = (x, y) => {
+    const i = Math.floor(x), j = Math.floor(y), u = smooth(x - i), v = smooth(y - j), at = (a, b) => chance(a * 7.31 + b * 3.17);
+    return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+  };
 
   let made = 0;
   // Path data -> strokes, each a row of points with the ink's width there.
@@ -79,40 +91,60 @@
             + wobble(seed + index + .2, far * 1.6) * .1),
         });
       }
-      return { points, ink, length: length * k };
+      return { points, ink, nib, seed: seed * 17 + index * 5, length: length * k };
     });
   }
 
-  // Drag the nib along a stroke, as far as `part` of it. Some bristles run dry early.
-  function pull(pen, { points, ink }, part) {
-    const last = part * (points.length - 1);
+  // Drag the nib along a stroke, as far as `part` of it. This paints a map, not a picture:
+  // red is the pot, green how thick the paint lies, blue how wet it still is.
+  function pull(pen, { points, ink, nib, seed }, part, wet = 0) {
+    const last = part * (points.length - 1), hairs = Math.min(38, Math.max(8, Math.round(nib * 1.2)));
+    const paint = (thick) => `rgb(${ink} ${Math.round(Math.min(255, thick))} ${Math.round(255 * wet)})`;
     pen.lineCap = pen.lineJoin = "round";
-    for (let bristle = -5; bristle <= 5; bristle++) {
-      const dry = Math.sin(bristle * 7.3 + points[0].x), reach = last * (.98 - .025 * dry);
-      pen.strokeStyle = `color-mix(in srgb, ${ink}, #6b3d10 ${3 + 3 * dry}%)`;
-      pen.lineWidth = points[0].w * .2;
-      pen.beginPath();
-      for (let i = 0; i <= reach + 1; i++) {
+    for (let hair = 0; hair < hairs; hair++) {
+      const over = hair / (hairs - 1) - .5, own = chance(seed + hair), reach = last * (1 - .05 * own), step = 3;
+      const spot = (i) => {
         const a = points[Math.min(i, points.length - 1)], b = points[Math.max(0, Math.min(i, points.length - 1) - 1)];
-        const back = Math.max(0, i - reach);
-        const side = (bristle / 10 + wobble(bristle, i * .11) * .018) * a.w * .9;
-        pen.lineTo(a.x + (b.x - a.x) * back + side * .82, a.y + (b.y - a.y) * back - side * .57);
+        const back = Math.max(0, i - reach), side = (over + wobble(hair + seed, i * .11) * .02) * a.w * 1.14;
+        return [a.x + (b.x - a.x) * back + side * .82, a.y + (b.y - a.y) * back - side * .57];
+      };
+      for (let i = -Math.floor(own * step); i < reach; i += step) {
+        // A wide brush carries too little for a long stroke: it leaves streaks bare.
+        const dry = smooth((i * 5 / nib - 2) / 9) * smooth((nib - 8) / 16) * .45;
+        if (streak(seed + hair * .42, i * .045) < dry) continue;
+        const pool = Math.exp(-i * 5 / nib) + .7 * Math.exp((i - points.length + 1) * 5 / nib);
+        pen.strokeStyle = paint(125 + 60 * own + 45 * pool + 30 * (Math.abs(over) > .42));
+        pen.lineWidth = points[0].w * (1.6 + .8 * own) / hairs;
+        pen.beginPath();
+        for (let k = Math.max(0, i); k <= Math.min(i + step, reach + 1); k++) pen.lineTo(...spot(k));
+        pen.stroke();
       }
-      pen.stroke();
+    }
+    // Where a loaded brush stops hard, it spits a little.
+    if (part < 1 || nib < 15 || chance(seed + .5) > nib / 70) return;
+    const end = points.at(-1), from = points.at(-4), turn = Math.atan2(end.y - from.y, end.x - from.x);
+    for (let n = 0; n < 4; n++) {
+      const far = nib * (.7 + 2 * chance(seed + n * 3)), off = turn + (chance(seed + n * 5) - .5) * 1.5;
+      pen.fillStyle = paint(210);
+      pen.beginPath();
+      pen.ellipse(end.x + Math.cos(off) * far, end.y + Math.sin(off) * far, nib * (.03 + .1 * chance(seed + n * 7) ** 2) + .6, nib * (.03 + .06 * chance(seed + n * 7) ** 2) + .6, off, 0, 7);
+      pen.fill();
     }
   }
 
   // Everything on the glass: strokes with the moments the pen starts and lifts.
-  const glass = [];
+  const glass = [], DRYING = 1.1; // seconds until a stroke has lost its shine
   function draw(from, to, parts, until = Infinity) {
     const hop = 26; // moving to the next stroke takes as long as drawing this much
     const speed = (to - from) / parts.reduce((sum, s) => sum + s.length + hop, -hop);
     for (const s of parts) {
-      glass.push({ ...s, from, to: from += s.length * speed, until });
+      glass.push({ ...s, from, to: from += s.length * speed, until, dry: Math.min(from + DRYING, until) });
       from += hop * speed;
     }
   }
+  const said = [];
   function write(text, from, to, x, y, size, style) {
+    said.push([from, text]);
     const parts = [];
     for (const [i, letter] of [...text].entries()) {
       const [width, lines] = ALPHABET[letter];
@@ -169,6 +201,14 @@
     strokes(HATCH, { nib: 26, ink: YELLOW }), strokes(TRUCK, { nib: 12, shaky: 2 }), strokes(WIND, { nib: 9 }),
   ].flat());
   const wheels = strokes(WHEEL, { nib: 12 });
+  // Painted once each, then only moved.
+  const sheet = (width, height, x, y, parts) => {
+    const g = new OffscreenCanvas(width, height).getContext("2d");
+    g.translate(x, y);
+    for (const s of parts) pull(g, s, 1, .4);
+    return g.canvas;
+  };
+  const bodies = trucks.map((parts) => sheet(860, 260, 370, 30, parts)), wheel = sheet(90, 90, 45, 45, wheels);
 
   // A pool of light on the men: their cut-out, averaged over a quarter of a second and
   // blurred wide. A cut-out that loses a fast hand for a frame does not show.
@@ -188,32 +228,64 @@
     light.drawImage(stage.image("plate"), 0, 0);
   });
 
-  const pen = ink.getContext("2d");
+  // The paint map becomes paint: a lamp up on the left, and the glass a little in front of the room.
+  const shine = stage.shader(ink, `
+    uniform sampler2D paint;
+    const vec2 px = 1. / vec2(1920, 1080);
+    float tall(vec2 p, float lod) { return textureLod(paint, at + p * px, lod).g; }
+    void main() {
+      vec4 here = texture(paint, at); float there = here.a, thick = here.g / max(there, .01), wet = here.b / max(there, .01);
+      vec2 fine = vec2(tall(vec2(1, 0), 0.) - tall(vec2(-1, 0), 0.), tall(vec2(0, 1), 0.) - tall(vec2(0, -1), 0.));
+      vec2 body = vec2(tall(vec2(3, 0), 1.5) - tall(vec2(-3, 0), 1.5), tall(vec2(0, 3), 1.5) - tall(vec2(0, -3), 1.5));
+      vec3 n = normalize(vec3(-.62 * fine - .55 * body, 1)), lamp = normalize(vec3(-.55, -.65, .6));
+      // Thin paint shows its stain, thick paint its body; along the rim it dries darker.
+      float rim = smoothstep(1., .55, textureLod(paint, at, 2.).a);
+      vec3 white = mix(vec3(.86, .83, .76), vec3(1., .98, .925), smoothstep(.3, .75, thick)) * mix(vec3(1), vec3(.93, .9, .85), rim);
+      vec3 yellow = mix(vec3(.9, .58, .04), vec3(1., .8, .13), smoothstep(.3, .75, thick)) * mix(vec3(1), vec3(.93, .8, .55), rim);
+      vec3 seen = mix(white, yellow, here.r / max(there, .01)) * (.45 + .55 * max(dot(n, lamp), 0.) / lamp.z);
+      float glint = pow(max(dot(n, normalize(lamp + vec3(0, 0, 1))), 0.), mix(26., 70., wet)) - pow(normalize(lamp + vec3(0, 0, 1)).z, mix(26., 70., wet));
+      seen += max(glint, 0.) * mix(.3, 1.7, wet) * vec3(1., .97, .9);
+      there *= mix(.86, .985, smoothstep(.3, .7, thick));
+      float shadow = .34 * textureLod(paint, at - vec2(3, 5) * px, 2.2).a + .22 * textureLod(paint, at - vec2(5, 9) * px, 3.5).a;
+      colour = vec4(clamp(seen, 0., 1.) * there, there + shadow * (1. - there));
+    }`);
+
+  const canvas = () => new OffscreenCanvas(1920, 1080).getContext("2d");
+  const pen = canvas(), dried = canvas();
+  let known;
   stage.draw((t) => {
-    pen.clearRect(0, 0, stage.width, stage.height);
-    // The counter's glass is dark, so its digits read over the mural.
-    pen.fillStyle = `rgb(9 12 20 / ${.72 * smooth((t - 2.2) / .1)})`;
-    pen.fillRect(1467, 84, 342, 170);
+    // What is dry no longer changes: painted once, and again only when a stroke joins it.
+    const dry = glass.filter((s) => t >= s.dry), key = dry.map((s) => t < s.until).join();
+    if (key !== known) {
+      known = key;
+      dried.clearRect(0, 0, 1920, 1080);
+      for (const s of dry) {
+        if (t < s.until) { pull(dried, s, 1); continue; }
+        // Wiped off with a finger: a smear of it stays.
+        for (let far = 0; far < 34; far += 2) { dried.save(); dried.globalAlpha = .015; dried.translate(far, -far * .3); pull(dried, s, 1); dried.restore(); }
+      }
+    }
+    for (const [from, text] of said) if (t >= from) stage.says(text);
+    pane.style.opacity = smooth((t - 2.2) / .1);
+    pen.clearRect(0, 0, 1920, 1080);
+    pen.drawImage(dried.canvas, 0, 0);
     for (const s of glass) {
-      if (t < s.from) continue;
-      pen.globalAlpha = t < s.until ? 1 : .13; // a wiped digit leaves a trace
+      if (t < s.from || t >= s.dry) continue;
       const u = Math.min(1, (t - s.from) / (s.to - s.from));
-      pull(pen, s, (u + smooth(u)) / 2);
+      pull(pen, s, (u + smooth(u)) / 2, 1 - smooth((t - s.to) / DRYING));
     }
-    pen.globalAlpha = 1;
     const x = -480 + (t - 4.1) * 2650;
-    if (x < -480 || x > 2300) return;
-    const bump = Math.abs(Math.sin(x / 90)) * 7;
-    pen.save();
-    pen.translate(x, 806 - bump);
-    for (const s of trucks[Math.floor(t * 10) % 3]) pull(pen, s, 1);
-    for (const at of [82, 372]) {
-      pen.save();
-      pen.translate(at, 188 + bump);
-      pen.rotate(x / 30);
-      for (const s of wheels) pull(pen, s, 1);
-      pen.restore();
+    if (x >= -480 && x <= 2300) {
+      const bump = Math.abs(Math.sin(x / 90)) * 7;
+      pen.drawImage(bodies[Math.floor(t * 10) % 3], x - 370, 806 - bump - 30);
+      for (const at of [82, 372]) {
+        pen.save();
+        pen.translate(x + at, 994);
+        pen.rotate(x / 30);
+        pen.drawImage(wheel, -45, -45);
+        pen.restore();
+      }
     }
-    pen.restore();
+    shine({ paint: pen.canvas });
   });
 </script>

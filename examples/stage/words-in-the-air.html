@@ -7,7 +7,11 @@
   covers what all follow from a word's depth, so near words loom and pass the
   lens, far ones wait behind the men. The camera surges in his pause and so
   clears the first sentence away for the second.
-  Evening light: one lamp off to the left falls on the wall and on the men.
+  Evening light: one lamp off to the left falls on the wall, the men and the words.
+  Craft: the words are solid. The side towards the lamp is lit, the other goes
+  blue, and their light falls off across the room. Out of focus they spread into
+  discs with a bright rim, as in a fast lens, and so does the dust in the lamp's
+  haze, which hangs between them and thickens with depth. One grain over it all.
   Change first: `words` (where on screen each one is when heard, and how deep),
   then `camera`. Every word has one type size; only depth makes it big.
   Needs the layers "subject" (from `matte`) and "room" (from `room`). Font: Charter (comes with macOS).
@@ -16,7 +20,6 @@
 <style>
   body { margin: 0; background: #0b0a12; overflow: hidden; }
   body > * { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-  .word { font: 700 118px/.86 Charter; letter-spacing: -.045em; white-space: pre; }
 </style>
 <!-- The rim of a cut-out still holds bright whiteboard: pull it in and soften it. -->
 <svg width="0" height="0"><filter id="feather" x="0" y="0" width="1" height="1">
@@ -24,7 +27,10 @@
   <feComposite in="SourceGraphic" in2="edge" operator="in" />
 </filter></svg>
 <canvas id="room" width="1920" height="1080"></canvas>
+<canvas id="far" width="1920" height="1080"></canvas>
 <canvas id="men" width="1920" height="1080"></canvas>
+<canvas id="front" width="1920" height="1080"></canvas>
+<canvas id="film" width="1920" height="1080"></canvas>
 
 <script>
   const clamp = (x) => Math.min(1, Math.max(0, x));
@@ -52,20 +58,25 @@
   ].map(([text, heard, depth, x, y]) => {
     const start = Math.round(heard * stage.fps) / stage.fps;
     const away = (depth - camera(start)) / MEN;
-    const el = document.createElement("div");
-    el.className = "word";
-    el.textContent = text;
-    document.body.append(el);
-    return { el, start, depth, x: (x - 960) * away, y: (y - 540) * away };
-  });
+    return { text, start, depth, x: (x - 960) * away, y: (y - 540) * away, mask: letters(text) };
+  }).sort((a, b) => b.depth - a.depth);
 
-  // The lens. Everything on screen goes through here: returns scale and blur.
-  function see(el, x, y, distance, t) {
-    const scale = MEN / distance;
-    el.style.transform = `translate(${960 + x * scale}px, ${540 + y * scale}px) scale(${scale}) translate(-50%, -50%)`;
-    el.style.zIndex = Math.round(1000 - distance * 10);
-    return { scale, blur: 75 * Math.max(0, Math.abs(1 / distance - focus(t)) - .06) };
+  // A word in white with room around it, drawn as big as the lens ever sees it sharp.
+  function letters(text) {
+    const SIZE = 118, FINE = 2.4, PAD = 130, ink = new OffscreenCanvas(1, 1).getContext("2d"), lines = text.split("\n");
+    const set = () => Object.assign(ink, { font: `700 ${SIZE}px Charter`, letterSpacing: `${-.045 * SIZE}px`, fillStyle: "#fff" });
+    set();
+    const m = ink.measureText("x"), line = .86 * SIZE, wide = Math.max(...lines.map((l) => ink.measureText(l).width)), high = line * lines.length;
+    const box = [wide + 2 * PAD, high + 2 * PAD];
+    Object.assign(ink.canvas, { width: box[0] * FINE, height: box[1] * FINE });
+    set();
+    ink.scale(FINE, FINE);
+    lines.forEach((l, i) => ink.fillText(l, PAD, PAD + line * i + (line + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2));
+    return { picture: ink.canvas, box };
   }
+
+  // The lens. Everything goes through here: how big a thing is, and how blurred.
+  const see = (distance, t) => ({ scale: MEN / distance, blur: 75 * Math.max(0, Math.abs(1 / distance - focus(t)) - .06) });
 
   // The layer "room": without the men, or they would show twice once the camera moves.
   const picture = () => new OffscreenCanvas(1920, 1080).getContext("2d");
@@ -126,7 +137,76 @@
     lit.drawImage(rim.canvas, 0, 0);
   }
 
+  const NOISE = `
+    float hash(vec2 p) { uvec2 q = uvec2(ivec2(floor(p)) + 65536) * 1664525u + 1013904223u; q.x += q.y * 1664525u; q.y += q.x * 1664525u; q ^= q >> 16u; q.x += q.y * 1664525u; return float(q.x ^ (q.x >> 16u)) / 4294967295.; }
+    float noise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }`;
+  // One word through the lens. The blur is a disc, not a haze: every point of the
+  // letters becomes a round spot, a little brighter at its rim.
+  const glass = new OffscreenCanvas(1920, 1080), word = stage.shader(glass, `
+    uniform sampler2D mask;
+    uniform vec2 box, middle;     // the size of its picture, and where on screen its middle is
+    uniform float scale, blur, warm, deep;
+    ${NOISE}
+    float letters(vec2 px, float lod) { return textureLod(mask, (px - middle) / scale / box + .5, lod).a; }
+    void main() {
+      vec2 px = at * vec2(1920, 1080);
+      colour = vec4(0);
+      vec2 out_ = abs(px - middle) - box * .5 * scale; if (max(out_.x, out_.y) > 0.) return;
+      float r = max(.7, blur * 1.9), lod = max(0., log2(r / scale * 2.4 * .25)), turn = 6.28 * hash(px);
+      // Its thickness runs back into the room, so it shows on the side towards the middle.
+      vec2 back = (vec2(960, 540) - px) * .016 / (1. + deep * .05);
+      float face = 0., side = 0., all = 0., left = 0., low = 0.;
+      for (int i = 0; i < 40; i++) {
+        float k = (float(i) + .5) / 40., a = float(i) * 2.39996 + turn, w = mix(1., .55 + 1.1 * smoothstep(.45, .95, k), smoothstep(3., 12., r));
+        vec2 p = px + r * sqrt(k) * vec2(cos(a), sin(a)), step_ = vec2(3.2, 0) * scale;
+        float f = letters(p, lod), s = 0.;
+        for (int n = 1; n <= 5; n++) s = max(s, letters(p - back * float(n) / 5., lod));
+        face += w * f; side += w * max(s - f, 0.); all += w;
+        left += w * (letters(p + step_, lod + 1.) - letters(p - step_, lod + 1.)); low += w * (letters(p + step_.yx, lod + 1.) - letters(p - step_.yx, lod + 1.));
+      }
+      face /= all; side /= all; left /= all; low /= all;
+      // The lamp stands to the left, a little above the middle.
+      float away = length((px - vec2(-160, 420)) / vec2(2000, 1500)), fall = mix(1.14, .8, smoothstep(.1, 1.05, away));
+      vec3 lamp = mix(vec3(1., .87, .68), vec3(.86, .85, .92), smoothstep(.25, 1.05, away)) * fall;
+      vec3 lit = mix(vec3(.96, .3, .055), lamp, warm);
+      lit *= .93 + .1 * noise((px - middle) / scale * .05 + box) + .07 * (noise((px - middle) / scale * .55) - .5);
+      lit += vec3(1., .72, .4) * .55 * max(left, 0.) * fall + vec3(.5, .4, .3) * .25 * max(low, 0.);
+      lit *= 1. - .5 * max(-left, 0.) - .25 * max(-low, 0.);
+      // The sides: hot where they face the lamp, else the blue of the room.
+      vec3 edge = back.x > 0. ? vec3(.075, .07, .12) : vec3(.62, .3, .12) * fall;
+      lit = mix(lit, vec3(.09, .06, .085), smoothstep(8., 13., deep) * .22);    // haze in front of it
+      float a = min(1., face + side);
+      colour = vec4(pow(clamp((lit * face + edge * side) / max(a, .001), 0., 1.), vec3(1. / 2.2)), 1) * a;
+    }`);
+
+  // The lamp's haze, dust that turns in it, and the grain of the film, laid over the picture.
+  const air = stage.shader(film, `
+    uniform sampler2D men;
+    uniform float time, frame, camera, focus;
+    ${NOISE}
+    float clump(vec2 p, float seed) { float v = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) v += (hash(p + vec2(x, y) + seed) - .5) / float(1 + 2 * (x * x + y * y)); return v; }
+    void main() {
+      vec2 px = at * vec2(1920, 1080), from = px - vec2(-160, 420);
+      float reach = exp(-length(from) / 720.), drift = noise(from * .0022 + vec2(-time * .12, time * .05)) * .6 + noise(from * .006 - time * .1) * .4;
+      vec3 light = vec3(1., .5, .2) * reach * (.12 + .3 * drift);
+      // None of it in front of the two of them.
+      float free = 1. - textureLod(men, .5 + (at - .5) * (${MEN}. - camera) / ${MEN}., 3.).a;
+      for (int i = 0; i < 46; i++) {
+        vec2 id = vec2(i, 3); float own = hash(id), deep = mix(2.6, 15., hash(id + 40.)) - camera;
+        if (deep < .7) continue;
+        vec2 p = vec2(hash(id + 11.) - .42, hash(id + 23.) - .5) * vec2(2600, 1500) + 26. * vec2(sin(time * .5 + own * 30.), time * (own - .7));
+        p = vec2(960, 540) + p * ${MEN}. / deep;
+        float r = 2. + 150. * max(0., abs(1. / deep - focus) - .03), l = length(px - p) / r; if (l > 1.2) continue;
+        float turn = .35 + .65 * pow(.5 + .5 * sin(time * (1. + 3. * own) + own * 50.), 2.);
+        light += free * vec3(1., .62, .32) * smoothstep(1.08, .85, l) * mix(1., .7 + .7 * smoothstep(.55, .95, l), smoothstep(3., 8., r)) * turn * exp(-length(p - vec2(-160, 420)) / 1000.) * 1.1 / (1. + r * .13);
+      }
+      float g = .044 * (.6 * clump(px, frame * 131.) + .5 * clump(px * .55, frame * 131. + 900.));
+      light = clamp(light, 0., 1.) * .8;
+      colour = vec4(light + max(g, 0.), abs(g) + .25 * max(light.r, max(light.g, light.b)));
+    }`);
+
   let painted;
+  const [behind, before] = [far, front].map((canvas) => canvas.getContext("2d"));
   stage.draw((t) => {
     if (painted !== stage.frame) {
       painted = stage.frame;
@@ -136,19 +216,26 @@
     const z = camera(t);
     // The room is further away, so it has to be bigger to fill the same frame, and
     // a hair more, or its blurred edge would show.
-    const back = see(room, 0, 0, ROOM - z, t);
-    room.style.transform += ` translate(50%, 50%) scale(${ROOM / MEN * 1.012}) translate(-50%, -50%)`;
-    room.style.filter = `blur(${back.blur / back.scale * MEN / ROOM}px)`;
-    men.style.filter = `url(#feather) blur(${see(men, 0, 0, MEN - z, t).blur}px)`;
+    const fill = (el, distance, more, filter = "") => {
+      const { scale, blur } = see(distance, t);
+      el.style.transform = `translate(960px, 540px) scale(${scale * more}) translate(-50%, -50%)`;
+      el.style.filter = `${filter} blur(${blur / scale / more}px)`;
+    };
+    fill(room, ROOM - z, ROOM / MEN * 1.012);
+    fill(men, MEN - z, 1, "url(#feather)");
 
-    for (const { el, start, depth, x, y } of words) {
+    for (const paper of [behind, before]) paper.clearRect(0, 0, 1920, 1080);
+    for (const { text, start, depth, x, y, mask } of words) {
       const age = t - start;
-      el.style.visibility = age > -.001 ? "visible" : "hidden";
+      if (age < -.001) continue;
       // It arrives a little too near the lens, out of focus and warm, and settles.
-      const late = (1 - clamp(age / .34)) ** 3;
-      const { scale, blur } = see(el, x, y, depth - .8 * late - z, t);
-      el.style.filter = `blur(${(blur + 22 * late) / scale}px)`;
-      el.style.color = `color-mix(in oklab, #fff3e2 ${100 * smooth((age - .1) / .36)}%, #ff9440)`;
+      const late = (1 - clamp(age / .34)) ** 3, distance = depth - .8 * late - z;
+      if (distance < .5) continue;             // the lens has passed it
+      const { scale, blur } = see(distance, t), middle = [960 + x * scale, 540 + y * scale];
+      if (mask.box.some((size, i) => Math.abs(middle[i] - [960, 540][i]) > [960, 540][i] + size * scale / 2)) continue;
+      word({ mask: mask.picture, box: mask.box, middle, scale, blur: blur + 22 * late, warm: smooth((age - .1) / .36), deep: distance });
+      stage.says(text.replace("\n", " "), () => (distance > MEN - z ? behind : before).drawImage(glass, 0, 0));
     }
+    air({ men: stage.image("subject"), time: t, frame: stage.frame, camera: z, focus: focus(t) });
   });
 </script>

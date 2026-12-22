@@ -6,6 +6,11 @@
   Suits one spoken sentence with a turn in it: here SIMPLE is painted on the wall
   and HARD, in the same type, waits at the end of the line. It works because all
   things stay where they are in the world and only the camera moves.
+  Craft: one paint for both big words. On the wall it went on with a roller:
+  stipple, lanes that overlap, dry edges, the board's frame and writing coming
+  through, the men's shadow on it. In front it is on cut-out board, with sides,
+  worn corners and a shadow on their shirts. The small words take the warm light
+  from the left, and one grain lies over the sum of it.
   Each .plane is a picture at its own depth, laid out as the wide view shows it.
   Change first: the words, then the three poses above camera(), then the times.
   Needs the layers "subject" (from `matte`) and "room" (from `room`). Fonts: Futura Condensed ExtraBold
@@ -13,25 +18,31 @@
   Rendered with shutter 180, samples 16: the blur of the whips is that shutter.
 -->
 <style>
-  :root { --blue: #1450c8; --red: #ff5236; }
   body { margin: 0; background: #000; overflow: hidden; }
   .plane { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; white-space: nowrap; }
   .plane > * { position: absolute; }
   #room { left: -300px; }
   #men { filter: url(#feather); }
-  /* Their shadow on the painted letters. */
+  /* Their shadow on the wall. */
   #shadow { left: 26px; top: 14px; filter: brightness(0) blur(26px); }
 
   /* Every word cuts in pale and takes its colour within a few frames. */
-  i { display: inline-block; font-style: normal; margin-right: .24em; animation: colour .24s var(--at) both; }
+  i { display: inline-block; font-style: normal; margin-right: .2em; animation: colour .24s var(--at) both; }
   i:last-child { margin-right: 0; }
   @keyframes colour { from { color: var(--pale, #dfeaff); } }
   .note { font: 700 62px/1 "Inter Display"; letter-spacing: -.03em; color: #0c2b78; }
-  #giant { font: 800 590px/1 Futura; font-stretch: condensed; left: 52px; top: 54px; letter-spacing: -.004em; color: var(--blue); }
-  #line { --pale: #7fb2ff; left: 116px; top: 806px; font: 650 78px/1 "Inter Display"; letter-spacing: -.035em; color: #fff; }
+  #giant { left: 0; top: 0; }
+  #grain { position: absolute; left: 0; top: 0; }
+  #line { --pale: #7fb2ff; left: 116px; top: 806px; font: 650 78px/1 "Inter Display"; letter-spacing: -.035em; color: #faf4e8; }
   #line i { animation: rise .2s var(--at) cubic-bezier(.16, 1, .3, 1) both, colour .28s var(--at) ease-in both; }
   @keyframes rise { from { translate: 0 90px; } }
-  #line .hard { --pale: #ffc4b5; font: 800 150px/.5 Futura; font-stretch: condensed; letter-spacing: 0; color: var(--red); margin-right: .16em; }
+  /* Room for the letters that `cutOut` paints: the text only keeps the place. */
+  #line .hard { position: relative; font: 800 150px/.5 Futura; font-stretch: condensed; letter-spacing: 0; margin-right: .16em; background: none; -webkit-text-fill-color: transparent; }
+  .hard canvas { position: absolute; left: -31px; top: -80px; width: 400px; height: 240px; }
+  /* Off-white, a little soft, warm where the light comes from and dimmer away from it. */
+  .note i, #line i { padding: .14em .04em; margin-block: -.14em; margin-left: -.04em; filter: blur(.35px);
+    background: linear-gradient(100deg, currentColor 30%, color-mix(in oklab, currentColor 88%, #57402f)) text; -webkit-text-fill-color: transparent; }
+  #line { filter: drop-shadow(3px 5px 9px rgb(20 12 8 / .55)); }
 </style>
 <!-- The rim of a cut-out still holds old wall: pull it in and soften it. -->
 <svg width="0" height="0"><filter id="feather" x="0" y="0" width="1" height="1">
@@ -44,21 +55,91 @@
 <div class="plane" data-depth="12">
   <div class="note" style="right: 58px; top: 48px"><i data-at=".4">But</i><i data-at=".53">actually</i><i data-at=".85">making</i><i data-at="1.17">a</i></div>
   <canvas data-layer="subject" id="shadow"></canvas>
-  <div id="giant"><i data-at="1.36">SIMPLE</i></div>
+  <canvas id="giant" width="1920" height="1080"></canvas>
   <div class="note" style="left: 58px; top: 604px"><i data-at="1.7">video</i><br><i data-at="2.05">like</i><i data-at="2.4">this</i></div>
 </div>
 <div class="plane" data-depth="10"><canvas data-layer="subject" id="men"></canvas></div>
 <div class="plane" data-depth="9">
-  <div id="line"><i data-at="2.66">was</i><i data-at="2.78">actually</i><i data-at="3.03">already</i><i data-at="3.3">kind of</i><i data-at="3.68" class="hard">HARD</i><i data-at="4.03">in</i><i data-at="4.18">DaVinci</i></div>
+  <div id="line"><i data-at="2.66">was</i><i data-at="2.78">actually</i><i data-at="3.03">already</i><i data-at="3.3">kind of</i><i data-at="3.68" class="hard">HARD<canvas id="hard" width="1000" height="600"></canvas></i><i data-at="4.03">in</i><i data-at="4.18">DaVinci</i></div>
 </div>
+<canvas id="grain" width="1920" height="1080"></canvas>
 
 <script>
+  const NOISE = `
+    float hash(vec2 p) { uvec2 q = uvec2(ivec2(floor(p)) + 65536) * 1664525u + 1013904223u; q.x += q.y * 1664525u; q.y += q.x * 1664525u; q ^= q >> 16u; q.x += q.y * 1664525u; return float(q.x ^ (q.x >> 16u)) / 4294967295.; }
+    float noise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+    float clump(vec2 p, float seed) { float v = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) v += (hash(p + vec2(x, y) + seed) - .5) / float(1 + 2 * (x * x + y * y)); return v; }
+    vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }`;
+  // Emulsion paint from a roller, on whatever letters `mask` holds.
+  const PAINT = `
+    uniform sampler2D mask, room, men;
+    uniform vec2 size;
+    uniform vec3 ink;         // the paint, as it dries
+    uniform float thick;      // 0: on the wall. More: on board, that many pixels thick
+    ${NOISE}
+    float letters(vec2 px, float lod) { return textureLod(mask, px / size, lod).a; }
+    // How much paint lies here: the stipple of the roller, and where it ran dry.
+    float stipple(vec2 p) { return .55 * noise(p * .34) + .3 * noise(p * .13 + 7.) + .15 * noise(p * .8 + 3.); }
+    void main() {
+      vec2 px = at * size;
+      float lane = px.x / 104. + .22 * noise(vec2(px.x * .004, px.y * .004)), nth = floor(lane), across = abs(fract(lane) - .5) * 2.;
+      float dry = noise(vec2(px.x * .09, px.y * .011) + nth * 9.) * .6 + noise(px * .05) * .4;
+
+      // The edge: cut in by hand, so it strays a little, and starves where the paint was thin.
+      vec2 stray = 2.2 * vec2(noise(px * .022) - .5, noise(px * .022 + 60.) - .5);
+      float body = letters(px + stray, .6), deepIn = letters(px + stray, 3.6);
+      float starved = smoothstep(.5, .78, dry) * smoothstep(.93, .55, deepIn) * smoothstep(.42, .62, stipple(px * 1.4));
+      float cover = body * (1. - .75 * starved * step(thick, .5));
+
+      float lumps = stipple(px), slope = stipple(px + vec2(-1.5, -1.5)) - lumps;
+      float coat = .93 + .1 * noise(px * .008) - .1 * smoothstep(.86, 1., across) + .07 * (dry - .5) + .1 * (lumps - .5);
+      vec3 seen = lin(ink) * coat * (1. - .85 * slope);
+      seen += .01 * smoothstep(.55, .8, lumps) * vec3(1., .93, .84);       // a dull shine on the lumps
+
+      if (thick < .5) {
+        // The wall comes through: the pen on the board, the edge of its frame, the light on it all.
+        vec3 here = lin(texture(room, at).rgb), about = lin(textureLod(room, at, 4.5).rgb);
+        float mark = dot(here - about, vec3(.33)) / (dot(about, vec3(.33)) + .05), light = dot(lin(textureLod(room, at, 7.).rgb), vec3(.33));
+        seen *= (1. + clamp(mark, -.7, .5) * .62) * mix(.74, 1.02, smoothstep(.08, .7, light));
+        seen = mix(seen, here, .025 + .09 * (1. - coat));
+        seen *= 1. - .5 * textureLod(men, at - vec2(30, 16) / size, 5.).a;
+        colour = vec4(pow(clamp(seen, 0., 1.), vec3(1. / 2.2)), 1) * cover;
+        return;
+      }
+      // Cut from board: sides below and to the right, a lit upper edge, corners rubbed down to the wood.
+      float side = 0., reach = 0.;
+      for (int i = 1; i <= 14; i++) { float k = float(i) / 14., a = letters(px - vec2(.62, 1.) * thick * k, .6); if (a > side) { side = a; reach = k; } }
+      vec2 edge = vec2(letters(px + vec2(4, 0), 2.) - letters(px - vec2(4, 0), 2.), letters(px + vec2(0, 4), 2.) - letters(px - vec2(0, 4), 2.));
+      float rubbed = smoothstep(.97, .7, letters(px, 2.6)) * smoothstep(.56, .7, noise(px * .045) * .6 + noise(px * .19) * .4);
+      seen = mix(seen, vec3(.55, .36, .2) * (.8 + .4 * noise(px * vec2(.03, .5))), rubbed * .85);
+      seen *= (1. + .45 * dot(edge, vec2(.6, .8))) * mix(1.12, .82, at.x);
+      vec3 cut = mix(lin(ink) * .3, vec3(.17, .105, .06), smoothstep(.1, .3, reach)) * (.7 + .6 * noise(px * vec2(.4, .04))) * (1.1 - .5 * reach);
+      seen = mix(cut, seen, body);
+      float solid = max(body, side), cast_ = .6 * letters(px - vec2(26, 40), 5.) + .35 * letters(px - vec2(12, 20), 3.5);
+      colour = vec4(pow(clamp(seen, 0., 1.), vec3(1. / 2.2)), 1) * solid + vec4(.03, .02, .015, 1) * cast_ * .8 * (1. - solid);
+    }`;
+  const onWall = stage.shader(giant, PAINT), cutOut = stage.shader(hard, PAINT);
+  // One grain over everything, light and dark by turns.
+  const emulsion = stage.shader(grain, `
+    uniform float frame;
+    ${NOISE}
+    void main() {
+      vec2 px = at * vec2(1920, 1080);
+      float g = .05 * (.6 * clump(px, frame * 131.) + .5 * clump(px * .55, frame * 131. + 900.));
+      colour = vec4(vec3(max(g, 0.)), abs(g));
+    }`);
+  const sheet = (w, h) => new OffscreenCanvas(w, h).getContext("2d");
+  const wallText = sheet(1920, 1080), boardText = sheet(1000, 600);
+  // Pale when said, its own colour a few frames later.
+  const dries = (pale, ink, p) => ink.map((v, i) => mix(pale[i], v, clamp(p)) / 255);
+
   const mix = (a, b, p) => a + (b - a) * p;
   const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
   const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
   // A whip of the camera: at full speed after two frames, then a long soft landing.
   const whip = (x) => 1 - (1 - clamp(x) ** 1.6) ** 4;
 
+  const SIMPLE = Math.round(1.36 * stage.fps) / stage.fps - .001, HARD = 3.68;
   const words = [...document.querySelectorAll("[data-at]")].map((el) => {
     const at = Math.round(el.dataset.at * stage.fps) / stage.fps - .001;
     el.style.setProperty("--at", at + "s");
@@ -100,6 +181,20 @@
   stage.draw((t) => {
     for (const { el, at } of words) el.style.visibility = t >= at ? "visible" : "hidden";
     const { x, y, z, sharp, out } = camera(t);
+    wallText.clearRect(0, 0, 1920, 1080);
+    boardText.clearRect(0, 0, 1000, 600);
+    if (t >= SIMPLE) stage.says("SIMPLE", () => {
+      Object.assign(wallText, { font: "800 condensed 590px Futura", letterSpacing: "-2.36px" });
+      wallText.fillText("SIMPLE", 52, 565);
+    });
+    if (t >= HARD - .02) stage.says("HARD", () => {
+      boardText.font = "800 condensed 375px Futura";
+      boardText.fillText("HARD", 100, 480);
+    });
+    onWall({ mask: wallText.canvas, room: stage.image("room"), men: stage.image("subject"), size: [1920, 1080], thick: 0,
+      ink: dries([223, 234, 255], [14, 68, 196], (t - SIMPLE) / .24) });
+    cutOut({ mask: boardText.canvas, size: [1000, 600], thick: 26, ink: dries([255, 196, 181], [230, 66, 42], ((t - HARD) / .28) ** 2) });
+    emulsion({ frame: stage.frame });
     // The close-up is the plain footage, man and room as one. The whip, too fast
     // to see it, moves the room back to its own depth and empties it, or the men
     // would show twice.

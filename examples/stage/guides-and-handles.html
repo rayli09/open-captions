@@ -10,6 +10,10 @@
   `frame`, where the footage goes. `glyphs` comes from the tool, for the letters you
   need: `oc letters InterDisplay-Black.otf "dynamic"`. Fonts with few points on
   their curves (.otf) look best with their handles out.
+  Craft: it is a working drawing, so every mark is one a type tool would show and every
+  number is read off the thing it stands at. A square is a corner, a ring a smooth point;
+  straight stems run on past their ends, round forms carry the circle they began as.
+  Lines are one pixel, on whole pixels. The ink comes up from the feet, wet at its edge.
   Layer: plate. Font: Inter Display (OFL). Rendered with shutter 180, samples 8.
 -->
 <style>
@@ -49,12 +53,26 @@
     { from: 2.79, to: 9, x: 1500, y: 88, size: 38, right: true, words: [["like", 2.79], ["adding", 3.22]] },
   ];
 
+  // Where the letters of a line touch, in thousandths of its size above its feet.
+  const LEVELS = [["baseline", 0], ["x-height", 516], ["ascender", 728]];
+  const RULER = 28;
+
   const ink = board.getContext("2d");
   const onFrame = (t) => Math.round(t * stage.fps) / stage.fps - .001;
   const clamp = (x) => Math.max(0, Math.min(1, x));
   const during = (t, from, long) => clamp((t - onFrame(from)) / long);
   const out = (x) => 1 - (1 - x) ** 4;
   const mix = (a, b, p) => a + (b - a) * p;
+  // Hairlines and small print.
+  function rule(x1, y1, x2, y2, alpha = 1, colour = SIGNAL) {
+    const [a, b, c, d] = [x1, y1, x2, y2].map(Math.round);
+    ink.globalAlpha = alpha; ink.fillStyle = colour; ink.fillRect(Math.min(a, c), Math.min(b, d), Math.abs(c - a) || 1, Math.abs(d - b) || 1); ink.globalAlpha = 1;
+  }
+  function note(text, x, y, { size = 16, colour = SIGNAL, align = "left", alpha = 1, ground } = {}) {
+    ink.save(); Object.assign(ink, { globalAlpha: alpha, font: `600 ${size}px "Inter Display"`, letterSpacing: `${.02 * size}px`, textAlign: align, fillStyle: colour });
+    if (ground) { const wide = ink.measureText(text).width, pad = size * .5; ink.fillStyle = ground; ink.beginPath(); ink.roundRect(x - pad - wide * { left: 0, center: .5, right: 1 }[align], y - size * 1.12, wide + 2 * pad, size * 1.55, size * .25); ink.fill(); ink.fillStyle = colour; }
+    ink.fillText(text, x, y); ink.restore();
+  }
   // Goes past its place once, then sits.
   const spring = (x) => x <= 0 ? 0 : 1 - Math.exp(-x * 6.5) * Math.cos(x * 9);
 
@@ -92,44 +110,81 @@
     return path;
   }
 
-  function handles(letter, pulled, size, much) {
-    const dot = 1000 / size;
-    ink.globalAlpha = much;
-    ink.strokeStyle = ink.fillStyle = SIGNAL;
-    ink.lineWidth = 2.4 * dot;
+  // What the letter is built on: the circles of its round parts, and its straight sides run on.
+  function construction(letter, size, much) {
+    const hair = 1000 / size; ink.strokeStyle = SIGNAL; ink.lineWidth = 1.2 * hair;
     for (const contour of shapes[letter]) {
-      for (const point of contour) {
-        for (const handle of [point.back, point.next]) {
-          if (!handle) continue;
-          const [x, y] = [mix(point.x, handle[0], pulled), mix(point.y, handle[1], pulled)];
-          ink.beginPath();
-          ink.moveTo(point.x, point.y);
-          ink.lineTo(x, y);
-          ink.stroke();
-          ink.beginPath();
-          ink.arc(x, y, 6 * dot, 0, 7);
-          ink.fill();
-        }
-        ink.fillStyle = BOARD;
-        ink.beginPath();
-        ink.rect(point.x - 6 * dot, point.y - 6 * dot, 12 * dot, 12 * dot);
-        ink.fill();
-        ink.stroke();
-        ink.fillStyle = SIGNAL;
+      const round = contour.filter((point) => point.back && point.next).length;
+      if (round >= 4 && round > contour.length * .45) {
+        const xs = contour.map(({ x }) => x), ys = contour.map(({ y }) => y), [l, r, u, d] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+        ink.globalAlpha = .55 * much; ink.beginPath(); ink.ellipse((l + r) / 2, (u + d) / 2, (r - l) / 2, (d - u) / 2, 0, 0, 7); ink.stroke();
+        ink.beginPath(); ink.moveTo((l + r) / 2 - 14, (u + d) / 2); ink.lineTo((l + r) / 2 + 14, (u + d) / 2); ink.moveTo((l + r) / 2, (u + d) / 2 - 14); ink.lineTo((l + r) / 2, (u + d) / 2 + 14); ink.stroke();
       }
+      contour.forEach((from, i) => {
+        const to = contour[(i + 1) % contour.length], long = Math.hypot(to.x - from.x, to.y - from.y); if (from.next || to.back || long < 140) return;
+        const [u, v] = [(to.x - from.x) / long, (to.y - from.y) / long];
+        ink.globalAlpha = .4 * much; ink.beginPath(); ink.moveTo(from.x - 60 * u, from.y - 60 * v); ink.lineTo(to.x + 60 * u, to.y + 60 * v); ink.stroke();
+      });
     }
     ink.globalAlpha = 1;
   }
 
+  function handles(letter, pulled, size, much) {
+    const dot = 1000 / size, small = size < 300 ? .8 : 1; let longest = null;
+    ink.globalAlpha = much; ink.lineWidth = 1.5 * dot;
+    for (const contour of shapes[letter]) {
+      for (const point of contour) {
+        for (const handle of [point.back, point.next]) {
+          if (!handle) continue;
+          const [x, y] = [mix(point.x, handle[0], pulled), mix(point.y, handle[1], pulled)], long = Math.hypot(handle[0] - point.x, handle[1] - point.y);
+          if (!longest || long > longest.long) longest = { x, y, long, right: handle[0] > point.x };
+          ink.strokeStyle = ink.fillStyle = SIGNAL;
+          ink.beginPath(); ink.moveTo(point.x, point.y); ink.lineTo(x, y); ink.stroke();
+          ink.beginPath(); ink.arc(x, y, 4.2 * small * dot, 0, 7); ink.fill();
+        }
+      }
+      for (const { x, y, back, next } of contour) {
+        // Smooth, if the curve goes straight through it.
+        const smooth = back && next && Math.abs((x - back[0]) * (next[1] - y) - (y - back[1]) * (next[0] - x)) < 60, r = (smooth ? 6 : 5.5) * small * dot;
+        ink.fillStyle = smooth ? CREAM : BOARD; ink.strokeStyle = SIGNAL; ink.lineWidth = 2 * dot;
+        ink.beginPath(); if (smooth) ink.arc(x, y, r, 0, 7); else ink.rect(x - r, y - r, 2 * r, 2 * r); ink.fill(); ink.stroke();
+      }
+    }
+    // Where the handle that is being pulled the furthest has got to.
+    if (longest && size > 300) note(`${Math.round(longest.x)}, ${Math.round(-longest.y)}`, longest.x + (longest.right ? 16 : -16) * dot, longest.y - 9 * dot, { size: 15 * dot, colour: CREAM, ground: "rgb(18 18 20 / .78)", align: longest.right ? "left" : "right", alpha: much });
+    ink.globalAlpha = 1;
+  }
+
+  // Ink rises in the letter; its edge is uneven, and darker where it is still wet.
+  function flood(shape, seed, age) {
+    const p = clamp((age - .27) / .22); if (!p) return;
+    const top = mix(230, -780, p * p * (3 - 2 * p)), edge = (x) => top + 16 * Math.sin(x * .016 + seed * 2.1) + 9 * Math.sin(x * .041 + seed * 5.3);
+    const area = (lift) => { ink.beginPath(); ink.moveTo(-60, 400); for (let x = -60; x <= 1000; x += 20) ink.lineTo(x, edge(x) + lift); ink.lineTo(1000, 400); ink.closePath(); ink.fill(); };
+    const dry = clamp((age - .42) / .3), wet = ink.createLinearGradient(0, top - 20, 0, top + 330);
+    wet.addColorStop(0, `color-mix(in oklab, ${CREAM} ${dry * 100}%, #dfae84)`); wet.addColorStop(.25, `color-mix(in oklab, ${CREAM} ${40 + 60 * dry}%, #dfae84)`); wet.addColorStop(1, CREAM);
+    ink.save(); ink.clip(shape);
+    ink.fillStyle = "rgb(255 247 236 / .28)"; area(-34); ink.fillStyle = wet; area(0);
+    ink.restore();
+  }
+
   // A line across the whole board, shot out from a point on it.
-  function guide(t, from, { x, y }, across) {
+  function guide(t, from, { x, y }, across, alpha = .8) {
     const p = out(during(t, from, .22));
     if (!p) return;
-    ink.globalAlpha = .7;
-    ink.fillStyle = SIGNAL;
-    if (across) ink.fillRect(x * (1 - p), y - .75, x * p + (1920 - x) * p, 1.5);
-    else ink.fillRect(x - .75, y * (1 - p), 1.5, y * p + (1080 - y) * p);
-    ink.globalAlpha = 1;
+    if (across) rule(x * (1 - p), y, mix(x, 1920, p), y, alpha);
+    else rule(x, y * (1 - p), x, mix(y, 1080, p), alpha);
+  }
+
+  // Rulers come in with the first edit. What is being placed is marked on both.
+  function rulers(t, marks) {
+    const p = out(during(t, frame.from, .3)); if (!p) return;
+    ink.save(); ink.translate(0, -RULER * (1 - p)); ink.fillStyle = "#1b1b1e"; ink.fillRect(0, 0, 1920, RULER); rule(0, RULER - 1, 1920, RULER, 1, "#3a393c");
+    for (let x = 30; x < 1920; x += 10) { rule(x, RULER - (x % 100 ? x % 50 ? 5 : 9 : 14), x, RULER - 1, 1, "#6a676a"); if (x % 100 === 0) note(x, x + 5, 14, { size: 12, colour: "#99949a" }); }
+    for (const [from, to] of marks.x) { rule(from, 0, to, RULER, .2); for (const at of [from, to]) rule(at, 0, at, RULER); }
+    ink.restore(); ink.save(); ink.translate(-RULER * (1 - p), 0); ink.fillStyle = "#1b1b1e"; ink.fillRect(0, RULER, RULER, 1080 - RULER); rule(RULER - 1, RULER, RULER, 1080, 1, "#3a393c");
+    for (let y = 40; y < 1080; y += 10) { rule(RULER - (y % 100 ? y % 50 ? 5 : 9 : 14), y, RULER - 1, y, 1, "#6a676a"); if (y % 100 === 0) { ink.save(); ink.translate(14, y - 5); ink.rotate(-Math.PI / 2); note(y, 0, 0, { size: 12, colour: "#99949a" }); ink.restore(); } }
+    for (const [from, to] of marks.y) { rule(0, from, RULER, to, .2); for (const at of [from, to]) rule(0, at, RULER, at); }
+    ink.fillStyle = "#1b1b1e"; ink.fillRect(0, 0, RULER, RULER); ink.restore();
   }
 
   function footage(t) {
@@ -142,30 +197,40 @@
     ink.fillStyle = BOARD;
     ink.fillRect(x, y, w, h);
     ink.globalAlpha = 1;
-    if (t < onFrame(1.47)) return;
+    const [l, r, u, d] = [x, x + w, y, y + h].map(Math.round), area = { x: [[l, r]], y: [[u, d]] };
+    if (t < onFrame(1.47)) return area;
     ink.strokeStyle = SIGNAL;
-    ink.lineWidth = 3;
-    ink.strokeRect(x, y, w, h);
+    ink.lineWidth = 2;
+    ink.strokeRect(l, u, r - l, d - u);
+    // Crop marks, a little off the corners, once it stands.
+    const cut = out(during(t, frame.from + .35, .25));
+    if (cut) for (const [cx, a] of [[l, -1], [r, 1]]) for (const [cy, b] of [[u, -1], [d, 1]]) { rule(cx + a * 9, cy, cx + a * (9 + 14 * cut), cy, 1, CREAM); rule(cx, cy + b * 9, cx, cy + b * (9 + 14 * cut), 1, CREAM); }
     const held = 1 - out(during(t, 3.45, .2));
+    if (!held) return area;
+    note(`${r - l} × ${d - u}`, (l + r) / 2, d + 36, { size: 21, align: "center", colour: "#1a0803", ground: SIGNAL, alpha: held });
     ink.globalAlpha = held;
-    for (const [u, v] of [[0, 0], [.5, 0], [1, 0], [0, .5], [1, .5], [0, 1], [.5, 1], [1, 1]]) {
-      ink.fillStyle = CREAM;
-      ink.fillRect(x + w * u - 8, y + h * v - 8, 16, 16);
-      ink.strokeRect(x + w * u - 8, y + h * v - 8, 16, 16);
+    ink.save(); Object.assign(ink, { shadowColor: "rgb(0 0 0 / .5)", shadowBlur: 5, shadowOffsetY: 1 });
+    for (const [u_, v] of [[0, 0], [.5, 0], [1, 0], [0, .5], [1, .5], [0, 1], [.5, 1], [1, 1]]) {
+      // A corner pulls two ways, a side only one: it is longer along that side.
+      const wide = u_ === .5 ? 26 : v === .5 ? 10 : 14, high = v === .5 ? 26 : u_ === .5 ? 10 : 14, cx = Math.round(mix(l, r, u_)), cy = Math.round(mix(u, d, v));
+      ink.beginPath(); ink.roundRect(cx - wide / 2, cy - high / 2, wide, high, u_ === .5 || v === .5 ? 5 : 2); ink.fillStyle = CREAM; ink.fill(); ink.stroke();
     }
     // The hand that does it.
-    ink.save();
+    Object.assign(ink, { shadowBlur: 12, shadowOffsetY: 5 });
     ink.translate(x + w - mix(26, 0, clamp(p)), y + h - mix(30, 0, clamp(p)));
     ink.beginPath();
     for (const [a, b] of [[0, 0], [0, 47], [11, 37], [19, 55], [28, 51], [20, 34], [35, 33]]) ink.lineTo(a, b);
     ink.closePath();
     ink.fillStyle = "#0a0a0b";
     ink.strokeStyle = CREAM;
+    ink.lineWidth = 3;
     ink.lineJoin = "round";
-    ink.fill();
     ink.stroke();
+    ink.shadowColor = "transparent";
+    ink.fill();
     ink.restore();
     ink.globalAlpha = 1;
+    return area;
   }
 
   function typed(t) {
@@ -201,23 +266,28 @@
           ink.restore();
         };
         if (t < onFrame(start)) continue;
+        for (const { letter, x, age } of letters) {
+          const much = clamp(age / .06) * (1 - clamp((age - .42) / .2));
+          if (much <= 0) continue;
+          inside(letter, x, () => construction(letter, size, much));
+          // The room the letter stands in, and how wide it is.
+          rule(x, y - size * .8, x, y + size * .24, .45 * much);
+          if (size > 300) note(glyphs[letter][0], x + glyphs[letter][0] * size / 2000, y + size * .24, { size: 15, align: "center", alpha: much });
+        }
         stage.says(text, () => {
-          for (const { letter, x, age } of letters) {
+          for (const [i, { letter, x, age }] of letters.entries()) {
             if (age < 0) continue;
             const pulled = spring(age / .42), shape = outline(letter, pulled);
             inside(letter, x, () => {
-              ink.lineWidth = 4 * 1000 / size;
+              ink.lineWidth = 3 * 1000 / size;
               ink.strokeStyle = CREAM;
               ink.stroke(shape);
-              ink.globalAlpha = clamp((age - .3) / .06);
-              ink.fillStyle = CREAM;
-              ink.fill(shape);
-              ink.globalAlpha = 1;
+              flood(shape, i + x * .01, age);
             });
           }
         });
         for (const { letter, x, age } of letters) {
-          if (age >= 0) inside(letter, x, () => handles(letter, spring(age / .42), size, 1 - clamp((age - .34) / .1)));
+          if (age >= 0) inside(letter, x, () => handles(letter, spring(age / .42), size, 1 - clamp((age - .38) / .14)));
         }
       }
     }
@@ -227,18 +297,23 @@
     await document.fonts.load('700 100px "Inter Display"');
     ink.fillStyle = BOARD;
     ink.fillRect(0, 0, 1920, 1080);
-    footage(t);
+    for (let x = 60; x < 1920; x += 60) rule(x, 0, x, 1080, .04, CREAM);
+    for (let y = 60; y < 1080; y += 60) rule(0, y, 1920, y, .04, CREAM);
+    const area = footage(t);
     const { x, y, width, height } = frame;
     guide(t, 1.79, { x, y }, true);
     guide(t, 1.79, { x, y }, false);
     guide(t, 1.83, { x: x + width, y: y + height }, false);
-    // One guide for the feet of each line, one for the height of an x.
-    lines.forEach(({ size, x, y }, i) => {
-      guide(t, 3.22 + i * .08, { x, y }, true);
-      guide(t, 3.28 + i * .08, { x, y: y - size * .516 }, true);
-    });
+    lines.forEach(({ size, x, y }, i) => LEVELS.forEach(([name, high], k) => {
+      const from = 3.22 + i * .08 + k * .06, at = y - size * high / 1000;
+      guide(t, from, { x, y: at }, true, k > 1 ? .4 : .8);
+      note(name, RULER + 12, Math.round(at) - 7, { size: 15, alpha: during(t, from + .1, .12) });
+      note(high, 1908, Math.round(at) - 7, { size: 15, align: "right", alpha: during(t, from + .1, .12) });
+      if (t >= onFrame(from)) area.y.push([Math.round(at), Math.round(at)]);
+    }));
     guide(t, 3.22, { x: 183, y: 990 }, false);
     guide(t, 3.3, { x: 1737, y: 740 }, false);
+    rulers(t, area);
     typed(t);
     drawn(t);
   });

@@ -10,7 +10,10 @@
   Change first: `chores` (what is on the notes, and the word that brings them), `line`,
   then `PATH`: when the ribbon's head is where, and how near. Nearness above 0 is in front.
   Craft: the ribbon is a flat pen held at one angle, so it swells and thins as it turns.
-  Its tail is only its own past, so nothing has to be animated but the head.
+  Its tail is only its own past, so nothing has to be animated but the head. It is spun
+  from strands that wander, hot in the middle and cooler outside, and it sheds sparks.
+  It lights the room by multiplying the room, so the board, the wall and the wool each
+  answer in their own colour. Notes are frosted glass with an edge, and leave as dust.
   Layers: plate and a "subject" cut-out. Font: Charter, Helvetica Neue (both come with
   macOS). 1920x1080, shutter 180, samples 8.
   After "Claude Duet: Work has a new rhythm", a film by Anthropic.
@@ -21,11 +24,15 @@
   #room { transform-origin: 50% 55%; }
   #room > canvas { width: 100%; height: 100%; }
   [data-layer="plate"] { filter: brightness(.42) contrast(1.12) saturate(.72); }
+  #light, #wool { mix-blend-mode: plus-lighter; }
   #shade { background: radial-gradient(70% 75% at 50% 48%, transparent 45%, rgb(0 6 10 / .72)), rgb(0 32 44 / .2); }
-  .note { position: absolute; display: flex; align-items: center; gap: 13px; padding: 13px 20px 13px 13px; border-radius: 19px; white-space: pre;
-    background: linear-gradient(100deg, rgb(233 238 238 / .93), rgb(206 216 217 / .86)); color: #1d2426; font: 600 23px/1.24 "Helvetica Neue"; box-shadow: 0 14px 40px rgb(0 0 0 / .3); }
-  .note b { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; font: 600 25px/1 "Helvetica Neue"; color: #fff; }
-  .note small { display: block; font-weight: 400; font-size: 19px; color: #59666a; }
+  /* Frosted glass: the room swims behind it, light runs along its upper edge, and its lower edge shows how thick it is. */
+  .note { position: absolute; display: flex; align-items: center; gap: 13px; padding: 13px 20px 14px 13px; border-radius: 19px; white-space: pre; backdrop-filter: blur(9px) saturate(1.5);
+    background: linear-gradient(104deg, rgb(255 255 255 / .22), transparent 32%, transparent 62%, rgb(255 255 255 / .12)), linear-gradient(rgb(226 234 234 / .8), rgb(186 201 204 / .72)); color: #171e20; font: 600 23px/1.24 "Helvetica Neue";
+    box-shadow: inset 0 1.5px .5px rgb(255 255 255 / .95), inset 1.5px 0 1px rgb(255 255 255 / .4), inset 0 -3px 0 rgb(84 108 112 / .42), inset 0 -4px 1px rgb(255 255 255 / .35), 0 1px 1px rgb(0 0 0 / .4), 0 5px 9px rgb(0 0 0 / .22), 0 20px 46px rgb(0 0 0 / .36); }
+  .note b { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; font: 600 25px/1 "Helvetica Neue"; color: #fff; text-shadow: 0 1px 1px rgb(0 0 0 / .3);
+    background-image: linear-gradient(160deg, rgb(255 255 255 / .28), transparent 48%, rgb(0 0 0 / .18)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), inset 0 -1.5px 1px rgb(0 0 0 / .25), 0 1px 2px rgb(20 40 44 / .4); }
+  .note small { display: block; font-weight: 400; font-size: 19px; color: #4c595d; }
   #talk, #line { position: absolute; left: 0; right: 0; text-align: center; white-space: pre; color: #fff; }
   #talk { bottom: 62px; font: 50px/1 Charter; letter-spacing: -.015em; text-shadow: 0 2px 22px rgb(0 0 0 / .8); }
   #room #line { inset: 742px 0 auto; font: 132px/1 Charter; letter-spacing: -.035em; text-shadow: 0 4px 40px rgb(0 0 0 / .55); }
@@ -34,9 +41,11 @@
 <div id="room">
   <canvas data-layer="plate"></canvas>
   <div id="shade"></div>
+  <canvas id="light" width="1920" height="1080"></canvas>
   <div id="far"></div>
   <canvas id="behind" width="1920" height="1080"></canvas>
   <canvas id="people" width="1920" height="1080"></canvas>
+  <canvas id="wool" width="1920" height="1080"></canvas>
   <div id="near"></div>
   <canvas id="under" width="1920" height="1080"></canvas>
   <div id="line"></div>
@@ -47,6 +56,8 @@
   const words = stage.words, on = (n) => Math.round(words[n].start * stage.fps) / stage.fps;
   const clamp = (x) => Math.min(1, Math.max(0, x)), out = (x) => 1 - (1 - clamp(x)) ** 4, both = (x) => (x = clamp(x), x * x * (3 - 2 * x));
   const $ = (id) => document.getElementById(id);
+  const chance = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+  const drift = (seed, x) => { const n = Math.floor(x); return chance(seed * 31.7 + n) + (chance(seed * 31.7 + n + 1) - chance(seed * 31.7 + n)) * both(x - n); };   // 0 to 1, smooth
 
   // The word that brings them, then sign, colour, title and the small line under it.
   const chores = [
@@ -82,12 +93,14 @@
   // Each note goes when the ribbon comes nearest to it.
   const notes = chores.map(([word, sign, colour, title, sub], i) => {
     const [x, y, near] = PLACES[i], el = Object.assign(document.createElement("div"), { className: "note" });
-    el.innerHTML = `<b style="background:${colour}">${sign}</b><div>${title}<small>${sub}</small></div>`;
+    el.innerHTML = `<b style="background-color:${colour}">${sign}</b><div>${title}<small>${sub}</small></div>`;
     $(near < 1.02 ? "far" : "near").append(el);
     let gone = 0, best = Infinity;
     for (let t = HIT - .1; t < HIT + 1; t += .01) { const [hx, hy] = head(t), far = Math.hypot(hx - x, hy - y); if (far < best) { best = far; gone = t; } }
     const same = chores.slice(0, i).filter(([w]) => w === word).length;
-    return { el, x, y, near, from: on(word) - .06 + same * .07, gone: gone + best / 2600, blur: near > 1.2 ? (near - 1.1) * 7 : near < .8 ? 1 : 0 };
+    // Which way the ribbon was going, for its dust.
+    const [ax, ay] = head(gone - .02), [bx, by] = head(gone + .02), l = Math.hypot(bx - ax, by - ay) || 1;
+    return { el, x, y, near, push: [(bx - ax) / l, (by - ay) / l], wide: el.offsetWidth * near, high: el.offsetHeight * near, lean: [(chance(i + 3) - .5) * 13, (chance(i + 60) - .5) * 7], from: on(word) - .06 + same * .07, gone: gone + best / 2600, blur: near > 1.2 ? (near - 1.1) * 7 : near < .9 ? (1 - near) * 5 : 0 };
   });
 
   const line = [[33, 34, 35], [36, 37, 38, 39]].flat().map((n) => {
@@ -101,48 +114,113 @@
   const past = (t) => t < ASK + .35 ? .5 : .5 + .62 * both((t - ASK - .35) / .5) - .3 * both((t - ASK - 1.35) / .3);
   function ribbon(t) {
     const long = past(t), count = 130, points = [];
-    for (let i = 0; i <= count; i++) { const at = t - long * i / count; if (at < PATH[0][0]) break; const [x, y, near] = head(at); points.push({ x, y, near, part: i / count }); }
+    for (let i = 0; i <= count; i++) { const at = t - long * i / count; if (at < PATH[0][0]) break; const [x, y, near] = head(at); points.push({ at, x, y, near, part: i / count }); }
     return points.map((p, i) => {
       const q = points[Math.min(points.length - 1, i + 1)], o = points[Math.max(0, i - 1)], dx = o.x - q.x, dy = o.y - q.y, l = Math.hypot(dx, dy) || 1;
       const turn = Math.atan2(dy, dx), flat = .34 + .66 * Math.abs(Math.sin(turn - .55)), size = 15 * Math.max(.45, 1 + p.near * .55) * flat * Math.min(1, p.part * 16) ** .6 * (1 - p.part) ** .55;
       return { ...p, nx: -dy / l * size, ny: dx / l * size, shine: .5 + .5 * Math.sin(turn * 2 + 1) };
     });
   }
-  function draw(g, points, want) {
+  const HEAT = [[128, 28, 14], [214, 74, 38], [250, 128, 78], [255, 198, 146], [255, 244, 224]];
+  const heat = (x, a = 1) => { x = clamp(x) * 3.999; const n = Math.floor(x), [p, q] = [HEAT[n], HEAT[n + 1]]; return `rgb(${p.map((v, i) => v + (q[i] - v) * (x - n)).join(" ")} / ${a})`; };
+  // The glow under it, and what it lights the room with.
+  function body(g, points, want, hot) {
     for (let i = 0; i < points.length - 1; i++) {
       const a = points[i], b = points[i + 1]; if (!want((a.near + b.near) / 2, a.x)) continue;
-      const s = a.shine; g.fillStyle = g.strokeStyle = `rgb(${226 + 29 * s} ${98 + 84 * s} ${58 + 84 * s})`; g.lineWidth = .8;
+      g.fillStyle = g.strokeStyle = heat(hot + .16 * a.shine + .2 * drift(9, a.at * 14)); g.lineWidth = .8;
       g.beginPath(); g.moveTo(a.x + a.nx, a.y + a.ny); g.lineTo(b.x + b.nx, b.y + b.ny); g.lineTo(b.x - b.nx, b.y - b.ny); g.lineTo(a.x - a.nx, a.y - a.ny); g.closePath(); g.fill(); g.stroke();
     }
   }
-  const soft = document.createElement("canvas"); soft.width = 480; soft.height = 270; const sg = soft.getContext("2d");
+  // Strands, the cool outer ones first. Each wanders by where it was spun, so the pattern stays put as the head flies on.
+  const STRANDS = Array.from({ length: 19 }, (_, k) => k).sort((a, b) => Math.abs(b - 9) - Math.abs(a - 9));
+  function spin(g, points, want) {
+    g.lineCap = "round";
+    for (const k of STRANDS) {
+      const side = (at) => (k / 9 - 1) * 1.02 + .5 * (drift(k, at * 9) - .5) + .16 * (drift(k + 40, at * 31) - .5);
+      for (let i = 0; i < points.length - 1; i++) {
+        const a = points[i], b = points[i + 1]; if (!want((a.near + b.near) / 2, a.x)) continue;
+        const u = side(a.at), v = side(b.at), wide = Math.hypot(a.nx, a.ny), far = Math.min(1, Math.abs(u));
+        g.strokeStyle = heat(.98 - .72 * far ** 1.4 + .55 * (drift(k + 80, a.at * 22) - .5) + .16 * (a.shine - .5) - .3 * a.part, far > .94 ? .6 : 1);
+        g.lineWidth = Math.max(.7, wide * (.06 + .15 * drift(k + 20, a.at * 6)));
+        g.beginPath(); g.moveTo(a.x + a.nx * u, a.y + a.ny * u); g.lineTo(b.x + b.nx * v, b.y + b.ny * v); g.stroke();
+      }
+    }
+  }
+  const small = () => Object.assign(document.createElement("canvas"), { width: 480, height: 270 }).getContext("2d");
+  const sg = small(), room = small();
   function lit(id, points, want) {
     const g = $(id).getContext("2d"); g.clearRect(0, 0, 1920, 1080);
-    sg.clearRect(0, 0, 480, 270); sg.save(); sg.scale(.25, .25); draw(sg, points, want); sg.restore();
-    g.globalCompositeOperation = "lighter"; g.filter = "blur(26px)"; g.globalAlpha = .75; g.drawImage(soft, 0, 0, 1920, 1080);
-    g.filter = "none"; g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; draw(g, points, want);
+    sg.clearRect(0, 0, 480, 270); sg.save(); sg.scale(.25, .25); body(sg, points, want, .3); sg.restore();
+    g.globalCompositeOperation = "lighter"; g.filter = "blur(34px)"; g.globalAlpha = .8; g.drawImage(sg.canvas, 0, 0, 1920, 1080);
+    g.filter = "blur(7px)"; g.globalAlpha = .5; g.drawImage(sg.canvas, 0, 0, 1920, 1080);
+    g.filter = "none"; g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; body(g, points, want, .12); spin(g, points, want);
+    return g;
+  }
+  // A picture as the ribbon alone lights it: its light, times what it falls on. It is added on a
+  // canvas of its own, on black: added to a cut-out it would fill its soft edge, and draw a line round it.
+  function relit(id, image, points) {
+    const g = $(id).getContext("2d"); if (!points.length) return g.clearRect(0, 0, 1920, 1080);
+    room.globalCompositeOperation = "copy"; room.fillStyle = "#000"; room.fillRect(0, 0, 480, 270); room.globalCompositeOperation = "lighter";
+    for (let i = 0; i < points.length; i += 5) {
+      const { x, y, near, part, at } = points[i], r = 110 + 26 * Math.abs(near), glow = room.createRadialGradient(x / 4, y / 4, 0, x / 4, y / 4, r), much = .15 * (1 - part) * (.6 + .8 * drift(9, at * 14));
+      for (const [stop, k] of [[0, 1], [.2, .6], [.5, .2], [1, 0]]) glow.addColorStop(stop, `rgb(255 132 74 / ${much * k})`);
+      room.fillStyle = glow; room.fillRect(x / 4 - r, y / 4 - r, 2 * r, 2 * r);
+    }
+    g.globalCompositeOperation = "copy"; g.drawImage(image, 0, 0); g.globalCompositeOperation = "destination-over"; g.fillRect(0, 0, 1920, 1080);
+    g.globalCompositeOperation = "multiply"; g.filter = "blur(12px)"; g.drawImage(room.canvas, -48, -27, 2016, 1134); g.filter = "none";
+  }
+  // It throws off sparks: each is born where the head was, keeps some of its speed, and falls.
+  const BORN = 260, SPARK = .85;
+  function sparks(g, t, want) {
+    g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+    for (let n = Math.ceil(Math.max(PATH[0][0], t - SPARK) * BORN); n < Math.min(t, PATH.at(-1)[0]) * BORN; n++) {
+      const at = n / BORN, age = t - at, life = SPARK * (.25 + .75 * chance(n + .3) ** 2); if (age > life) continue;
+      const [x, y, near] = head(at); if (!want(near)) continue;
+      const [ox, oy] = head(at - .01), big = Math.max(.5, 1 + near * .4), slow = 1 - Math.exp(-5 * age);
+      const spot = (slow, age) => [x + (x - ox) * 5 * slow + (chance(n) - .5) * 190 * big * slow, y + (y - oy) * 5 * slow + (chance(n + .7) - .5) * 190 * big * slow + 150 * age * age + 14 * Math.sin(age * 9 + n)];
+      const p = 1 - age / life, a = spot(slow, age), b = spot(1 - Math.exp(-5 * Math.max(0, age - .014)), Math.max(0, age - .014));
+      g.strokeStyle = heat(.25 + .75 * p, p * (.45 + .55 * chance(n + Math.floor(t * stage.fps)))); g.lineWidth = big * (.8 + 2.6 * chance(n + .9) ** 4);
+      g.beginPath(); g.moveTo(...b); g.lineTo(...a); g.stroke();
+    }
+    g.globalCompositeOperation = "source-over";
+  }
+  // What a note leaves: flakes that turn grey, and some embers.
+  function dust(g, t, want) {
+    for (const [i, { x, y, near, push, wide, high, gone, from }] of notes.entries()) {
+      const age = t - gone; if (age < 0 || age > 1.2 || !want(near)) continue;
+      for (let k = 0; k < 70; k++) {
+        const n = i * 97 + k, late = age - .1 * chance(n + .2), life = .35 + .85 * chance(n + .4); if (late < 0 || late > life) continue;
+        const p = 1 - late / life, slow = 1 - Math.exp(-4 * late), far = (70 + 330 * chance(n + .6) ** 2) * near, turn = 6.28 * chance(n + .8), size = near * (.8 + 3.6 * chance(n + .1) ** 3);
+        g.save(); g.translate(x + (chance(n) - .5) * wide + (push[0] * far + Math.cos(turn) * 70) * slow, y - (gone - from) * 5 * near + (chance(n + .5) - .5) * high + (push[1] * far * .7 + Math.sin(turn) * 60) * slow - 26 * late + 70 * late * late);
+        g.rotate(turn + 7 * late); g.scale(1, .3 + .7 * Math.abs(Math.cos(9 * late + n)));
+        const ember = chance(n + .35) < .4; g.globalCompositeOperation = ember ? "lighter" : "source-over";
+        g.fillStyle = ember ? heat(.9 * p, p) : `rgb(${190 + 40 * p} ${186 + 26 * p} ${180 + 20 * p} / ${.8 * p})`; g.fillRect(-size, -size * .7, 2 * size, 1.4 * size); g.restore();
+      }
+    }
+    g.globalCompositeOperation = "source-over";
   }
 
   stage.draw((t) => {
     t += 1e-6;
     $("room").style.transform = `scale(${1.02 + .035 * t / stage.duration})`;
-    for (const { el, x, y, near, from, gone, blur } of notes) {
+    for (const { el, x, y, near, lean, from, gone, blur } of notes) {
       const come = out((t - from) / .4), go = clamp((t - gone) / .42), here = t >= from && go < 1;
       el.style.display = here ? "" : "none"; if (!here) continue;
-      const drift = (t - from) * 5 * near;
-      el.style.transform = `translate(${x}px, ${y - drift}px) translate(-50%, -50%) scale(${near * (.8 + .2 * come) * (1 + .35 * out(go))}) translateY(${-60 * out(go)}px)`;
-      el.style.opacity = clamp((t - from) / .12) * (1 - both(go * 1.15)); el.style.filter = blur + go > 0 ? `blur(${blur / near + 26 * out(go)}px)` : "";
+      const rise = (t - from) * 5 * near;
+      el.style.transform = `translate(${x}px, ${y - rise}px) translate(-50%, -50%) perspective(900px) rotateY(${lean[0]}deg) rotateX(${lean[1]}deg) scale(${near * (.8 + .2 * come) * (1 + .35 * out(go))}) translateY(${-60 * out(go)}px)`;
+      el.style.backdropFilter = go > 0 ? "none" : ""; el.style.opacity = clamp((t - from) / .12) * (1 - both(go * 1.15)); el.style.filter = `blur(${blur / near + 26 * out(go)}px) brightness(${Math.min(1, .3 + .72 * near) + .5 * out(go * 3)})`;
     }
 
     const points = t > PATH[0][0] ? ribbon(t) : [], writing = t > ASK + .4;
-    lit("behind", points, (near) => near < 0);
-    // Their clothes take a little of its light.
+    const far = lit("behind", points, (near) => near < 0);
+    relit("light", stage.image("plate"), points); relit("wool", stage.image("subject"), points);
+    dust(far, t, (near) => near < 1.02); sparks(far, t, (near) => near < 0);
     const p = $("people").getContext("2d"); p.globalCompositeOperation = "copy"; p.filter = "brightness(.66) contrast(1.1) saturate(.82)"; p.drawImage(stage.image("subject"), 0, 0); p.filter = "none"; p.globalCompositeOperation = "source-atop";
     p.fillStyle = "rgb(0 24 34 / .22)"; p.fillRect(0, 0, 1920, 1080);
-    for (let i = 0; i < points.length; i += 8) { const { x, y, near, part } = points[i], r = 300, glow = p.createRadialGradient(x, y, 0, x, y, r); glow.addColorStop(0, `rgb(255 140 86 / ${.075 * (1 - part) * (near < 0 ? .5 : 1)})`); glow.addColorStop(1, "rgb(255 140 86 / 0)"); p.fillStyle = glow; p.fillRect(x - r, y - r, 2 * r, 2 * r); }
     // While it writes, its loops go behind the words on the way up, and in front on the way down.
     lit("under", points, (near) => near >= 0 && writing && near >= .62);
-    lit("over", points, (near) => near >= 0 && !(writing && near >= .62));
+    const front = lit("over", points, (near) => near >= 0 && !(writing && near >= .62));
+    dust(front, t, (near) => near >= 1.02); sparks(front, t, (near) => near >= 0);
 
     for (const { span, at } of line) {
       const since = t - at + .05, p = out(since / .45); span.style.opacity = clamp(since / .09); span.style.transform = `translateY(${(1 - p) * 46}px) rotate(${(1 - p) * 5}deg)`;

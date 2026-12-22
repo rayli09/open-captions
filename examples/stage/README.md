@@ -102,8 +102,10 @@ Small pieces that work in any design.
   `racing-clock`, `daylight`.
 - Hide a shaky cut-out: average it over time, blur it wide, use it as light:
   `marker-notes`, `#lit`.
-- Take the old room off a cut-out's rim: `one-word-lit`, `#feather`.
-- Let the room's light spill over the person's edge: `hero-behind`, `#wrap`.
+- Blur the room like a lens, in linear light, and leave the person out of the samples so
+  that no halo grows round them: `one-word-lit`, the shader.
+- Let a bright word's light spill over the edge of the person: `hero-behind`, `rim`.
+- Round, bright-rimmed blur for words out of focus: `words-in-the-air`, `front`.
 - Blur a room with no dark halo around the person: `quiet-pages`, the script.
 - Depth in a flat shot, by moving room and person at different speeds:
   `one-word-lit`, `zoom`.
@@ -119,6 +121,26 @@ Small pieces that work in any design.
   lights, grain that is strongest in the mid-tones: `one-horizon`, `film`.
 - A ribbon that is only the past of one moving point, passes behind people and lights
   their clothes: `ribbon-of-light`, `head`, `ribbon` and `lit`.
+- Light a room by multiplying the footage with the glow and adding it back: each surface
+  answers in its own colour. For a cut-out do it on a black canvas of its own, or a line
+  grows round people: `ribbon-of-light`, `relit`.
+- One height map for a whole wall, so one low lamp lights plaster, gilt, paint and steel
+  alike, and window light over all of it: `framed-on-a-wall`, `relief` and `#light`.
+- Cut paper with real thickness: the pile drawn once as colour, once as height:
+  `sliced-titles`, `paper` and `rostrum`.
+- Labels with one end lifting off its shadow, in CSS alone: `paper-strips`, `.strip`.
+- One relief of tooth, glue ripples and folds shared by every scrap: `paper-collage`, `relief`.
+- A magazine page: shade at the fold, type showing through, fine screens: `quiet-pages`, `.sheet`.
+- Paint as a map of thickness and wetness, so that strokes shine wet and dull as they
+  dry: `marker-notes`, `paint`.
+- Letters that are part of the place, not on it: linen boards shaded by the window bars
+  (`hero-behind`), a lit sign whose glow shows the weave (`on-the-wall`), roller paint
+  with the wall's writing under it (`through-the-letters`), concrete with a wet foot and
+  foam (`out-of-the-sea`), chipped enamel (`standing-letters`).
+- Projected light that breaks where it crosses the window bars: `light-behind`, the shader.
+- A fixed mesh over digits that race, which puts them behind glass: `racing-clock`.
+- Words exposed into the film itself, under its dust and scratches: `archive-flicker`, `title`.
+- Mirrors that dim, slip and ghost at every turn: `kaleidoscope`, `through` and `seen`.
 - One frame as newspaper dots, two inks, a scan or chalk: `paper-strips`, `press`.
 - Mix ink with the room in linear light: `light-behind`, the shader.
 - Lamps that switch on and light the wall around them: `signs-in-the-room`, `lamp`
@@ -135,3 +157,12 @@ Small pieces that work in any design.
 - Bent, flying paper with no 3D: `room-bursts-open`, `fly`.
 - Torn paper and scissor outlines: `paper-collage`, `tear` and `snip`.
 - Film grain that does not smear under motion blur: `one-word-lit`, `#grain`.
+
+**Exact detail, for flat looks**
+- Every number on screen is read off the thing it labels: `cursors-at-work`.
+- Margins measured from the ink, not the box: `loud-tiles`, `side`.
+- A point's shape says what it is, square for a corner, round for a curve, and ink floods
+  up the outline behind a wet edge: `guides-and-handles`, `handles` and `flood`.
+- Turn one person's lamp down instead of laying a veil over them: `documentary-names`, the shader.
+- One outline whose corner turns into a tail, handed on to the last bubble: `two-person-chat`, `shape`.
+- A letter that slants from the loudness at its start to that at its end: `voice-weight`, `cut`.
