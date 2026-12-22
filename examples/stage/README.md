@@ -1,11 +1,11 @@
 # Finished pages
 
-Thirty-one pages, each made for one clip. They are here to be read, not picked
+Thirty-two pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
 the clip it was made for. The footage is not in this repository, except for
-`out-of-the-sea`, `one-horizon`, `kaleidoscope` and `log-of-a-film`: you can make those from their comments.
+`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `torn-signal` and `log-of-a-film`: you can make those from their comments.
 
 | Page | Idea |
 |---|---|
@@ -37,6 +37,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [one-horizon](one-horizon.html) | One curve holds still while the world under it changes at every cut; needs no footage |
 | [kaleidoscope](kaleidoscope.html) | Words unfold between mirrors over petals and scales; needs no footage |
 | [log-of-a-film](log-of-a-film.html) | A drawn film that holds itself is unrolled into tiles, tilted and rolled up into a spiral, as a lesson in maths; needs no footage |
+| [torn-signal](torn-signal.html) | Twenty unlike pictures on one old screen, whose signal tears at every cut while small typed words stay calm; needs no footage |
 | [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
@@ -58,6 +59,8 @@ Small pieces that work in any design.
 - Hard cuts a few frames apart, with words that never move: `archive-flicker`, `CUTS`.
 - A cut every quarter second that nobody tires of, because one line never moves:
   `one-horizon`, `CUTS`.
+- Three torn frames that hide any cut: bend the picture after its scan lines are on, so the
+  lines ripple too: `torn-signal`, `show`.
 - One word through a dozen printed typefaces, pinned at its middle: `paper-strips`, `clip`.
 - Slices of the frame that slide in from both sides and meet on the word:
   `sliced-titles`, `pile`.
@@ -79,6 +82,8 @@ Small pieces that work in any design.
 - Text and formulas written letter by letter, outline first and then ink: `log-of-a-film`, `write`.
 - A caret that writes, a line dragged in by its frame, a word selected and typed over:
   `cursors-at-work`, `strike`, `hand` and `slot`.
+- Words built from small tiles, lamps or signs, burning if you like: `torn-signal`, `cells`.
+- Typed so fast that it never makes anyone wait, the newest letter half lit: `torn-signal`, `line`.
 - Fill any box using the font's width axis: `loud-tiles`, `fill`.
 - Letters that swing up into place on a spring: `room-bursts-open`, `swing`.
 - Letters driven by the sound itself, a little before and after each one is said:
@@ -163,6 +168,7 @@ Small pieces that work in any design.
 - Film grain that does not smear under motion blur: `one-word-lit`, `#grain`.
 
 **Exact detail, for flat looks**
+- Boxes and x/y tags that sit on real letters: `torn-signal`, "measured" and `tag`.
 - Every number on screen is read off the thing it labels: `cursors-at-work`.
 - Margins measured from the ink, not the box: `loud-tiles`, `side`.
 - A point's shape says what it is, square for a corner, round for a curve, and ink floods
