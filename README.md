@@ -1,108 +1,97 @@
 <p align="center">
-  <img src="assets/logo.svg" width="120" alt="open-captions logo">
+  <img src="assets/logo.svg" width="112" alt="open-captions logo">
 </p>
 <h1 align="center">open-captions</h1>
-<p align="center">Timed-word captions for video, first-party and in one call.</p>
-<p align="center">
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/rayli09/open-captions?style=flat-square"></a>
-  <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square">
-  <img alt="Rust edition 2021" src="https://img.shields.io/badge/rust-edition%202021-DEA584?style=flat-square&amp;logo=rust&amp;logoColor=white">
-  <img alt="Platform: macOS and Linux" src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey?style=flat-square">
-</p>
+<p align="center">Captions for video, from clean subtitles to words that live inside the shot.<br>Free, open source, and made for AI agents to use.</p>
 
-Group spoken words into readable cards, write ASS/SRT/WebVTT, pick a look
-from presets, and burn it in with ffmpeg + libass.
+<p align="center">
+  <img src="docs/assets/demo.webp" width="720" alt="A plain subtitle over a dark sea says: most captions sit on top of a video. Then giant letters rise from the horizon and reflect in the water: these live in it.">
+</p>
+<p align="center"><sub>Made with open-captions from one still photo. <a href="examples/stage/out-of-the-sea.html">See the page behind it</a>.</sub></p>
+
+- **Subtitles in two commands.** One listens and times every word, one puts them on the video.
+- **17 looks built in**, from quiet serif to big social-video captions.
+- **Dynamic captions.** Words behind people, stuck to walls, or lighting the room. If a web page can draw it, it can be your caption.
+- **Made for agents.** Tools that show your agent the shot, check its work and render the result. The design is left open.
+- **On your machine.** No account, no upload, no watermark.
 
 ## Install
 
-    uv add "open-captions @ git+https://github.com/rayli09/open-captions"
-    # or: pip install git+https://github.com/rayli09/open-captions
+You need [Rust](https://rustup.rs) and `ffmpeg` with libass. On a Mac you also need Xcode 26 or later.
 
-Standalone CLI binary:
+```bash
+cargo install --git https://github.com/rayli09/open-captions open-captions-cli
+```
 
-    git clone https://github.com/rayli09/open-captions.git
-    cd open-captions
-    cargo install --path crates/cli
+## Add subtitles to a video
 
-Requires Python 3.11+ and a Rust toolchain (source build). Burning needs
-ffmpeg/ffprobe with libass on PATH.
+```bash
+oc words in.mp4 words.json
+oc burn in.mp4 out.mp4 words.json --style tiktok_pop
+```
 
-## Quickstart
+Want a subtitle file instead? `oc make words.json captions.srt` (or `.vtt`, or `.ass`).
 
-    from open_captions import Word, ass, burn, default_style
+`words` listens with the speech recognition in macOS 26. Anywhere else, bring word times
+from a tool such as Whisper:
 
-    words = [
-        Word(text="the", start=0.0, end=0.3),
-        Word(text="model", start=0.3, end=0.7),
-        Word(text="writes", start=0.7, end=1.1),
-    ]
+```json
+[{"text": "Hello", "start": 0.0, "end": 0.4}, {"text": "there.", "start": 0.4, "end": 0.9}]
+```
 
-    text = ass(words, 1080, 1920, default_style())   # ASS string
-    burn("in.mp4", "out.mp4", words)                  # burn-in via ffmpeg
+### Pick a look
 
-CLI: open-captions make words.json captions.ass --style netflix ·
-open-captions burn in.mp4 out.mp4 captions.ass · open-captions styles
+<img src="docs/assets/showcase.avif" width="720" alt="Every built-in caption look, each with its name, over a stormy sea">
 
-Dynamic captions (in progress, Rust CLI only): design on an open web page over
-the footage, with people cut out as a layer so words can go behind them.
+`oc styles` lists the presets. The last few looks here, from `caption` on, are
+[Python overlays](https://open-captions-docs.rdotli.workers.dev/api/).
 
-    open-captions words in.mp4 words.json          # what is said, and when; macOS 26
-    open-captions look in.mp4 --out look.png       # shots, faces, free areas
-    open-captions stage in.mp4 shot --words words.json --from 3 --to 6
-    open-captions look shot                        # the same facts for the page
-    open-captions hear shot                        # when words really start
-    open-captions matte shot                       # people, on macOS 14 or later
-    open-captions room shot                        # the footage without them
-    open-captions track shot                       # keep words on a wall
-    # edit shot/index.html: any HTML, CSS, SVG, canvas or WebGL
-    open-captions see shot look.png --at 0.5,1.2   # or --strip 0.5,0.9
-    open-captions check shot                       # what a viewer can see, and when
-    open-captions compare shot reference.mp4 beside.png --from 1.2,14
-    open-captions render shot out.mp4 --shutter 180
+## Dynamic captions
 
-Each command works alone; `--help` on any of them says more. The new page
-explains itself in a comment. Finished pages to
-learn from are in [examples/stage](examples/stage), and
-[skills/editorial-captions](skills/editorial-captions/SKILL.md) teaches an agent
-the whole loop.
+Give this to your coding agent, with a clip:
 
-Needs Chrome as well as ffmpeg.
+> Clone https://github.com/rayli09/open-captions, read `skills/editorial-captions/SKILL.md`,
+> and make dynamic captions for `clip.mp4`.
 
-## Showcase
+Or do it by hand. Your clip becomes a folder with a web page in it, and the page is the caption:
 
-Every preset and overlay look, burned with libass over footage:
+```bash
+oc stage clip.mp4 shot --words words.json     # footage and word times, ready to design on
+oc matte shot                                 # cut the people out, so words can go behind them
+# edit shot/index.html: HTML, CSS, SVG, canvas or WebGL
+oc see shot look.png --at 0.5,1.2             # look at any moment
+oc check shot                                 # can people read it, and is it on time?
+oc render shot out.mp4 --shutter 180          # finished video, with motion blur
+```
 
-<img src="docs/assets/showcase.avif" width="540" alt="All caption styles over a stormy sea photograph">
+This needs Chrome, and `matte` needs a Mac. There are more tools for finding faces and free space,
+following the camera and matching a reference: see `oc --help`.
 
-Background: Picsum photo id 1019, blurred and darkened. Regenerate with `cargo run --release -p open-captions-cli --bin showcase`.
+[Eighteen finished pages](examples/stage) show what is possible. Copy from them freely.
 
-## Presets
+## Use it from Python
 
-| Preset | Look |
-| --- | --- |
-| default_style() | Georgia card low in a portrait frame, soft halo, speaking word in pale butter |
-| netflix_style() | Neutral Arial on a 75%-black box, two balanced lines, no highlight |
-| plain_style(...) | Monospace cards, every word the same colour |
-| paper_style() | Dark mono ink on a strip of warm paper, no highlight |
-| broadcast_sdh_style(w, h) | BBC/streaming SDH: opaque near-black box, two lines (42 chars wide, 30 in portrait), CPS-timed |
-| youtube_player_style(w, h) | Inter on the 75% player box, two lines (42 chars wide, 30 in portrait) |
-| tiktok_pop_style(accent, h) / hormozi_style(h) | Big, tight Inter ExtraBold; the highlight eases word to word |
-| zackd_style(h) | Calm Verdana narration, soft halo, no highlight |
-| blender_style(w, h) / retrieval_style() / dialogue_style() / uppercase_style() | Frame-sized, backing-strip, wide-card and capitals variants |
+```bash
+uv add "open-captions @ git+https://github.com/rayli09/open-captions"
+```
 
-Highlight modes: word (speaking word recolours), karaoke (sweep),
-none (plain). Finish is three numbers on the style: `blur` (halo
-softness), `tracking` (letter spacing) and `ease_ms` (fades and highlight
-hand-off). Overlay looks (caption, karaoke plates, hook,
-credit, nametag, labels) live in open_captions.overlay.
+```python
+from open_captions import Word, burn
 
-## Architecture
+words = [
+    Word(text="Hello", start=0.0, end=0.4),
+    Word(text="there.", start=0.4, end=0.9),
+]
+burn("in.mp4", "out.mp4", words, style="hormozi")
+```
 
-Three layers, bottom-up: raw typed ASS builder (crates/core/src/builder.rs)
-→ building blocks (grouping, writers, overlay) → presets. The whole engine
-is Rust; Python bindings are generated by UniFFI at build time (maturin).
-Docs: https://open-captions-docs.rdotli.workers.dev
+Python 3.11 or later, with no other packages. It covers subtitles; dynamic captions are in the command line tool.
 
-## License
+## Learn more
 
-MIT
+[Documentation](https://open-captions-docs.rdotli.workers.dev) ·
+[Example pages](examples/stage) ·
+[Agent skill](skills/editorial-captions/SKILL.md) ·
+[Working on the code](AGENTS.md)
+
+MIT license. Photo in the pictures: [Picsum 1019](https://picsum.photos/id/1019/info).

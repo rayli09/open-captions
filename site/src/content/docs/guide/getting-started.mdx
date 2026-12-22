@@ -37,14 +37,17 @@ Words are timed pieces of speech — one per spoken word, with start and end tim
 ```python
 from pathlib import Path
 
-from open_captions import Style, Word, ass
+from open_captions import Word, ass, preset
 
 words = [
-    Word("the", 0.0, 0.3), Word("model", 0.3, 0.7),
-    Word("writes", 0.7, 1.1), Word("a", 1.1, 1.3), Word("click.", 1.3, 1.8),
+    Word(text="the", start=0.0, end=0.3),
+    Word(text="model", start=0.3, end=0.7),
+    Word(text="writes", start=0.7, end=1.1),
+    Word(text="a", start=1.1, end=1.3),
+    Word(text="click.", start=1.3, end=1.8),
 ]
 
-text = ass(words, 1080, 1920, Style.netflix())
+text = ass(words, 1080, 1920, preset("netflix", 1080, 1920))
 Path("captions.ass").write_text(text, encoding="utf-8")
 ```
 
@@ -61,15 +64,15 @@ Path("captions.ass").write_text(text, encoding="utf-8")
 Burn timed words directly, in one call — the video size and frame rate are probed automatically:
 
 ```python
-from open_captions import Style, burn
+from open_captions import burn
 
-burn("in.mp4", "out.mp4", words, style=Style.netflix())
+burn("in.mp4", "out.mp4", words, style="netflix")
 ```
 
 The captions argument to `burn()` may also be an `.ass` file path or ASS text. From the CLI, burn an existing `.ass` file:
 
 ```bash
-open-captions burn in.mp4 out.mp4 captions.ass
+oc burn in.mp4 out.mp4 captions.ass
 ```
 
 ## The CLI in three commands
@@ -77,9 +80,9 @@ open-captions burn in.mp4 out.mp4 captions.ass
 Make a subtitle file from timed words JSON, list the presets, and burn in:
 
 ```bash
-open-captions styles
-open-captions make words.json captions.ass --style netflix --width 1080 --height 1920
-open-captions burn in.mp4 out.mp4 captions.ass
+oc styles
+oc make words.json captions.ass --style netflix --width 1080 --height 1920
+oc burn in.mp4 out.mp4 captions.ass
 ```
 
 Words JSON is a flat list of timed words:

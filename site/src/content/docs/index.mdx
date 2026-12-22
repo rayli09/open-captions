@@ -36,23 +36,26 @@ The engine is Rust, exposed to Python through UniFFI-generated bindings. Distill
 <Tabs syncKey="quickstart">
   <TabItem label="Python">
     ```python
-    from open_captions import Style, Word, ass, burn
+    from open_captions import Word, ass, burn, preset
 
     words = [
-        Word("the", 0.0, 0.3), Word("model", 0.3, 0.7),
-        Word("writes", 0.7, 1.1), Word("a", 1.1, 1.3), Word("click.", 1.3, 1.8),
+        Word(text="the", start=0.0, end=0.3),
+        Word(text="model", start=0.3, end=0.7),
+        Word(text="writes", start=0.7, end=1.1),
+        Word(text="a", start=1.1, end=1.3),
+        Word(text="click.", start=1.3, end=1.8),
     ]
 
-    text = ass(words, 1080, 1920, Style.netflix())   # ASS subtitle file
+    text = ass(words, 1080, 1920, preset("netflix", 1080, 1920))   # ASS subtitle file
     # or: srt(words) / vtt(words) for plain-text formats
 
-    burn("in.mp4", "out.mp4", words, style=Style.netflix())
+    burn("in.mp4", "out.mp4", words, style="netflix")
     ```
   </TabItem>
   <TabItem label="CLI">
     ```bash
-    open-captions make words.json captions.ass --style netflix --width 1080 --height 1920
-    open-captions burn in.mp4 out.mp4 captions.ass
+    oc make words.json captions.ass --style netflix --width 1080 --height 1920
+    oc burn in.mp4 out.mp4 captions.ass
     ```
   </TabItem>
 </Tabs>
@@ -79,6 +82,6 @@ The engine is Rust, exposed to Python through UniFFI-generated bindings. Distill
     The Python bindings surface: Word, Style, writers, builder, overlay.
   </Card>
   <Card title="CLI reference" icon="ph:terminal" href="/cli/">
-    The standalone `open-captions` binary: make, styles, burn.
+    The standalone `oc` binary: make, styles, burn.
   </Card>
 </CardGrid>

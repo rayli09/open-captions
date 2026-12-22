@@ -1,6 +1,6 @@
 //! Showcase poster generator: every preset and overlay look over a footage
 //! background, encoded as AVIF. Run from the repo root:
-//!   cargo run --release -p open-captions-cli --bin showcase [bg.jpg] [out.avif]
+//!   cargo run --release -p open-captions-cli --example showcase [bg.jpg] [out.avif]
 //! Every cell is a real libass burn of the shipped ASS, cropped around the
 //! caption and shown at 50%, so the poster cannot drift from the output.
 //! Shells out to ffmpeg (libsvtav1 preferred, libaom fallback).
@@ -19,8 +19,7 @@ use open_captions::writers::ass;
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
 const COLS: u32 = 3;
-const CELL: (u32, u32) = (540, 360);
-const HEADER_H: u32 = 170;
+const CELL: (u32, u32) = (540, 200);
 /// The moment shown: the third word is being spoken and has settled.
 const AT: f64 = 1.0;
 
@@ -76,8 +75,8 @@ fn cells() -> Res<Vec<Cell>> {
     }
     let fonts = Fonts::default();
     let key = vec!["things".to_string()];
-    let mut signed = credit("Source: NASA - CC BY-SA", 0.0, 2.0, &fonts, (1020, 1240), INK)?;
-    signed.extend(nametag("Ray", "Host", 0.0, 2.0, &fonts, (80, 1040), RED)?);
+    let mut signed = credit("Source: NASA - CC BY-SA", 0.0, 2.0, &fonts, (1020, 1100), INK)?;
+    signed.extend(nametag("Ray", "Host", 0.0, 2.0, &fonts, (80, 920), RED)?);
     let overlays: Vec<(&'static str, Vec<Event>)> = vec![
         ("caption", caption(&said, &fonts, &key, 960.0, 104, RED, false)?),
         ("karaoke", karaoke(&said, &fonts, &key, 960.0, 68, RED, 18)?),
@@ -107,7 +106,7 @@ fn burn(dir: &Path, img: &RgbaImage, text: &str, at: f64) -> Res<RgbaImage> {
 }
 
 fn cell_origin(idx: usize) -> (u32, u32) {
-    (idx as u32 % COLS * CELL.0, HEADER_H + idx as u32 / COLS * CELL.1)
+    (idx as u32 % COLS * CELL.0, idx as u32 / COLS * CELL.1)
 }
 
 /// Background scaled to cover the poster, softened and darkened so the
@@ -123,15 +122,12 @@ fn backdrop(path: &Path, w: u32, h: u32) -> Res<RgbaImage> {
     Ok(out)
 }
 
-/// Poster title and cell names, set as ASS like everything else.
+/// Cell names, set as ASS like everything else.
 fn labels(cells: &[Cell], w: u32, h: u32) -> Res<String> {
     let put = |x: u32, y: u32, font: &str, size: u32, color: &str, text: &str| {
         line(0, 0.0, 1.0, "L", &format!("{{\\an7\\pos({x},{y})\\fn{font}\\fs{size}\\c&H{color}&}}{text}"))
     };
-    let mut events = vec![
-        put(44, 34, "Georgia", 64, "E7F1F6", "open-captions"),
-        put(46, 108, "Inter Medium", 27, "B4C0C8", "Every preset and overlay, burned with libass and shown at 50%"),
-    ];
+    let mut events = Vec::new();
     for (i, cell) in cells.iter().enumerate() {
         let (x, y) = cell_origin(i);
         events.push(put(x + 24, y + 20, "Inter Medium", 23, "D0DAE0", cell.name));
@@ -150,7 +146,7 @@ fn main() -> Res<()> {
     std::fs::create_dir_all(&dir)?;
 
     let cells = cells()?;
-    let (w, h) = (COLS * CELL.0, HEADER_H + (cells.len() as u32).div_ceil(COLS) * CELL.1);
+    let (w, h) = (COLS * CELL.0, (cells.len() as u32).div_ceil(COLS) * CELL.1);
     let mut poster = backdrop(&bg_path, w, h)?;
     for (i, cell) in cells.iter().enumerate() {
         let (x, y) = cell_origin(i);

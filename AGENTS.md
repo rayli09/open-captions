@@ -11,7 +11,7 @@ Python bindings (`python/open_captions`); zero Python runtime deps.
 - `crates/stage` — dynamic captions: a clip laid out as a folder with a web page,
   painted by headless Chrome and rendered frame by frame. Agent docs for the
   page live in `src/page.html`; its runtime is `src/stage.js`
-- `crates/cli` — standalone `open-captions` binary: subtitles (`make` / `styles`
+- `crates/cli` — standalone `oc` binary: subtitles (`make` / `styles`
   / `burn`) and dynamic captions (`stage`, `see`, `render` and the
   rest, see `--help`)
 - `python/open_captions` — thin Python facade over the generated bindings:
@@ -32,7 +32,7 @@ Python bindings (`python/open_captions`); zero Python runtime deps.
 - `uv run ruff check . && uv run ruff format --check . && uv run ty check python tests`
 - `cargo test --workspace && cargo clippy --workspace --all-targets` (stage tests
   need ffmpeg and Chrome; the Mac build needs `swiftc` from Xcode 26 or later and targets macOS 14)
-- `uv run open-captions styles`
+- `uv run oc styles`
 
 Strictly typed like the mono it came from: every `ty` rule is an error,
 every function annotated.

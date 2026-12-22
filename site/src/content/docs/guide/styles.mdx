@@ -1,6 +1,6 @@
 ---
 title: Styles & presets
-description: The eight style presets, their parameters, and the word, karaoke, and none highlight modes.
+description: The style presets, their parameters, and the word, karaoke, and none highlight modes.
 sidebar:
   order: 2
 ---
@@ -10,15 +10,22 @@ A preset is a `Style` record: font, size, colours, card limits, and how the spea
 | Preset | Python / CLI name | Look | Key parameters |
 | --- | --- | --- | --- |
 | default | `Style()` / `default` | Serif card low in a portrait frame, speaking word highlighted | Georgia, 76px, warm paper white, active `#E9D9A6` (pale butter), bottom 520, ≤18 chars / 4 words |
-| netflix | `Style.netflix()` / `netflix` | Neutral white on a 75%-black box, no highlight | Arial, 54px, bottom 240, ≤32 chars × 2 lines, border_style 3, back `&H40080A0C`, highlight none |
-| plain | `Style.plain(font, color, outline, width)` / `plain` | Monospace cards, every word the same colour | 54px bold, bottom 440, highlight none. The CLI preset is Courier New, `#F6F1E7` on `#0C0A08`, outline 2.0 |
-| paper | `Style.paper()` / `paper` | Dark mono ink on a strip of paper, no highlight | OpenMono, 48px, `#1C1917` ink, border_style 3, back `&H0CE7F1F6`, bottom 440, ≤22 chars |
-| uppercase | `Style.uppercase()` / `upper` | The default as tracked-out capitals, like a title card | `upper=true`, 58px, tracking 0.08. The CLI name is `upper` |
-| blender | `Style.blender(width, height)` / `blender` | Sized from the frame — 81px on a 1080×1920 portrait frame — amber speaking word | size = min(7.5% of width, 6.7% of height); bottom 27% of height in portrait, 6.5% otherwise; active `#E3BC8E` |
-| retrieval | `Style.retrieval()` / `retrieval` | Small serif on a dark strip, amber word | 50px, bottom 246, ≤23 chars / 5 words, border_style 3, back `&H1F080A0C`, active `#E3BC8E` |
-| dialogue | `Style.dialogue()` / `dialogue` | Larger cards for multi-speaker scenes (prefix the speaker name yourself) | 68px, ≤20 chars, everything else default; highlight word |
-| dynamic_pop | `Style.dynamic_pop(height)` | Huge word cards, centre-frame, speaking word in muted gold | Anton, size 6.4% of height (123px @1920), active `#E5C97E`, bottom 40% of height, ≤18 chars / 3 words |
-| dynamic_calm | `Style.dynamic_calm(height)` | The pop look, calmer: a pale butter karaoke sweep | Inter SemiBold, size 4.4% of height (84px @1920), active `#E9D9A6` (sweep colour), bottom 40% of height, ≤18 chars / 3 words, highlight karaoke |
+| netflix | `netflix_style()` / `netflix` | Neutral white on a 75%-black box, no highlight | Arial, 54px, bottom 240, ≤32 chars × 2 lines, border_style 3, back `&H40080A0C`, highlight none |
+| plain | `plain_style(font, color, outline, width)` / `plain` | Monospace cards, every word the same colour | 54px bold, bottom 440, highlight none. The CLI preset is Courier New, `#F6F1E7` on `#0C0A08`, outline 2.0 |
+| paper | `paper_style()` / `paper` | Dark mono ink on a strip of paper, no highlight | OpenMono, 48px, `#1C1917` ink, border_style 3, back `&H0CE7F1F6`, bottom 440, ≤22 chars |
+| uppercase | `uppercase_style()` / `upper` | The default as tracked-out capitals, like a title card | `upper=true`, 58px, tracking 0.08. The CLI name is `upper` |
+| blender | `blender_style(width, height)` / `blender` | Sized from the frame — 81px on a 1080×1920 portrait frame — amber speaking word | size = min(7.5% of width, 6.7% of height); bottom 27% of height in portrait, 6.5% otherwise; active `#E3BC8E` |
+| retrieval | `retrieval_style()` / `retrieval` | Small serif on a dark strip, amber word | 50px, bottom 246, ≤23 chars / 5 words, border_style 3, back `&H1F080A0C`, active `#E3BC8E` |
+| dialogue | `dialogue_style()` / `dialogue` | Larger cards for multi-speaker scenes (prefix the speaker name yourself) | 68px, ≤20 chars, everything else default; highlight word |
+| dynamic_pop | `dynamic_pop_style(height)` / `dynamic_pop` | Huge word cards, centre-frame, speaking word in muted gold | Anton, size 6.4% of height (123px @1920), active `#E5C97E`, bottom 40% of height, ≤18 chars / 3 words |
+| dynamic_calm | `dynamic_calm_style(height)` / `dynamic_calm` | The pop look, calmer: a pale butter karaoke sweep | Inter SemiBold, size 4.4% of height (84px @1920), active `#E9D9A6` (sweep colour), bottom 40% of height, ≤18 chars / 3 words, highlight karaoke |
+| tiktok_pop | `tiktok_pop_style(accent, height)` / `tiktok_pop` | Big, tight sans; the highlight eases from word to word | Inter ExtraBold |
+| hormozi | `hormozi_style(height)` / `hormozi` | The same, in capitals with a soft green word | Inter ExtraBold |
+| zackd | `zackd_style(height)` / `zackd` | Calm narration with a soft halo, no highlight | Verdana |
+| glass | `glass_style()` / `glass` | Small text; words not said yet are dimmer | highlight active_future |
+| broadcast_sdh | `broadcast_sdh_style(width, height)` / `broadcast_sdh` | Broadcast subtitles: near-black box, two lines, timed for reading speed | 42 chars a line, 30 in portrait |
+| youtube_player | `youtube_player_style(width, height)` / `youtube_player` | The player's 75% black box, two lines | Inter, 42 chars a line, 30 in portrait |
+| stream_lower_third | `stream_lower_third_style(width, height)` / `stream_lower_third` | A box low on the left, for landscape video | highlight none |
 
 ## Finish
 
@@ -61,6 +68,6 @@ The `Style` fields are `font`, `size`, `color`, `active`, `outline`, `outline_wi
 
 <Aside type="tip" title="See every preset at once">
   The showcase burns every preset with libass into one poster:
-  `cargo run --release -p open-captions-cli --bin showcase` (from the
+  `cargo run --release -p open-captions-cli --example showcase` (from the
   repository root). Use it to compare looks before burning a whole video.
 </Aside>

@@ -3,17 +3,17 @@
 
 mod stage;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use open_captions::burn::burn_file;
-use open_captions::styles::Style;
+use open_captions::burn::{burn_file, burn_text, size_of};
+use open_captions::styles::{preset, presets};
 use open_captions::words::Word;
 use open_captions::writers::{ass, srt, vtt};
 
 #[derive(Parser)]
-#[command(name = "open-captions", about = "Timed-word captions for video")]
+#[command(name = "oc", about = "Timed-word captions for video")]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
@@ -28,6 +28,7 @@ enum Commands {
         /// JSON: [{"text": "...", "start": 0.0, "end": 1.0}]
         words: PathBuf,
         out: PathBuf,
+        /// One of those `styles` lists
         #[arg(long, default_value = "default")]
         style: String,
         #[arg(long, default_value_t = 1080)]
@@ -37,11 +38,15 @@ enum Commands {
     },
     /// List the style presets
     Styles,
-    /// Burn an .ass file into a video with ffmpeg
+    /// Burn a words JSON or an .ass file into a video with ffmpeg
     Burn {
         video: PathBuf,
         out: PathBuf,
+        /// A words JSON, laid out for the video's size, or an .ass file as it is
         captions: PathBuf,
+        /// For a words JSON: one of those `styles` lists
+        #[arg(long)]
+        style: Option<String>,
         #[arg(long)]
         fontsdir: Option<PathBuf>,
         #[arg(long)]
@@ -49,31 +54,9 @@ enum Commands {
     },
 }
 
-fn preset(name: &str, width: i64, height: i64) -> Result<Style, String> {
-    Ok(match name {
-        "default" => Style::default(),
-        "netflix" => Style::netflix(),
-        "plain" => Style::plain("Courier New", "#F6F1E7", "#0C0A08", 2.0),
-        "dialogue" => Style::dialogue(),
-        "blender" => Style::blender(width, height),
-        "retrieval" => Style::retrieval(),
-        "upper" => Style::uppercase(),
-        "paper" => Style::paper(),
-        other => return Err(format!("unknown style {}", other)),
-    })
-}
-
-fn preset_names(width: i64, height: i64) -> Vec<(&'static str, Style)> {
-    vec![
-        ("default", Style::default()),
-        ("netflix", Style::netflix()),
-        ("plain", Style::plain("Courier New", "#F6F1E7", "#0C0A08", 2.0)),
-        ("dialogue", Style::dialogue()),
-        ("blender", Style::blender(width, height)),
-        ("retrieval", Style::retrieval()),
-        ("upper", Style::uppercase()),
-        ("paper", Style::paper()),
-    ]
+fn read_words(path: &Path) -> Result<Vec<Word>, String> {
+    let raw = std::fs::read_to_string(path).map_err(|e| format!("reading {:?}: {}", path, e))?;
+    serde_json::from_str(&raw).map_err(|e| format!("parsing {:?}: {}", path, e))
 }
 
 fn run() -> Result<(), String> {
@@ -81,19 +64,16 @@ fn run() -> Result<(), String> {
     match cli.command {
         Commands::Tools(tool) => stage::run(tool),
         Commands::Styles => {
-            for (name, style) in preset_names(1080, 1920) {
+            for (name, style) in presets(1080, 1920) {
                 println!(
-                    "{:<10} {} {} active={} border={} bottom={}",
+                    "{:<18} {} {} active={} border={} bottom={}",
                     name, style.font, style.size, style.active, style.border_style, style.bottom
                 );
             }
             Ok(())
         }
         Commands::Make { words, out, style, width, height } => {
-            let raw = std::fs::read_to_string(&words)
-                .map_err(|e| format!("reading {:?}: {}", words, e))?;
-            let parsed: Vec<Word> =
-                serde_json::from_str(&raw).map_err(|e| format!("parsing {:?}: {}", words, e))?;
+            let parsed = read_words(&words)?;
             let preset = preset(&style, width, height)?;
             let suffix = out.extension().and_then(|s| s.to_str()).unwrap_or("");
             let text = match suffix {
@@ -106,7 +86,16 @@ fn run() -> Result<(), String> {
             println!("{}", out.display());
             Ok(())
         }
-        Commands::Burn { video, out, captions, fontsdir, fps } => {
+        Commands::Burn { video, out, captions, style, fontsdir, fps } => {
+            if captions.extension().is_some_and(|suffix| suffix == "json") {
+                let (width, height) = size_of(&video)?;
+                let style = preset(style.as_deref().unwrap_or("default"), width, height)?;
+                let text = ass(&read_words(&captions)?, width, height, &style)?;
+                return burn_text(&video, &out, &text, fps.as_deref(), fontsdir.as_deref());
+            }
+            if style.is_some() {
+                return Err("--style is for a words JSON; an .ass file has its own".to_string());
+            }
             burn_file(&video, &out, &captions, fps.as_deref(), fontsdir.as_deref())
         }
     }

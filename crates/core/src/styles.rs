@@ -480,3 +480,34 @@ impl Style {
         .boxed("&H1F080A0C")
     }
 }
+
+/// Every preset by name, made for a frame of this size.
+pub fn presets(width: i64, height: i64) -> Vec<(&'static str, Style)> {
+    vec![
+        ("default", Style::default()),
+        ("dialogue", Style::dialogue()),
+        ("upper", Style::uppercase()),
+        ("blender", Style::blender(width, height)),
+        ("retrieval", Style::retrieval()),
+        ("glass", Style::glass()),
+        ("netflix", Style::netflix()),
+        ("broadcast_sdh", Style::broadcast_sdh(width, height)),
+        ("youtube_player", Style::youtube_player(width, height)),
+        ("plain", Style::plain("Courier New", "#F6F1E7", "#0C0A08", 2.0)),
+        ("paper", Style::paper()),
+        ("zackd", Style::zackd(height)),
+        ("tiktok_pop", Style::tiktok_pop(crate::overlay::core::ACCENT, height)),
+        ("hormozi", Style::hormozi(height)),
+        ("dynamic_pop", Style::dynamic_pop(height)),
+        ("dynamic_calm", Style::dynamic_calm(height)),
+        ("stream_lower_third", Style::stream_lower_third(width, height)),
+    ]
+}
+
+/// The preset with this name, made for a frame of this size.
+pub fn preset(name: &str, width: i64, height: i64) -> Result<Style, String> {
+    let all = presets(width, height);
+    let names: Vec<&str> = all.iter().map(|(name, _)| *name).collect();
+    let unknown = format!("unknown style {name}: there are {}", names.join(", "));
+    all.into_iter().find(|(known, _)| *known == name).map(|(_, style)| style).ok_or(unknown)
+}

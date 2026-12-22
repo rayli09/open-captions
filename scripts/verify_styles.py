@@ -61,7 +61,7 @@ def gradient_energy(img: Image.Image, crop: list[float]) -> float:
 
 
 def hexcol(rgb: tuple[int, int, int] | None) -> str:
-    return "#000000" if rgb is None else "#%02X%02X%02X" % rgb
+    return "#000000" if rgb is None else "#{:02X}{:02X}{:02X}".format(*rgb)
 
 
 def main(cases_path: str, out_dir: str) -> None:
@@ -76,20 +76,30 @@ def main(cases_path: str, out_dir: str) -> None:
         o_col = accent_mean(ours, crop)
         if r_col and o_col:
             delta = tuple(abs(r_col[i] - o_col[i]) for i in range(3))
-            print(f"{name}: accent ref {hexcol(r_col)} ours {hexcol(o_col)} channel-delta {delta}")
+            print(
+                f"{name}: accent ref {hexcol(r_col)} ours {hexcol(o_col)} channel-delta {delta}"
+            )
         else:
-            print(f"{name}: accent ref {hexcol(r_col)} ours {hexcol(o_col)} (no saturated pixels on one side)")
+            print(
+                f"{name}: accent ref {hexcol(r_col)} ours {hexcol(o_col)} (no saturated pixels on one side)"
+            )
         if case.get("midpop") and case.get("settled"):
             mid = gradient_energy(Image.open(case["midpop"]).convert("RGB"), crop)
             settled = gradient_energy(Image.open(case["settled"]).convert("RGB"), crop)
             ratio = mid / settled if settled else 0.0
             verdict = "PASS" if ratio < 1.0 else "FAIL"
-            print(f"{name}: blur-settle ratio {ratio:.2f} (midpop softer than settled: {verdict})")
+            print(
+                f"{name}: blur-settle ratio {ratio:.2f} (midpop softer than settled: {verdict})"
+            )
+
         # side-by-side sheet, width 540 each
         def fit(im: Image.Image) -> Image.Image:
             return im.resize((540, int(im.height * 540 / im.width)))
+
         a, b = fit(ref), fit(ours)
-        sheet = Image.new("RGB", (a.width + b.width + 16, max(a.height, b.height) + 40), (24, 24, 24))
+        sheet = Image.new(
+            "RGB", (a.width + b.width + 16, max(a.height, b.height) + 40), (24, 24, 24)
+        )
         sheet.paste(a, (0, 40))
         sheet.paste(b, (a.width + 16, 40))
         d = ImageDraw.Draw(sheet)

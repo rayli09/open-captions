@@ -1,6 +1,6 @@
 ---
 name: editorial-captions
-description: Design captions and moving type on real footage with the open-captions CLI. Use when a video needs dynamic captions, kinetic type, words behind or stuck to things in the shot, or a caption style matched to a reference; also for plain subtitles (SRT, VTT, ASS, burn-in).
+description: Design captions and moving type on real footage with the open-captions CLI (`oc`). Use when a video needs dynamic captions, kinetic type, words behind or stuck to things in the shot, or a caption style matched to a reference; also for plain subtitles (SRT, VTT, ASS, burn-in).
 ---
 
 # Captions on real footage
@@ -8,11 +8,11 @@ description: Design captions and moving type on real footage with the open-capti
 You are the designer. The tools show you the shot, keep time and render; the look
 is yours. Start from this video and what is being said in it.
 
-Plain subtitles need none of this: `open-captions words`, `styles`, `make`, `burn`.
+Plain subtitles need none of this: `oc words`, `styles`, `make`, `burn`.
 
 ## Work
 
-`open-captions <command> --help` documents every command. Each one works alone.
+`oc <command> --help` documents every command. Each one works alone.
 
 1. **Look and listen.** `look` the clip, `see` it at several moments. `words`
    writes down what is said; read it through and correct what was misheard. `stage` the part you need (`--size 1080x1920` for vertical), then `look`

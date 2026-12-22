@@ -172,6 +172,24 @@ pub fn glass_style() -> Style {
     Style::glass()
 }
 
+/// The names `preset` takes.
+#[uniffi::export]
+pub fn preset_names() -> Vec<String> {
+    crate::styles::presets(1080, 1920).into_iter().map(|(name, _)| name.to_string()).collect()
+}
+
+/// The preset with this name, made for a frame of this size.
+#[uniffi::export]
+pub fn preset(name: String, width: i64, height: i64) -> Result<Style, OcError> {
+    conv(crate::styles::preset(&name, width, height))
+}
+
+/// The preset with this name, made for this video.
+#[uniffi::export]
+pub fn preset_for(name: String, video: String) -> Result<Style, OcError> {
+    conv(crate::burn::size_of(&PathBuf::from(video)).and_then(|(w, h)| crate::styles::preset(&name, w, h)))
+}
+
 #[uniffi::export]
 pub fn burn_file(
     video: String,

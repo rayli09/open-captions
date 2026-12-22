@@ -3,7 +3,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from open_captions import Word, burn
+from open_captions import Word, ass, burn
 from open_captions.burn import burn_command
 
 
@@ -59,3 +59,18 @@ def test_burn_words_end_to_end(tmp_path: Path) -> None:
         check=True,
     ).stdout
     assert "video" in streams
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg with libass")
+def test_burn_takes_names_in_the_current_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    source = "color=c=0x334455:s=640x360:d=1:r=30"
+    make = ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", source, "in.mp4"]
+    subprocess.run(make, check=True)
+    words = [Word(text="Hello", start=0.0, end=0.8)]
+    burn("in.mp4", "words.mp4", words, style="hormozi")
+    Path("captions.ass").write_text(ass(words, 640, 360, None), encoding="utf-8")
+    burn("in.mp4", "file.mp4", "captions.ass")
+    assert Path("words.mp4").stat().st_size and Path("file.mp4").stat().st_size

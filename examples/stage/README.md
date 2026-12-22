@@ -1,10 +1,11 @@
 # Finished pages
 
-Seventeen pages, each made for one real clip. They are here to be read, not picked
+Eighteen pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
-the clip it was made for, and the footage is not in this repository.
+the clip it was made for. The footage is not in this repository, except for
+`out-of-the-sea`, which you can make yourself from its comment.
 
 | Page | Idea |
 |---|---|
@@ -25,6 +26,7 @@ the clip it was made for, and the footage is not in this repository.
 | [framed-on-a-wall](framed-on-a-wall.html) | Things from the story hang on a gallery wall |
 | [archive-flicker](archive-flicker.html) | Still words over old film that is swapped every few frames |
 | [two-person-chat](two-person-chat.html) | Each speaker's words fill a bubble on their own side |
+| [out-of-the-sea](out-of-the-sea.html) | Letters rise behind the horizon and light the water; the clip is one still photo |
 
 ## Tricks to lift out
 
@@ -75,6 +77,7 @@ Small pieces that work in any design.
 - Mix ink with the room in linear light: `light-behind`, the shader.
 - Lamps that switch on and light the wall around them: `signs-in-the-room`, `lamp`
   and `shine`.
+- Letters reflected in moving water: `out-of-the-sea`, `mirror`.
 - Solid letters from any font, with soft shadows and reflections:
   `standing-letters`, `distance` and `trace`.
 - Gilt, brass, plaster and thick paint from a height map: `framed-on-a-wall`, `relief`.

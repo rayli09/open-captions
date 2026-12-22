@@ -123,9 +123,14 @@ fn run_burn(video: &Path, out: &Path, ass_path: &Path, fps: &str, fontsdir: Opti
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
         .ok_or_else(|| format!("ass path has no file name: {:?}", ass_path))?;
-    let cwd = ass_path.parent().unwrap_or_else(|| Path::new("."));
+    // ffmpeg runs beside the captions, so their path needs no escaping in the
+    // filter; every other path has to hold from there too.
+    let full = |p: &Path| std::path::absolute(p).map_err(|e| format!("finding {:?}: {}", p, e));
+    let (video, out, ass_path) = (full(video)?, full(out)?, full(ass_path)?);
+    let fontsdir = fontsdir.map(full).transpose()?;
+    let cwd = ass_path.parent().ok_or("the captions are not in a folder")?;
     let status = Command::new("ffmpeg")
-        .args(burn_command(video, out, &ass_name, fps, fontsdir).iter().skip(1))
+        .args(burn_command(&video, &out, &ass_name, fps, fontsdir.as_deref()).iter().skip(1))
         .current_dir(cwd)
         .status()
         .map_err(|e| format!("running ffmpeg: {}", e))?;

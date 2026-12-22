@@ -16,7 +16,7 @@ This page summarises the Python surface. The bindings are generated from the Rus
 | `HighlightMode` | `Word`, `Karaoke`, or `None` — see [highlight modes](/guide/styles/) |
 | `OcError` | The error type raised by the generated bindings |
 
-Preset constructors (also module-level functions such as `netflix_style()`): `Style()` (default), `Style.netflix()`, `Style.plain(font, color, outline, outline_width)`, `Style.paper()`, `Style.uppercase()`, `Style.blender(width, height)`, `Style.dialogue()`, `Style.retrieval()`.
+Presets: `preset(name, width, height)` for any name in `preset_names()`, or a function of its own: `Style()` (default), `netflix_style()`, `plain_style(font, color, outline, outline_width)`, `paper_style()`, `uppercase_style()`, `blender_style(width, height)`, `dialogue_style()`, `retrieval_style()`.
 
 ## Grouping and writers
 

@@ -6,7 +6,7 @@ license = "MIT"
 description = "open-captions command line: subtitles and dynamic captions"
 
 [[bin]]
-name = "open-captions"
+name = "oc"
 path = "src/main.rs"
 
 [dependencies]

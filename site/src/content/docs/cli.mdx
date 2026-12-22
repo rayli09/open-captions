@@ -1,59 +1,60 @@
 ---
 title: CLI reference
-description: The standalone open-captions binary — make subtitle files from words JSON, list style presets, and burn captions in.
+description: The oc command — subtitle files, style presets, burn-in, and the dynamic caption tools.
 sidebar:
   order: 2
 ---
 
-The engine ships as a standalone Rust binary with three subcommands. Install it from a clone of the repository:
+The engine ships as a standalone Rust binary, `oc`:
 
 ```bash
-cargo install --path crates/cli
+cargo install --git https://github.com/rayli09/open-captions open-captions-cli
 ```
 
-The Python package installs the same three commands as an `open-captions` script (see `python/open_captions/cli.py`); flags and output match.
+This page covers the three subtitle commands, which the Python package installs too, also as `oc`. The binary alone has the tools for dynamic captions: `oc --help` lists them, and the [README](https://github.com/rayli09/open-captions#dynamic-captions) shows how they fit together.
 
 ## make
 
 Words JSON in, subtitle file out. The output suffix picks the writer.
 
 ```bash
-open-captions make words.json captions.ass --style netflix --width 1080 --height 1920
-open-captions make words.json captions.srt
-open-captions make words.json captions.vtt --style plain
+oc make words.json captions.ass --style netflix --width 1080 --height 1920
+oc make words.json captions.srt
+oc make words.json captions.vtt --style plain
 ```
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
 | `words` (positional) | — | JSON file: `[{"text": "Hello", "start": 0.0, "end": 1.0}]` |
 | `out` (positional) | — | Output path. Suffix must be `.ass`, `.srt`, or `.vtt` |
-| `--style` | `default` | `default`, `netflix`, `plain`, `dialogue`, `blender`, `retrieval`, `upper`, or `paper` |
-| `--width` / `--height` | 1080 / 1920 | Frame size for ASS output (and for sizing the blender preset) |
+| `--style` | `default` | Any name `oc styles` lists |
+| `--width` / `--height` | 1080 / 1920 | Frame size for ASS output (and for the presets sized from the frame) |
 
 ## styles
 
 List the style presets with the parameters that define each line:
 
 ```bash
-open-captions styles
+oc styles
 ```
 
 Each line prints the preset name, font, size, active colour, border style, and bottom offset — handy for checking what a preset resolves to before a long render.
 
 ## burn
 
-Burn an `.ass` file into a video with ffmpeg/libass:
+Burn a words JSON or an `.ass` file into a video with ffmpeg/libass:
 
 ```bash
-open-captions burn in.mp4 out.mp4 captions.ass
-open-captions burn in.mp4 out.mp4 captions.ass --fontsdir ./fonts --fps 30
+oc burn in.mp4 out.mp4 words.json --style hormozi
+oc burn in.mp4 out.mp4 captions.ass --fontsdir ./fonts --fps 30
 ```
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
 | `video` (positional) | — | Input video |
 | `out` (positional) | — | Output video |
-| `captions` (positional) | — | The `.ass` file to burn in |
+| `captions` (positional) | — | A words JSON, laid out for the video's size, or an `.ass` file as it is |
+| `--style` | `default` | For a words JSON: any name `oc styles` lists |
 | `--fontsdir` | — | Fonts folder passed to libass as `fontsdir=...` |
 | `--fps` | probed from the video | Constant frame rate for the burn filter |
 
