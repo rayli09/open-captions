@@ -1,0 +1,119 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  The voice sets the type. Each letter waits as a hairline; when the voice reaches
+  it, loudness gives it its weight and height, and pitch lifts it. What stays is a
+  picture of how the sentence was said. The line being spoken takes the room, and
+  the ones before it are pressed flat, still readable.
+  Suits one person talking to the lens with some life in the voice, upright video,
+  and lines of two to four words. A flat voice gives a flat page.
+  Change first: `lines` (words and when they are heard), then `loudest` and
+  `quietest`, read from the bars that `hear` prints.
+  Needs `hear`. Layer: plate. Font: Inter (OFL, put the variable font in this folder).
+  1080x1920, 30 fps, shutter 180, samples 8.
+-->
+<style>
+  @font-face { font-family: Inter; src: url(InterVariable.ttf); font-weight: 100 900; }
+  body { margin: 0; background: #0b0a0b; overflow: hidden; }
+  /* The speaker's face goes up, and his dark jacket runs on below the picture. */
+  #plate { position: absolute; left: -545px; top: -270px; width: 3413px; height: 1920px; }
+  #dark { position: absolute; inset: 0; background: linear-gradient(transparent 44%, #0b0a0b99 56%, #0b0a0b 80%); }
+  #type { position: absolute; left: 0; top: 0; }
+</style>
+<canvas id="plate" data-layer="plate"></canvas>
+<div id="dark"></div>
+<canvas id="type" width="1080" height="1920"></canvas>
+
+<script>
+  const lines = [
+    [["SO", .22], ["IMMEDIATELY", .45]],
+    [["I", .92], ["FLEW", 1.37], ["OUT", 1.71]],
+    [["FROM", 1.94], ["SAN", 2.06], ["DIEGO", 2.28]],
+    [["TO", 2.75], ["PALO", 3.06], ["ALTO", 3.3]],
+  ];
+  const END = 3.7;
+  const quietest = .45, loudest = .93;
+  const box = { x: 64, y: 1030, width: 952, height: 800, gap: 22 };
+
+  const onFrame = (t) => Math.round(t * stage.fps) / stage.fps - .001;
+  const words = lines.flatMap((line, row) => line.map(([text, start]) => ({ text, start: onFrame(start), row })));
+  words.forEach((word, i) => {
+    // A word lasts until the next one, but not through a pause.
+    word.end = Math.min(words[i + 1]?.start ?? END, word.start + .09 * word.text.length + .12);
+    word.letters = [...word.text].map((letter, n) => {
+      const at = word.start + n / word.text.length * (word.end - word.start);
+      return { letter, at, loud: level(at), high: melody(at) };
+    });
+  });
+
+  function level(at) {
+    const near = [-.03, 0, .03].map((d) => stage.loud(at + d));
+    const l = Math.max(...near) * .5 + stage.loud(at) * .5;
+    return Math.min(1, Math.max(0, (l - quietest) / (loudest - quietest))) ** 1.5;
+  }
+  // Where the voice is, from -1 to 1 around its usual height. Breath has no pitch.
+  function melody(at) {
+    const near = [];
+    for (let d = -.12; d <= .12; d += .01) near.push(stage.pitch(at + d));
+    const voiced = near.filter((hz) => hz > 75 && hz < 180).sort((a, b) => a - b);
+    return voiced.length ? Math.max(-1, Math.min(1, Math.log2(voiced[voiced.length >> 1] / 118) * 3)) : 0;
+  }
+
+  // There on the first frame, a little too far on the third, at rest on the ninth.
+  const swell = (age) => age < 0 ? 0 : 1 - Math.exp(-age * 16) * Math.cos(age * 21) * .8;
+  const ease = (x) => x <= 0 ? 0 : x >= 1 ? 1 : 1 - (1 - x) ** 3;
+
+  const ink = type.getContext("2d");
+  stage.draw(async (t) => {
+    await document.fonts.load("900 100px Inter", "A");
+    ink.clearRect(0, 0, 1080, 1920);
+    // The line being said is three times as tall as the ones before it.
+    const share = lines.map((_, row) => {
+      const on = ease((t - words.find((word) => word.row === row).start) / .2 + .35);
+      const past = words.find((word) => word.row === row + 1);
+      return on * (3 - 2 * (past ? ease((t - past.start) / .2 + .35) * (t >= past.start) : 0));
+    });
+    const seen = lines.filter((_, row) => t >= words.find((word) => word.row === row).start).length;
+    if (!seen) return;
+    const room = box.height - box.gap * (seen - 1), whole = share.slice(0, seen).reduce((a, b) => a + b);
+    let top = box.y;
+    for (let row = 0; row < seen; row++) {
+      const tall = Math.min(620, room * share[row] / whole);
+      drawLine(words.filter((word) => word.row === row && t >= word.start), t, top, tall);
+      top += tall + box.gap;
+    }
+  });
+
+  function drawLine(said, t, top, tall) {
+    const set = [];
+    for (const word of said) {
+      const there = ease((t - word.start) / .12 + .4);
+      for (const letter of word.letters) {
+        const s = swell(t - letter.at);
+        const loud = letter.loud * s;
+        ink.font = `${Math.round(150 + 750 * Math.max(0, Math.min(1, loud)))} 100px Inter`;
+        set.push({ ...letter, s, loud, there, font: ink.font, step: (ink.measureText(letter.letter).width + 2) * there });
+      }
+      set.push({ step: 24 * there });
+    }
+    set.pop();
+    const wide = Math.min(box.width / set.reduce((sum, { step }) => sum + step, 0), tall / 72);
+    let x = box.x;
+    const draw = () => {
+      for (const { letter, step, there, s, loud, high, font, at } of set) {
+        if (letter) {
+          const size = tall * (.42 + .58 * loud);
+          const middle = top + tall / 2 - high * s * (tall - size) / 2;
+          ink.font = font;
+          const now = Math.max(0, 1 - Math.max(0, t - at) / .3) * (t >= at);
+          ink.fillStyle = `color-mix(in oklab, #ff7d5e ${now * 100}%, #fff6ec)`;
+          ink.setTransform(wide * there, 0, 0, size / 72.7, x, middle + size / 2);
+          ink.fillText(letter, 1, 0);
+          ink.resetTransform();
+        }
+        x += step * wide;
+      }
+    };
+    stage.says(said.map(({ text }) => text).join(" "), draw);
+  }
+</script>

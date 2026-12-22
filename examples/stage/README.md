@@ -1,6 +1,6 @@
 # Finished pages
 
-Nineteen pages, each made for one clip. They are here to be read, not picked
+Twenty-five pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
@@ -27,6 +27,12 @@ the clip it was made for. The footage is not in this repository, except for
 | [room-bursts-open](room-bursts-open.html) | Rings and paper burst the room away behind the people on the punchline |
 | [archive-flicker](archive-flicker.html) | Still words over old film that is swapped every few frames |
 | [two-person-chat](two-person-chat.html) | Each speaker's words fill a bubble on their own side |
+| [worn-words](worn-words.html) | The sentence is printed on people's clothes, and one print's ink runs into the next |
+| [set-in-type](set-in-type.html) | Up close a line of type, from afar the face of the man saying it |
+| [marked-transcript](marked-transcript.html) | A macro lens over the typed page while a highlighter follows the voice |
+| [sliced-titles](sliced-titles.html) | People and words on five paper strips; the slices of a word meet when it is said |
+| [guides-and-handles](guides-and-handles.html) | Letters drafted with guides and handles over a frame that is being edited |
+| [voice-weight](voice-weight.html) | Loudness and pitch set each letter's weight, height and place; upright video |
 | [out-of-the-sea](out-of-the-sea.html) | Letters rise behind the horizon and light the water; the clip is one still photo |
 
 ## Tricks to lift out
@@ -44,16 +50,28 @@ Small pieces that work in any design.
 - A stop that hits: drive everything from one number that is still moving fast in
   its last frame: `racing-clock`, `minutesLeft`.
 - Hard cuts a few frames apart, with words that never move: `archive-flicker`, `CUTS`.
+- Slices of the frame that slide in from both sides and meet on the word:
+  `sliced-titles`, `pile`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
   and how deep, and work back to its place: `words-in-the-air`, `words`.
 - Whip, land, then let each word pull the camera along: `through-the-letters`,
   `whip` and `follow`.
+- A flat page seen through a real lens, with tilt and shallow focus:
+  `marked-transcript`, `camera` and the shader's `main`.
+- Pull back evenly from a few letters to the whole picture: `set-in-type`, `camera`.
 
 **Type**
 - Fill any box using the font's width axis: `loud-tiles`, `fill`.
 - Letters that swing up into place on a spring: `room-bursts-open`, `swing`.
+- Letters driven by the sound itself, a little before and after each one is said:
+  `voice-weight`, `level`, `melody` and `swell`.
+- A line that takes most of the room while it is said, and gives it up after:
+  `voice-weight`, `share`.
+- Take a font's curves apart and pull them into shape: `guides-and-handles`,
+  `corners` and `outline`, with `oc letters`.
+- Letters that look cut out by hand, from any heavy font: `sliced-titles`, `set`.
 - Handwriting with no font, from centre lines and a bristle nib: `marker-notes`,
   `strokes` and `pull`.
 - Set text on a surface in perspective, from four points: `on-the-wall`, `plane`.
@@ -62,6 +80,10 @@ Small pieces that work in any design.
 - Move room and people apart with the `room` layer behind: `through-the-letters`,
   `words-in-the-air`.
 - Wipe the room away and keep the people: `room-bursts-open`, `.ring`.
+- Stick words to one thing that moves, under the hands that pass: `worn-words`,
+  `cloth`, with `oc track --on`.
+- Footage as a poster in three flat colours: `sliced-titles`, `poster`.
+- A picture made of letters whose weight is its light: `set-in-type`, `set`.
 - Moving hands never get a clean edge: use still prints as paper cut-outs, swapped
   on a word: `framed-on-a-wall`, `PRINTS` and `scissors`.
 - Change the light on people and room together: `words-in-the-air`, `lamp`;
@@ -80,6 +102,10 @@ Small pieces that work in any design.
 - Mix ink with the room in linear light: `light-behind`, the shader.
 - Lamps that switch on and light the wall around them: `signs-in-the-room`, `lamp`
   and `shine`.
+- Ink on cloth, with the folds and the lamp on it: `worn-words`, the shader. One
+  word that melts into the next: blur both, add them, cut hard, `print`.
+- Typing, highlighter, pencil and black marker on paper: `marked-transcript`,
+  `type`, `mark` and the shader's `desk`.
 - Letters reflected in moving water: `out-of-the-sea`, `mirror`.
 - Solid letters from any font, with soft shadows and reflections:
   `standing-letters`, `distance` and `trace`.

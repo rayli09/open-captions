@@ -1,0 +1,221 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  A lens close over the typed page of what is being said. A highlighter runs along
+  with the voice, a red pencil strikes out the filler, and only the words under the
+  pen are sharp. The film itself is a print clipped to the page, still running.
+  Suits an argument, a quote, an interview or evidence: words that deserve to be
+  read slowly and closely. One long sentence is enough.
+  Works because of the lens: the page is flat, but it lies in space, blurs with
+  distance, and is lit by one lamp.
+  Change first: `rows` (what is typed, and when each word is heard), then `shots`.
+  A cut from one shot to the next belongs on a word that opens a new thought.
+  Layer: plate. Font: Courier (comes with macOS).
+  Rendered with shutter 180, samples 8.
+-->
+<style>
+  body { margin: 0; background: #000; overflow: hidden; }
+</style>
+<canvas id="lens" width="1920" height="1080"></canvas>
+
+<script>
+  // The page, in its own units. A letter is 72 wide.
+  const W = 4096, H = 3400, LEFT = 500, STEP = 72;
+  const photo = [500, 330, 1840, 1035];
+  const rows = [
+    { y: 1700, words: [["to"], ["your"], ["video"], ["like"], ["adding"], ["dynamic"], ["text"]], out: [3, 6] },
+    { y: 2000, words: [["And", .07], ["we", .23], ["plan", .51], ["to", .61], ["make", .7], ["this", .91], ["feature", .97], ["complete", 1.14, 1.42]] },
+    { y: 2270, words: [["so", 1.44], ["it's", 1.83], ["even", 2.09], ["better", 2.24], ["than,", 2.44, 2.72], ["you", 2.8], ["know,", 3.1, 3.3]], struck: [5, 6] },
+    { y: 2540, words: [["DaVinci", 3.49], ["or", 3.87], ["Premiere", 4.21], ["Pro", 4.55, 4.72]] },
+    { y: 2840, words: [["because"], ["AI"], ["is"], ["at"], ["its"], ["core"], ["and"], ["it"], ["can"]], out: [6, 8] },
+    { y: 3110, words: [["actually"], ["help"], ["you"], ["understand"], ["how"]], out: [0, 2] },
+  ];
+  for (const row of rows) {
+    let at = LEFT;
+    row.words = row.words.map(([text, start, end], i) => {
+      const word = { text, start, end: end ?? row.words[i + 1]?.[1], x: at, wide: text.length * STEP };
+      at += word.wide + STEP;
+      return word;
+    });
+  }
+
+  const random = (n) => ((Math.sin(n * 127.1) * 43758.5453) % 1 + 1) % 1;
+  const canvas = (width, height) => new OffscreenCanvas(width, height).getContext("2d");
+
+  // What was on the page before the voice: typing, and an editor's black marker.
+  function type() {
+    const ink = canvas(W, H);
+    ink.fillStyle = ink.strokeStyle = "#000";
+    ink.lineWidth = 3.5;
+    const strike = (text, x, y, size) => [...text].forEach((letter, i) => {
+      // Every key hits a little off its place, and not equally hard.
+      const r = random(x + i * 7.7 + y);
+      ink.font = `${size}px Courier`;
+      ink.globalAlpha = .78 + r * .22;
+      const at = [x + i * size * .6 + (r - .5) * 3, y + (random(r) - .5) * 7];
+      ink.fillText(letter, ...at);
+      ink.strokeText(letter, ...at);
+    });
+    strike("TRANSCRIPT", 2560, 480, 120);
+    strike("TAKE 01", 2560, 700, 90);
+    strike("00:01:02", 2560, 840, 90);
+    for (const { y, words, out } of rows) {
+      for (const { text, x } of words) strike(text, x, y, 120);
+      if (!out) continue;
+      ink.globalAlpha = .96;
+      const [from, to] = [words[out[0]].x - 26, words[out[1]].x + words[out[1]].wide + 20];
+      ink.beginPath();
+      for (let i = 0; i <= 60; i++) ink.lineTo(from + (to - from) * i / 60, y - 104 + random(i + y) * 9);
+      for (let i = 60; i >= 0; i--) ink.lineTo(from + (to - from) * i / 60 + 8, y + 26 + random(i * 3 + y) * 9);
+      ink.fill();
+    }
+    return ink.canvas;
+  }
+
+  // Red holds the highlighter, green the pencil. Half as fine as the page.
+  const marks = canvas(W / 2, H / 2);
+  marks.scale(.5, .5);
+  const during = (t, from, to) => Math.max(0, Math.min(1, (t - from) / (to - from)));
+  function mark(t) {
+    marks.fillStyle = "#000";
+    marks.fillRect(0, 0, W, H);
+    marks.globalCompositeOperation = "lighter";
+    for (const { y, words, struck = [99, 99] } of rows) {
+      const lit = words.filter(({ start }, i) => t >= start && i < struck[0]);
+      if (lit.length) {
+        const { x, wide, start, end } = lit.at(-1);
+        const to = x + wide * during(t, start - .03, end) ** .8 + 16, from = LEFT - 24;
+        marks.fillStyle = "#f00";
+        marks.beginPath();
+        // A broad tip, held at a slant.
+        for (let i = 0; i <= 40; i++) marks.lineTo(from + (to - from) * i / 40 + 16, y - 98 + random(i + y) * 5 + Math.sin(i / 5 + y) * 4);
+        for (let i = 40; i >= 0; i--) marks.lineTo(from + (to - from) * i / 40 - 8, y + 30 + random(i + y + 50) * 5 + Math.sin(i / 7) * 4);
+        marks.fill();
+      }
+      const first = words[struck[0]], last = words[struck[1]];
+      if (first && t >= first.start) {
+        const p = during(t, first.start, last.end), from = first.x - 40, to = last.x + last.wide + 30;
+        marks.strokeStyle = "#0f0";
+        marks.lineWidth = 13;
+        marks.lineCap = "round";
+        marks.beginPath();
+        // Across, then back again under it.
+        for (let i = 0; i <= 80 * p; i++) {
+          const q = i / 80, go = q < .6 ? q / .6 : 1 - (q - .6) / .4;
+          marks.lineTo(from + (to - from) * go + random(i) * 4, y - 58 + (q < .6 ? 24 * go : 46 - 22 * go) + Math.sin(q * 19) * 6);
+        }
+        marks.stroke();
+      }
+    }
+    marks.globalCompositeOperation = "source-over";
+    return marks.canvas;
+  }
+
+  // Each shot moves from its first view to its second. `x`, `y`: what is in focus.
+  // `far`: how far the lens is. `tilt`: 0 looks straight down. `turn`: which way.
+  // `open`: how quickly it blurs in front of and behind what is in focus.
+  const shots = [
+    { from: 0, to: 1.3, a: { x: 900, y: 1700, far: 2500, tilt: .62, turn: -.12, open: 5 }, b: { x: 2700, y: 1990, far: 1750, tilt: .8, turn: -.24, open: 5 } },
+    { from: 1.42, to: 3.4, a: { x: 900, y: 2230, far: 1500, tilt: .86, turn: .3, open: 6 }, b: { x: 2560, y: 2230, far: 1650, tilt: .76, turn: .16, open: 5 } },
+    { from: 3.46, to: 4.85, a: { x: 1050, y: 2500, far: 1450, tilt: .7, turn: -.2, open: 5 }, b: { x: 1850, y: 1900, far: 4000, tilt: .34, turn: -.05, open: 1.4 } },
+  ];
+  function camera(t) {
+    const { from, to, a, b } = shots.findLast(({ from }) => t >= Math.round(from * stage.fps) / stage.fps - .001);
+    const p = during(t, from, to), q = p * p * (3 - 2 * p);
+    const now = Object.fromEntries(Object.keys(a).map((key) => [key, a[key] + (b[key] - a[key]) * q]));
+    // Nobody holds a lens quite still.
+    now.x += Math.sin(t * 2.3) * 9;
+    now.turn += Math.sin(t * 1.7) * .006;
+    const { x, y, far, tilt, turn, open } = now;
+    const back = [Math.sin(turn) * Math.sin(tilt), Math.cos(turn) * Math.sin(tilt), Math.cos(tilt)];
+    const right = [Math.cos(turn), -Math.sin(turn), 0];
+    const down = [right[1] * back[2] - right[2] * back[1], right[2] * back[0] - right[0] * back[2], right[0] * back[1] - right[1] * back[0]].map((v) => -v);
+    return { eye: back.map((v, i) => v * far + [x, y, 0][i]), right, down, back, far, open };
+  }
+
+  const paint = stage.shader(lens, `
+    uniform sampler2D typed, marked, plate;
+    uniform vec3 eye, right, down, back;
+    uniform float far, open, grain;
+    const vec2 page = vec2(${W}, ${H});
+    const vec4 photo = vec4(${photo.map((v) => v.toFixed(1))});
+
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    float noise(vec2 p) {
+      vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f);
+      return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+    }
+    vec3 light(vec3 c) { return pow(c, vec3(2.2)); }
+    // 1 inside a box, soft over "edge".
+    float box(vec2 p, vec2 from, vec2 to, float edge) {
+      vec2 d = smoothstep(from - edge, from + edge, p) * (1. - smoothstep(to - edge, to + edge, p));
+      return d.x * d.y;
+    }
+
+    // What lies at a point of the desk, as light. "wide" is how much one look takes in.
+    vec3 desk(vec2 p, float wide) {
+      vec3 c = vec3(.012, .009, .007) * (.6 + .8 * noise(p / vec2(900, 26)));
+      c *= 1. - .7 * box(p, vec2(30, 50), page + vec2(60, 90), 90.);
+      vec2 uv = p / page;
+      float lod = log2(max(wide, 1.));
+      float fibre = noise(p / 5.) * .5 + noise(p / vec2(38, 17)) * .5;
+      vec3 paper = light(vec3(.93, .895, .81)) * (.93 + .1 * mix(fibre, .5, min(1., wide / 12.)) + .05 * noise(p / 420.));
+      vec4 marks = textureLod(marked, uv, max(0., lod - 1.));
+      // The highlighter is a dye: it takes the blue out, twice as much where wet.
+      paper *= mix(vec3(1), vec3(1., .82, .05), marks.r * (.86 + .1 * noise(p / vec2(260, 9))));
+      float key = textureLod(typed, uv, lod).a;
+      key *= mix(.9 + .14 * noise(p / 3.5), 1., min(1., wide / 8.));
+      paper = mix(paper, light(vec3(.1, .09, .1)), min(1., key));
+      float lead = marks.g * smoothstep(.12, .5, noise(p / 4.) + .25);
+      paper = mix(paper, light(vec3(.8, .13, .09)), lead * .92);
+
+      // The print, a little askew, with its white edge and its shadow.
+      vec2 q = p - photo.xy - photo.zw / 2.;
+      q = mat2(.9994, .035, -.035, .9994) * q + photo.zw / 2.;
+      paper *= 1. - .55 * box(q - vec2(10, 26), vec2(-46), photo.zw + 46., 34.);
+      float edge = 1.5 + wide / 2.;
+      vec3 shot = light(textureLod(plate, clamp(q / photo.zw, 0., 1.), max(0., lod - .3)).rgb);
+      shot = mix(vec3(dot(shot, vec3(.3, .58, .12))), shot, .22) * vec3(1.03, 1., .92) * 1.05;
+      vec3 print = mix(vec3(.8, .79, .74), shot, box(q, vec2(0), photo.zw, edge));
+      paper = mix(paper, print, box(q, vec2(-46), photo.zw + 46., edge));
+      c = mix(c, paper, box(p, vec2(0), page, 2. + wide / 2.));
+
+      // One lamp, up to the left, close to the desk.
+      float away = length((p - vec2(900, 1300)) / vec2(1.25, 1.));
+      return c * vec3(1.06, 1., .88) * (.17 + 1.5 / (1. + pow(away / 1750., 2.4)));
+    }
+
+    void main() {
+      vec2 s = (at - .5) * vec2(1920, 1080) / 1500.;
+      vec3 ray = normalize(right * s.x + down * s.y - back);
+      float reach = -eye.z / ray.z;
+      vec2 p = (eye + ray * reach).xy;
+      // Sharp in one plane only, square to the lens.
+      float depth = reach * dot(ray, -back);
+      float blur = abs(depth - far) / depth * far * open / 100.;
+      float fine = depth / 1500.;
+      vec3 c = vec3(0);
+      float spin = hash(gl_FragCoord.xy + grain) * 6.283;
+      const int TAPS = 26;
+      // The page leans away, so the round blur of the lens is a long one on it.
+      vec2 lean = normalize(back.xy + 1e-5);
+      for (int i = 0; i < TAPS; i++) {
+        float r = sqrt((float(i) + .5) / float(TAPS)), a = float(i) * 2.39996 + spin;
+        vec2 o = vec2(cos(a), sin(a)) * r * blur;
+        o += lean * dot(o, lean) * (1. / back.z - 1.);
+        c += desk(p + o, max(fine, blur * .34));
+      }
+      c /= float(TAPS);
+      vec2 v = at - .5;
+      c *= 1. - .75 * dot(v, v);
+      c = pow(c / (c * .28 + .86), vec3(1. / 2.2));
+      c += (hash(gl_FragCoord.xy * .7 + grain * 31.) - .5) * .035;
+      colour = vec4(c, 1);
+    }`);
+
+  let page;
+  stage.draw((t) => {
+    for (const { words } of rows) for (const { text, start } of words) if (t >= start) stage.says(text);
+    paint({ marked: mark(t), plate: stage.image("plate"), grain: stage.frame % 89, ...camera(t), ...(page ? {} : { typed: page = type() }) });
+  });
+</script>

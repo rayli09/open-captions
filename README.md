@@ -69,7 +69,7 @@ oc render shot out.mp4 --shutter 180          # finished video, with motion blur
 `matte` needs a Mac. There are more tools for finding faces and free space,
 following the camera and matching a reference: see `oc --help`.
 
-[Nineteen finished pages](examples/stage) show what is possible. Copy from them freely.
+[Twenty-five finished pages](examples/stage) show what is possible. Copy from them freely.
 
 ## Learn more
 
