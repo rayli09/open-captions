@@ -370,11 +370,6 @@ pub fn line(layer: i64, t0: f64, t1: f64, style: String, body: String) -> String
 }
 
 #[uniffi::export]
-pub fn heavy(layer: i64, t0: f64, t1: f64, style: String, tags: String, body: String, fs: f64, strength: i64) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::core::heavy(layer, t0, t1, &style, &tags, &body, fs, strength))
-}
-
-#[uniffi::export]
 pub fn anchors(path: String, at: f64) -> Result<std::collections::HashMap<String, std::sync::Arc<crate::overlay::core::Track>>, OcError> {
     conv(crate::overlay::core::anchors(std::path::Path::new(&path), at))
         .map(|map| map.into_iter().map(|(k, v)| (k, std::sync::Arc::new(v))).collect())

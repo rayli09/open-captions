@@ -17,7 +17,6 @@ from open_captions.open_captions import (
     TimeValue,
     TrackPoint,
     Word,
-    heavy,
     line,
     projected,
     projection_from_bench_json,
@@ -26,6 +25,7 @@ from open_captions.open_captions import (
 from open_captions.open_captions import Fonts as _Fonts
 from open_captions.open_captions import Projection as _Projection
 from open_captions.open_captions import Track as _Track
+from open_captions.open_captions import accumulate_stack as _accumulate_stack
 from open_captions.open_captions import anchors as _anchors
 from open_captions.open_captions import arrow as _arrow
 from open_captions.open_captions import callout as _callout
@@ -35,32 +35,30 @@ from open_captions.open_captions import count_to as _count_to
 from open_captions.open_captions import counter as _counter
 from open_captions.open_captions import credit as _credit
 from open_captions.open_captions import emphasis as _emphasis
+from open_captions.open_captions import glide_card as _glide_card
+from open_captions.open_captions import hero_swap as _hero_swap
 from open_captions.open_captions import hook as _hook
 from open_captions.open_captions import karaoke as _karaoke
-from open_captions.open_captions import hero_swap as _hero_swap
-from open_captions.open_captions import word_plate as _word_plate
 from open_captions.open_captions import kinetic_stack as _kinetic_stack
-from open_captions.open_captions import accumulate_stack as _accumulate_stack
-from open_captions.open_captions import glide_card as _glide_card
-from open_captions.open_captions import scatter as _scatter
 from open_captions.open_captions import label as _label
 from open_captions.open_captions import nametag as _nametag
 from open_captions.open_captions import overlay_ass as _overlay_ass
+from open_captions.open_captions import scatter as _scatter
+from open_captions.open_captions import word_plate as _word_plate
 from open_captions.open_captions import wordpop as _wordpop
 
 W = 1080
 H = 1920
 SAFE = (60, 380, 1020, 1500)
 FPS = 30.0
-TRACK = 0.012
+TRACK = -0.015
 EM = 0.83
-GAP = 0.08
-INK = "#FFFFFF"
+INK = "#F6F1E7"
 ACCENT = "#E5C97E"
 RED = "#DE6B5E"
 BLUE = "#6FA8C9"
-DIM = "#EEF1F5"
-PLATE = "#0E1014"
+DIM = "#B5AEA2"
+PLATE = "#171512"
 
 Event = str
 
@@ -70,7 +68,6 @@ __all__ = [
     "DIM",
     "EM",
     "FPS",
-    "GAP",
     "INK",
     "PLATE",
     "RED",
@@ -83,6 +80,7 @@ __all__ = [
     "Projection",
     "Track",
     "W",
+    "accumulate_stack",
     "anchors",
     "arrow",
     "ass",
@@ -93,20 +91,18 @@ __all__ = [
     "counter",
     "credit",
     "emphasis",
-    "heavy",
+    "glide_card",
+    "hero_swap",
     "hook",
     "karaoke",
-    "hero_swap",
-    "word_plate",
     "kinetic_stack",
-    "accumulate_stack",
-    "glide_card",
-    "scatter",
     "label",
     "line",
     "nametag",
     "projected",
+    "scatter",
     "width",
+    "word_plate",
 ]
 
 
@@ -170,7 +166,7 @@ def caption(
     fonts: Fonts | None = None,
     keywords: tuple[str, ...] = (),
     y: float = 1080.0,
-    size: int = 116,
+    size: int = 104,
     accent: str = RED,
     upper: bool = False,
 ) -> list[str]:
@@ -182,7 +178,7 @@ def hook(
     fonts: Fonts | None = None,
     keywords: tuple[str, ...] = (),
     y: float = 520.0,
-    size: int = 132,
+    size: int = 104,
     accent: str = RED,
 ) -> list[str]:
     return _hook(said, fonts, list(keywords), y, size, accent)
@@ -193,10 +189,10 @@ def emphasis(
     words: tuple[str, ...],
     fonts: Fonts | None = None,
     y: float = 1080.0,
-    size: int = 116,
+    size: int = 104,
     accent: str = RED,
     upper: bool = False,
-    scale: float = 1.35,
+    scale: float = 1.15,
 ) -> list[str]:
     return _emphasis(said, list(words), fonts, y, size, accent, upper, scale)
 
@@ -206,7 +202,7 @@ def karaoke(
     fonts: Fonts | None = None,
     keywords: tuple[str, ...] = (),
     y: float = 1000.0,
-    size: int = 80,
+    size: int = 68,
     accent: str = RED,
     wrap: int = 18,
 ) -> list[str]:
@@ -244,7 +240,7 @@ def arrow(
     t0: float,
     t1: float,
     color: str = INK,
-    thick: float = 26.0,
+    thick: float = 10.0,
     bend: float = 0.3,
     grow: float = 0.3,
     fps: float = 30.0,
@@ -265,7 +261,7 @@ def counter(
     at: tuple[int, int] = (540, 1110),
     fmt: str = "{:,.0f}",
     unit: str = "",
-    size: int = 170,
+    size: int = 160,
     color: str = INK,
 ) -> list[str]:
     converted = [TimeValue(t=float(t), value=float(v)) for t, v in series]
@@ -278,7 +274,7 @@ def callout(
     t0: float,
     t1: float,
     fonts: Fonts | None = None,
-    offset: tuple[float, float] = (0.0, -330.0),
+    offset: tuple[float, float] = (0.0, -260.0),
     color: str = INK,
     fps: float = 30.0,
 ) -> list[str]:
@@ -291,7 +287,7 @@ def credit(
     t1: float,
     fonts: Fonts | None = None,
     at: tuple[int, int] = (1020, 1500),
-    color: str = "#A8A29A",
+    color: str = INK,
 ) -> list[str]:
     return _credit(text, t0, t1, fonts, _intpoint(at), color)
 
@@ -326,10 +322,10 @@ class Fonts(_Fonts):
 
     def __init__(
         self,
-        caption: str = "Inter ExtraBold",
-        body: str = "Inter SemiBold",
-        plate: str = "Inter SemiBold",
-        heavy: str = "Inter Black",
+        caption: str = "Inter SemiBold",
+        body: str = "Inter Medium",
+        plate: str = "Inter Medium",
+        heavy: str = "Inter ExtraBold",
         label: str = "IBM Plex Mono Medium",
         number: str = "IBM Plex Mono Bold",
         dir: str | Path | None = None,
@@ -350,10 +346,10 @@ def wordpop(
     fonts: Fonts | None = None,
     accents: tuple[str, ...] = ("#E5C97E",),
     y: float = 520.0,
-    size: int = 132,
+    size: int = 104,
     upper: bool = True,
 ) -> list[str]:
-    """MrBeast-grade pop: every word swells in accent at its own start."""
+    """Every word swells a little in accent as it is spoken, then settles."""
     return _wordpop(said, fonts, list(accents), y, size, upper)
 
 
@@ -391,10 +387,10 @@ def word_plate(
     fonts: Fonts | None = None,
     y: float = 1450.0,
     size: int = 54,
-    plate: str = "#6FA8C9",
+    plate: str = INK,
     wrap: int = 32,
 ) -> list[str]:
-    """Descript pattern: persistent white line, speaking word boxed."""
+    """Descript pattern: persistent line, the speaking word on a paper plate."""
     return _word_plate(said, fonts, y, size, plate, wrap)
 
 
@@ -420,7 +416,7 @@ def scatter(
     upper: bool = False,
 ) -> list[str]:
     """InVideo multi-position scatter: one word per event at
-    deterministic pseudo-random positions in the safe band."""
+    deterministic pseudo-random positions, the longest one in accent."""
     return _scatter(said, fonts, accent, size, upper)
 
 

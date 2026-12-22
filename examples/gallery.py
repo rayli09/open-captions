@@ -50,7 +50,7 @@ def main(out: Path) -> None:
     presets: list[tuple[str, Style]] = [
         ("default", default_style()),
         ("netflix", netflix_style()),
-        ("plain", plain_style("Courier New", "#FFFFFF", "#000000", 2.0)),
+        ("plain", plain_style("Courier New", "#F6F1E7", "#0C0A08", 2.0)),
         ("dialogue", dialogue_style()),
         ("blender", blender_style(1080, 1920)),
         ("retrieval", retrieval_style()),

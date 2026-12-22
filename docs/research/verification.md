@@ -52,7 +52,7 @@ always available. Accent sampling on montage crops is indicative only.
 | Word plate (Descript D1) | word_plate | PASS after fix ({\\r} reset bug blew up following words — caught by sheet, fixed + regression test); blue muted WAIVER |
 | Whisper blur arrival (VEED V2) | emphasis swell | WAIVER: gradient ratio 1.01 inconclusive (sea background dominates crop); blur tags + mid-pop frame visually softer |
 | Glide 2 (VEED V4) | glide_card | PASS (two-tone accumulation works); script tier reads smaller than ref — WAIVER |
-| Glass (VEED V5) | glass preset | PASS bottom-left grow-line; future-dim contrast weak — WAIVER |
+| Glass (VEED V5) | glass preset | PASS bottom-left grow-line; future-dim contrast weak on bright footage — WAIVER |
 | Side stack (Submagic S1c) | accumulate_stack | PASS (uniform lines + gold serif tail) |
 | Scatter (InVideo E1) | scatter | PASS after fix (words dwell 2.2s co-visible; was single-word) |
 | Front pop (VEED V6) | dynamic_pop | PASS visual |
@@ -63,6 +63,25 @@ always available. Accent sampling on montage crops is indicative only.
 | Behind-subject (VEED/InVideo/Submagic) | — | WAIVER: ASS-impossible, needs matte composite |
 | Gradient letters (InVideo E1) | — | WAIVER: true gradient impossible in ASS |
 | Scribble / Scroll / Serif-Italic-Behind | — | NO EVIDENCE: no sample found anywhere; do not build |
+
+## Preset finish pass (2026-12-21)
+
+All 17 `Style` presets re-rendered through libass over dark and bright
+footage, settled and mid-hand-off, and checked by eye; the widest cards of a
+wide-letter script stay at least 60px inside the frame. Not re-sheeted
+against the vendor references: the finish is now deliberately quieter than
+them (halo for outline, eased hand-off for hard colour cuts). `showcase`
+burns every preset for real and is the sheet to regenerate after a change.
+
+## Overlay finish pass (2026-12-21)
+
+Every `overlay` look re-rendered over dark and bright footage, and seven
+stepped through their hand-offs, checked by eye. They now share the presets'
+halo. Found and fixed on the sheets: accumulating lines re-flashed and
+re-centred on every word (`kinetic_stack`, `hero_swap`, `glide_card`),
+`word_plate` sat off-centre and touched its neighbours, `scatter` stacked
+words on each other, `karaoke` barely marked the spoken word, `credit`
+vanished on bright footage. Not re-sheeted against the vendor references.
 
 ## Gate going forward
 

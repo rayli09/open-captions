@@ -1,15 +1,15 @@
 //! Writers: timed words out as ASS (with the speaking word lit), SRT and WebVTT.
 //! The ASS writer is built on the raw builder (crate::builder).
 //!
-//! Multi-line cards (style.max_lines > 1) wrap greedily at word boundaries
-//! by style.max_chars per line (see grouping::wrap_indices; punctuation
+//! Multi-line cards (style.max_lines > 1) wrap at word boundaries into
+//! balanced lines of at most style.max_chars (see grouping::wrap_indices; punctuation
 //! breaks are mostly handled by grouping's card breaks). ASS line breaks are
 //! a literal \\N between lines; SRT/VTT cues join lines with a newline.
 //! Overflow lines beyond max_lines are still emitted, never dropped
 //! (validate_captions warns about them).
 
 use crate::builder::{
-    escape_text, override_tags, AssColor, AssEvent, AssFile, AssStyle, EventText, Run, Tag,
+    escape_text, override_tags, AssColor, AssEvent, AssFile, AssStyle, EventText, Tag, TagList,
 };
 use crate::grouping::{spans, word_text, wrap_indices};
 use crate::styles::{HighlightMode, Style};
@@ -21,11 +21,27 @@ pub fn color(hex_rgb: &str) -> Result<String, String> {
     Ok(AssColor::from_hex(hex_rgb, 0)?.to_ass())
 }
 
+/// Greedy wrap, then the narrowest measure that keeps the line count, so a
+/// card never strands one word on its last line.
+fn balanced(lengths: &[i64], max_chars: i64) -> Vec<Vec<usize>> {
+    let mut lines = wrap_indices(lengths, max_chars);
+    // Below the longest word, narrowing only adds overflow.
+    let floor = lengths.iter().copied().max().unwrap_or(1).max(1);
+    for limit in (floor..max_chars).rev() {
+        let tighter = wrap_indices(lengths, limit);
+        if tighter.len() > lines.len() {
+            break;
+        }
+        lines = tighter;
+    }
+    lines
+}
+
 /// Word-index lines for a card's printed texts: one line unless wrapping.
 fn card_lines(texts: &[String], style: &Style) -> Vec<Vec<usize>> {
     if style.max_lines > 1 {
         let lengths: Vec<i64> = texts.iter().map(|t| t.chars().count() as i64).collect();
-        wrap_indices(&lengths, style.max_chars)
+        balanced(&lengths, style.max_chars)
     } else {
         vec![(0..texts.len()).collect()]
     }
@@ -39,198 +55,161 @@ fn color_tag(c: AssColor) -> Tag {
     Tag::Color { primary: Some(c), secondary: None, outline: None, back: None }
 }
 
-/// Escape one word for a raw ASS event body (builder EscapeText rules).
-fn esc(text: &str) -> String {
-    escape_text(text)
+/// Colours for word-by-word highlighting, plus how the highlight moves.
+struct Lit {
+    active: AssColor,
+    /// Colour of words already spoken.
+    past: AssColor,
+    /// Colour of words not yet spoken.
+    future: AssColor,
+    bold: bool,
+    ease_ms: i64,
 }
 
-/// `future = Some(c)` colours the not-yet-spoken words `c` (ActiveFuture);
-/// `None` keeps the historical plain/Reset after-run.
-fn word_runs_future(
-    texts: &[String],
-    i: usize,
-    active: AssColor,
-    bold: bool,
-    future: Option<AssColor>,
-) -> Vec<Run> {
-    let mut runs: Vec<Run> = Vec::new();
-    let before = texts[..i].join(" ");
-    if !before.is_empty() {
-        runs.push(Run::plain(format!("{} ", before)));
+/// Colour that eases from one value to another as the event opens.
+fn ease_color(from: AssColor, to: AssColor, ms: i64) -> Vec<Tag> {
+    if ms == 0 || from == to {
+        return vec![color_tag(to)];
     }
-    let mut tags = vec![color_tag(active)];
-    if bold {
-        tags.push(Tag::Bold { enabled: true });
-    }
-    runs.push(Run { text: texts[i].clone(), tags });
-    let after = texts[i + 1..].join(" ");
-    if let Some(future) = future {
-        if !after.is_empty() {
-            runs.push(Run {
-                text: format!(" {}", after),
-                tags: vec![color_tag(future)],
-            });
-        }
-    } else {
-        let after_text = if after.is_empty() { String::new() } else { format!(" {}", after) };
-        runs.push(Run { text: after_text, tags: vec![Tag::Reset { style_name: None }] });
-    }
-    runs
+    vec![
+        color_tag(from),
+        Tag::Transform { start_ms: 0, end_ms: ms, tags: TagList { tags: vec![color_tag(to)] } },
+    ]
 }
 
-/// Raw ASS body for one per-word event of a wrapped card: whole card shown,
-/// active word lit, future words in `future` when given (Else Reset).
-fn wrapped_word_body(
-    texts: &[String],
-    lines: &[Vec<usize>],
-    i: usize,
-    active: AssColor,
-    bold: bool,
-    future: Option<AssColor>,
-) -> Result<String, String> {
+/// Raw ASS body for one per-word event: the whole card shown, word `i` lit.
+/// The previous word hands its colour over as word `i` takes it.
+fn word_body(texts: &[String], lines: &[Vec<usize>], i: usize, style_bold: bool, lit: &Lit) -> Result<String, String> {
     let mut out = String::new();
     for (j, text) in texts.iter().enumerate() {
         if j > 0 {
-            if j == i + 1 {
-                // Colour/reset transition rides before the separator, as in
-                // the single-line Runs form (active{\\r} rest).
-                match future {
-                    Some(c) => out.push_str(&override_tags(&[color_tag(c)])?),
-                    None => out.push_str(&override_tags(&[Tag::Reset { style_name: None }])?),
-                }
-            }
             out.push_str(if is_break(lines, j) { "\\N" } else { " " });
         }
-        if j == i {
-            let mut tags = vec![color_tag(active)];
-            if bold {
+        let mut tags = Vec::new();
+        if j + 1 == i {
+            tags = ease_color(lit.active, lit.past, lit.ease_ms);
+        } else if j == i {
+            tags = ease_color(lit.future, lit.active, lit.ease_ms);
+            if lit.bold {
                 tags.push(Tag::Bold { enabled: true });
             }
-            out.push_str(&override_tags(&tags)?);
+        } else if j == i + 1 {
+            tags.push(color_tag(lit.future));
+            if lit.bold {
+                tags.push(Tag::Bold { enabled: style_bold });
+            }
+        } else if j == 0 {
+            tags.push(color_tag(lit.past));
         }
-        out.push_str(&esc(text));
+        out.push_str(&override_tags(&tags)?);
+        out.push_str(&escape_text(text));
     }
     Ok(out)
 }
 
+/// Whole-card body with each word prefixed by `tags(i)`.
+fn card_body(
+    texts: &[String],
+    lines: &[Vec<usize>],
+    tags: impl Fn(usize) -> Vec<Tag>,
+) -> Result<String, String> {
+    let mut out = String::new();
+    for (i, text) in texts.iter().enumerate() {
+        if i > 0 {
+            out.push_str(if is_break(lines, i) { "\\N" } else { " " });
+        }
+        out.push_str(&override_tags(&tags(i))?);
+        out.push_str(&escape_text(text));
+    }
+    Ok(out)
+}
+
+/// The libass box: BorderStyle 4 draws one clean rectangle per event in
+/// BackColour, padded by Shadow. (BorderStyle 3 boxes each run separately in
+/// OutlineColour, which ignores back_color and seams at every colour change.)
+const LIBASS_BOX: i64 = 4;
+
 pub fn ass(said: &[Word], width: i64, height: i64, style: &Style) -> Result<String, String> {
     style.validate()?;
     let karaoke = style.highlight == HighlightMode::Karaoke;
+    let boxed = style.border_style == 3;
+    let color = AssColor::from_hex(&style.color, 0)?;
+    let active = AssColor::from_hex(&style.active, 0)?;
     let record = AssStyle {
         name: "Card".to_string(),
         font: style.font.clone(),
         size: style.size as f64,
-        primary: AssColor::from_hex(if karaoke { &style.active } else { &style.color }, 0)?,
-        secondary: AssColor::from_hex(if karaoke { &style.color } else { &style.active }, 0)?,
+        primary: if karaoke { active } else { color },
+        secondary: if karaoke { color } else { active },
         outline: AssColor::from_hex(&style.outline, 0)?,
         back: AssColor::parse_ass(&style.back_color)?,
-        bold: true,
-        // Soft depth for outline styles; box styles (3) carry their own backing.
-        shadow: if style.border_style == 3 { 0.0 } else { (style.outline_width * 0.3 * 10.0).round() / 10.0 },
-        border_style: style.border_style,
-        outline_width: style.outline_width,
+        bold: style.bold,
+        spacing: (style.size as f64 * style.tracking * 10.0).round() / 10.0,
+        // Outline styles get a little depth; for the box this is its padding.
+        shadow: if boxed { style.outline_width } else { (style.outline_width * 0.3 * 10.0).round() / 10.0 },
+        border_style: if boxed { LIBASS_BOX } else { style.border_style },
+        outline_width: if boxed { 0.0 } else { style.outline_width },
         alignment: style.alignment,
         margin_left: style.margin_left,
         margin_right: style.margin_right,
         margin_vertical: style.bottom,
         ..AssStyle::default()
     };
-    let active = AssColor::from_hex(&style.active, 0)?;
-    let future = AssColor::from_hex(&style.future_color, 0)?;
+    let lit = Lit {
+        active,
+        past: color,
+        future: if style.highlight == HighlightMode::ActiveFuture {
+            AssColor::from_hex(&style.future_color, 0)?
+        } else {
+            color
+        },
+        bold: style.active_bold,
+        ease_ms: style.ease_ms,
+    };
+    let event = |start: f64, end: f64, fade_in: bool, fade_out: bool, body: String| -> Result<AssEvent, String> {
+        let mut tags = Vec::new();
+        if style.blur > 0.0 {
+            tags.push(Tag::Blur { amount: style.blur });
+        }
+        if style.ease_ms > 0 && (fade_in || fade_out) {
+            tags.push(Tag::Fade {
+                fade_in_ms: Some(if fade_in { style.ease_ms } else { 0 }),
+                fade_out_ms: Some(if fade_out { style.ease_ms } else { 0 }),
+            });
+        }
+        let text = EventText::Raw(override_tags(&tags)? + &body);
+        let mut event = AssEvent::new(start, end.max(start + 0.01), text)?;
+        event.style = "Card".to_string();
+        Ok(event)
+    };
     let mut events: Vec<AssEvent> = Vec::new();
-    for entry in spans(said, style)? {
+    let shown = spans(said, style)?;
+    for (n, entry) in shown.iter().enumerate() {
         let card = &entry.words;
         let end = entry.end;
+        // Fade only into and out of silence: back-to-back cards swap clean,
+        // since fading both would blink the frame between them.
+        let opens = n == 0 || shown[n - 1].end < card[0].start;
+        let closes = n + 1 == shown.len() || end < shown[n + 1].words[0].start;
         let texts: Vec<String> = card.iter().map(|w| word_text(&w.text, style)).collect();
         let lines = card_lines(&texts, style);
-        let wrapped = lines.len() > 1;
+        let until = |i: usize| if i + 1 < card.len() { card[i + 1].start } else { end };
         match style.highlight {
             HighlightMode::None => {
-                let body = if wrapped {
-                    let mut parts: Vec<String> = Vec::new();
-                    for (j, text) in texts.iter().enumerate() {
-                        if j > 0 {
-                            parts.push(if is_break(&lines, j) { "\\N".to_string() } else { " ".to_string() });
-                        }
-                        parts.push(esc(text));
-                    }
-                    parts.concat()
-                } else {
-                    // Single-line: historical Runs path (byte-identical).
-                    let mut event = AssEvent::new(
-                        card[0].start,
-                        end.max(card[0].start + 0.01),
-                        EventText::Runs { list: crate::builder::RunList { runs: vec![Run::plain(texts.join(" "))] } },
-                    )?;
-                    event.style = "Card".to_string();
-                    events.push(event);
-                    continue;
-                };
-                let mut event = AssEvent::new(
-                    card[0].start,
-                    end.max(card[0].start + 0.01),
-                    EventText::Raw(body),
-                )?;
-                event.style = "Card".to_string();
-                events.push(event);
+                let body = card_body(&texts, &lines, |_| Vec::new())?;
+                events.push(event(card[0].start, end, opens, closes, body)?);
             }
             HighlightMode::Karaoke => {
-                if wrapped {
-                    let mut body = String::new();
-                    for (i, w) in card.iter().enumerate() {
-                        let until = if i + 1 < card.len() { card[i + 1].start } else { end };
-                        if i > 0 {
-                            body.push_str(if is_break(&lines, i) { "\\N" } else { " " });
-                        }
-                        let dur = (((until - w.start) * 100.0).round() as i64).max(1);
-                        body.push_str(&override_tags(&[Tag::Karaoke { duration_cs: dur, filled: true }])?);
-                        body.push_str(&esc(&texts[i]));
-                    }
-                    let mut event = AssEvent::new(
-                        card[0].start,
-                        end.max(card[0].start + 0.01),
-                        EventText::Raw(body),
-                    )?;
-                    event.style = "Card".to_string();
-                    events.push(event);
-                    continue;
-                }
-                let mut runs: Vec<Run> = Vec::new();
-                for (i, w) in card.iter().enumerate() {
-                    let until = if i + 1 < card.len() { card[i + 1].start } else { end };
-                    if i > 0 {
-                        runs.push(Run::plain(" "));
-                    }
-                    let dur = (((until - w.start) * 100.0).round() as i64).max(1);
-                    runs.push(Run {
-                        text: texts[i].clone(),
-                        tags: vec![Tag::Karaoke { duration_cs: dur, filled: true }],
-                    });
-                }
-                let mut event = AssEvent::new(
-                    card[0].start,
-                    end.max(card[0].start + 0.01),
-                    EventText::Runs { list: crate::builder::RunList { runs } },
-                )?;
-                event.style = "Card".to_string();
-                events.push(event);
+                let body = card_body(&texts, &lines, |i| {
+                    let duration_cs = (((until(i) - card[i].start) * 100.0).round() as i64).max(1);
+                    vec![Tag::Karaoke { duration_cs, filled: true }]
+                })?;
+                events.push(event(card[0].start, end, opens, closes, body)?);
             }
             HighlightMode::Word | HighlightMode::ActiveFuture => {
-                let future_opt = if style.highlight == HighlightMode::ActiveFuture { Some(future) } else { None };
                 for (i, w) in card.iter().enumerate() {
-                    let until = if i + 1 < card.len() { card[i + 1].start } else { end };
-                    let text = if wrapped {
-                        EventText::Raw(wrapped_word_body(&texts, &lines, i, active, style.active_bold, future_opt)?)
-                    } else {
-                        EventText::Runs { list: crate::builder::RunList { runs: word_runs_future(&texts, i, active, style.active_bold, future_opt) } }
-                    };
-                    let mut event = AssEvent::new(
-                        w.start,
-                        until.max(w.start + 0.01),
-                        text,
-                    )?;
-                    event.style = "Card".to_string();
-                    events.push(event);
+                    let body = word_body(&texts, &lines, i, style.bold, &lit)?;
+                    events.push(event(w.start, until(i), opens && i == 0, closes && i + 1 == card.len(), body)?);
                 }
             }
         }

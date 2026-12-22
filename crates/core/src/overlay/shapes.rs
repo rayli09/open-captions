@@ -3,7 +3,8 @@
 //! the typed builder tags.
 
 use crate::builder::{override_tags, Alignment, AssColor, Tag};
-use crate::overlay::core::{line, Event, GAP};
+use crate::overlay::core::{line, Event};
+use crate::styles::SHADE;
 
 fn fmt1(v: f64) -> String {
     format!("{:.1}", v)
@@ -43,6 +44,11 @@ pub fn circle(r: f64) -> String {
     )
 }
 
+/// Paint for a bare stroke (arrow, leader, dot): the same halo as the text.
+pub fn stroke(fade: (i64, i64), alpha: i64) -> ShapeOpts {
+    ShapeOpts { border: 2.0, blur: 4.0, fade, alpha, ..ShapeOpts::default() }
+}
+
 #[derive(Debug, Clone)]
 pub struct ShapeOpts {
     pub alpha: i64,
@@ -60,11 +66,11 @@ impl Default for ShapeOpts {
         Self {
             alpha: 0,
             border: 0.0,
-            outline: "#000000".to_string(),
+            outline: SHADE.to_string(),
             fade: (0, 0),
             slide: 0.0,
             shadow: 0.0,
-            blur: 1.2,
+            blur: 0.6,
             oa: None,
         }
     }
@@ -159,38 +165,6 @@ pub fn parts(parts: &[Vec<(f64, f64)>]) -> (String, (f64, f64)) {
 /// The alpha of a translucent fill (base) under a fade (fade); both 0 opaque.
 pub fn mix(base: i64, fade: i64) -> i64 {
     (255.0 - (255 - base) as f64 * (255 - fade) as f64 / 255.0).round() as i64
-}
-
-/// The one container: a rounded dark translucent pill with a soft drop shadow.
-pub fn pill(
-    layer: i64,
-    t0: f64,
-    t1: f64,
-    at: (f64, f64),
-    size: (f64, f64),
-    alpha: i64,
-    fill: &str,
-    fade: (i64, i64),
-    slide: f64,
-) -> Result<Event, String> {
-    let (w, h) = size;
-    shape(
-        layer,
-        t0,
-        t1,
-        at,
-        &round_rect(w, h, (h * 0.3).min(26.0)),
-        fill,
-        &ShapeOpts { alpha, fade, slide, shadow: 5.0, blur: 1.5, ..ShapeOpts::default() },
-    )
-}
-
-/// A word space for heavy outlined text: wide enough that the outline
-/// leaves it open at 1080 (libass puts the spacing tag after the space
-/// glyph, so it widens this gap only).
-pub fn gap(fs: f64, base: f64) -> String {
-    let one = |v: f64| override_tags(&[Tag::Spacing { pixels: (v * 10.0).round() / 10.0 }]).unwrap_or_default();
-    format!("{} {}", one(fs * GAP), one(fs * base))
 }
 
 pub fn ramp(t: f64, t0: f64, t1: f64, fade: f64) -> i64 {

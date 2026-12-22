@@ -95,9 +95,10 @@ pub struct Style {
     pub color: String,
     #[uniffi(default = "#E9D9A6")]
     pub active: String,
-    #[uniffi(default = "#16130F")]
+    #[uniffi(default = "#0C0A08")]
     pub outline: String,
-    #[uniffi(default = 4.0)]
+    /// Outline in pixels; on box styles (border_style 3), the box padding.
+    #[uniffi(default = 3.0)]
     pub outline_width: f64,
     #[uniffi(default = 520)]
     pub bottom: i64,
@@ -116,7 +117,7 @@ pub struct Style {
     pub active_bold: bool,
     #[uniffi(default = 1)]
     pub border_style: i64,
-    #[uniffi(default = "&H80000000")]
+    #[uniffi(default = "&H80080A0C")]
     pub back_color: String,
     /// Lines per card when wrapping (1 = single line, the historical behaviour).
     #[uniffi(default = 1)]
@@ -129,7 +130,26 @@ pub struct Style {
     /// Colour of not-yet-spoken words in HighlightMode::ActiveFuture.
     #[uniffi(default = "#A8A29A")]
     pub future_color: String,
+    /// Ask for the bold cut. Leave off when `font` already names a weight
+    /// ("Inter Black", "Anton"): libass would smear a synthetic bold on top.
+    #[uniffi(default = false)]
+    pub bold: bool,
+    /// Letter spacing as a fraction of `size` (0.01 = 1%).
+    #[uniffi(default = 0.0)]
+    pub tracking: f64,
+    /// Gaussian softness of the outline and shadow, in pixels. The fill
+    /// stays crisp; the edge turns from a sticker border into a halo.
+    #[uniffi(default = 3.8)]
+    pub blur: f64,
+    /// Motion ease in ms: cards fade in and out, and the highlight passes
+    /// from word to word over this long. 0 = hard cuts.
+    #[uniffi(default = 100)]
+    pub ease_ms: i64,
 }
+
+/// Near-black behind every edge and box. Dark enough that a halo never
+/// reads as a brown glow over night footage.
+pub const SHADE: &str = "#0C0A08";
 
 impl Default for Style {
     fn default() -> Self {
@@ -138,8 +158,8 @@ impl Default for Style {
             size: 76,
             color: "#F6F1E7".to_string(),
             active: "#E9D9A6".to_string(),
-            outline: "#16130F".to_string(),
-            outline_width: 4.0,
+            outline: SHADE.to_string(),
+            outline_width: 3.0,
             bottom: 520,
             max_chars: 18,
             max_words: 4,
@@ -149,14 +169,26 @@ impl Default for Style {
             highlight: HighlightMode::Word,
             active_bold: false,
             border_style: 1,
-            back_color: "&H80000000".to_string(),
+            back_color: "&H80080A0C".to_string(),
             max_lines: 1,
             alignment: Alignment::BottomCenter,
             margin_left: 60,
             margin_right: 60,
             future_color: "#A8A29A".to_string(),
+            bold: false,
+            tracking: 0.0,
+            blur: 3.8,
+            ease_ms: 100,
         }
     }
+}
+
+/// Halo weights, see Style::halo.
+pub const TEXT: f64 = 0.04;
+pub const DISPLAY: f64 = 0.025;
+
+fn round1(v: f64) -> f64 {
+    (v * 10.0).round() / 10.0
 }
 
 impl Style {
@@ -170,26 +202,53 @@ impl Style {
         if self.hold < 0.0 || self.max_gap < 0.0 || self.outline_width < 0.0 {
             return Err("hold, max_gap and outline_width must not be negative".to_string());
         }
+        if self.blur < 0.0 || self.ease_ms < 0 {
+            return Err("blur and ease_ms must not be negative".to_string());
+        }
         Ok(())
     }
 
-    pub fn netflix() -> Self {
+    /// The house edge: a fine near-black outline dissolved by a wider blur,
+    /// so text lifts off footage without a visible border. `edge` is a
+    /// fraction of size: TEXT for text weights, DISPLAY for heavy faces,
+    /// which carry themselves and look sooty with more.
+    fn halo(self, edge: f64) -> Self {
+        let size = self.size as f64;
+        Self { outline_width: round1(edge * size), blur: round1(0.05 * size), ..self }
+    }
+
+    /// Neutral text on a box: no highlight, no halo. `back` is &HAABBGGRR
+    /// and `outline_width` is the box padding, 0.24 of the text size.
+    fn boxed(self, back: &str) -> Self {
+        let pad = round1(0.24 * self.size as f64);
         Self {
-            font: "Arial".to_string(),
-            size: 58,
-            color: "#F5F5F5".to_string(),
-            active: "#F5F5F5".to_string(),
-            outline_width: 6.0,
-            bottom: 240,
-            max_chars: 42,
-            max_words: 8,
             border_style: 3,
-            back_color: "&H40000000".to_string(),
-            highlight: HighlightMode::None,
-            ..Self::default()
+            back_color: back.to_string(),
+            outline_width: pad,
+            blur: 0.0,
+            ..self
         }
     }
 
+    /// Streaming subtitles for a portrait frame: Arial on 75% black.
+    pub fn netflix() -> Self {
+        Self {
+            font: "Arial".to_string(),
+            size: 54,
+            color: "#F5F5F5".to_string(),
+            active: "#F5F5F5".to_string(),
+            bottom: 240,
+            max_chars: 32,
+            max_lines: 2,
+            max_words: 0,
+            highlight: HighlightMode::None,
+            ..Self::default()
+        }
+        .boxed("&H40080A0C")
+    }
+
+    /// One colour, no highlight, in the caller's face and edge. Bold,
+    /// because the monospaced faces this is used with are drawn very thin.
     pub fn plain(font: &str, color: &str, outline: &str, outline_width: f64) -> Self {
         Self {
             font: font.to_string(),
@@ -198,168 +257,164 @@ impl Style {
             active: color.to_string(),
             outline: outline.to_string(),
             outline_width,
+            blur: round1(outline_width * 1.25),
             bottom: 440,
+            bold: true,
             highlight: HighlightMode::None,
             ..Self::default()
         }
     }
 
+    /// Dark mono ink on a strip of warm paper.
     pub fn paper() -> Self {
         Self {
             font: "OpenMono".to_string(),
-            size: 54,
+            size: 48,
             color: "#1C1917".to_string(),
             active: "#1C1917".to_string(),
-            outline: "#F6F1E7".to_string(),
-            outline_width: 6.0,
             bottom: 440,
             max_chars: 22,
             highlight: HighlightMode::None,
             ..Self::default()
         }
+        .boxed("&H0CE7F1F6")
     }
 
+    /// Capitals set smaller and tracked out, the way a title card is.
     pub fn uppercase() -> Self {
-        Self { upper: true, ..Self::default() }
+        Self { upper: true, size: 58, tracking: 0.08, ..Self::default() }.halo(TEXT)
     }
 
     pub fn blender(width: i64, height: i64) -> Self {
         Self {
             size: (0.075 * width as f64).min(0.067 * height as f64).round() as i64,
             bottom: (height as f64 * if height > width { 0.27 } else { 0.065 }).round() as i64,
-            active: "#D9AE7C".to_string(),
+            active: "#E3BC8E".to_string(),
             ..Self::default()
         }
+        .halo(TEXT)
     }
 
     pub fn dialogue() -> Self {
-        Self { size: 68, max_chars: 20, ..Self::default() }
+        Self { size: 68, max_chars: 20, ..Self::default() }.halo(TEXT)
     }
 
-
-    /// Broadcast/streaming SDH look (research P1): Arial white on an opaque
-    /// black box, 42 chars x 2 lines, no word highlight. Portrait keeps a
-    /// large bottom margin so text clears Shorts/Reels app chrome.
+    /// Broadcast/streaming SDH look (research P1): Arial on an opaque
+    /// box, two lines, no word highlight. Landscape is 42 characters a
+    /// line; portrait drops to 30 so a full line fits the frame, and keeps
+    /// a large bottom margin to clear Shorts/Reels app chrome.
     pub fn broadcast_sdh(width: i64, height: i64) -> Self {
         let portrait = height >= width;
         Self {
             font: "Arial".to_string(),
-            size: (height as f64 * if portrait { 0.040 } else { 0.062 }).round() as i64,
+            size: (height as f64 * if portrait { 0.030 } else { 0.056 }).round() as i64,
             color: "#F5F5F5".to_string(),
             active: "#F5F5F5".to_string(),
-            outline_width: ((0.0095 * height as f64) * 10.0).round() / 10.0,
             bottom: (height as f64 * if portrait { 0.36 } else { 0.065 }).round() as i64,
-            max_chars: 42,
+            max_chars: if portrait { 30 } else { 42 },
             max_lines: 2,
             max_words: 0,
             max_gap: 1.0,
             hold: 0.0,
             highlight: HighlightMode::None,
-            border_style: 3,
-            back_color: "&H00000000".to_string(),
+            ease_ms: 0,
             ..Self::default()
         }
+        .boxed("&H00080A0C")
     }
 
-    /// YouTube player CC box (research P2): Roboto white on 75%-opaque black,
-    /// 42x2, no highlight. Portrait bottom is a fixed 240px (documented
-    /// choice; the landscape rule is frame-relative above the progress bar).
+    /// YouTube player CC box (research P2): Inter on 75% black, two
+    /// lines, no highlight. Portrait narrows to 30 characters to fit the
+    /// frame and sits a fixed 240px up; landscape clears the progress bar.
     pub fn youtube_player(width: i64, height: i64) -> Self {
         let portrait = height >= width;
         Self {
-            font: "Inter".to_string(),
-            size: (0.050 * height as f64).round() as i64,
+            font: "Inter Medium".to_string(),
+            size: (height as f64 * if portrait { 0.030 } else { 0.048 }).round() as i64,
             color: "#F5F5F5".to_string(),
             active: "#F5F5F5".to_string(),
-            outline_width: ((0.008 * height as f64) * 10.0).round() / 10.0,
             bottom: if portrait { 240 } else { (0.065 * height as f64).round() as i64 },
-            max_chars: 42,
+            max_chars: if portrait { 30 } else { 42 },
             max_lines: 2,
             max_words: 0,
             highlight: HighlightMode::None,
-            border_style: 3,
-            back_color: "&H40000000".to_string(),
+            ease_ms: 0,
             ..Self::default()
         }
+        .boxed("&H40080A0C")
     }
 
-    /// TikTok word-pop (research P3): huge Inter Black, thick black outline,
-    /// <=3 words, spoken word in the caller's accent colour (bold).
+    /// Word-pop (research P3): big, tight Inter ExtraBold, <=3 words, the
+    /// spoken word in the caller's accent colour.
     pub fn tiktok_pop(accent: &str, height: i64) -> Self {
-        let size = (0.060 * height as f64).round() as i64;
         Self {
-            font: "Inter Black".to_string(),
-            size,
+            font: "Inter ExtraBold".to_string(),
+            size: (0.054 * height as f64).round() as i64,
             active: accent.to_string(),
-            outline_width: ((0.074 * size as f64) * 10.0).round() / 10.0,
+            tracking: -0.02,
             bottom: (0.44 * height as f64).round() as i64,
             max_chars: 16,
             max_words: 3,
-            highlight: HighlightMode::Word,
-            active_bold: true,
+            ease_ms: 70,
             ..Self::default()
         }
+        .halo(DISPLAY)
     }
 
-    /// Hormozi variant of tiktok_pop: green accent, uppercase, 18 chars.
+    /// Hormozi variant of tiktok_pop: sage accent, uppercase. Capitals run
+    /// wide, so it is set a step smaller to keep a full card in frame.
     pub fn hormozi(height: i64) -> Self {
         Self {
             upper: true,
-            max_chars: 18,
-            ..Self::tiktok_pop("#7FA98C", height)
+            size: (0.050 * height as f64).round() as i64,
+            max_chars: 15,
+            ..Self::tiktok_pop("#A9C7A6", height)
         }
+        .halo(DISPLAY)
     }
 
-    /// Dynamic hero pop (research P8): huge Anton word cards <=3 words,
-    /// warm paper-white at rest, muted gold speaking word (bold), sitting
-    /// centre-frame. Anton resolves through fontconfig where unavailable
-    /// as a bundled face, so libass falls back to a heavy sans.
+    /// Dynamic hero pop (research P8): condensed Anton word cards <=3
+    /// words, warm paper-white at rest, muted gold speaking word,
+    /// centre-frame. Falls back to a heavy sans where Anton is missing.
     pub fn dynamic_pop(height: i64) -> Self {
-        let size = (0.060 * height as f64).round() as i64;
         Self {
             font: "Anton".to_string(),
-            size,
-            color: "#F6F1E7".to_string(),
+            size: (0.064 * height as f64).round() as i64,
             active: "#E5C97E".to_string(),
-            outline: "#16130F".to_string(),
-            outline_width: ((0.055 * size as f64) * 10.0).round() / 10.0,
+            tracking: 0.01,
             bottom: (0.40 * height as f64).round() as i64,
             max_chars: 18,
             max_words: 3,
-            highlight: HighlightMode::Word,
-            active_bold: true,
+            ease_ms: 70,
             ..Self::default()
         }
+        .halo(DISPLAY)
     }
 
-    /// Calm karaoke variant of dynamic_pop (research P10): Inter
-    /// ExtraBold, finer outline; the muted gold is the karaoke sweep
-    /// colour instead of a word pop.
+    /// Calm karaoke variant of dynamic_pop (research P10): Inter SemiBold,
+    /// a pale butter sweep instead of a word pop.
     pub fn dynamic_calm(height: i64) -> Self {
-        let size = (0.052 * height as f64).round() as i64;
         Self {
-            font: "Inter ExtraBold".to_string(),
-            size,
-            color: "#F6F1E7".to_string(),
-            active: "#E5C97E".to_string(),
-            outline: "#16130F".to_string(),
-            outline_width: ((0.05 * size as f64) * 10.0).round() / 10.0,
+            font: "Inter SemiBold".to_string(),
+            size: (0.044 * height as f64).round() as i64,
+            tracking: -0.015,
             bottom: (0.40 * height as f64).round() as i64,
-            max_chars: 18,
             max_words: 3,
             highlight: HighlightMode::Karaoke,
+            ease_ms: 140,
             ..Self::default()
         }
+        .halo(TEXT)
     }
 
-    /// Zack D calm narration (research P4): Verdana, thin outline, no
+    /// Zack D calm narration (research P4): Verdana, soft edge, no
     /// highlight, 3 words/24 chars, sitting low-third.
     pub fn zackd(height: i64) -> Self {
         Self {
             font: "Verdana".to_string(),
-            size: (0.0375 * height as f64).round() as i64,
-            active: "#FFFFFF".to_string(),
-            outline_width: 2.5,
+            size: (0.032 * height as f64).round() as i64,
+            active: "#F6F1E7".to_string(),
+            tracking: -0.01,
             bottom: (0.22 * height as f64).round() as i64,
             max_chars: 24,
             max_words: 3,
@@ -367,68 +422,61 @@ impl Style {
             highlight: HighlightMode::None,
             ..Self::default()
         }
+        .halo(TEXT)
     }
 
-    /// Twitch/news lower-third (research P6): Inter SemiBold white on an
-    /// 85%-opaque black box, bottom-left, 42x2, no hold games.
+    /// Twitch/news lower-third (research P6): Inter Medium on an 85%
+    /// black box, bottom-left, 42x2, no hold games.
     pub fn stream_lower_third(width: i64, height: i64) -> Self {
         Self {
-            font: "Inter SemiBold".to_string(),
-            size: (0.055 * height as f64).round() as i64,
-            active: "#FFFFFF".to_string(),
-            outline_width: ((0.008 * height as f64) * 10.0).round() / 10.0,
+            font: "Inter Medium".to_string(),
+            size: (0.046 * height as f64).round() as i64,
+            active: "#F6F1E7".to_string(),
             bottom: (0.08 * height as f64).round() as i64,
             max_chars: 42,
             max_lines: 2,
             max_words: 0,
             hold: 0.0,
             highlight: HighlightMode::None,
-            border_style: 3,
-            back_color: "&H26000000".to_string(),
             alignment: Alignment::BottomLeft,
             margin_left: (0.05 * width as f64).round() as i64,
-            margin_right: 60,
             ..Self::default()
         }
+        .boxed("&H26080A0C")
     }
 
     /// VEED Glass (research V5): tiny bottom-left reveal line. Spoken
-    /// and settled words in warm paper ink, not-yet-spoken words dim
-    /// (HighlightMode::ActiveFuture). Muted-palette form of the V5
-    /// spec: #FFFFFF -> ink #F6F1E7, neutral future grey -> warm dim
-    /// #A8A29A, outline #16130F at ~2% of the 44px size (0.9). The
-    /// V5 baseline y~1500/1920 is a 420 bottom margin at margin-left
-    /// 65; grouping follows the V5 clause accumulation (~8 words).
+    /// words in warm paper ink, not-yet-spoken words dim
+    /// (HighlightMode::ActiveFuture). The V5 baseline y~1500/1920 is a
+    /// 420 bottom margin at margin-left 65; grouping follows the V5
+    /// clause accumulation (~8 words).
     pub fn glass() -> Self {
         Self {
-            font: "Inter".to_string(),
+            font: "Inter Medium".to_string(),
             size: 44,
-            color: "#F6F1E7".to_string(),
             active: "#F6F1E7".to_string(),
-            outline: "#16130F".to_string(),
-            outline_width: 0.9,
             bottom: 420,
             max_chars: 42,
             max_words: 8,
             highlight: HighlightMode::ActiveFuture,
-            future_color: "#A8A29A".to_string(),
             alignment: Alignment::BottomLeft,
             margin_left: 65,
+            ease_ms: 160,
             ..Self::default()
         }
+        .halo(TEXT)
     }
 
+    /// Small serif on a warm dark strip, amber speaking word.
     pub fn retrieval() -> Self {
         Self {
-            size: 52,
+            size: 50,
             bottom: 246,
             max_chars: 23,
             max_words: 5,
-            active: "#DCAE6A".to_string(),
-            border_style: 3,
-            back_color: "&H00181121".to_string(),
-            outline_width: 6.0,
+            active: "#E3BC8E".to_string(),
             ..Self::default()
         }
+        .boxed("&H1F080A0C")
     }
 }

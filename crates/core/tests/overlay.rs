@@ -14,11 +14,12 @@ fn said() -> Vec<Word> {
 }
 
 #[test]
-fn caption_has_shadow_copy() {
+fn caption_is_one_line_of_text_in_a_halo() {
     let out = caption(&said(), &Fonts::default(), &["hands".to_string()], 1400.0, 116, "#FF4343", false).unwrap();
     assert!(out.len() >= 2);
     assert!(out.iter().any(|e| e.contains("hands")));
-    assert!(out.iter().any(|e| e.contains("\\c&H00000000\\1a&H58&")));
+    // One event per card: the halo is the text's own blurred outline.
+    assert!(out.iter().all(|e| e.contains("\\bord2.9\\shad0\\blur5.8")), "{out:?}");
 }
 
 #[test]
@@ -59,7 +60,7 @@ fn wordpop_accents() -> Vec<String> {
 
 fn wordpop_main_swells(out: &[String]) -> Vec<&String> {
     out.iter()
-        .filter(|e| e.contains("\\fscx118") && !e.contains("\\1a&H58"))
+        .filter(|e| e.contains("\\t(0,160,\\c") && e.contains("\\fscx108\\fscy108)"))
         .collect()
 }
 
@@ -68,7 +69,6 @@ fn wordpop_swells_each_word_at_its_start() {
     let out = wordpop(&said(), &Fonts::default(), &wordpop_accents(), 1080.0, 116, false).unwrap();
     let swells = wordpop_main_swells(&out);
     assert_eq!(swells.len(), 6, "one swell per word: {swells:?}");
-    assert!(swells.iter().all(|e| e.contains("\\t(0,140,")));
     assert!(swells[0].contains("AI") && swells[1].contains("has"));
 }
 
@@ -104,19 +104,22 @@ fn kinetic_stack_tiers_keyword_and_no_dropped_words() {
         .collect();
     let out = kinetic_stack(&said, &Fonts::default(), "#FF4343", 960.0, 170, false, false).unwrap();
     let joined = out.join("\n");
-    for w in ["alpha", "bravo", "charlie", "echo"] {
+    for w in ["alpha bravo", "charlie"] {
         assert_eq!(joined.matches(w).count(), 1, "word {w} exactly once: {joined}");
     }
-    // Tail accumulates: delta appears in its own event and again in the full-tail event.
-    assert_eq!(joined.matches("delta").count(), 2, "tail accumulates: {joined}");
-    assert!(joined.contains("delta echo"), "final tail event has full tail: {joined}");
+    // Tail accumulates in place: both tail events lay out the whole tail, and
+    // echo stays unseen until it lands.
+    let tail: Vec<&String> = out.iter().filter(|e| e.contains("delta")).collect();
+    assert_eq!(tail.len(), 2, "tail accumulates: {joined}");
+    assert!(tail[0].contains("delta {\\alpha&HFF&}echo"), "echo waits: {}", tail[0]);
+    assert!(tail[1].contains("delta {\\alpha&HFF&\\t(0,160,\\alpha&H00&)}echo"), "echo lands: {}", tail[1]);
     // Longest word is the keyword: accent colour + fade/scale pop at its start.
     let kw_event = out.iter().find(|e| e.contains("charlie")).unwrap();
     assert!(kw_event.contains("&H004343FF"), "kw_event: {kw_event}");
-    assert!(kw_event.contains("\\t(0,70,"), "kw_event: {kw_event}");
-    assert!(kw_event.contains("\\t(70,160,"), "decel stage: {kw_event}");
-    assert!(kw_event.contains("\\t(0,160,\\blur0.4)"), "blur settle: {kw_event}");
-    assert!(kw_event.contains("\\fad(120,0)"), "kw_event: {kw_event}");
+    assert!(kw_event.contains("\\t(0,90,"), "kw_event: {kw_event}");
+    assert!(kw_event.contains("\\t(90,240,"), "decel stage: {kw_event}");
+    assert!(kw_event.contains("\\t(0,240,\\blur8.5)"), "halo settle: {kw_event}");
+    assert!(kw_event.contains("\\fad(140,140)"), "kw_event: {kw_event}");
     assert!(kw_event.contains("0:00:00.60"), "kw_event: {kw_event}");
     assert!(out.iter().all(|e| e.contains("{\\an5")), "override tags must sit inside braces: {joined}");
     // Three distinct tiers: keyword size is the largest.
@@ -150,10 +153,11 @@ fn hero_swap_swaps_hero_and_accumulates() {
     let joined = out.join("\n");
     // Hero track swaps in <=2-word chunks with the editorial entrance pop.
     assert!(joined.contains("honestly"), "hero chunk: {joined}");
-    assert!(joined.contains("\\t(0,70,"), "decel pop: {joined}");
-    assert!(joined.contains("\\t(0,160,\\blur0.4)"), "blur settle: {joined}");
+    assert!(joined.contains("\\t(0,90,"), "decel pop: {joined}");
+    assert!(joined.contains("\\t(0,240,\\blur10)"), "halo settle: {joined}");
     // Accumulation track ends with the full sentence in one event.
-    assert!(joined.contains("honestly we built it badly"), "accumulated line: {joined}");
+    let line = joined.lines().last().unwrap();
+    assert!(line.contains("honestly we built it {") && line.ends_with("}badly"), "accumulated line: {line}");
 }
 
 #[test]
@@ -173,7 +177,7 @@ fn kinetic_stack_multiword_keyword_tier() {
     let out = kinetic_stack(&said, &Fonts::default(), "#E5C97E", 960.0, 170, false, false).unwrap();
     let joined = out.join("\n");
     let kw_event = out.iter().find(|e| e.contains("big win")).expect("two-word keyword tier");
-    assert!(kw_event.contains("\\t(0,70,"), "kw pop: {kw_event}");
+    assert!(kw_event.contains("\\t(0,90,"), "kw pop: {kw_event}");
     assert!(joined.contains("go"), "lead present: {joined}");
     assert!(joined.contains("now"), "tail present: {joined}");
 }
@@ -190,10 +194,14 @@ fn word_plate_boxes_speaking_word() {
     // One plate shape per word, in the plate colour (BGR of #6FA8C9).
     assert_eq!(joined.matches("\\p1").count(), 3, "one plate per word: {joined}");
     assert!(joined.contains("&H00C9A86F"), "plate colour: {joined}");
-    assert!(!joined.contains("{\\r}"), "no style-reset after active word (would jump size): {joined}");
+    // The line stands still: one event per word, turning dark on the light
+    // plate while it is spoken and back to ink after.
     for w in ["the", "word", "lands"] {
-        assert!(joined.contains(w), "line keeps {w}: {joined}");
+        assert_eq!(joined.matches(&format!("}}{w}")).count(), 1, "line keeps {w}: {joined}");
     }
+    let word = out.iter().find(|e| e.ends_with("}word")).unwrap();
+    assert!(word.contains("\\t(400,480,\\c&H00121517"), "onto the plate: {word}");
+    assert!(word.contains("\\t(800,880,\\c&H00E7F1F6"), "back to ink: {word}");
 }
 
 fn parse_pos(event: &str) -> (f64, f64) {
@@ -238,24 +246,24 @@ fn accumulate_stack_persists_with_serif_tail() {
     for w in ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india"] {
         assert_eq!(joined.matches(w).count(), 1, "word {w} exactly once: {joined}");
     }
-    // Body lines: uniform bold size in fonts.body, left-aligned, fading in.
+    // Body lines: one size in fonts.caption, at its own weight, left-aligned.
     let first = &out[0];
     assert!(first.contains("\\fnInter SemiBold"), "body face: {first}");
-    assert!(first.contains("\\b1"), "bold body line: {first}");
+    assert!(!first.contains("\\b1"), "no synthetic bold: {first}");
     assert_eq!(event_fs(first), 58.0, "uniform body size: {first}");
     assert!(first.contains("\\an4"), "left-aligned: {first}");
     assert_eq!(parse_pos(first), (70.0, 700.0), "stack starts at (x, y): {first}");
     let (_, y1) = parse_pos(&out[1]);
-    assert!((y1 - 700.0 - 58.0 * 1.35).abs() < 0.01, "pitch 1.35x: {y1}");
-    assert!(out.iter().all(|e| e.contains("\\fad(120,0)")), "fade-in per line: {joined}");
+    assert!((y1 - 700.0 - 58.0 * 1.3).abs() < 0.01, "pitch 1.3x: {y1}");
+    assert!(out.iter().all(|e| e.contains("\\fad(140,140)")), "fade-in per line: {joined}");
     // The stack persists: every line ends at the statement end.
     assert!(out.iter().all(|e| event_end(e) == event_end(&out[expected - 1])), "persistent stack: {joined}");
-    // Final chunk: serif tail tier in accent at 70% size.
+    // Final chunk: serif tail tier in accent at 90% size.
     let tail = out.last().unwrap();
     assert!(tail.contains("hotel india"), "tail chunk text: {tail}");
     assert!(tail.contains("\\fnGeorgia Italic"), "serif tail face: {tail}");
     assert!(tail.contains("&H007EC9E5"), "tail accent colour: {tail}");
-    assert_eq!(fs_after(tail, "\\fnGeorgia Italic\\fs"), 41.0, "tail at 0.7x58: {tail}");
+    assert_eq!(fs_after(tail, "\\fnGeorgia Italic\\fs"), 52.0, "tail at 0.9x58: {tail}");
 }
 
 #[test]
@@ -285,9 +293,10 @@ fn scatter_positions_differ_in_bounds_and_deterministic() {
     for w in words {
         assert_eq!(joined.matches(w).count(), 1, "word {w} exactly once: {joined}");
     }
-    assert!(out.iter().all(|e| e.contains("\\fnInter Black")), "heavy face: {joined}");
-    assert!(out.iter().all(|e| e.contains("&H007EC9E5")), "accent on every word: {joined}");
-    assert!(out.iter().all(|e| e.contains("\\t(0,70,")), "entrance pop: {joined}");
+    assert!(out.iter().all(|e| e.contains("\\fnInter ExtraBold")), "heavy face: {joined}");
+    let accented: Vec<&String> = out.iter().filter(|e| e.contains("&H007EC9E5")).collect();
+    assert!(accented.len() == 1 && accented[0].contains("charlie"), "accent on the longest: {joined}");
+    assert!(out.iter().all(|e| e.contains("\\t(0,90,")), "entrance pop: {joined}");
     let positions: Vec<(f64, f64)> = out.iter().map(|e| parse_pos(e)).collect();
     for &(x, y) in &positions {
         assert!((90.0..=990.0).contains(&x), "pos x in safe band: {x}");
@@ -295,7 +304,9 @@ fn scatter_positions_differ_in_bounds_and_deterministic() {
     }
     for i in 0..positions.len() {
         for j in i + 1..positions.len() {
-            assert_ne!(positions[i], positions[j], "positions differ per word");
+            // All six share the screen, so none may sit on another.
+            let (dx, dy) = (positions[i].0 - positions[j].0, positions[i].1 - positions[j].1);
+            assert!(dx.abs() > 200.0 || dy.abs() > 100.0, "words clear each other: {positions:?}");
         }
     }
     let again = scatter(&said, &Fonts::default(), "#E5C97E", 120, false).unwrap();
@@ -322,24 +333,34 @@ fn glide_card_snapshots_switch_face_at_keyword() {
     for w in ["alpha", "bravo", "charlie", "delta"] {
         assert!(joined.contains(w), "word {w} present: {joined}");
     }
-    // Before the keyword (charlie, the longest word): body face only.
-    assert!(out[1].contains("alpha bravo"), "pre-keyword snapshot: {}", out[1]);
-    assert!(out[1].contains("\\fnInter SemiBold"), "body face: {}", out[1]);
-    assert!(!out[1].contains("Inter Black"), "no heavy face yet: {}", out[1]);
-    assert_eq!(event_fs(&out[1]), 56.0, "body size: {}", out[1]);
     assert!(out[0].contains(",0:00:00.40,"), "snapshot ends when next word lands: {}", out[0]);
-    // Keyword snapshot: heavy segment starts, delta not yet landed.
-    assert!(out[2].contains("\\fnInter Black"), "keyword face lands: {}", out[2]);
-    assert!(out[2].contains("charlie") && !out[2].contains("delta"), "keyword only: {}", out[2]);
-    // Final snapshot: both faces, full card text, one braced inline block.
+    // The whole card is laid out from the start; words after k are unseen.
+    assert!(out[1].contains("alpha {\\alpha&HFF&\\t(0,160,\\alpha&H00&)}bravo"), "bravo lands: {}", out[1]);
+    assert!(out[1].contains("{\\alpha&HFF&}charlie delta"), "the rest waits: {}", out[1]);
+    // From the keyword (charlie, the longest) the face, size and colour turn.
     let fin = out.last().unwrap();
-    assert!(fin.contains("alpha bravo"), "body segment kept: {fin}");
-    assert!(fin.contains("charlie delta"), "keyword segment to card end: {fin}");
-    assert!(fin.contains("\\fnInter SemiBold"), "body face in final snapshot: {fin}");
-    assert!(fin.contains("\\fnInter Black"), "heavy face in final snapshot: {fin}");
-    assert!(fin.contains("&H007EC9E5"), "accent keyword segment: {fin}");
-    assert!(fin.contains("{\\fnInter Black\\fs70\\c&H007EC9E5}"), "one braced \\fn+\\fs+\\c block: {fin}");
-    assert_eq!(fs_after(fin, "\\fnInter Black\\fs"), 70.0, "keyword at 1.25x56: {fin}");
+    assert!(fin.contains("\\fnInter Medium\\fs56"), "body face: {fin}");
+    assert!(fin.contains("bravo {\\fnInter ExtraBold\\fs70\\fsp-1.1\\c&H007EC9E5}charlie"), "keyword turn at 1.25x56: {fin}");
     assert!(fin.contains("\\an4"), "left-aligned: {fin}");
     assert_eq!(parse_pos(fin), (65.0, 1350.0), "anchored at (x, y): {fin}");
+}
+
+#[test]
+fn back_to_back_cards_hand_over_without_a_fade() {
+    let out = caption(&said(), &Fonts::default(), &[], 1080.0, 104, "#DE6B5E", false).unwrap();
+    assert!(out.len() == 2, "{out:?}");
+    assert!(out[0].contains("\\fad(140,0)") && out[1].contains("\\fad(0,140)"), "{out:?}");
+}
+
+#[test]
+fn hero_swap_breaks_a_long_sentence_instead_of_shrinking_it() {
+    let said: Vec<Word> = "the quiet things carry the most weight when nobody is watching them closely"
+        .split(' ')
+        .enumerate()
+        .map(|(i, t)| Word::new(t, i as f64 * 0.4, i as f64 * 0.4 + 0.4).unwrap())
+        .collect();
+    let out = hero_swap(&said, &Fonts::default(), "#E5C97E", 700.0, 200, false).unwrap();
+    let small: Vec<f64> = out.iter().filter(|e| e.contains("Inter Medium")).map(|e| event_fs(&e.replace("\\fsp", ""))).collect();
+    assert_eq!(small.len(), said.len());
+    assert!(small.iter().all(|fs| *fs >= 48.0), "{small:?}");
 }

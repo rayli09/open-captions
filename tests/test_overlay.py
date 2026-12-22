@@ -14,21 +14,20 @@ def spoken(event: str) -> str:
 
 
 def events(lines: list[str], style: str) -> list[str]:
-    """The style's events, without the blurred copies that make heavy text's shadow."""
-    return [e for e in lines if f",{style}," in e and "\\c&H00000000\\1a" not in e]
+    return [e for e in lines if f",{style}," in e]
 
 
-def test_caption_is_heavy_text_with_a_shadow_copy():
+def test_caption_is_text_in_a_soft_halo():
     out = overlay.caption(SAID, keywords=("hands",))
     cards = events(out, "Caption")
     assert len(cards) >= 2
     assert any("hands" in spoken(e) for e in cards)
-    assert any("\\c&H00000000\\1a&H58&" in e for e in out)  # the blurred shadow copy
+    assert all("\\bord" in e and "\\blur" in e for e in out)
 
 
 def test_emphasis_grows_the_stressed_word():
     out = overlay.emphasis(SAID, ("hands",))
-    assert any("\\fscx135" in e and "hands" in spoken(e) for e in out)
+    assert any("\\fscx115" in e and "hands" in spoken(e) for e in out)
 
 
 def test_karaoke_puts_each_word_on_a_plate():

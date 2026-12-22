@@ -25,7 +25,7 @@ Progressive disclosure — compose these to build your own styles:
 
 - **Grouping** (`crates/core/src/grouping.rs`) — `cards()` breaks timed words into readable cards on punctuation, length, word count, and pauses; `spans()` returns each card with its display end time, validation included.
 - **Writers** (`crates/core/src/writers.rs`) — `ass()`, `srt()`, and `vtt()` render cards (or whole word lists) into subtitle files.
-- **Overlay looks** (`crates/core/src/overlay/`) — heavy ASS events drawn on the render rather than the card style: `caption`, `emphasis`, `karaoke`, `hook`, `credit`, `nametag`, `label`, `callout`, `counter`, `chip`. Each returns ASS Dialogue event strings; assemble them with `overlay.ass(events)` and burn the result with any ASS burner.
+- **Overlay looks** (`crates/core/src/overlay/`) — ASS events drawn on the render rather than the card style, in the presets' soft halo: `caption`, `emphasis`, `karaoke`, `hook`, `credit`, `nametag`, `label`, `callout`, `counter`, `chip`. Each returns ASS Dialogue event strings; assemble them with `overlay.ass(events)` and burn the result with any ASS burner.
 - **Burn-in** (`crates/core/src/burn.rs`) — one call from video + captions to burned video.
 
 ## Layer 3: the raw ASS builder

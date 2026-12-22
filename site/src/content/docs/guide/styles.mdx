@@ -9,16 +9,31 @@ A preset is a `Style` record: font, size, colours, card limits, and how the spea
 
 | Preset | Python / CLI name | Look | Key parameters |
 | --- | --- | --- | --- |
-| default | `Style()` / `default` | Serif card low in a portrait frame, speaking word highlighted | Georgia, 76px, warm paper white on warm-black outline 4px, active `#E9D9A6` (muted butter), bottom 520, ≤18 chars / 4 words, border 1 |
-| netflix | `Style.netflix()` / `netflix` | White sans on a 75%-black rounded box, no highlight | Arial, 58px, bottom 240, ≤42 chars / 8 words, border_style 3, back `&H40000000`, highlight none |
-| plain | `Style.plain(font, color, outline, width)` / `plain` | Monospace cards, every word the same colour | 54px, bottom 440, highlight none. The CLI preset is Courier New, `#FFFFFF` on `#000000`, outline 2.0 |
-| paper | `Style.paper()` / `paper` | Dark mono ink on paper, no highlight | OpenMono, 54px, `#0D0D0D` ink, bottom 440, ≤22 chars, highlight none |
-| uppercase | `Style.uppercase()` / `upper` | The default in capitals | `upper=true`, everything else default; highlight word. The CLI name is `upper` |
-| blender | `Style.blender(width, height)` / `blender` | Sized from the frame — 81px on a 1080×1920 portrait frame — amber speaking word | size = min(7.5% of width, 6.7% of height); bottom 27% of height in portrait, 6.5% otherwise; active `#D9AE7C` |
-| retrieval | `Style.retrieval()` / `retrieval` | Small text on a dark backing strip, amber word | 52px, bottom 246, ≤23 chars / 5 words, border_style 3, back `&H00181121`, outline 6px, active `#DCAE6A` |
+| default | `Style()` / `default` | Serif card low in a portrait frame, speaking word highlighted | Georgia, 76px, warm paper white, active `#E9D9A6` (pale butter), bottom 520, ≤18 chars / 4 words |
+| netflix | `Style.netflix()` / `netflix` | Neutral white on a 75%-black box, no highlight | Arial, 54px, bottom 240, ≤32 chars × 2 lines, border_style 3, back `&H40080A0C`, highlight none |
+| plain | `Style.plain(font, color, outline, width)` / `plain` | Monospace cards, every word the same colour | 54px bold, bottom 440, highlight none. The CLI preset is Courier New, `#F6F1E7` on `#0C0A08`, outline 2.0 |
+| paper | `Style.paper()` / `paper` | Dark mono ink on a strip of paper, no highlight | OpenMono, 48px, `#1C1917` ink, border_style 3, back `&H0CE7F1F6`, bottom 440, ≤22 chars |
+| uppercase | `Style.uppercase()` / `upper` | The default as tracked-out capitals, like a title card | `upper=true`, 58px, tracking 0.08. The CLI name is `upper` |
+| blender | `Style.blender(width, height)` / `blender` | Sized from the frame — 81px on a 1080×1920 portrait frame — amber speaking word | size = min(7.5% of width, 6.7% of height); bottom 27% of height in portrait, 6.5% otherwise; active `#E3BC8E` |
+| retrieval | `Style.retrieval()` / `retrieval` | Small serif on a dark strip, amber word | 50px, bottom 246, ≤23 chars / 5 words, border_style 3, back `&H1F080A0C`, active `#E3BC8E` |
 | dialogue | `Style.dialogue()` / `dialogue` | Larger cards for multi-speaker scenes (prefix the speaker name yourself) | 68px, ≤20 chars, everything else default; highlight word |
-| dynamic_pop | `Style.dynamic_pop(height)` / `dynamic_pop` | Huge word cards, centre-frame, speaking word in muted gold | Anton, size 6% of height (115px @1920), paper white `#F6F1E7`, active `#E5C97E`, outline `#16130F` 6.3px, bottom 40% of height, ≤18 chars / 3 words, highlight word + bold |
-| dynamic_calm | `Style.dynamic_calm(height)` / `dynamic_calm` | The pop look, calmer: karaoke sweep in muted gold | Inter ExtraBold, size 5.2% of height (100px @1920), paper white `#F6F1E7`, active `#E5C97E` (sweep colour), outline `#16130F` 5.0px, bottom 40% of height, ≤18 chars / 3 words, highlight karaoke |
+| dynamic_pop | `Style.dynamic_pop(height)` | Huge word cards, centre-frame, speaking word in muted gold | Anton, size 6.4% of height (123px @1920), active `#E5C97E`, bottom 40% of height, ≤18 chars / 3 words |
+| dynamic_calm | `Style.dynamic_calm(height)` | The pop look, calmer: a pale butter karaoke sweep | Inter SemiBold, size 4.4% of height (84px @1920), active `#E9D9A6` (sweep colour), bottom 40% of height, ≤18 chars / 3 words, highlight karaoke |
+
+## Finish
+
+Four fields decide how a caption sits on footage:
+
+| Field | What it does |
+| --- | --- |
+| `blur` | Softens the outline and shadow into a halo; the letters stay crisp. Presets use about 5% of size over an outline of 2.5–4% |
+| `tracking` | Letter spacing as a fraction of size: slightly negative for heavy sans, positive for capitals |
+| `ease_ms` | Cards fade in from and out to silence, and the highlight passes from word to word, over this long. Back-to-back cards swap without a blink. 0 = hard cuts |
+| `bold` | Asks for the bold cut. Leave it off when the font name already carries a weight (`Inter ExtraBold`, `Anton`), or libass fakes a second bold on top |
+
+On box styles (`border_style=3`) `back_color` is the box colour and opacity, and `outline_width` is its padding. The box uses a libass extension (BorderStyle 4), so it shows in a burn and in libass players such as mpv, not in every ASS renderer.
+
+Cards with more than one line are balanced, so no line strands a single word.
 
 ## Highlight modes
 
@@ -30,7 +45,7 @@ Highlighting is a mode on the style, not a fork. `Style.highlight` takes one of 
 | `karaoke` | One event per card, with a `\kf` sweep filling each word as it is spoken |
 | `none` | Plain cards, no per-word events. Used by the netflix, plain, and paper presets |
 
-In `word` mode, `active_bold` additionally bolds the speaking word. The inactive words use `color`; the speaking word uses `active`.
+In `word` mode, `active_bold` additionally bolds the speaking word; no preset uses it, because the changing width nudges the rest of the line. The inactive words use `color`; the speaking word uses `active`.
 
 ## Customising a preset
 
@@ -39,13 +54,13 @@ Every field is overridable — start from a preset (or the default) and change w
 ```python
 from open_captions import Style
 
-style = Style(size=64, active="#FFD700")
+style = Style(size=64, active="#E3BC8E")
 ```
 
-The `Style` fields are `font`, `size`, `color`, `active`, `outline`, `outline_width`, `bottom`, `max_chars`, `max_words`, `max_gap`, `hold`, `upper`, `highlight`, `active_bold`, `border_style`, and `back_color`. Card grouping is driven by `max_chars`, `max_words`, `max_gap`, and `hold` — see [Architecture](/guide/architecture/).
+The `Style` fields are `font`, `size`, `color`, `active`, `outline`, `outline_width`, `bottom`, `max_chars`, `max_words`, `max_gap`, `hold`, `upper`, `highlight`, `active_bold`, `border_style`, `back_color`, `max_lines`, `alignment`, `margin_left`, `margin_right`, `future_color`, `bold`, `tracking`, `blur`, and `ease_ms`. Card grouping is driven by `max_chars`, `max_words`, `max_gap`, and `hold` — see [Architecture](/guide/architecture/).
 
 <Aside type="tip" title="See every preset at once">
-  The repo's style gallery renders a contact sheet with one row per preset:
-  `uv run --with pillow python examples/gallery.py gallery.png` (from the
+  The showcase burns every preset with libass into one poster:
+  `cargo run --release -p open-captions-cli --bin showcase` (from the
   repository root). Use it to compare looks before burning a whole video.
 </Aside>

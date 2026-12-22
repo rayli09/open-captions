@@ -21,14 +21,12 @@ def spoken(event: str) -> str:
 
 
 def events(lines: list[str], style: str) -> list[str]:
-    """The style's events, without the blurred copies that make heavy text's shadow."""
-    return [e for e in lines if f",{style}," in e and "\\c&H00000000\\1a" not in e]
+    return [e for e in lines if f",{style}," in e]
 
 
-def test_heavy_text_sits_on_a_blurred_black_copy_of_itself():
-    under, text = overlay.counter([(0, 7)], 2)
-    assert "\\c&H00000000" in under and spoken(under) == spoken(text)
-    assert int(under[10]) < int(text[10])  # drawn below it
+def test_heavy_text_is_one_event_in_a_thin_blurred_edge():
+    (text,) = overlay.counter([(0, 7)], 2)
+    assert text.endswith("}7") and "\\bord4\\shad0\\blur8" in text
 
 
 def test_caption_is_heavy_text_as_spoken_in_the_lower_band_with_keyword_colour():
@@ -36,17 +34,17 @@ def test_caption_is_heavy_text_as_spoken_in_the_lower_band_with_keyword_colour()
     assert len(cards) >= 2
     assert "AI has no" in spoken(cards[0])
     assert "\\pos(540,1080)" in cards[0]
-    assert any("\\c&H004343FF}hands" in c for c in cards)  # #FFD43B in ASS BGR
+    assert any("\\c&H005E6BDE}hands" in c for c in cards)  # RED in ASS BGR
     caps = events(overlay.caption(SAID, upper=True), "Caption")
     assert "AI HAS NO" in spoken(caps[0])
 
 
-def test_karaoke_has_a_plate_per_line_one_text_per_word_and_keywords_in_red():
+def test_karaoke_has_a_plate_per_card_one_text_per_word_and_keywords_in_red():
     out = overlay.karaoke(SAID, keywords=("hands",))
     cards = spans(SAID, Style(highlight=HighlightMode.WORD, max_chars=28, max_words=6))
-    assert len(events(out, "Shape")) >= len(cards)  # a plate per line
+    assert len(events(out, "Shape")) == len(cards)  # a plate per card
     assert len(events(out, "Plate")) >= sum(len(c.words) for c in cards)
-    assert all("\\c&H004343FF\\b1}hands" in e for e in out if "hands" in e)  # #FF4343
+    assert all("\\c&H005E6BDE}hands" in e for e in out if "hands" in e)  # RED
 
 
 def test_chip_has_tag_and_two_title_lines_below_the_top_margin():
@@ -133,13 +131,11 @@ def test_burn_paints_every_overlay_on_a_test_pattern(tmp_path: Path):
 
 def test_emphasis_swells_the_word_on_its_own_time_then_keeps_the_colour():
     cards = events(overlay.emphasis(SAID, ("hands",)), "Caption")
-    swell = [c for c in cards if "\\fscx135" in c]
-    assert len(swell) == 1 and ",0:00:00.90," in swell[0]  # "hands" starts at 0.9 s
-    after = cards[cards.index(swell[0]) + 1 :]
-    assert all("\\fscx135" not in c for c in after)
-    assert any(
-        "\\c&H004343FF\\bord" in c and "}hands" in c for c in after
-    )  # heavier outline
+    swell, settle = (c for c in cards if "\\fscx115" in c)
+    assert ",0:00:00.90," in swell  # "hands" starts at 0.9 s
+    assert "\\t(0,160,\\c&H005E6BDE\\fscx115\\fscy115)}hands" in swell
+    # then eases back to size, still in the accent
+    assert "\\t(0,160,\\c&H005E6BDE\\fscx100\\fscy100)}hands" in settle
 
 
 def test_counter_shows_thousands_separators_and_the_unit():
@@ -163,9 +159,9 @@ def test_callout_arrow_reaches_for_the_anchor_and_box_stays_in_the_safe_area():
     assert len(events(tracked, "Callout")) == 3  # hidden with the point
 
 
-def test_label_is_a_bordered_tag_with_a_leader_and_a_dot():
+def test_label_is_a_plate_with_a_leader_and_a_dot():
     out = overlay.label("Packet", (500, 800), 0, 1)
-    assert len(events(out, "Shape")) == 3 and "\\fs78" in events(out, "Label")[0]
+    assert len(events(out, "Shape")) == 3 and "\\fs54" in events(out, "Label")[0]
 
 
 def test_projected_scales_a_bench_row_centre_to_the_frame():

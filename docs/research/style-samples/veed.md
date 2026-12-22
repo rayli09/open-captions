@@ -4,6 +4,11 @@ Date: 2026-12-21 · Companion to `dynamic-captions.md` (its 3 X examples are **e
 
 Status legend: **OBSERVED** = seen in frames/pixels actually retrieved · **INFERRED** = vendor docs, blog prose, or letterform ID · **UNKNOWN** = not measurable from what was found.
 
+> Correction, 2026-12-21 (native frame rate): Whisper sweeps a blur edge across
+> the whole phrase, not word by word. Fusion's keyword has a moving gradient,
+> not a solid fill. Glide 2 re-centres its line as words land; it is not
+> left-anchored and nothing glides.
+
 ## How the evidence was obtained
 
 Web search (partially rate-limited) → VEED pages/blog → YouTube via `yt-dlp`. The cleanest source turned out to be Versely's blog, which mirrors VEED's in-app Caption Studio examples: the same spoken line burned in under ten VEED presets (6 Dynamic + 4 Basic), hosted as MP4s at 1080px wide. Those files give controlled, one-variable-at-a-time style evidence no tutorial screenshot can. Two YouTube videos supply the named-preset/launch context Versely lacks: VEED's own official tutorial and a third-party review that names Glide/Pulse/Fusion/Whisper/Handwritten on camera. Frames extracted with ffmpeg (5 fps on the 3 s Versely loops, 1–2 fps + scene-cut detection on the long videos); colours sampled from decoded pixels with Pillow (targeted-cluster medians on compressed video, so treat hexes as ±5% measurements, not source-palette values). Scratch files live in `/tmp/style-veed/` (not committed). Feasibility is judged against the primitives verified in `crates/core/src/styles.rs` and `crates/core/src/overlay/text.rs`: `Style` presets, `caption`, `hook`, `emphasis`, `wordpop`, `karaoke`, `kinetic_stack` (3 tiers, optional italic-serif keyword, accumulating tail), `hero_swap` (huge swapping hero + accumulating subline).

@@ -32,11 +32,11 @@ def test_netflix_style_is_a_translucent_box_without_highlight():
     style_line = next(
         line for line in text.splitlines() if line.startswith("Style: Card")
     )
-    assert "Arial,58" in style_line
+    assert "Arial,54" in style_line
     assert (
-        ",3,6,0,2," in style_line
-    )  # BorderStyle 3 (box), Outline 6 (box padding), Shadow 0
-    assert "&H40000000" in style_line  # black at 75% opacity
+        ",4,0,13,2," in style_line
+    )  # BorderStyle 4 (libass box), Outline 0, Shadow 13 (box padding)
+    assert "&H40080A0C" in style_line  # black at 75% opacity
 
 
 def test_srt_and_vtt_cues():
@@ -161,27 +161,27 @@ LONG = [
 def test_two_line_wrap_ass_srt_vtt() -> None:
     style = broadcast_sdh_style(1920, 1080)
     text = ass(LONG, 1920, 1080, style)
-    assert "lazy\\Ndog" in text
-    assert "lazy\ndog" in srt(LONG, style)
-    assert "lazy\ndog" in vtt(LONG, style)
+    assert "jumps\\Nover" in text
+    assert "jumps\nover" in srt(LONG, style)
+    assert "jumps\nover" in vtt(LONG, style)
     assert "\\N" not in ass(LONG, 1920, 1080, default_style())
 
 
 def test_wrap_in_word_and_karaoke_modes() -> None:
     style = broadcast_sdh_style(1920, 1080)
     style.highlight = HighlightMode.WORD
-    assert "lazy\\N" in ass(LONG, 1920, 1080, style)
+    assert "jumps\\N" in ass(LONG, 1920, 1080, style)
     style.highlight = HighlightMode.KARAOKE
     karaoke = ass(LONG, 1920, 1080, style)
-    assert "lazy\\N" in karaoke and "\\kf40" in karaoke
+    assert "jumps\\N" in karaoke and "\\kf40" in karaoke
 
 
 def test_active_future_colours_future_words() -> None:
     style = default_style()
     style.highlight = HighlightMode.ACTIVE_FUTURE
     text = ass(SAID, 1080, 1920, style)
-    assert "&H00A6A09A" in text  # future colour #9AA0A6
-    assert "&H006FD9F7" in text  # active colour
+    assert "&H009AA2A8" in text  # future colour #A8A29A
+    assert "&H00A6D9E9" in text  # active colour
     style.future_color = "#112233"
     assert "&H00332211" in ass(SAID, 1080, 1920, style)
     style.active_bold = True

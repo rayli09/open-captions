@@ -183,16 +183,16 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Card,NewComputerModern10,76,&H00FFFFFF,&H006FD9F7,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,0,2,60,60,520,1
+Style: Card,Georgia,76,&H00E7F1F6,&H00A6D9E9,&H00080A0C,&H80080A0C,0,0,0,0,100,100,0,0,1,3,0.9,2,60,60,520,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.00,0:00:00.30,Card,,0,0,0,,{\\c&H006FD9F7}the{\\r} model writes
-Dialogue: 0,0:00:00.30,0:00:00.70,Card,,0,0,0,,the {\\c&H006FD9F7}model{\\r} writes
-Dialogue: 0,0:00:00.70,0:00:01.45,Card,,0,0,0,,the model {\\c&H006FD9F7}writes{\\r}
+Dialogue: 0,0:00:00.00,0:00:00.30,Card,,0,0,0,,{\\blur3.8\\fad(100,0)}{\\c&H00E7F1F6\\t(0,100,\\c&H00A6D9E9)}the {\\c&H00E7F1F6}model writes
+Dialogue: 0,0:00:00.30,0:00:00.70,Card,,0,0,0,,{\\blur3.8}{\\c&H00A6D9E9\\t(0,100,\\c&H00E7F1F6)}the {\\c&H00E7F1F6\\t(0,100,\\c&H00A6D9E9)}model {\\c&H00E7F1F6}writes
+Dialogue: 0,0:00:00.70,0:00:01.45,Card,,0,0,0,,{\\blur3.8\\fad(0,100)}{\\c&H00E7F1F6}the {\\c&H00A6D9E9\\t(0,100,\\c&H00E7F1F6)}model {\\c&H00E7F1F6\\t(0,100,\\c&H00A6D9E9)}writes
 """
     assert ass(SAID, 1080, 1920, default_style()) == expected_default
-    assert "&H40000000" in ass(SAID, 1080, 1920, netflix_style())
+    assert "&H40080A0C" in ass(SAID, 1080, 1920, netflix_style())
     assert Alignment.BOTTOM_CENTER.value == 2
 
 

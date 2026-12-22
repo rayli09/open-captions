@@ -10,7 +10,7 @@ pub mod text;
 
 pub use core::{
     anchors, ass, line, projected, width, Anchor, Event, Fonts, Projection, Track,
-    FPS, GAP, H, INK, PLATE, RED, SAFE, TRACK, ACCENT, BLUE, DIM, EM, W,
+    FPS, H, INK, PLATE, RED, SAFE, TRACK, ACCENT, BLUE, DIM, EM, W,
 };
 pub use labels::{arrow, callout, count_to, counter, credit, label, nametag};
 pub use text::{

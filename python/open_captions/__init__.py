@@ -92,12 +92,12 @@ class Style(_Style):
 
     def __init__(
         self,
-        font: str = "NewComputerModern10",
+        font: str = "Georgia",
         size: int = 76,
         color: str = "#F6F1E7",
         active: str = "#E9D9A6",
-        outline: str = "#16130F",
-        outline_width: float = 4.0,
+        outline: str = "#0C0A08",
+        outline_width: float = 3.0,
         bottom: int = 520,
         max_chars: int = 18,
         max_words: int = 4,
@@ -107,12 +107,16 @@ class Style(_Style):
         highlight: HighlightMode = HighlightMode.WORD,
         active_bold: bool = False,
         border_style: int = 1,
-        back_color: str = "&H80000000",
+        back_color: str = "&H80080A0C",
         max_lines: int = 1,
         alignment: Alignment = Alignment.BOTTOM_CENTER,
         margin_left: int = 60,
         margin_right: int = 60,
         future_color: str = "#A8A29A",
+        bold: bool = False,
+        tracking: float = 0.0,
+        blur: float = 3.8,
+        ease_ms: int = 100,
     ) -> None:
         super().__init__(
             font=font,
@@ -136,6 +140,10 @@ class Style(_Style):
             margin_left=margin_left,
             margin_right=margin_right,
             future_color=future_color,
+            bold=bold,
+            tracking=tracking,
+            blur=blur,
+            ease_ms=ease_ms,
         )
 
 

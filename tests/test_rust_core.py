@@ -22,8 +22,8 @@ SAID = [
 
 def test_generated_ass_golden() -> None:
     text = ass(SAID, 1080, 1920, default_style())
-    assert "Style: Card,NewComputerModern10,76,&H00FFFFFF,&H006FD9F7" in text
-    assert "Dialogue: 0,0:00:00.70,0:00:01.45,Card,,0,0,0,,the model" in text
+    assert "Style: Card,Georgia,76,&H00E7F1F6,&H00A6D9E9" in text
+    assert "Dialogue: 0,0:00:00.70,0:00:01.45,Card,,0,0,0,," in text
     netflix = ass(SAID, 1080, 1920, netflix_style())
     assert netflix.count("Dialogue:") == 1
 
@@ -57,7 +57,7 @@ def test_generated_active_future_and_validator() -> None:
     style = default_style()
     style.highlight = HighlightMode.ACTIVE_FUTURE
     text = ass(SAID, 1080, 1920, style)
-    assert "&H00A6A09A" in text
+    assert "&H009AA2A8" in text
     fast = [
         Word(text=t, start=i * 0.1, end=i * 0.1 + 0.1)
         for i, t in enumerate(["the", "quick", "brown", "fox", "jumps", "over"])
@@ -76,7 +76,7 @@ def test_generated_broadcast_preset_fields() -> None:
     b = broadcast_sdh_style(1920, 1080)
     assert (b.font, b.size, b.max_chars, b.max_lines, b.max_words) == (
         "Arial",
-        67,
+        60,
         42,
         2,
         0,

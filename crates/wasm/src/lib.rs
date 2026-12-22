@@ -17,7 +17,7 @@ fn preset(name: &str, width: i64, height: i64) -> Result<Style, String> {
     Ok(match name {
         "default" => Style::default(),
         "netflix" => Style::netflix(),
-        "plain" => Style::plain("Courier New", "#FFFFFF", "#000000", 2.0),
+        "plain" => Style::plain("Courier New", "#F6F1E7", "#0C0A08", 2.0),
         "dialogue" => Style::dialogue(),
         "blender" => Style::blender(width, height),
         "retrieval" => Style::retrieval(),
@@ -33,7 +33,7 @@ fn preset_names(width: i64, height: i64) -> Vec<(&'static str, Style)> {
         ("netflix", Style::netflix()),
         (
             "plain",
-            Style::plain("Courier New", "#FFFFFF", "#000000", 2.0),
+            Style::plain("Courier New", "#F6F1E7", "#0C0A08", 2.0),
         ),
         ("dialogue", Style::dialogue()),
         ("blender", Style::blender(width, height)),

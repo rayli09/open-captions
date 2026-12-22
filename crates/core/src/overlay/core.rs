@@ -9,34 +9,35 @@ use fontdue::layout::{CoordinateSystem, Layout, LayoutSettings, TextStyle};
 use fontdue::{Font, FontSettings};
 
 use crate::builder::{
-    render_tags, Alignment, AssColor, AssEvent, AssFile, AssStyle, Tag,
+    Alignment, AssColor, AssEvent, AssFile, AssStyle, Tag,
 };
 
 pub const W: i64 = 1080;
 pub const H: i64 = 1920;
 pub const SAFE: (i64, i64, i64, i64) = (60, 380, 1020, 1500);
 pub const FPS: f64 = 30.0;
-pub const TRACK: f64 = 0.012;
+/// Letter spacing of heavy sentence-case text, as a fraction of its size.
+pub const TRACK: f64 = -0.015;
 pub const EM: f64 = 0.83;
-pub const GAP: f64 = 0.08;
 pub const INK: &str = "#F6F1E7";
 pub const ACCENT: &str = "#E5C97E";
 pub const RED: &str = "#DE6B5E";
 pub const BLUE: &str = "#6FA8C9";
-pub const DIM: &str = "#E8E4DA";
+/// Ink at rest: words around the spoken one, roles, credits.
+pub const DIM: &str = "#B5AEA2";
 pub const PLATE: &str = "#171512";
 
 pub type Event = String;
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct Fonts {
-    #[uniffi(default = "Inter ExtraBold")]
+    #[uniffi(default = "Inter SemiBold")]
     pub caption: String,
-    #[uniffi(default = "Inter SemiBold")]
+    #[uniffi(default = "Inter Medium")]
     pub body: String,
-    #[uniffi(default = "Inter SemiBold")]
+    #[uniffi(default = "Inter Medium")]
     pub plate: String,
-    #[uniffi(default = "Inter Black")]
+    #[uniffi(default = "Inter ExtraBold")]
     pub heavy: String,
     #[uniffi(default = "IBM Plex Mono Medium")]
     pub label: String,
@@ -48,10 +49,10 @@ pub struct Fonts {
 impl Default for Fonts {
     fn default() -> Self {
         Self {
-            caption: "Inter ExtraBold".to_string(),
-            body: "Inter SemiBold".to_string(),
-            plate: "Inter SemiBold".to_string(),
-            heavy: "Inter Black".to_string(),
+            caption: "Inter SemiBold".to_string(),
+            body: "Inter Medium".to_string(),
+            plate: "Inter Medium".to_string(),
+            heavy: "Inter ExtraBold".to_string(),
             label: "IBM Plex Mono Medium".to_string(),
             number: "IBM Plex Mono Bold".to_string(),
             dir: None,
@@ -325,71 +326,19 @@ pub fn width(text: &str, font_name: &str, size: f64, fonts: &Fonts, spacing: f64
     wide + spacing * (text.chars().count().saturating_sub(1) as f64)
 }
 
-fn strip_inked(text: &str) -> String {
-    // Remove colour tags and ord... like the Python regex did, for the
-    // shadow copy in _heavy.
-    let mut out = String::new();
-    let bytes: Vec<char> = text.chars().collect();
-    let mut i = 0usize;
-    while i < bytes.len() {
-        if bytes[i] == '\\' {
-            let rest: String = bytes[i..].iter().collect();
-            if rest.starts_with("\\bord") {
-                let mut j = i + 5;
-                while j < bytes.len() && (bytes[j].is_ascii_digit() || bytes[j] == '.') {
-                    j += 1;
-                }
-                i = j;
-                continue;
-            }
-            let color_at = |pre: &str| -> Option<usize> {
-                if rest.starts_with(pre) {
-                    let mut j = i + pre.chars().count();
-                    while j < bytes.len() && bytes[j].is_ascii_hexdigit() {
-                        j += 1;
-                    }
-                    if j < bytes.len() && bytes[j] == '&' {
-                        j += 1;
-                    }
-                    Some(j)
-                } else {
-                    None
-                }
-            };
-            let hit = ["\\1c&H", "\\2c&H", "\\3c&H", "\\4c&H", "\\c&H"]
-                .iter()
-                .find_map(|pre| color_at(pre));
-            if let Some(j) = hit {
-                i = j;
-                continue;
-            }
-        }
-        out.push(bytes[i]);
-        i += 1;
-    }
-    out
+/// The house edge: a thin near-black outline blurred into a halo, while the
+/// fill stays crisp. `edge` is TEXT or DISPLAY, as in the presets.
+pub fn halo(fs: f64, edge: f64) -> [Tag; 2] {
+    let tenth = |v: f64| (v * 10.0).round() / 10.0;
+    [
+        Tag::Border { width: Some(tenth(fs * edge)), shadow: Some(0.0) },
+        Tag::Blur { amount: tenth(fs * 0.05) },
+    ]
 }
 
-pub fn heavy(
-    layer: i64,
-    t0: f64,
-    t1: f64,
-    style: &str,
-    tags: &str,
-    body: &str,
-    fs: f64,
-    strength: i64,
-) -> Result<Vec<Event>, String> {
-    let under = render_tags(&[
-        Tag::Color { primary: Some(AssColor::new(0, 0, 0, 0)?), secondary: None, outline: None, back: None },
-        Tag::Alpha { primary: Some(strength), secondary: None, outline: Some(strength), back: None, all: None },
-        Tag::Border { width: Some((fs * 0.05 * 10.0).round() / 10.0), shadow: None },
-        Tag::Blur { amount: (fs * 0.09 * 10.0).round() / 10.0 },
-    ])?;
-    Ok(vec![
-        line(layer - 1, t0, t1, style, &format!("{{{}}}{}", strip_inked(tags) + &under, strip_inked(body))),
-        line(layer, t0, t1, style, &format!("{{{}}}{}", tags, body)),
-    ])
+/// A primary-colour tag.
+pub fn paint(hex: &str) -> Result<Tag, String> {
+    Ok(Tag::Color { primary: Some(AssColor::from_hex(hex, 0)?), secondary: None, outline: None, back: None })
 }
 
 pub fn escape(text: &str) -> String {
@@ -402,9 +351,9 @@ pub fn ass(events: &[Event], fonts: &Fonts) -> Result<String, String> {
             name: name.to_string(),
             font: font.to_string(),
             size: size as f64,
-            primary: AssColor { red: 255, green: 255, blue: 255, alpha: 0 },
+            primary: AssColor { red: 0xF6, green: 0xF1, blue: 0xE7, alpha: 0 },
             secondary: AssColor { red: 255, green: 255, blue: 255, alpha: 0 },
-            outline: AssColor { red: 0, green: 0, blue: 0, alpha: 0 },
+            outline: AssColor { red: 0x0C, green: 0x0A, blue: 0x08, alpha: 0 },
             back: AssColor { red: 0, green: 0, blue: 0, alpha: 0x70 },
             border_style: 1,
             outline_width,

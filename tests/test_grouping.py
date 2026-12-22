@@ -148,7 +148,7 @@ def test_default_style_new_fields():
     assert style.max_lines == 1
     assert style.alignment == Alignment.BOTTOM_CENTER
     assert style.margin_left == 60 and style.margin_right == 60
-    assert style.future_color == "#9AA0A6"
+    assert style.future_color == "#A8A29A"
     style.max_lines = 2
     style.max_words = 0
     assert style.max_lines == 2 and style.max_words == 0

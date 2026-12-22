@@ -1,22 +1,18 @@
 //! Overlay labels: placed labels, arrows, counters and callouts.
 
 use crate::builder::{
-    override_tags, render_tags, Alignment, AssColor, Tag,
+    override_tags, Alignment, Tag,
 };
 use crate::overlay::core::{
-    escape, heavy, line, width, Anchor, Event, Fonts, GAP, INK, PLATE, RED, SAFE,
-    TRACK,
+    escape, halo, line, paint, width, Anchor, Event, Fonts, DIM, INK, PLATE, SAFE, TRACK,
 };
 use crate::overlay::shapes::{
-    arrow_path, bar, circle, gap as shapes_gap, mix, polygon, ramp, round_rect, shape, ShapeOpts,
+    arrow_path, bar, circle, mix, polygon, ramp, round_rect, shape, stroke, ShapeOpts,
 };
+use crate::styles::{DISPLAY, TEXT};
 
 fn clamp(v: f64, lo: f64, hi: f64) -> f64 {
     v.max(lo).min(hi)
-}
-
-fn decolor(hex: &str) -> Result<AssColor, String> {
-    AssColor::from_hex(hex, 0)
 }
 
 fn label_at(
@@ -30,9 +26,9 @@ fn label_at(
     fade: (i64, i64),
     alpha: Option<i64>,
 ) -> Result<Vec<Event>, String> {
-    let fs = 78.0f64;
-    let bw = width(text, &fonts.caption, fs, fonts, 0.0) + 84.0;
-    let bh = 122.0f64;
+    let fs = 54.0f64;
+    let bw = width(text, &fonts.caption, fs, fonts, 0.0) + 60.0;
+    let bh = 88.0f64;
     let cx = clamp(a.0 + off.0, SAFE.0 as f64 + bw / 2.0, SAFE.2 as f64 - bw / 2.0);
     let cy = clamp(a.1 + off.1, SAFE.1 as f64 + bh / 2.0, SAFE.3 as f64 - bh / 2.0);
     let fx = if alpha.is_some() { (0, 0) } else { fade };
@@ -42,43 +38,27 @@ fn label_at(
     } else {
         (cx + (bw / 2.0) * (a.0 - cx).signum(), cy)
     };
-    let (poly, at) = polygon(&bar(a, near, 8.0));
-    let base_shape = ShapeOpts { border: 3.0, fade: fx, alpha: a_alpha, shadow: 4.0, ..ShapeOpts::default() };
+    let (poly, at) = polygon(&bar(a, near, 4.0));
+    let ink = stroke(fx, a_alpha);
     let mut out: Vec<Event> = vec![
-        shape(1, t0, t1, at, &poly, color, &base_shape)?,
-        shape(
-            1,
-            t0,
-            t1,
-            (a.0 - 10.0, a.1 - 10.0),
-            &circle(10.0),
-            color,
-            &ShapeOpts { border: 4.0, ..base_shape.clone() },
-        )?,
+        shape(1, t0, t1, at, &poly, color, &ink)?,
+        shape(1, t0, t1, (a.0 - 8.0, a.1 - 8.0), &circle(8.0), color, &ink)?,
         shape(
             2,
             t0,
             t1,
             (cx - bw / 2.0, cy - bh / 2.0),
-            &round_rect(bw, bh, 20.0),
+            &round_rect(bw, bh, 14.0),
             PLATE,
-            &ShapeOpts {
-                alpha: mix(0x18, a_alpha),
-                border: 4.0,
-                outline: color.to_string(),
-                oa: Some(a_alpha),
-                fade: fx,
-                shadow: 5.0,
-                ..ShapeOpts::default()
-            },
+            &ShapeOpts { alpha: mix(0x18, a_alpha), fade: fx, ..ShapeOpts::default() },
         )?,
     ];
     let mut label_tags: Vec<Tag> = vec![
         Tag::Align { alignment: Alignment::MiddleCenter },
-        Tag::Pos { x: round1(cx), y: round1(cy + 2.0) },
+        Tag::Pos { x: round1(cx), y: round1(cy) },
         Tag::Font { name: Some(fonts.caption.clone()), size: Some(fs) },
         Tag::Border { width: Some(0.0), shadow: Some(0.0) },
-        Tag::Color { primary: Some(decolor(color)?), secondary: None, outline: None, back: None },
+        paint(color)?,
         Tag::Fade { fade_in_ms: Some(fx.0), fade_out_ms: Some(fx.1) },
     ];
     if let Some(alpha_value) = alpha {
@@ -160,12 +140,7 @@ pub fn arrow(
             at,
             &path,
             color,
-            &ShapeOpts {
-                border: 4.0,
-                fade: (0, if k + 1 == steps { 120 } else { 0 }),
-                shadow: 3.0,
-                ..ShapeOpts::default()
-            },
+            &stroke((0, if k + 1 == steps { 120 } else { 0 }), 0),
         )?);
     }
     Ok(out)
@@ -232,41 +207,41 @@ pub fn counter(
 ) -> Result<Vec<Event>, String> {
     let mut out: Vec<Event> = Vec::new();
     let (x, y) = at;
+    let mut tags = vec![
+        Tag::Align { alignment: Alignment::MiddleCenter },
+        Tag::Pos { x: x as f64, y: y as f64 },
+        Tag::Font { name: Some(fonts.heavy.clone()), size: Some(size as f64) },
+        Tag::Spacing { pixels: round1(size as f64 * TRACK) },
+    ];
+    tags.extend(halo(size as f64, DISPLAY));
+    tags.push(paint(color)?);
+    let number = override_tags(&tags)?;
     for (idx, (t, v)) in series.iter().enumerate() {
         let nxt = if idx + 1 < series.len() { series[idx + 1].0 } else { t_end };
         if nxt <= *t {
             continue;
         }
-        let shown = escape(&format_value(fmt, *v));
-        let tags = render_tags(&[
-            Tag::Align { alignment: Alignment::MiddleCenter },
-            Tag::Pos { x: x as f64, y: y as f64 },
-            Tag::Font { name: Some(fonts.heavy.clone()), size: Some(size as f64) },
-            Tag::Border { width: Some(round1(size as f64 * 0.03)), shadow: Some(0.0) },
-            Tag::Blur { amount: 0.6 },
-            Tag::Color { primary: Some(decolor(color)?), secondary: None, outline: Some(AssColor::new(0, 0, 0, 0)?), back: None },
-        ])?;
-        out.extend(heavy(3, *t, nxt, "Number", &tags, &shown, size as f64, 0x58)?);
+        out.push(line(3, *t, nxt, "Number", &format!("{}{}", number, escape(&format_value(fmt, *v)))));
     }
     if !unit.is_empty() {
-        let fs = size as f64 * 0.46;
-        let tags = render_tags(&[
-            Tag::Align { alignment: Alignment::TopCenter },
-            Tag::Pos { x: x as f64, y: (y as f64 + size as f64 * 0.6).round() },
-            Tag::Font { name: Some(fonts.heavy.clone()), size: Some(fs.round()) },
-            Tag::Spacing { pixels: round1(fs * 0.06) },
-            Tag::Border { width: Some(round1(fs * 0.035)), shadow: Some(0.0) },
-            Tag::Blur { amount: 0.6 },
-            Tag::Color { primary: Some(decolor(color)?), secondary: None, outline: Some(AssColor::new(0, 0, 0, 0)?), back: None },
-        ])?;
-        out.extend(heavy(3, series[0].0, t_end, "Label", &tags, &escape(&unit.to_uppercase()), fs, 0x58)?);
+        let fs = size as f64 * 0.24;
+        let mut tags = vec![
+            Tag::Align { alignment: Alignment::MiddleCenter },
+            Tag::Pos { x: x as f64, y: (y as f64 + size as f64 * 0.7).round() },
+            Tag::Font { name: Some(fonts.caption.clone()), size: Some(fs.round()) },
+            Tag::Spacing { pixels: round1(fs * 0.12) },
+        ];
+        tags.extend(halo(fs, TEXT));
+        tags.push(paint(color)?);
+        out.push(line(
+            3,
+            series[0].0,
+            t_end,
+            "Label",
+            &format!("{}{}", override_tags(&tags)?, escape(&unit.to_uppercase())),
+        ));
     }
     Ok(out)
-}
-
-fn fit(lines: &[String], font: &str, size: f64, room: f64, fonts: &Fonts, spacing: f64) -> f64 {
-    let wide = lines.iter().map(|t| width(t, font, size, fonts, spacing)).fold(0.0f64, f64::max);
-    size.min(size * room / wide)
 }
 
 type BuildFn<'a> = &'a mut dyn FnMut((f64, f64), f64, f64, f64, (i64, i64), i64) -> Result<Vec<Event>, String>;
@@ -326,16 +301,11 @@ pub fn callout(
     color: &str,
     fps: f64,
 ) -> Result<Vec<Event>, String> {
-    let rows: Vec<String> = escape(&title.to_uppercase()).split('\n').take(2).map(|s| s.to_string()).collect();
-    let size = 128.0f64;
-    let room = (SAFE.2 - SAFE.0) as f64 - 60.0;
-    let max_spaces = rows.iter().map(|r| r.matches(' ').count()).max().unwrap_or(0) as f64;
-    let fs = fit(&rows, &fonts.heavy, size, room - GAP * size * max_spaces, fonts, size * TRACK);
-    let gap = shapes_gap(fs, TRACK);
-    let bw = rows
-        .iter()
-        .map(|r| width(r, &fonts.heavy, fs, fonts, fs * TRACK) + fs * GAP * r.matches(' ').count() as f64)
-        .fold(0.0f64, f64::max);
+    let rows: Vec<String> = escape(title).split('\n').take(2).map(|s| s.to_string()).collect();
+    let wide = |fs: f64| rows.iter().map(|r| width(r, &fonts.heavy, fs, fonts, fs * TRACK)).fold(0.0f64, f64::max);
+    let size = 84.0f64;
+    let fs = size.min(size * ((SAFE.2 - SAFE.0) as f64 - 60.0) / wide(size));
+    let bw = wide(fs);
     let bh = fs * 1.15 * rows.len() as f64;
     let rows_ref = &rows;
     let fonts_ref = fonts;
@@ -351,25 +321,26 @@ pub fn callout(
         let mut out: Vec<Event> = Vec::new();
         for (i, row) in rows_ref.iter().enumerate() {
             let ry = cy - bh / 2.0 + fs * 1.15 * (i as f64 + 0.5);
-            let tags = render_tags(&[
+            let mut tags = vec![
                 Tag::Align { alignment: Alignment::MiddleCenter },
                 Tag::Pos { x: round1(cx), y: round1(ry) },
                 Tag::Font { name: Some(fonts_ref.heavy.clone()), size: Some(fs.round()) },
                 Tag::Spacing { pixels: round1(fs * TRACK) },
-                Tag::Border { width: Some(round1(fs * 0.045)), shadow: Some(0.0) },
-                Tag::Blur { amount: 0.6 },
-                Tag::Color { primary: Some(decolor(INK)?), secondary: None, outline: Some(AssColor::new(0, 0, 0, 0)?), back: None },
+            ];
+            tags.extend(halo(fs, DISPLAY));
+            tags.extend([
+                paint(INK)?,
                 Tag::Fade { fade_in_ms: Some(fade.0), fade_out_ms: Some(fade.1) },
                 Tag::Alpha { primary: None, secondary: None, outline: None, back: None, all: Some(alpha) },
-            ])?;
-            out.extend(heavy(3, ts, te, "Callout", &tags, &row.replace(' ', &gap), fs, mix(0x68, alpha))?);
+            ]);
+            out.push(line(3, ts, te, "Callout", &format!("{}{}", override_tags(&tags)?, row)));
         }
         if k < 1.0 && (dx * dx + dy * dy).sqrt() * (1.0 - k) > 90.0 {
             let p0 = (cx + dx * k, cy + dy * k);
             let hyp = (dx * dx + dy * dy).sqrt();
             let end = (a.0 - dx / hyp * 6.0, a.1 - dy / hyp * 6.0);
             let eased = 1.0 - (1.0 - e).powi(3);
-            let (path, at) = arrow_path(p0, end, eased, 26.0, if dx * dy < 0.0 { 0.3 } else { -0.3 });
+            let (path, at) = arrow_path(p0, end, eased, 10.0, if dx * dy < 0.0 { 0.3 } else { -0.3 });
             out.push(shape(
                 1,
                 ts,
@@ -377,7 +348,7 @@ pub fn callout(
                 at,
                 &path,
                 color_ref,
-                &ShapeOpts { border: 4.0, fade, alpha, shadow: 3.0, ..ShapeOpts::default() },
+                &stroke(fade, alpha),
             )?);
         }
         Ok(out)
@@ -394,17 +365,14 @@ pub fn credit(
     color: &str,
 ) -> Result<Vec<Event>, String> {
     let (x, y) = at;
-    let body = format!(
-        "{}{}",
-        override_tags(&[
-            Tag::Align { alignment: Alignment::BottomRight },
-            Tag::Pos { x: x as f64, y: y as f64 },
-            Tag::Font { name: Some(fonts.body.clone()), size: Some(30.0) },
-            Tag::Border { width: Some(0.0), shadow: Some(0.0) },
-            Tag::Color { primary: Some(decolor(color)?), secondary: None, outline: None, back: None },
-        ])?,
-        escape(text)
-    );
+    let mut tags = vec![
+        Tag::Align { alignment: Alignment::BottomRight },
+        Tag::Pos { x: x as f64, y: y as f64 },
+        Tag::Font { name: Some(fonts.body.clone()), size: Some(30.0) },
+    ];
+    tags.extend(halo(30.0, TEXT));
+    tags.extend([paint(color)?, Tag::Fade { fade_in_ms: Some(220), fade_out_ms: Some(220) }]);
+    let body = format!("{}{}", override_tags(&tags)?, escape(text));
     Ok(vec![line(1, t0, t1, "Tag", &body)])
 }
 
@@ -422,16 +390,16 @@ pub fn nametag(
     if !role.is_empty() {
         widest = widest.max(width(role, &fonts.body, 30.0, fonts, 0.0));
     }
-    let bw = widest + 84.0;
+    let bw = widest + 80.0;
     let bh = if role.is_empty() { 82.0 } else { 118.0 };
     let mut out: Vec<Event> = vec![
-        shape(2, t0, t1, (x, y), &round_rect(bw, bh, 18.0), PLATE, &ShapeOpts { fade: (220, 220), ..ShapeOpts::default() })?,
+        shape(2, t0, t1, (x, y), &round_rect(bw, bh, 14.0), PLATE, &ShapeOpts { alpha: 0x18, fade: (220, 220), ..ShapeOpts::default() })?,
         shape(
             3,
             t0,
             t1,
-            (x + 22.0, y + 20.0),
-            &round_rect(10.0, bh - 40.0, 5.0),
+            (x + 24.0, y + 24.0),
+            &round_rect(4.0, bh - 48.0, 2.0),
             accent,
             &ShapeOpts { fade: (220, 220), ..ShapeOpts::default() },
         )?,
@@ -444,10 +412,11 @@ pub fn nametag(
                 "{}{}",
                 override_tags(&[
                     Tag::Align { alignment: Alignment::TopLeft },
-                    Tag::Pos { x: x + 52.0, y: y + 18.0 },
+                    Tag::Pos { x: x + 48.0, y: y + 18.0 },
                     Tag::Font { name: Some(fonts.caption.clone()), size: Some(44.0) },
                     Tag::Border { width: Some(0.0), shadow: Some(0.0) },
-                    Tag::Color { primary: Some(decolor(INK)?), secondary: None, outline: None, back: None },
+                    paint(INK)?,
+                    Tag::Fade { fade_in_ms: Some(220), fade_out_ms: Some(220) },
                 ])?,
                 escape(name)
             ),
@@ -463,10 +432,11 @@ pub fn nametag(
                 "{}{}",
                 override_tags(&[
                     Tag::Align { alignment: Alignment::TopLeft },
-                    Tag::Pos { x: x + 52.0, y: y + 72.0 },
+                    Tag::Pos { x: x + 48.0, y: y + 72.0 },
                     Tag::Font { name: Some(fonts.body.clone()), size: Some(30.0) },
                     Tag::Border { width: Some(0.0), shadow: Some(0.0) },
-                    Tag::Color { primary: Some(decolor("#A8B3BD")?), secondary: None, outline: None, back: None },
+                    paint(DIM)?,
+                    Tag::Fade { fade_in_ms: Some(220), fade_out_ms: Some(220) },
                 ])?,
                 escape(role)
             ),
@@ -474,5 +444,3 @@ pub fn nametag(
     }
     Ok(out)
 }
-
-pub const DEFAULT_ACCENT: &str = RED;
