@@ -100,8 +100,26 @@
     page = inside;
     chart(inside);
     page.addEventListener("keydown", keys);
+    listen(inside, mine);
     drawn = frame;
     for (const view of document.querySelectorAll("iframe")) if (view !== next) view.remove();
+  }
+
+  // The page's sound, or the clip's. It plays on where it was, and only stops when it is new.
+  let heard = null;
+  async function listen(inside, mine) {
+    try {
+      const wav = (await inside.__score())?.wav ?? await (await fetch("/__sound")).arrayBuffer();
+      if (mine !== turn) return;
+      const now = new Uint32Array(wav);
+      if (heard?.length === now.length && heard.every((v, i) => v === now[i])) return;
+      heard = now;
+      const on = !sound.paused, old = sound.src;
+      sound.src = URL.createObjectURL(new Blob([wav], { type: "audio/wav" }));
+      URL.revokeObjectURL(old);
+      sound.currentTime = (frame + 0.01) / clip.fps;
+      if (on) await sound.play();
+    } catch (error) { if (mine === turn) fault(`the sound: ${error.message ?? error}`); }
   }
 
   function tell() {
@@ -172,7 +190,6 @@
     }
   }
 
-  fetch("/__sound").then((r) => r.blob()).then((blob) => { sound.src = URL.createObjectURL(blob); go(frame); });
   watch();
   tick();
 </script>

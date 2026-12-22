@@ -20,11 +20,8 @@
   Everything stands on 16 columns and 9 rows of 120 pixels, the feet of the words as well.
   Layers: one canvas, no footage. Font: Helvetica Neue, which comes with macOS. 1920x1080
   at 60 frames a second and no motion blur: render with --shutter 0.
-  The clip only gives the length and the sound, and the page makes that sound itself. Stage
-  a silent clip, open it with `oc play`, run frames[0].score() in the browser's console, and
-  stage again with what it saves:
+  The clip only gives the length. The page makes the sound itself (`stage.score`):
     ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -frames:v 1476 silent.mp4
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -i two-inks.wav -frames:v 1476 inks.mp4
   After FEVR's film of Mike Joyce's Swissted posters: flat colours, small type on the lines
   of the pattern, and a shape that is handed on. It has many bands and as many colours; the
   line, the pictures, the two plates and the large type are this page's own.
@@ -221,13 +218,12 @@
   }));
 
   // ---- The sound ----
-  // Made here from the same beats as the picture: in the console of the page `oc play`
-  // opens, frames[0].score() saves two-inks.wav.
-  async function score() {
-    const RATE = 48000, sound = new OfflineAudioContext(2, Math.ceil(stage.duration * RATE), RATE), hz = (note) => 440 * 2 ** ((note - 69) / 12);
+  // Made here from the same beats as the picture.
+  stage.score((sound) => {
+    const RATE = sound.sampleRate, hz = (note) => 440 * 2 ** ((note - 69) / 12);
     const out = sound.createDynamicsCompressor(), dry = sound.createGain(), room = sound.createConvolver(), wet = sound.createGain();
     out.threshold.value = -10; out.ratio.value = 3; out.attack.value = .004; out.release.value = .12;
-    dry.connect(out); room.connect(wet).connect(out); wet.gain.value = .5; out.connect(sound.destination);
+    dry.connect(out); room.connect(wet).connect(out); wet.gain.value = .5; { const full = sound.createGain(); full.gain.value = .81; out.connect(full).connect(sound.destination); }
     let last = 1; const random = () => (last = last * 16807 % 2147483647) / 2147483647;
     const noise = sound.createBuffer(1, RATE * 2, RATE), hiss = noise.getChannelData(0); for (let i = 0; i < hiss.length; i++) hiss[i] = random() * 2 - 1;
     const tail = sound.createBuffer(2, RATE * 1.4, RATE);
@@ -279,14 +275,5 @@
     push(at(SUN), .6, .1, .5, 1800); press(at(SUN), .45); chord(at(SUN), R, .09, 1.2);
     WHOLE.forEach((beat, i) => land(beat, [[50, 62, 66], [47, 62, 66], [43, 59, 62], BOTH][i], { hit: .5 + .1 * i, long: i === 3 ? 2.4 : .8 }));
     push(at(CLEAR), .5, .12, -.6); push(at(CLEAR), .5, .12, .6);
-
-    // As a 16-bit WAV file, its loudest moment just under full.
-    const made = await sound.startRendering(), sides = [made.getChannelData(0), made.getChannelData(1)], top = Math.max(...sides.map((d) => d.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
-    const file = new DataView(new ArrayBuffer(44 + made.length * 4)), text = (at, word) => [...word].forEach((c, i) => file.setUint8(at + i, c.charCodeAt(0)));
-    text(0, "RIFF"); file.setUint32(4, 36 + made.length * 4, true); text(8, "WAVEfmt "); [[16, 16, 4], [20, 1, 2], [22, 2, 2], [24, RATE, 4], [28, RATE * 4, 4], [32, 4, 2], [34, 16, 2], [40, made.length * 4, 4]].forEach(([at, v, bytes]) => bytes === 4 ? file.setUint32(at, v, true) : file.setUint16(at, v, true)); text(36, "data");
-    for (let i = 0; i < made.length; i++) for (const c of [0, 1]) file.setInt16(44 + i * 4 + c * 2, sides[c][i] / top * .84 * 32767, true);
-    const wav = new Blob([file.buffer], { type: "audio/wav" });
-    Object.assign(document.createElement("a"), { href: URL.createObjectURL(wav), download: "two-inks.wav" }).click();
-    return wav;
-  }
+  });
 </script>

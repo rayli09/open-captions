@@ -67,13 +67,16 @@ oc check shot                                 # can people read it, and is it on
 oc render shot out.mp4 --shutter 180          # finished video, with motion blur (slower)
 ```
 
+Cutting comes first: `oc cut cut.json clip.mp4` trims, reorders and joins clips from a short list,
+and moves the word times along. Music and sound effects go in the page, timed like everything else.
+
 Have a second Mac? `oc render shot out.mp4 --on HOST` does the work there. It needs `ffmpeg` and
 an ssh login without a password; `oc` sends the rest, your fonts included.
 
 `matte` needs a Mac. There are more tools for finding faces and free space,
 following the camera and matching a reference: see `oc --help`.
 
-[Thirty-three finished pages](examples/stage) show what is possible. Copy from them freely.
+[Forty-four finished pages](examples/stage) show what is possible. Copy from them freely.
 
 ## Learn more
 

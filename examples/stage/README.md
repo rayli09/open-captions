@@ -72,9 +72,9 @@ Small pieces that work in any design.
   `drawn-to-scale`, `chipsAt`.
 - Pour shapes into one another without losing any area, so that the sum is true: `downhill`, `things`,
   `TANK`.
-- A sound that is the number on screen, higher when it is higher: `downhill`, `score`.
+- A sound that is the number on screen, higher when it is higher, under the voice: `downhill`, `stage.score`.
 - A voice from nothing, a buzz through three filters that hums an n and opens to an o; the curve on
-  the screen is its pitch: `dead-straight`, `NOES` and `no` in `score`.
+  the screen is its pitch: `dead-straight`, `NOES` and `no` in `stage.score`.
 - One spring that each new word pushes further: `two-person-chat`, `push` and
   `follow`.
 - A stop that hits: drive everything from one number that is still moving fast in
@@ -89,7 +89,7 @@ Small pieces that work in any design.
   lines ripple too: `torn-signal`, `show`.
 - Cut nine tenths of the way in one frame, and let only the last tenth take time: `one-dot`, `land`.
 - Sound made by the page from the same times as the picture, each kind of event with a sound of
-  its own, so that both change together: `one-dot`, `score`.
+  its own, so that both change together: `one-dot`, `stage.score`.
 - Moves that end on the beat instead of starting there, so that every rest is a finished poster:
   `two-inks`, `lands`.
 - Pieces pushed in at one speed that stop dead and lie still, and hard cuts closer: `open-secret`,

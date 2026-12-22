@@ -1,8 +1,9 @@
 //! ffmpeg in, ffmpeg out.
 
 use std::io::{BufRead, BufReader, Read, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use image::RgbImage;
 use serde_json::Value;
@@ -94,6 +95,15 @@ pub(crate) fn decode(video: &Path, info: &Info, from: f64, to: Option<f64>, size
     ffmpeg
 }
 
+/// How a picture comes to the size asked for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Fit {
+    /// It has that size, but for an odd line at the edge.
+    Own,
+    /// Enlarged or shrunk until it fills it, its middle kept.
+    Fill,
+}
+
 /// Reads the frames as they are kept in a video, one after another: a plane of
 /// brightness and two of colour, each a quarter of its size, in BT.709.
 pub(crate) struct Planes {
@@ -102,21 +112,29 @@ pub(crate) struct Planes {
 }
 
 impl Planes {
-    /// `width` and `height` are those of the picture, cut to even numbers.
+    /// `width` and `height` are even. Runs on to the end of the video.
     pub fn open(
         video: &Path,
         from: f64,
-        frames: u32,
+        rate: &str,
         (width, height): (usize, usize),
+        fit: Fit,
     ) -> Result<Self, String> {
         let info = probe(video)?;
+        let (scale, place) = match fit {
+            Fit::Own => (String::new(), ":0:0"),
+            Fit::Fill => (
+                format!("w={width}:h={height}:force_original_aspect_ratio=increase:"),
+                "",
+            ),
+        };
         let child = Command::new("ffmpeg")
             .args(["-v", "error", "-nostdin", "-ss", &from.to_string(), "-i"])
             .arg(video)
-            .args(["-map", "0:v:0", "-frames:v", &frames.to_string(), "-vf"])
+            .args(["-map", "0:v:0", "-vf"])
             .arg(format!(
-                "fps={}:start_time=0,scale=in_color_matrix={}:out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+lanczos,format=yuv420p,crop={width}:{height}:0:0",
-                info.rate, info.matrix
+                "fps={rate}:start_time=0,scale={scale}in_color_matrix={}:out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+lanczos,format=yuv420p,crop={width}:{height}{place}",
+                info.matrix
             ))
             .args(["-f", "rawvideo", "-"])
             .stdout(Stdio::piped())
@@ -183,6 +201,82 @@ pub fn read(
     }
 }
 
+/// The first picture of a video.
+pub(crate) fn first(video: &Path) -> Result<RgbImage, String> {
+    let out = decode(video, &probe(video)?, 0.0, None, "")
+        .args(["-frames:v", "1", "-f", "image2pipe", "-c:v", "ppm", "-"])
+        .output()
+        .map_err(|e| format!("running ffmpeg: {e}"))?;
+    picture(&mut out.stdout.as_slice())?
+        .ok_or_else(|| format!("{} gave no frames", video.display()))
+}
+
+/// Samples a second in every sound made here, for each of two sides.
+pub const SOUND_RATE: u32 = 48_000;
+
+/// A stretch of a clip's sound, two sides taking turns. It is shorter where the sound
+/// ends early, and nothing where there is none.
+pub(crate) fn sound(clip: &Path, from: f64, length: f64) -> Vec<i16> {
+    let bytes = Command::new("ffmpeg")
+        .args(["-v", "error", "-nostdin", "-ss", &from.to_string()])
+        .args(["-t", &length.to_string(), "-i"])
+        .arg(clip)
+        // The sound may start later than the picture; the gap is kept as silence.
+        .args(["-map", "0:a:0", "-af", "aresample=async=1:first_pts=0"])
+        .args([
+            "-ac",
+            "2",
+            "-ar",
+            &SOUND_RATE.to_string(),
+            "-f",
+            "s16le",
+            "-",
+        ])
+        .output()
+        .map(|done| done.stdout)
+        .unwrap_or_default();
+    let pairs = bytes.as_chunks::<2>().0;
+    pairs.iter().map(|b| i16::from_le_bytes(*b)).collect()
+}
+
+/// Two sides taking turns, as a WAV file.
+pub(crate) fn wav(sound: &[i16]) -> Vec<u8> {
+    let length = sound.len() as u32 * 2;
+    let mut file = Vec::with_capacity(44 + length as usize);
+    file.extend(b"RIFF");
+    file.extend((36 + length).to_le_bytes());
+    file.extend(b"WAVEfmt ");
+    file.extend(16u32.to_le_bytes());
+    file.extend(1u16.to_le_bytes());
+    file.extend(2u16.to_le_bytes());
+    file.extend(SOUND_RATE.to_le_bytes());
+    file.extend((SOUND_RATE * 4).to_le_bytes());
+    file.extend(4u16.to_le_bytes());
+    file.extend(16u16.to_le_bytes());
+    file.extend(b"data");
+    file.extend(length.to_le_bytes());
+    file.extend(sound.iter().flat_map(|v| v.to_le_bytes()));
+    file
+}
+
+/// A file of our own that is gone when this is.
+pub struct Scratch(pub PathBuf);
+
+impl Scratch {
+    pub(crate) fn new(kind: &str) -> Self {
+        static COUNT: AtomicU32 = AtomicU32::new(0);
+        let n = COUNT.fetch_add(1, Ordering::Relaxed);
+        let name = format!("open-captions-{}-{n}.{kind}", std::process::id());
+        Self(std::env::temp_dir().join(name))
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
 /// The next picture of a PPM stream: `P6`, size, `255`, then the bytes.
 fn picture(pipe: &mut impl BufRead) -> Result<Option<RgbImage>, String> {
     let mut head = String::new();
@@ -217,12 +311,17 @@ pub enum Quality {
     Fast,
     /// Slowly, and closer to the picture.
     Best,
+    /// Large, to be read again: hardly any loss, and quick to jump about in.
+    Source,
 }
 
 impl Quality {
     fn encoder(self) -> &'static [&'static str] {
         match self {
             Self::Best => &["-c:v", "libx264", "-preset", "slow", "-crf", "15"],
+            Self::Source => &[
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "8", "-g", "30",
+            ],
             Self::Fast if cfg!(all(target_os = "macos", target_arch = "aarch64")) => {
                 &["-c:v", "h264_videotoolbox", "-q:v", "70", "-allow_sw", "1"]
             }

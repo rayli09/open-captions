@@ -9,6 +9,7 @@ pub mod check;
 pub mod chrome;
 pub mod clip;
 pub mod compare;
+pub mod cut;
 pub mod fonts;
 pub mod footage;
 #[cfg(target_os = "macos")]

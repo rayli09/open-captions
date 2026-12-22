@@ -12,6 +12,7 @@
   let said = [];
   let muted = null;
   let layers = clip.layers;
+  let score = null;
 
   // The clock is the stage's: code that reads it, or loops on it, draws the
   // same picture for the same moment.
@@ -77,6 +78,13 @@
     // The value at t between [time, value, easing], ... with any CSS easing, or a
     // function, for the way to that value.
     keys(t, list) { return keys(t, list); },
+    // The sound of the video, made here: fn(audio, voice) connects what is to be heard to
+    // audio.destination, an OfflineAudioContext as long as the stage. `voice` is the
+    // clip's own sound, and only heard when it is connected too.
+    score(fn) {
+      if (score) throw new Error("this page has a score already: a second one would replace it");
+      score = fn;
+    },
     // This frame's picture of a layer, for drawImage or a texture.
     image(name) {
       if (name === "plate" && under()) throw new Error("this page reads the footage: take data-under off its canvas");
@@ -342,6 +350,39 @@ ${code}`);
     layers = clip.layers.filter((name) => name !== "plate");
     return true;
   };
+  // The page's sound as a WAV file, with its loudest moment. Null when it makes none.
+  window.__score = async () => {
+    if (!score) return null;
+    seed = 1;
+    const rate = 48000, audio = new OfflineAudioContext(2, Math.ceil(clip.duration * rate), rate);
+    const voice = audio.createBufferSource();
+    voice.buffer = await audio.decodeAudioData(await (await fetch("/__sound")).arrayBuffer());
+    voice.start();
+    await score(audio, voice);
+    const made = await audio.startRendering(), sides = [made.getChannelData(0), made.getChannelData(1)];
+    const head = [0x46464952, 36 + made.length * 4, 0x45564157, 0x20746d66, 16, 0x20001, rate, rate * 4, 0x100004, 0x61746164, made.length * 4];
+    const wav = new ArrayBuffer(44 + made.length * 4), body = new Int16Array(wav, 44);
+    new Uint32Array(wav, 0, 11).set(head);
+    let peak = 0, at = 0;
+    for (let i = 0; i < made.length; i++) for (let c = 0; c < 2; c++) {
+      const v = sides[c][i], size = Math.abs(v);
+      if (size > peak) { peak = size; at = i / rate; }
+      body[i * 2 + c] = Math.max(-1, Math.min(1, v)) * 32767;
+    }
+    return { wav, peak, at };
+  };
+  // It leaves the page in parts.
+  let kept = null;
+  window.__keep = (made) => {
+    kept = made && new Blob([made.wav]);
+    return made && { length: kept.size, peak: made.peak, at: made.at };
+  };
+  window.__kept = (from, to) => new Promise((done, fail) => {
+    const reader = new FileReader();
+    reader.onload = () => done(reader.result.split(",")[1] ?? "");
+    reader.onerror = () => fail(reader.error);
+    reader.readAsDataURL(kept.slice(from, to));
+  });
   window.__timeline = () => ({ cues, scenes });
   window.__said = () => said;
   window.__mute = (which) => { muted = which; };

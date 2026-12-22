@@ -579,3 +579,40 @@ fn footage_under_the_page_must_stay_as_it_is() {
         assert!(error.contains("take data-under off"), "{error}");
     }
 }
+
+#[test]
+fn a_page_makes_its_own_sound() {
+    let (stage, folder) = stage(
+        "score",
+        "<canvas data-layer=plate data-under></canvas>
+         <style>body { margin: 0 } canvas { display: block; width: 100%; height: 100% }</style>
+         <script>stage.score((audio, voice) => {
+           if (Math.abs(voice.buffer.duration - stage.duration) > .001) throw new Error('voice');
+           const tone = audio.createOscillator(), loud = audio.createGain();
+           loud.gain.value = 1.5;
+           tone.connect(loud).connect(audio.destination);
+           tone.start(stage.cue('hi') + .1);
+         })</script>",
+    );
+    let out = folder.0.join("out.mp4");
+    let said = render(
+        &stage,
+        "index.html",
+        &out,
+        Shutter::OFF,
+        Quality::Fast,
+        |_| {},
+    )
+    .unwrap();
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0].contains("3.5 dB too loud at 0.2"), "{said:?}");
+    let heard = open_captions_stage::hear::Sound::hear(&out, 0.0, 0.5).unwrap();
+    let loud = |t: f64| heard.loud[(t / heard.step) as usize];
+    assert!(loud(0.1) < 0.1 && loud(0.35) > 0.8, "{:?}", heard.loud);
+
+    // Without a score, the clip's sound is left alone.
+    std::fs::write(stage.dir.join("index.html"), "<p>hi").unwrap();
+    assert!(open_captions_stage::page::score(&stage, "index.html")
+        .unwrap()
+        .is_none());
+}

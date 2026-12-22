@@ -1,8 +1,7 @@
 //! A stage's page playing in a browser, with sound, and drawn again when it is saved.
 
 use std::path::Path;
-use std::process::Command;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
 
 use serde_json::json;
@@ -20,7 +19,6 @@ const FAULTS: &str = "window.__faults = [];
 addEventListener('error', (e) => __faults.push(e.message));
 addEventListener('unhandledrejection', (e) => __faults.push(e.reason?.message ?? e.reason));
 ";
-const RATE: u32 = 48_000;
 
 pub struct Live {
     server: Server,
@@ -31,7 +29,7 @@ impl Live {
         if !stage.dir.join(name).is_file() {
             return Err(format!("no {name} in {}", stage.dir.display()));
         }
-        let files = page::serve(&stage.dir, Arc::new(Footage::open(stage)?));
+        let files = page::serve(stage, Arc::new(Footage::open(stage)?));
         let player = include_str!("play.html").replace(
             "__CLIP__",
             &json!({
@@ -43,14 +41,10 @@ impl Live {
             })
             .to_string(),
         );
-        let (stage, page, sound) = (stage.clone(), format!("/{name}"), OnceLock::new());
+        let (stage, page) = (stage.clone(), format!("/{name}"));
         let server = Server::open(Box::new(move |path| match path {
             "/__play" => Some((HTML.to_string(), Arc::new(player.clone().into_bytes()))),
             "/__stamp" => Some(("text/plain".to_string(), Arc::new(stamp(&stage.dir)))),
-            "/__sound" => {
-                let sound = sound.get_or_init(|| Arc::new(wav(&stage)));
-                Some(("audio/wav".to_string(), sound.clone()))
-            }
             _ if path == page => {
                 // Read again each time: `look`, `hear` and the words may have changed.
                 let script = Stage::open(&stage.dir).and_then(|s| page::script(&s));
@@ -119,36 +113,6 @@ fn stamp(dir: &Path) -> Vec<u8> {
     }
     all.sort();
     all.join("\n").into_bytes()
-}
-
-/// The clip's sound, or silence as long: the player keeps time by it.
-fn wav(stage: &Stage) -> Vec<u8> {
-    let length = (stage.duration() * f64::from(RATE)).ceil() as usize * 4;
-    let mut sound = Command::new("ffmpeg")
-        .args(["-v", "error", "-nostdin", "-ss", &stage.from.to_string()])
-        .args(["-t", &stage.duration().to_string(), "-i"])
-        .arg(&stage.source)
-        .args(["-map", "0:a:0", "-ac", "2", "-ar", &RATE.to_string()])
-        .args(["-f", "s16le", "-"])
-        .output()
-        .map(|done| done.stdout)
-        .unwrap_or_default();
-    sound.resize(length, 0);
-    let mut file = Vec::with_capacity(44 + length);
-    file.extend(b"RIFF");
-    file.extend((36 + length as u32).to_le_bytes());
-    file.extend(b"WAVEfmt ");
-    file.extend(16u32.to_le_bytes());
-    file.extend(1u16.to_le_bytes());
-    file.extend(2u16.to_le_bytes());
-    file.extend(RATE.to_le_bytes());
-    file.extend((RATE * 4).to_le_bytes());
-    file.extend(4u16.to_le_bytes());
-    file.extend(16u16.to_le_bytes());
-    file.extend(b"data");
-    file.extend((length as u32).to_le_bytes());
-    file.extend(sound);
-    file
 }
 
 #[cfg(test)]

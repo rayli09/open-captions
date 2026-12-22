@@ -13,7 +13,7 @@ use open_captions_stage::look::{Area, Look, Stretch};
 use open_captions_stage::speech;
 use open_captions_stage::video::Quality;
 use open_captions_stage::{
-    captions, fonts, letters, matte, page, probe, room, track, Shutter, Stage,
+    captions, cut, fonts, letters, matte, page, probe, room, track, Shutter, Stage,
 };
 
 use crate::away;
@@ -36,6 +36,28 @@ pub enum Tools {
         /// Let macOS fetch the language's model if it is missing
         #[arg(long)]
         download: bool,
+    },
+    /// Cut clips together: a list of pieces -> one video, and the words said in it
+    ///
+    /// The list is JSON, its files named from the folder it is in:
+    ///
+    ///   [{"clip": "talk.mp4", "from": 12.4, "to": 15.1, "words": "talk.json"},
+    ///    {"clip": "talk.mp4", "from": 31, "to": 36.5, "words": "talk.json",
+    ///     "show": {"clip": "desk.mp4", "from": 3}},
+    ///    {"empty": 1.5}]
+    ///
+    /// Pieces follow each other. "show" puts another picture over the sound: a view of
+    /// something else, or the next speaker seen before he is heard. "empty" is black and
+    /// silent. The first clip seen sets the frame rate and, without --size, the size; others
+    /// are made to fill it. The words go beside OUT, as NAME.words.json, for `stage`. Music and
+    /// other sound belong in the page: stage.score.
+    #[command(verbatim_doc_comment)]
+    Cut {
+        list: PathBuf,
+        out: PathBuf,
+        /// Size of the video, such as 1920x1080
+        #[arg(long, value_parser = size)]
+        size: Option<(u32, u32)>,
     },
     /// Clip + words JSON -> a folder with frames, word times and a web page
     Stage {
@@ -234,7 +256,9 @@ pub enum Tools {
         #[arg(long, default_value = "index.html")]
         page: String,
     },
-    /// Render a stage's page to MP4, with the clip's sound
+    /// Render a stage's page to MP4, with the clip's sound or the page's own
+    ///
+    /// An OUT that ends in .wav gives only the sound, at once; `hear` tells how loud it is.
     Render {
         dir: PathBuf,
         out: PathBuf,
@@ -351,6 +375,7 @@ pub fn run(tool: Tools) -> Result<(), String> {
             language,
             download,
         } => words(&clip, &out, &language, download),
+        Tools::Cut { list, out, size } => join(&list, &out, size),
         Tools::Stage {
             clip,
             dir,
@@ -533,7 +558,15 @@ pub fn run(tool: Tools) -> Result<(), String> {
             let b = take(&theirs, from[1], crop_theirs)?;
             if out.extension().is_some_and(|e| e == "mp4") {
                 let whose = ours.is_dir().then(|| Stage::open(&ours)).transpose()?;
+                let score = match &whose {
+                    Some(stage) => page::score(stage, &look.page)?,
+                    None => None,
+                };
                 let sound = match &whose {
+                    _ if score.is_some() => {
+                        let file = score.as_ref().map(|(file, _)| file.0.as_path());
+                        (file.unwrap_or(&ours), from[0], length)
+                    }
                     Some(stage) => (stage.source.as_path(), stage.from + from[0], length),
                     None => (ours.as_path(), from[0], length),
                 };
@@ -564,6 +597,50 @@ pub fn run(tool: Tools) -> Result<(), String> {
             on,
         } => render(&dir, &out, &look, best, on.as_deref()),
     }
+}
+
+fn join(list: &Path, out: &Path, size: Option<(u32, u32)>) -> Result<(), String> {
+    let pieces = cut::read(list)?;
+    let made = cut::cut(&pieces, size, out, |done| {
+        if done % 300 == 0 {
+            eprintln!("{done} frames");
+        }
+    })?;
+    let name = |(clip, from, to): &(PathBuf, f64, f64)| {
+        let name = clip.file_name().unwrap_or_default().to_string_lossy();
+        format!("{name} {from:.2}-{to:.2}s")
+    };
+    for piece in &made.pieces {
+        let heard = piece.heard.as_ref().map_or("empty".to_string(), name);
+        let seen = piece
+            .seen
+            .as_ref()
+            .map(|seen| format!(", showing {}", name(seen)));
+        println!(
+            "{:7.2}-{:.2}s  {heard}{}",
+            piece.from,
+            piece.to,
+            seen.unwrap_or_default()
+        );
+        for word in &piece.split {
+            println!("          cut through {word:?}");
+        }
+    }
+    println!(
+        "{}: {}x{}, {} frames at {} fps",
+        out.display(),
+        made.size.0,
+        made.size.1,
+        made.frames,
+        made.rate
+    );
+    if !made.words.is_empty() {
+        let path = out.with_extension("words.json");
+        let json = serde_json::to_string_pretty(&made.words).map_err(|e| e.to_string())?;
+        std::fs::write(&path, json).map_err(|e| format!("writing {}: {e}", path.display()))?;
+        println!("{}: {} words", path.display(), made.words.len());
+    }
+    Ok(())
 }
 
 /// Gives a stage the captions page of a preset, made for its size.
@@ -610,6 +687,16 @@ fn render(
     on: Option<&str>,
 ) -> Result<(), String> {
     let stage = Stage::open(dir)?;
+    if out.extension().is_some_and(|e| e == "wav") {
+        let (score, over) = page::score(&stage, &look.page)?
+            .ok_or("this page makes no sound: it leaves the clip's as it is")?;
+        std::fs::copy(&score.0, out).map_err(|e| format!("writing {}: {e}", out.display()))?;
+        if let Some(over) = over {
+            eprintln!("page: {over}");
+        }
+        println!("{}", out.display());
+        return Ok(());
+    }
     if let Some(host) = on.filter(|host| !host.is_empty()) {
         let mut options = vec![
             format!("--page={}", look.page),

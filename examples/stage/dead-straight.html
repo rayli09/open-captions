@@ -16,14 +16,11 @@
   sizes shown are the sizes drawn, and the parts are pulled apart by one distance (`PULLED`). The
   object is made of solids in a shader, with one lamp at the upper left and true shadows, four
   looks for each pixel. The curve on the screen is the pitch of the voice: `NOES` draws it and
-  `score` sings it, a buzz through three filters that hums an n and opens to an o.
+  `stage.score` sings it, a buzz through three filters that hums an n and opens to an o.
   Everything lies on a beat of half a second (`AT`). Cuts are hard; nothing fades but the light.
   Layers: the page alone, no footage. Font: Avenir Next, which comes with macOS. 1920x1080 at
-  60 a second, no motion blur. The clip gives only the length and the sound, and the page makes
-  the sound: stage a silent clip, open it with `oc play`, run frames[0].score() in the browser's
-  console, and stage again with what it saves.
+  60 a second, no motion blur. The clip gives only the length; the page makes the sound.
     ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -frames:v 3240 silent.mp4
-    ffmpeg -i silent.mp4 -i nay.wav -af loudnorm=I=-17:TP=-2 -c:v copy nay.mp4
   After "introducing OP-1 field" by teenage engineering (2022): a pale ground, one object, a line of tiny
   type in between, light that comes on across it, hard cuts every two seconds. There the camera
   looks from an angle; the machine, the straight views, the parts, the slips and the voice are
@@ -253,9 +250,8 @@
   }
 
   // ---- The sound: ticks, a low string, paper, and a voice made of a buzz and three filters. ----
-  // In the console of the page `oc play` opens, frames[0].score() saves it.
-  async function score() {
-    const PER = 48000, sound = new OfflineAudioContext(1, Math.ceil(stage.duration * PER), PER), all = sound.createDynamicsCompressor(); all.threshold.value = -14; all.ratio.value = 3; all.connect(sound.destination);
+  stage.score((sound) => {
+    const PER = sound.sampleRate, all = sound.createDynamicsCompressor(); all.threshold.value = -14; all.ratio.value = 3; { const full = sound.createGain(); full.gain.value = 1.2; all.connect(full).connect(sound.destination); }
     const hiss = sound.createBuffer(1, PER * 2, PER); { const d = hiss.getChannelData(0); let seed = 7; for (let i = 0; i < d.length; i++) { seed = (seed * 16807) % 2147483647; d[i] = seed / 1073741823.5 - 1; } }
     const level = (points) => { const g = sound.createGain(); g.gain.setValueAtTime(0, 0); points.forEach(([t, v], i) => i ? g.gain.linearRampToValueAtTime(v, t) : g.gain.setValueAtTime(v, t)); g.connect(all); return g; };
     const pluck = (t, note, loud, long, wave = "triangle") => { const o = sound.createOscillator(), g = sound.createGain(); o.type = wave; o.frequency.value = 440 * 2 ** ((note - 69) / 12); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .004); g.gain.setTargetAtTime(0, t + .004, long / 4); o.connect(g).connect(all); o.start(t); o.stop(t + long * 2); };
@@ -276,11 +272,7 @@
     // Each part has its note when it is named. Doubt has none.
     PARTS.forEach(([, many], i) => many && pluck(AT.open + 1 + Math.min(i, 7) * .125, [62, 65, 67, 69, 72, 74, 77, 0, 81][i], .10, .5)); EIGHTS.forEach(({ from }) => pluck(from, 86, .05, .16));
     knock(AT.night, .7);
-    const made = (await sound.startRendering()).getChannelData(0), file = new DataView(new ArrayBuffer(44 + made.length * 2)), text = (at, word) => [...word].forEach((c, i) => file.setUint8(at + i, c.charCodeAt(0)));
-    text(0, "RIFF"); file.setUint32(4, 36 + made.length * 2, true); text(8, "WAVEfmt "); [[16, 16, 4], [20, 1, 2], [22, 1, 2], [24, PER, 4], [28, PER * 2, 4], [32, 2, 2], [34, 16, 2], [40, made.length * 2, 4]].forEach(([at, v, bytes]) => bytes === 4 ? file.setUint32(at, v, true) : file.setUint16(at, v, true)); text(36, "data");
-    made.forEach((v, i) => file.setInt16(44 + i * 2, clamp(v, -1, 1) * 32767, true));
-    Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([file], { type: "audio/wav" })), download: "nay.wav" }).click();
-  }
+  });
 
   print();
   stage.draw((t) => {

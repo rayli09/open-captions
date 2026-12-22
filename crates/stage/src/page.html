@@ -61,6 +61,19 @@
                                function that draws, given the uniforms: numbers,
                                arrays, and pictures or canvases for a sampler2D:
                                paint({ plate: stage.image("plate"), warmth: .3 })
+  stage.score(async (audio, voice) => ...)
+                               makes the video's sound with Web Audio: music, effects,
+                               anything timed from the same numbers as the picture.
+                               Connect what is to be heard to audio.destination, voice
+                               (the clip's own sound) included. A file from this folder:
+                                 const music = audio.createBufferSource(), level = audio.createGain();
+                                 music.buffer = await audio.decodeAudioData(
+                                   await (await fetch("music.mp3")).arrayBuffer());
+                                 music.connect(level).connect(audio.destination);
+                                 music.start(2);
+                               Quieter under a word, soon enough to be out of its way:
+                                 level.gain.setTargetAtTime(.2, word.start - .1, .05);
+                               `render shot sound.wav` gives the sound alone, for `hear`
 
   Frames are drawn out of order, by several browsers: work everything out from t.
   Math.random gives the same numbers for the same frame.

@@ -44,6 +44,7 @@ Done means both:
 |---|---|---|
 | `words` | What is said, when each word starts and ends, and which words the engine was unsure of | Works on macOS 26, with Apple's speech engine: under 2 s for a 77 s clip, on the Mac itself. Elsewhere, bring the JSON |
 | `hear` | Loudness over time, sudden starts, quiet stretches, the start, loudness and pitch of each word | Works. Words that run together may have no start of their own |
+| `cut` | Pieces of clips joined into one, by a list; another picture over the same sound; the words moved along, and those a cut goes through | Works, to the frame. Hard cuts only, one speed, no stills |
 | `look` | Shot cuts, faces, people, writing already in the picture, and areas that stay free, with their brightness, detail and colour | Works, on a Mac |
 | `matte` | Soft cut-outs of a person or a named object, as layers, and a list of the separate pieces it caught | Works for people, on macOS 14 or later; `--pick x,y` keeps one of several. Most hands and dark cloth hold. Furniture beside a person can come and go, and a very fast hand can drop for a few frames |
 | `room` | The footage without its cut-outs, from moments when nobody stood there | Works. What was always hidden is guessed as a smooth blur, and it says how much that is. About 0.15 s per 1080p frame |
@@ -54,9 +55,9 @@ Done means both:
 | `probe` | Colours and places read off a page or a video, frame by frame | Works |
 | `check` | Facts measured from what the page paints: how much of each text is visible, opacity, contrast, off-screen, over a face, fonts missing, and when each word appears beside when it is said | Works for text in the page, and for words on a canvas drawn inside `stage.says`. Faces are found where the page shows them, on a Mac. Also tells when a moment does not draw the same twice |
 | `compare` | Our page or video beside a reference: strips of every frame, or a video at any speed, with sound | Works. Does not measure the difference |
-| `render` | MP4, or a transparent layer for another editor | MP4 works; transparent output is not built |
+| `render` | MP4, or a transparent layer for another editor | MP4 works, with the clip's sound or the page's; transparent output is not built |
 
-The loop is `look`, make, `see`, change, `check`, `render`. `see` matters most:
+The loop is `cut` if the clip needs it, `look`, make, `see`, change, `check`, `render`. `see` matters most:
 an agent that cannot look at its frames cannot have taste.
 
 On the stage, the page receives plain data and the agent does what it likes:
@@ -68,6 +69,7 @@ stage.draw(fn) runs at every moment drawn; the same time always draws the same
 stage.cue("two words")  when they are said
 stage.scene(name, from, to, fn)  a stretch with its own clock, which may hold others
 stage.keys(t, [[0, 1], [.3, 1.4]])  a value between times, for a camera or anything else
+stage.score((audio, voice) => ...)  the video's sound, made with Web Audio
 stage.look     what `look` found: shots with free areas, moments with faces
 stage.loud(t)  how loud the voice is, after `hear`
 stage.ride(t)  how the background moved since then, after `track`; stage.ride(t, "jacket") for one thing

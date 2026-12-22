@@ -1,8 +1,9 @@
 //! A stage's page, open in Chrome and held at any moment.
 
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
+use base64::{engine::general_purpose::STANDARD, Engine};
 use image::RgbImage;
 use serde_json::json;
 
@@ -14,7 +15,7 @@ use crate::look::Look;
 use crate::over::Patch;
 use crate::server::Serve;
 use crate::track::Tracks;
-use crate::video::{Pixels, Planes, Quality, Writer};
+use crate::video::{self, Fit, Pixels, Planes, Quality, Scratch, Writer, SOUND_RATE};
 
 /// Motion blur: how long the shutter stays open and how often it looks.
 #[derive(Debug, Clone, Copy)]
@@ -67,11 +68,7 @@ impl Page {
         if !stage.dir.join(name).is_file() {
             return Err(format!("no {name} in {}", stage.dir.display()));
         }
-        let mut chrome = Chrome::open(
-            stage.width,
-            stage.height,
-            serve(&stage.dir, footage.clone()),
-        )?;
+        let mut chrome = Chrome::open(stage.width, stage.height, serve(stage, footage.clone()))?;
         let script = script(stage)?;
         chrome.call(
             "Page.addScriptToEvaluateOnNewDocument",
@@ -95,6 +92,45 @@ impl Page {
     /// What the page wrote to the console since the last call.
     pub fn console(&mut self) -> Vec<String> {
         std::mem::take(&mut self.chrome.console)
+    }
+
+    /// The sound the page makes, if it does, and what is wrong with it.
+    fn score(&mut self) -> Result<Option<(Scratch, Option<String>)>, String> {
+        /// What goes over the debugging pipe at once.
+        const PART: usize = 6 << 20;
+        let made = self
+            .chrome
+            .run("__score().then(__keep)")
+            .map_err(|e| format!("the page's sound: {e}"))?;
+        let Some(length) = made["length"].as_u64() else {
+            return Ok(None);
+        };
+        let mut wav = Vec::new();
+        while wav.len() < length as usize {
+            let part = format!("__kept({}, {})", wav.len(), wav.len() + PART);
+            let part = self.chrome.run(&part)?;
+            let part = STANDARD
+                .decode(part.as_str().unwrap_or(""))
+                .map_err(|e| format!("reading the page's sound: {e}"))?;
+            if part.is_empty() {
+                return Err("the page's sound came in pieces that do not fit".to_string());
+            }
+            wav.extend(part);
+        }
+        let file = Scratch::new("wav");
+        std::fs::write(&file.0, wav).map_err(|e| format!("writing the page's sound: {e}"))?;
+        let (peak, at) = (&made["peak"], &made["at"]);
+        let over = peak
+            .as_f64()
+            .zip(at.as_f64())
+            .filter(|(peak, _)| *peak > 1.0);
+        let over = over.map(|(peak, at)| {
+            format!(
+                "the sound is {:.1} dB too loud at {at:.2}s, and clips there",
+                20.0 * peak.log10()
+            )
+        });
+        Ok(Some((file, over)))
     }
 
     /// Moves the page to a moment without taking its picture.
@@ -232,6 +268,12 @@ fn share<T: Send>(
     })
 }
 
+/// The sound a page makes, as a WAV file, and what is wrong with it. None when it
+/// leaves the clip's as it is.
+pub fn score(stage: &Stage, name: &str) -> Result<Option<(Scratch, Option<String>)>, String> {
+    Page::open(stage, name)?.score()
+}
+
 /// Renders the whole stage. Tells `progress` each finished frame and returns
 /// the page's faults. A page that is broken from the start is not rendered.
 pub fn render(
@@ -250,9 +292,15 @@ pub fn render(
     }
     // Motion blur mixes light, footage and all.
     let lifted = shutter.angle <= 0.0 && page.lift()?;
+    let score = page.score()?;
     drop(page);
 
-    let sound = Some((stage.source.as_path(), stage.from, stage.duration()));
+    let sound = match &score {
+        Some((file, _)) => (file.0.as_path(), 0.0, stage.duration()),
+        None => (stage.source.as_path(), stage.from, stage.duration()),
+    };
+    let sound = Some(sound);
+    let loud = score.as_ref().and_then(|(_, over)| over.clone());
     let all: Vec<u32> = (0..stage.frames).collect();
     let size = (stage.width, stage.height);
     if !lifted {
@@ -263,13 +311,13 @@ pub fn render(
             Ok(())
         })?;
         writer.finish()?;
-        return Ok(faults);
+        return Ok(faults.into_iter().chain(loud).collect());
     }
 
     let size = (size.0 & !1, size.1 & !1);
     let mut writer = Writer::open(size, &stage.rate, Pixels::Planes, sound, quality, out)?;
     let size = (size.0 as usize, size.1 as usize);
-    let mut plates = Planes::open(&stage.source, stage.from, stage.frames, size)?;
+    let mut plates = Planes::open(&stage.source, stage.from, &stage.rate, size, Fit::Own)?;
     std::thread::scope(|s| {
         let (sender, plates_read) = std::sync::mpsc::sync_channel(8);
         s.spawn(move || {
@@ -304,7 +352,7 @@ pub fn render(
             },
         )?;
         writer.finish()?;
-        Ok(faults)
+        Ok(faults.into_iter().chain(loud).collect())
     })
 }
 
@@ -359,8 +407,9 @@ pub fn sheet(shots: &[RgbImage], columns: u32) -> Option<RgbImage> {
     Some(out)
 }
 
-pub(crate) fn serve(dir: &Path, footage: Arc<Footage>) -> Serve {
-    let root = dir.to_path_buf();
+pub(crate) fn serve(stage: &Stage, footage: Arc<Footage>) -> Serve {
+    let (stage, sound) = (stage.clone(), OnceLock::new());
+    let root = stage.dir.clone();
     Box::new(move |path| {
         if let Some(frame) = path.strip_prefix("/layers/plate/") {
             let frame = frame.strip_suffix(".png")?.parse().ok()?;
@@ -371,6 +420,16 @@ pub(crate) fn serve(dir: &Path, footage: Arc<Footage>) -> Serve {
                     None
                 }
             };
+        }
+        if path == "/__sound" {
+            // The clip's, or silence as long.
+            let sound = sound.get_or_init(|| {
+                let mut sound = video::sound(&stage.source, stage.from, stage.duration());
+                let length = (stage.duration() * f64::from(SOUND_RATE)).ceil() as usize * 2;
+                sound.resize(length, 0);
+                Arc::new(video::wav(&sound))
+            });
+            return Some(("audio/wav".to_string(), sound.clone()));
         }
         let file = root
             .join(path.trim_start_matches('/'))
