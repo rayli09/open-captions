@@ -71,7 +71,7 @@ Small pieces that work in any design.
 - Pull back evenly from a few letters to the whole picture: `set-in-type`, `camera`.
 
 **Type**
-- Words that sit on a curve and swell slowly through the cuts: `one-horizon`, `curve`.
+- Words that sit on a curve and swell slowly through the cuts: `one-horizon`, `curved`.
 - Words folded by mirrors that open until they can be read: `kaleidoscope`, `fold` and `pane`.
 - A caret that writes, a line dragged in by its frame, a word selected and typed over:
   `cursors-at-work`, `strike`, `hand` and `slot`.
@@ -112,7 +112,11 @@ Small pieces that work in any design.
 
 **Light and material**
 - Two dozen materials drawn by code alone, from lace and fur to blueprint and bone:
-  `one-horizon`, the shader's `case`s.
+  `one-horizon`, `WORLDS`.
+- Make a flat drawing look photographed: give it bumps, then let one low lamp cast
+  the shadows: `one-horizon`, `photo`.
+- Shoot the whole frame, words too, on film: shallow focus, red glow round the
+  lights, grain that is strongest in the mid-tones: `one-horizon`, `film`.
 - A ribbon that is only the past of one moving point, passes behind people and lights
   their clothes: `ribbon-of-light`, `head`, `ribbon` and `lit`.
 - One frame as newspaper dots, two inks, a scan or chalk: `paper-strips`, `press`.
