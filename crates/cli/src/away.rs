@@ -16,7 +16,7 @@ const SSH: [&str; 4] = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10"];
 
 /// `options` go to `render` there as they are.
 pub fn render(host: &str, stage: &Stage, out: &Path, options: &[String]) -> Result<(), String> {
-    if host.is_empty() || host.starts_with('-') {
+    if host.starts_with('-') {
         return Err(format!("{host:?} is not a host"));
     }
     let clip = stage
@@ -35,7 +35,9 @@ pub fn render(host: &str, stage: &Stage, out: &Path, options: &[String]) -> Resu
         .output()
         .map_err(|e| format!("running ssh: {e}"))?;
     if !kind.status.success() {
-        return Err(format!("{host} cannot be reached with ssh"));
+        return Err(format!(
+            "{host} cannot be reached with ssh; --on '' renders here"
+        ));
     }
     let kind = String::from_utf8_lossy(&kind.stdout).trim().to_string();
     let ours = match std::env::consts::ARCH {

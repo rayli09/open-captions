@@ -244,7 +244,7 @@ pub enum Tools {
         #[arg(long)]
         best: bool,
         /// Render on another Mac that ssh reaches without a password. It needs
-        /// ffmpeg; the rest is sent
+        /// ffmpeg; the rest is sent. '' renders here
         #[arg(long, value_name = "HOST", env = "OPEN_CAPTIONS_ON")]
         on: Option<String>,
     },
@@ -610,7 +610,7 @@ fn render(
     on: Option<&str>,
 ) -> Result<(), String> {
     let stage = Stage::open(dir)?;
-    if let Some(host) = on {
+    if let Some(host) = on.filter(|host| !host.is_empty()) {
         let mut options = vec![
             format!("--page={}", look.page),
             format!("--shutter={}", look.shutter),
