@@ -1,6 +1,6 @@
 # Finished pages
 
-Thirty-eight pages, each made for one clip. They are here to be read, not picked
+Thirty-nine pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
@@ -12,6 +12,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [quiet-pages](quiet-pages.html) | Still magazine pages; crops of the shot act out the verbs |
 | [documentary-names](documentary-names.html) | Type below a wide picture; a line grows while someone speaks |
 | [footnotes](footnotes.html) | A podcast clip: calm captions, and a gold number that leads to a note beside him, a source, a name or a chart; wide or upright |
+| [visual-evidence](visual-evidence.html) | A sentence is stopped and checked against its own picture: the words found on the wall, laid beside the sound, measured, and the hidden wall put together from 24 moments |
 | [one-word-lit](one-word-lit.html) | A calm column where only the word being said has colour |
 | [hero-behind](hero-behind.html) | One huge word rises behind the person |
 | [on-the-wall](on-the-wall.html) | A tilted lockup stuck to the wall while the camera moves |
@@ -134,6 +135,12 @@ Small pieces that work in any design.
 - Set text on a surface in perspective, from four points: `on-the-wall`, `plane`.
 
 **Footage**
+- Lay moments of a still camera over each other to see behind people, and hatch what none of
+  them shows, so that a guess never passes for a picture: `visual-evidence`, `wall` and `never`.
+- Turn everything but the evidence grey, pale and dark, and take its light along as the
+  camera goes in: `visual-evidence`, `spot`.
+- A strip that is the whole footage from end to end, where every jump in time is a distance:
+  `visual-evidence`, `strip` and `measure`.
 - Move room and people apart with the `room` layer behind: `through-the-letters`,
   `words-in-the-air`.
 - Wipe the room away and keep the people: `room-bursts-open`, `.ring`.
@@ -220,6 +227,8 @@ Small pieces that work in any design.
 - Film grain that does not smear under motion blur: `one-word-lit`, `#grain`.
 
 **Exact detail, for flat looks**
+- A frame that draws itself from one corner, and a word boxed in the sound and in the
+  picture at once: `visual-evidence`, `frame` and `pairs`.
 - Boxes and x/y tags that sit on real letters: `torn-signal`, "measured" and `tag`.
 - Every number on screen is read off the thing it labels: `cursors-at-work`; counted as it is
   drawn: `one-dot`, `dot`.
