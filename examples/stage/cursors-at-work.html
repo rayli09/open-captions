@@ -7,7 +7,8 @@
   Suits a product, a tool, anything made together; and talk of the form "X, but for Y".
   Why it works: each word arrives because someone put it there, so the eye always
   knows where to look, and the cursor gets there just before the word.
-  Change first: `typed`, `dragged` and `slot` (words by number), then `CAMERA`.
+  Change first: `typed`, `dragged` and `slot` (words by number), then `CAMERA`. Everyone's moves
+  hang on spoken words, by `cue`, so they follow when the words or their times change.
   Craft: a dragged line leans with its own speed and is dropped upright. The hand is a
   little ahead of the voice: a line lands as its first word is heard. The board tells
   the truth: sizes, tilt, gaps, zoom, time code and waveform are all read off the thing
@@ -66,7 +67,7 @@
   <div id="window"><header><u style="--lamp: #ec6b5f"></u><u style="--lamp: #f3be50"></u><u style="--lamp: #63c456"></u><span>take_01.mov</span><time></time></header><canvas id="film" data-layer="plate"></canvas><div id="strip"><canvas width="1240" height="164"></canvas><em></em></div></div>
   <div id="glow"></div>
   <div id="editing"></div>
-  <svg id="bits" width="10" height="10"></svg>
+  <svg id="bits" data-scene="party" width="10" height="10"></svg>
   <div id="texts"></div>
   <svg id="marks" width="10" height="10"></svg>
   <div id="cursors"></div>
@@ -77,13 +78,17 @@
   // Two words were misheard: "workflow", and a question.
   const words = stage.words;
   words.splice(13, 2, { text: "workflow.", start: words[13].start, end: words[14].end }); words.at(-1).text = "editing?";
-  const on = (n) => Math.round(words[n].start * stage.fps) / stage.fps, $ = (id) => document.getElementById(id);
+  const { cue } = stage, on = (n) => Math.round(words[n].start * stage.fps) / stage.fps, $ = (id) => document.getElementById(id);
   const clamp = (x) => Math.min(1, Math.max(0, x)), out = (x) => 1 - (1 - clamp(x)) ** 3, both = (x) => (x = clamp(x), x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2);
   const add = (parent, name, html = "") => { const el = Object.assign(document.createElement("div"), { className: name, innerHTML: html }); parent.append(el); return el; };
 
   const WHO = { you: ["Editor", "--clay", "Ed"], kyle: ["Engineer", "--rose", "En"], agent: ["Agent", "--teal", "Ag"], view: ["Viewer", "--blue", "Vi"] };
   // Where the camera looks, and how close, from when; it takes `MOVE` seconds to go.
-  const MOVE = .5, CAMERA = [[0, 960, 560, 1.12], [on(3) + .3, 960, 1860, 1], [on(14) - .28, 2955, 1815, .98], [on(23) - .1, 2955, 1850, 1.03]];
+  const MOVE = .5, CAMERA = [
+    [0, { x: 960, y: 560, zoom: 1.12 }], [cue("engineers") + .3, { x: 960, y: 1860, zoom: 1 }],
+    [cue("and we thought") - .28, { x: 2955, y: 1815, zoom: .98 }], [cue("video") - .1, { x: 2955, y: 1850, zoom: 1.03 }],
+  ];
+  const MOVES = CAMERA.flatMap(([at, view], n) => n ? [[at, CAMERA[n - 1][1]], [at + MOVE, view, both]] : [[at, view]]);
 
   // What is selected shows its frame, and says what is being done to it.
   const frame = (by) => `<div class="frame" style="--by: var(${WHO[by][1]})">${"<s></s>".repeat(6)}<em></em></div>`;
@@ -102,7 +107,7 @@
     { from: 12, to: 13, by: "you", start: [1500, 2560], end: [0, 1960], lean: -11 },
   ];
   // The line that turns: what stands there, and the words typed over it.
-  const slot = { old: "coding", at: on(22), swap: on(23) - .04, from: 23, to: 24, x: 2110, y: 1945, size: 160 };
+  const slot = { old: "coding", at: cue("for"), swap: cue("video") - .04, from: 23, to: 24, x: 2110, y: 1945, size: 160 };
 
   const texts = $("texts"), measure = document.createElement("canvas").getContext("2d");
   const wide = (text, size) => { measure.font = `700 ${size}px Charter`; measure.letterSpacing = `${-.035 * size}px`; return measure.measureText(text).width; };
@@ -161,10 +166,10 @@
   const follow = (item, more = []) => [[item.go, item.start[0] + item.grip[0], item.start[1] + item.grip[1]], [item.land, item.end[0] + item.grip[0], item.end[1] + item.grip[1]], ...more];
   const last = typed[0], tail = last.x + wide(last.text, last.size);
   const HANDS = {
-    you: [[-1, 1500, 1250], [.35, last.x + 12, last.y + 150], [on(2) - .05, last.x + 12, last.y + 150], [on(3) + .42, tail + 30, 720], ...follow(dragged[3], [[on(13) + .25, 1270, 2130]]), [on(14) - .1, 2140, 1700], [on(22) + .02, slot.x + wide(slot.old, slot.size) + 20, 2130], [stage.duration - .3, 2720, 2270]],
-    kyle: [[-1, -700, 1700], ...follow(dragged[0]), [on(7), 700, 1500], ...follow(dragged[2]), [on(12), 205, 1880], [on(13), 180, 2050], [on(23), 1900, 2380], [on(24), 2350, 2235], [stage.duration, 2290, 2260]],
-    agent: [[-1, 2600, 1100], ...follow(dragged[1]), [on(9), 1740, 1660], [on(13), 1690, 1900], [on(23) + .1, 3300, 1750], [on(24) + .1, 3130, 2150], [stage.duration, 3150, 2135]],
-    view: [[-1, 4700, 1300], [film.go, film.start[0] + 280, film.start[1] + 30], [film.land, film.end[0] + 280, film.end[1] + 30], [film.grow, film.end[0] + film.small, film.end[1] + 432], [film.grown, film.end[0] + film.big, film.end[1] + 489], [on(22), film.end[0] + 610, 2130], [on(24), 3470, 2255]],
+    you: [[-1, 1500, 1250], [.35, last.x + 12, last.y + 150], [cue("software") - .05, last.x + 12, last.y + 150], [cue("engineers") + .42, tail + 30, 720], ...follow(dragged[3], [[cue("workflow") + .25, 1270, 2130]]), [cue("and we thought") - .1, 2140, 1700], [cue("for") + .02, slot.x + wide(slot.old, slot.size) + 20, 2130], [stage.duration - .3, 2720, 2270]],
+    kyle: [[-1, -700, 1700], ...follow(dragged[0]), [cue("cursor"), 700, 1500], ...follow(dragged[2]), [cue("coding"), 205, 1880], [cue("workflow"), 180, 2050], [cue("video"), 1900, 2380], [cue("editing"), 2350, 2235], [stage.duration, 2290, 2260]],
+    agent: [[-1, 2600, 1100], ...follow(dragged[1]), [cue("speed"), 1740, 1660], [cue("workflow"), 1690, 1900], [cue("video") + .1, 3300, 1750], [cue("editing") + .1, 3130, 2150], [stage.duration, 3150, 2135]],
+    view: [[-1, 4700, 1300], [film.go, film.start[0] + 280, film.start[1] + 30], [film.land, film.end[0] + 280, film.end[1] + 30], [film.grow, film.end[0] + film.small, film.end[1] + 432], [film.grown, film.end[0] + film.big, film.end[1] + 489], [cue("for"), film.end[0] + 610, 2130], [cue("editing"), 3470, 2255]],
   };
   const cursors = Object.entries(WHO).map(([id, [label, colour, short]]) => {
     const el = add($("cursors"), "cursor", `<svg viewBox="0 0 46 50"><path d="M5 4 L39 19 Q41 20.500 38.500 21.500 L25 26 L18 39 Q16.500 41.500 15.500 39 Z" fill="var(${colour})" stroke="#fff" stroke-width="3.500" stroke-linejoin="round"/></svg><b class="tag" style="background: var(${colour})">${label}</b>`);
@@ -189,8 +194,7 @@
 
   stage.draw(async (t) => {
     t += 1e-6; await (ready ??= timeline());
-    const at = CAMERA.findLastIndex(([start]) => start <= t), now = CAMERA[at], before = CAMERA[Math.max(0, at - 1)], u = both((t - now[0]) / MOVE);
-    const [x, y, zoom] = [1, 2, 3].map((k) => before[k] + (now[k] - before[k]) * u), z = zoom * (1 + .012 * (t - now[0]));
+    const { x, y, zoom } = stage.keys(t, MOVES), since = t - CAMERA.findLast(([at]) => at <= t)[0], z = zoom * (1 + .012 * since);
     $("board").style.transform = `translate(960px, 540px) scale(${z}) translate(${-x}px, ${-y}px)`;
     $("board").style.setProperty("--thin", 1 / z);
     $("grid").style.opacity = .55 + .45 * clamp((t - 1.6) / .6); $("fine").style.opacity = clamp((z - .85) / .25) * $("grid").style.opacity;
@@ -251,10 +255,12 @@
       const [cx, cy] = hand(keys, t); el.style.display = id === "you" && typing ? "none" : "";
       el.style.transform = `translate(${cx - 5 + 3 * Math.sin(t * 2.1 + cx)}px, ${cy - 4 + 3 * Math.cos(t * 1.7 + cy)}px) scale(${1 / zoom})`;
     }
+  });
 
-    // At the end everyone throws what they have.
-    const party = t - (stage.duration - .72), shapes = ["#d9775a", "#1f8079", "#f0b93a", "#3f6fd1", "#c4578f"]; let html = "";
-    if (party > 0) for (let i = 0; i < 54; i++) {
+  // At the end everyone throws what they have.
+  stage.scene("party", stage.duration - .7, stage.duration, (party) => {
+    const shapes = ["#d9775a", "#1f8079", "#f0b93a", "#3f6fd1", "#c4578f"]; let html = "";
+    for (let i = 0; i < 54; i++) {
       const [ox, oy] = [[2350, 2235], [3130, 2145], [3470, 2235]][i % 3], a = -Math.PI / 2 + (chance(i) - .5) * 2.6 + [.5, .5, 0][i % 3], far = (90 + 230 * chance(i + 60)) * out(party / .6), late = party - .03 * (i % 3);
       if (late < 0) continue;
       const bx = ox + Math.cos(a) * far, by = oy + Math.sin(a) * far + 260 * late ** 2, r = 9 + 9 * chance(i + 120), turn = 400 * late * (chance(i + 7) - .5) + 360 * chance(i + 3), c = shapes[i % 5];

@@ -48,6 +48,8 @@ the clip it was made for. The footage is not in this repository, except for
 Small pieces that work in any design.
 
 **Time**
+- Hang every move on a spoken word instead of a number, with `stage.cue`:
+  `cursors-at-work`, `HANDS`.
 - Make the first frame of a move already moved, so the hit lands on the voice:
   `loud-tiles`, `stage.draw`.
 - Everything, footage too, on 12 drawings a second for a handmade feel:
@@ -78,6 +80,8 @@ Small pieces that work in any design.
   `marked-transcript`, `camera` and the shader's `main`.
 - Pull back for ever: each picture turns out to stand in the middle of a larger one:
   `every-circle`, `nest` and `nested`.
+- A whole camera as one list of times and views, cuts included, with `stage.keys`:
+  `marked-transcript`, `CAMERA`.
 - Pull back evenly from a few letters to the whole picture: `set-in-type`, `camera`.
 - Zoom into a drawing for ever, sharp at every depth, from two sizes of it: `log-of-a-film`, `film`.
 - Bend a whole picture into another shape with one formula, not a cross-fade: `log-of-a-film`, `frame`.
