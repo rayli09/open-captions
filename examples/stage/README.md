@@ -1,11 +1,11 @@
 # Finished pages
 
-Forty pages, each made for one clip. They are here to be read, not picked
+Forty-one pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
 the clip it was made for. The footage is not in this repository, except for
-`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table`, `two-inks`, `drawn-to-scale` and `open-secret`: you can make those from their comments.
+`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table`, `two-inks`, `drawn-to-scale`, `open-secret` and `fade-by-hand`: you can make those from their comments.
 
 | Page | Idea |
 |---|---|
@@ -43,6 +43,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [torn-signal](torn-signal.html) | Twenty unlike pictures on one old screen, whose signal tears at every cut while small typed words stay calm; needs no footage |
 | [one-dot](one-dot.html) | One dot is the caret, the guesses for the next word, a crowd and the dot of every "i" and "?"; the page makes its own sound; needs no footage |
 | [one-table](one-table.html) | Twelve facts on twelve tiles: the camera flies from one to the next while each acts itself out, and pulls back to a finished poster; needs no footage |
+| [fade-by-hand](fade-by-hand.html) | A macro lens over an invented lighting desk: one fade is drawn, checked and sent, and then the sun comes up on exactly that curve; needs no footage |
 | [two-inks](two-inks.html) | One line as seven Swiss posters in red and blue ink, each made out of the one before, every move ending on the beat; the page makes its own sound; needs no footage |
 | [open-secret](open-secret.html) | A film title in cut paper: a keyhole turns out to be somebody and tells everyone; two words, no font; the page makes its own sound; needs no footage |
 | [drawn-to-scale](drawn-to-scale.html) | An argument in things one can count: one machine becomes 2,000, two files are marked and joined, and the difference is run along a ruler; needs no footage |
@@ -102,6 +103,8 @@ Small pieces that work in any design.
 - A whole camera as one list of times and views, cuts included, with `stage.keys`:
   `marked-transcript`, `CAMERA`.
 - Pull back evenly from a few letters to the whole picture: `set-in-type`, `camera`.
+- A real thin lens over a flat drawing, with things that stand up from it: `fade-by-hand`, `lens`
+  and `shoot`.
 - Fly from one view to the next at one even speed, rising a little on the way: `one-table`, `fly`
   and `STOPS`.
 - A race along a ruler in true millimetres, from 1 mm to 46 m, with everything smeared by as much
@@ -206,6 +209,8 @@ Small pieces that work in any design.
   `two-inks`, `plate` and `bare`.
 - Mix ink with the room in linear light: `light-behind`, the shader.
 - A word that stands among the clouds of a photo and is cleared bit by bit: `one-table`, `weather`.
+- A room of simple shapes with one sun behind the window, haze in its beam, and lamps that turn
+  redder as they are dimmed: `fade-by-hand`, `SET`.
 - Brushed steel from one conic gradient and a few hundred rings: `one-table`, `film`.
 - Lamps that switch on and light the wall around them: `signs-in-the-room`, `lamp`
   and `shine`.
@@ -237,6 +242,8 @@ Small pieces that work in any design.
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
   picture at once: `visual-evidence`, `frame` and `pairs`.
 - Boxes and x/y tags that sit on real letters: `torn-signal`, "measured" and `tag`.
+- One function says what is true at any time, and the whole interface is drawn from it:
+  `fade-by-hand`, `desk`.
 - Every number on screen is read off the thing it labels: `cursors-at-work`; counted as it is
   drawn: `one-dot`, `dot`.
 - Shares shown as dots whose areas always add up to one dot: `one-dot`, `guess`.
