@@ -1,11 +1,11 @@
 # Finished pages
 
-Thirty-six pages, each made for one clip. They are here to be read, not picked
+Thirty-seven pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
 the clip it was made for. The footage is not in this repository, except for
-`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot` and `one-table`: you can make those from their comments.
+`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table` and `two-inks`: you can make those from their comments.
 
 | Page | Idea |
 |---|---|
@@ -42,6 +42,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [torn-signal](torn-signal.html) | Twenty unlike pictures on one old screen, whose signal tears at every cut while small typed words stay calm; needs no footage |
 | [one-dot](one-dot.html) | One dot is the caret, the guesses for the next word, a crowd and the dot of every "i" and "?"; the page makes its own sound; needs no footage |
 | [one-table](one-table.html) | Twelve facts on twelve tiles: the camera flies from one to the next while each acts itself out, and pulls back to a finished poster; needs no footage |
+| [two-inks](two-inks.html) | One line as seven Swiss posters in red and blue ink, each made out of the one before, every move ending on the beat; the page makes its own sound; needs no footage |
 | [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
@@ -75,6 +76,8 @@ Small pieces that work in any design.
 - Cut nine tenths of the way in one frame, and let only the last tenth take time: `one-dot`, `land`.
 - Sound made by the page from the same times as the picture, each kind of event with a sound of
   its own, so that both change together: `one-dot`, `score`.
+- Moves that end on the beat instead of starting there, so that every rest is a finished poster:
+  `two-inks`, `lands`.
 - One word through a dozen printed typefaces, pinned at its middle: `paper-strips`, `clip`.
 - Slices of the frame that slide in from both sides and meet on the word:
   `sliced-titles`, `pile`.
@@ -110,6 +113,8 @@ Small pieces that work in any design.
 - Letters set round a dot that keeps its place and size, so thin weights come out huge:
   `one-dot`, `many` and `DOTS`.
 - A line that grows away from a caret which never moves: `one-dot`, `before` and `typing`.
+- A word printed twice, in two colours that slide together and turn dark as they meet:
+  `two-inks`, `register`.
 - Fill any box using the font's width axis: `loud-tiles`, `fill`.
 - Letters that swing up into place on a spring: `room-bursts-open`, `swing`.
 - Letters driven by the sound itself, a little before and after each one is said:
@@ -180,6 +185,8 @@ Small pieces that work in any design.
 - Words exposed into the film itself, under its dust and scratches: `archive-flicker`, `title`.
 - Mirrors that dim, slip and ghost at every turn: `kaleidoscope`, `through` and `seen`.
 - One frame as newspaper dots, two inks, a scan or chalk: `paper-strips`, `press`.
+- Two printing plates, multiplied only at the end, so type can cross any shape and still be read:
+  `two-inks`, `plate` and `bare`.
 - Mix ink with the room in linear light: `light-behind`, the shader.
 - A word that stands among the clouds of a photo and is cleared bit by bit: `one-table`, `weather`.
 - Brushed steel from one conic gradient and a few hundred rings: `one-table`, `film`.
@@ -206,6 +213,9 @@ Small pieces that work in any design.
   drawn: `one-dot`, `dot`.
 - Shares shown as dots whose areas always add up to one dot: `one-dot`, `guess`.
 - A disc that falls apart into a sunflower, and spirals found in it by colour alone: `one-dot`, `crowd`.
+- An eye that is only two discs crossing, opened, shut and blinked by one number: `two-inks`, `eye`.
+- A picture counted into squares and then figures, the higher the heavier: `two-inks`, `ink` and
+  `figure`.
 - Corners whose bend begins gently, not quarter circles: `one-table`, `tile`.
 - A contrast ratio worked out from the two colours on screen while one of them changes:
   `one-table`, `check`.

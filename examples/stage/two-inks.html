@@ -1,0 +1,292 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  One line, printed as seven posters that turn into each other: "a picture is a grid of
+  numbers until it looks back". Two hills and a sun are cut into squares, the squares turn
+  over and are figures, red and blue shut over them, and where the two cross an eye opens.
+  Its pupil is the sun of the first poster, so the end meets the start.
+  Suits a launch, a talk or a title about one idea: a short line and no speech.
+  Why it works: one shape always gets across. The next poster is made out of the last one,
+  so seven pictures read as one thought. A move ends on its beat, never after it, and then
+  nothing stirs: at every rest you could print the frame and hang it up.
+  Change first: the score, in beats; the words in `scene`; `HILLS` and the sun, which the
+  squares and figures are counted from; `RED` and `BLUE`, which have to turn dark together.
+  Craft: every colour lies on one of two plates, and only at the end are they multiplied. A
+  word on its own colour is gone, on the other it is dark, so type can cross anything and
+  still be read. A dark word is both plates at once: they come from two sides, and it turns
+  dark as they meet (`register`). The eye is no drawing but two discs over each other, and
+  one number, `high`, opens, shuts and blinks it. The figures are true, 0 for sky, 6 for
+  hill and 9 for sun, and the higher, the heavier, so the hills still show in them.
+  Everything stands on 16 columns and 9 rows of 120 pixels, the feet of the words as well.
+  Layers: one canvas, no footage. Font: Helvetica Neue, which comes with macOS. 1920x1080
+  at 60 frames a second and no motion blur: render with --shutter 0.
+  The clip only gives the length and the sound, and the page makes that sound itself. Stage
+  a silent clip, open it with `oc play`, run frames[0].score() in the browser's console, and
+  stage again with what it saves:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -frames:v 1476 silent.mp4
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -i two-inks.wav -frames:v 1476 inks.mp4
+  After FEVR's film of Mike Joyce's Swissted posters: flat colours, small type on the lines
+  of the pattern, and a shape that is handed on. It has many bands and as many colours; the
+  line, the pictures, the two plates and the large type are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #f2eee5; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="sheet" width="1920" height="1080"></canvas>
+<script>
+  // The sheet: 16 columns and 9 rows of squares. Everything is measured in them.
+  const M = 120, W = 1920, H = 1080, BEAT = .6, LEFT = M;
+  const PAPER = "#f2eee5", RED = "#f0391f", BLUE = "#2a62dc";
+  const FACE = '"Helvetica Neue"';
+
+  // ---- The score, in beats: when each thing lands ----
+  const HILL = 1, HILL2 = 2, PICTURE = 3;
+  const CUT = 6, GRID = [7, 7.5, 8, 8.5], ISA = 6.5;
+  const COUNT = 12, NUMBERS = 13;
+  const SHUT = 17, UNTIL = 18;
+  const OPEN = 21, LOOK = 22, LOOKS = 23, GLANCE = 25, BLINK = 26.5;
+  const CLOSE = 28, BACK = 29;
+  const SUN = 32, WHOLE = [33, 34, 35, 36], CLEAR = 40.5;
+  // The sun goes down a square at a time, and the squares and figures work it out again.
+  const SETS = [9, 10, 14, 15];
+
+  // The small print: from when, and what stands at the first, fifth, ninth and thirteenth line.
+  const SMALL = [
+    [3, CUT, ["Seven posters,\none line", "Two inks: red, blue.\nThe third is both.", "Sixteen columns,\nnine rows", "1"]],
+    [CUT, COUNT, ["128 squares", "The more hill or sun,\nthe fuller the square.", "The sun goes down\nrow by row.", "2"]],
+    [COUNT, SHUT, ["128 figures", "0 is sky, 6 is hill,\n9 is sun.", "This is all\na machine is given.", "3"]],
+    [SHUT, OPEN, ["Red above,\nblue below", "", "", "4"]],
+    [OPEN, CLOSE, ["Red over blue\nmakes an eye.", "", "", "5"]],
+    [BACK, SUN, ["6", "", "", ""]],
+    [WHOLE[3], CLEAR, ["", "", "", "7"]],
+  ];
+
+  // ---- How things move ----
+  // A move ends on its beat and not after it: slow away, fast across, and there.
+  const clamp = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, p) => a + (b - a) * p;
+  const curve = (p) => p < .62 ? .5 * (p / .62) ** 3.2 : 1 - .5 * ((1 - p) / .38) ** 2.6;
+  let now = 0;
+  const lands = (beat, long = 1) => curve(clamp((now - beat) / long + 1));
+
+  // ---- Two printing plates ----
+  // Red and blue are drawn on a sheet each, and only then laid over each other. So a
+  // shape may lie on its own colour and vanish, and on the other one it turns dark.
+  const sheet = document.getElementById("sheet").getContext("2d");
+  const plate = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c.getContext("2d"); };
+  const red = plate(), blue = plate(), INK = new Map([[red, RED], [blue, BLUE]]);
+  const both = [red, blue];
+  const box = (p, x, y, w, h) => { p.fillRect(x, y, w, h); };
+  const disc = (p, x, y, r) => { if (r > 0) { p.beginPath(); p.arc(x, y, r, 0, 7); p.fill(); } };
+  const within = (p, x, y, w, h, draw) => { p.save(); p.beginPath(); p.rect(x, y, w, h); p.clip(); draw(p); p.restore(); };
+  // Bare paper: taken out of both plates.
+  const bare = (draw) => both.forEach((p) => { p.save(); p.globalCompositeOperation = "destination-out"; draw(p); p.restore(); });
+  function face(p, size, weight = 700, tight = -.045) { p.font = `${weight} ${size}px ${FACE}`; p.letterSpacing = `${size * tight}px`; p.textBaseline = "alphabetic"; }
+    function set(p, text, x, y, size, weight, tight) { face(p, size, weight, tight); p.fillText(text, x - size * .06, y); }
+  // Up from behind the line it stands on.
+  const rise = (p, text, x, y, size, up, away = 0) => { if (up > 0 && away < 1) within(p, 0, y - size * .8, W, size * 1.02, () => set(p, text, x, y + (1 - up) * size * 1.02 - away * size * 1.02, size)); };
+  // The two plates come from both sides and meet: the word is dark when they are in register.
+  function register(text, x, y, size, near, from = W) {
+    if (near <= 0) return;
+    set(red, text, x + (1 - near) * from, y, size); set(blue, text, x - (1 - near) * from, y, size);
+  }
+
+  // ---- The picture: two hills and a sun, on the lines of the sheet ----
+  const FOOT = 8 * M, HILLS = [[4 * M, 2 * M], [11 * M, 4 * M]], SUNR = 2 * M;
+  const sunset = (beat) => SETS.filter((s) => beat >= s).length;
+  const SUNX = 13 * M, SUNY = 3.5 * M;
+  const hill = (p, [x, y], up) => { const h = (FOOT - y) * up; p.beginPath(); p.moveTo(x - (FOOT - y), FOOT + (FOOT - y) - h); p.lineTo(x, y + (FOOT - y) - h); p.lineTo(x + (FOOT - y), FOOT + (FOOT - y) - h); p.fill(); };
+  // How much of a square is inked, 0 to 1, with the sun so many rows lower.
+  const memo = {};
+  function ink(col, row, low) {
+    return memo[[col, row, low]] ??= (() => {
+      let sum = 0;
+      for (let i = 0; i < 12; i++) for (let k = 0; k < 12; k++) {
+        const x = (col + (i + .5) / 12) * M, y = (row + (k + .5) / 12) * M;
+        const land = HILLS.some(([a, b]) => y - b > Math.abs(x - a)), sun = Math.hypot(x - SUNX, y - SUNY - low * M) < SUNR;
+        sum += sun && !land ? 1 : land ? .62 : 0;
+      }
+      return sum / 144;
+    })();
+  }
+
+  const scene = {
+    picture() {
+      disc(red, SUNX, SUNY, SUNR);
+      within(blue, 0, 0, W, FOOT, () => HILLS.forEach((h, i) => { const up = lands([HILL, HILL2][i]); if (up > 0) hill(blue, h, up); }));
+      stage.says("a picture", () => register("a picture", LEFT, 7 * M, 420, lands(PICTURE)));
+    },
+
+    grid() {
+      // The picture is cut from the left, column by column, and each square shrinks to its share.
+      const front = lands(CUT, 1) * 17;
+      within(red, front * M, 0, W, FOOT, () => disc(red, SUNX, SUNY, SUNR));
+      within(blue, front * M, 0, W, FOOT, () => HILLS.forEach((h) => hill(blue, h, 1)));
+      const gone = now >= COUNT - 1;
+      for (let col = 0; col < 16; col++) for (let row = 0; row < 8; row++) {
+        const born = clamp((front - col) / 2); if (!born) continue;
+        const size = Math.round(M * mix(1, share(col, row), curve(born)) / 2) * 2, x = (col + .5) * M - size / 2, y = (row + .5) * M - size / 2;
+        // Its figure turns up under it, row by row.
+        const turn = clamp((now - (COUNT - 1) - row * .09) / .3);
+        if (turn < .5) box(blue, x, y + size * turn, size, size * (1 - 2 * turn));
+        else figure(col, row, (turn - .5) * 2);
+      }
+      stage.says("is a", () => rise(red, "is a", LEFT, 3 * M, 300, lands(ISA), lands(COUNT - .5)));
+      stage.says("grid", () => [..."grid"].forEach((letter, i) => {
+        const down = lands(GRID[i]), away = lands(COUNT - .6 + i * .2);
+        if (down > 0 && away < 1) set(red, letter, LEFT + GRIDX[i], 7 * M + (away * 1.2 - (1 - down)) * H, 600);
+      }));
+    },
+
+    numbers() {
+      for (let col = 0; col < 16; col++) for (let row = 0; row < 8; row++) figure(col, row, 1);
+      stage.says("of", () => rise(red, "of", LEFT, 3 * M, 300, lands(NUMBERS - .5)));
+      stage.says("numbers", () => rise(red, "numbers", LEFT, 7 * M, 430, lands(NUMBERS)));
+      const shut = lands(SHUT);
+      if (shut > 0) lids(shut);
+    },
+
+    until() { lids(1); halves(lands(UNTIL), lands(OPEN)); },
+
+    eye() {
+      const h = 300 * lands(OPEN) * (1 - blink()), zoom = lands(CLOSE), turn = lands(GLANCE, .7);
+      const a = mix(720, 2600, zoom), high = mix(h, 1500, zoom), cy = mix(SEAM, H / 2, zoom), R = (a * a + high * high) / (2 * Math.max(high, .02));
+      disc(red, W / 2, cy + high - R, R); disc(blue, W / 2, cy - high + R, R);
+      halves(1, lands(OPEN));
+      const look = lands(LOOK), x = mix(mix(5, 11, turn), 8, now < BLINK ? 0 : 1) * M, iris = mix(190 * look, 800, zoom), pupil = mix(95 * look, 480, zoom);
+      if (iris > 1) {
+        // Only what lies between the lids is seen of it.
+        const open = (p) => { p.beginPath(); p.arc(W / 2, cy + high - R, R, 0, 7); p.clip(); p.beginPath(); p.arc(W / 2, cy - high + R, R, 0, 7); p.clip(); };
+        bare((p) => { open(p); disc(p, x, cy, iris); });
+        red.save(); open(red); disc(red, x, cy, pupil); red.restore();
+      }
+      if (now < CLOSE) stage.says("it looks", () => rise(blue, "it looks", LEFT, 2 * M, 270, lands(LOOKS), lands(CLOSE - .4, .6)));
+      stage.says("back", () => { const up = lands(BACK); if (up > 0) { blue.save(); blue.beginPath(); blue.arc(W / 2, cy, pupil, 0, 7); blue.clip(); set(blue, "back", BACKX, BACKY + (1 - up) * 800, 380); blue.restore(); } });
+    },
+
+    whole() {
+      // The iris runs out over the sheet, and its pupil is the sun again.
+      const p = lands(SUN);
+      box(red, 0, 0, W, H); box(blue, 0, 0, W, H);
+      bare((q) => disc(q, W / 2, H / 2, mix(800, 1130, clamp(p * 2))));
+      const away = lands(CLEAR);
+      disc(red, mix(W / 2, SUNX, p), mix(H / 2, SUNY, p), mix(480, SUNR, p));
+      const last = clamp((now - SUN + 1) / .5);
+      if (last < 1) stage.says("back", () => within(blue, 0, 0, W, 760, () => set(blue, "back", BACKX, BACKY + curve(last) * 500, 380)));
+      if (away < 1) LINES.forEach((text, i) => stage.says(text, () => register(text, LEFT, (2 + 2 * i) * M, 210, lands(WHOLE[i]) - away)));
+    },
+  };
+  const LINES = ["a picture is", "a grid of numbers", "until it", "looks back."];
+  const BACKX = W / 2 - 403, BACKY = 672, GRIDX = [0, 4 * M, 8 * M, 10 * M], SEAM = 5 * M;
+  const share = (col, row) => mix(.12, .94, ink(col, row, sunset(now)));
+
+  // The higher the figure, the heavier it is printed: so the picture still shows.
+  const HEFT = [100, 200, 300, 300, 300, 400, 400, 500, 700, 700];
+  function figure(col, row, open) {
+    const n = Math.round(ink(col, row, sunset(now)) * 9);
+    blue.save(); blue.translate((col + .5) * M, (row + .5) * M); blue.scale(1, open);
+    face(blue, 118, HEFT[n], 0); blue.textAlign = "center"; blue.fillText(n, 0, 42); blue.textAlign = "left"; blue.restore();
+  }
+  // Red comes down, blue comes up, and each wipes out what the other has there.
+  function lids(p) {
+    red.clearRect(0, H - (H - SEAM) * p, W, H); blue.clearRect(0, 0, W, SEAM * p);
+    box(red, 0, 0, W, SEAM * p); box(blue, 0, H - (H - SEAM) * p, W, H);
+  }
+  // One word, cut along the seam: above it is printed in blue on red, below in red on blue.
+  function halves(near, away) {
+    if (near <= 0 || away >= 1) return;
+    const word = (p, x) => set(p, "until", x, 7 * M, 780);
+    stage.says("until", () => {
+      within(blue, 0, 0, W, SEAM, () => word(blue, LEFT + ((1 - near) + away) * W));
+      within(red, 0, SEAM, W, H, () => word(red, LEFT - ((1 - near) + away) * W));
+    });
+  }
+  const blink = () => { const d = Math.abs(now - BLINK) / .3; return d < 1 ? 1 - d * d : 0; };
+
+  function small() {
+    for (const [from, to, notes] of SMALL) if (now >= from && now < to - .75) notes.forEach((note, i) => note && stage.says(note.replaceAll("\n", " "), () => {
+      const dark = from < SHUT || from > SUN, print = (p) => { face(p, 27, 700, -.005); note.split("\n").forEach((line, k) => p.fillText(line, (1 + 4 * i) * M, 8 * M + 36 + 31 * k)); };
+      if (dark) both.forEach(print); else bare(print);
+    }));
+  }
+
+  const PLAN = [[0, "picture"], [CUT - 1, "grid"], [COUNT, "numbers"], [SHUT, "until"], [OPEN - 1, "eye"], [SUN - 1, "whole"]];
+  const frame = (beat) => Math.round(beat * BEAT * stage.fps) / stage.fps;
+  PLAN.forEach(([from, name], i) => stage.scene(name, frame(from), PLAN[i + 1] ? frame(PLAN[i + 1][0]) : Infinity, () => {
+    now = stage.time / BEAT + 1e-4;
+    for (const p of both) { p.clearRect(0, 0, W, H); p.fillStyle = INK.get(p); }
+    scene[name](); small();
+    sheet.globalCompositeOperation = "source-over"; sheet.fillStyle = PAPER; sheet.fillRect(0, 0, W, H);
+    sheet.globalCompositeOperation = "multiply"; for (const p of both) sheet.drawImage(p.canvas, 0, 0);
+  }));
+
+  // ---- The sound ----
+  // Made here from the same beats as the picture: in the console of the page `oc play`
+  // opens, frames[0].score() saves two-inks.wav.
+  async function score() {
+    const RATE = 48000, sound = new OfflineAudioContext(2, Math.ceil(stage.duration * RATE), RATE), hz = (note) => 440 * 2 ** ((note - 69) / 12);
+    const out = sound.createDynamicsCompressor(), dry = sound.createGain(), room = sound.createConvolver(), wet = sound.createGain();
+    out.threshold.value = -10; out.ratio.value = 3; out.attack.value = .004; out.release.value = .12;
+    dry.connect(out); room.connect(wet).connect(out); wet.gain.value = .5; out.connect(sound.destination);
+    let last = 1; const random = () => (last = last * 16807 % 2147483647) / 2147483647;
+    const noise = sound.createBuffer(1, RATE * 2, RATE), hiss = noise.getChannelData(0); for (let i = 0; i < hiss.length; i++) hiss[i] = random() * 2 - 1;
+    const tail = sound.createBuffer(2, RATE * 1.4, RATE);
+    for (const c of [0, 1]) { const d = tail.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (random() * 2 - 1) * Math.exp(-i / RATE / .24) * Math.min(1, i / 400) * .06; }
+    room.buffer = tail;
+
+    // A source that swells in, dies away, and stands somewhere between the ears.
+    function voice(source, at, long, loud, { send = .3, pan = 0, attack = .002, filter } = {}) {
+      const gain = sound.createGain(), place = sound.createStereoPanner(), echo = sound.createGain();
+      gain.gain.value = 0; gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(loud, at + attack); gain.gain.setTargetAtTime(0, at + attack, long / 4);
+      place.pan.value = pan; echo.gain.value = send;
+      (filter ? source.connect(filter) : source).connect(gain).connect(place); place.connect(dry); place.connect(echo).connect(room);
+      source.start(at); source.stop(at + long * 2 + .05);
+    }
+    const wave = (at, type, from, to = from, long = .1) => { const o = sound.createOscillator(); o.type = type; o.frequency.setValueAtTime(from, at); if (to !== from) o.frequency.exponentialRampToValueAtTime(to, at + long); return o; };
+    const air = () => { const n = sound.createBufferSource(); n.buffer = noise; n.loop = true; return n; };
+    const band = (type, f, q = .7) => { const b = sound.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+
+    const at = frame;
+    // The press: a plate comes down on the paper.
+    const press = (t, loud = .6, low = 46) => { voice(wave(t, "sine", low * 3.6, low, .06), t, .3, loud, { send: .06 }); voice(air(), t, .012, loud * .3, { send: .1, filter: band("bandpass", 1500) }); voice(wave(t, "triangle", 1900, 900, .02), t, .03, loud * .1, { send: .2 }); };
+    // The air it pushes away first, which stops when it lands.
+    const push = (t, long = .45, loud = .1, pan = 0, top = 2600) => { const n = air(), f = band("bandpass", 250, 1), g = sound.createGain(), side = sound.createStereoPanner(), from = Math.max(0, t - long); f.frequency.setValueAtTime(250, from); f.frequency.exponentialRampToValueAtTime(top, t); g.gain.value = 0; g.gain.setValueAtTime(.0005, from); g.gain.exponentialRampToValueAtTime(loud, t - .012); g.gain.linearRampToValueAtTime(0, t); side.pan.value = pan; n.connect(f).connect(g).connect(side).connect(dry); n.start(from); n.stop(t + .02); };
+    const pluck = (t, note, loud = .12, pan = 0, long = .5) => { voice(wave(t, "triangle", hz(note)), t, long, loud, { pan, send: .25 }); voice(wave(t, "sine", hz(note + 12)), t, long * .4, loud * .4, { pan, send: .25 }); };
+    const chord = (t, notes, loud = .08, long = 1) => notes.forEach((note, i) => pluck(t, note, loud, (i / Math.max(1, notes.length - 1) - .5) * .8, long));
+    const flap = (t, loud = .06, pan = 0, f = 3200) => voice(air(), t, .016, loud, { send: .08, pan, filter: band("bandpass", f, 1.6) });
+    const hat = (t, loud = .03) => voice(air(), t, .03, loud, { send: .03, pan: .2, filter: band("highpass", 8500) });
+    // Red has one pair of notes, blue another, and dark is both at once: as with the inks.
+    const R = [57, 64], B = [50, 62], BOTH = [38, 50, 57, 62, 66];
+    const land = (beat, notes, { hit = .55, loud = .1, long = .9, wind = .1, pan = 0 } = {}) => { if (wind) push(at(beat), .45, wind, pan); press(at(beat), hit); chord(at(beat), notes, loud, long); };
+
+    // The clock: a tick on every half beat, and the drum on the beat, but not while it waits.
+    for (let n = 0; n < 41; n += .5) { hat(at(n), n % 1 ? .045 : .02); if (n % 1 === 0 && n > 3 && !(n >= UNTIL && n < OPEN) && n < CLEAR - 1) press(at(n), .2); }
+    chord(.02, R, .07, 1.2);
+    land(HILL, B, { pan: -.4 }); land(HILL2, [50, 65], { pan: .3 }); land(PICTURE, BOTH, { hit: .75 });
+    // The cut: sixteen columns, each as high as what stands in it.
+    for (let col = 0; col < 16; col++) { let p = 0; while (p < 1 && curve(p) * 17 < col + 1) p += .005; const t = at(CUT - 1) + p * BEAT; let sum = 0; for (let row = 0; row < 8; row++) sum += ink(col, row, 0); pluck(t, [62, 64, 66, 69, 71, 74, 76, 78, 81][Math.min(8, Math.round(sum * 1.6))], .07, col / 8 - 1, .2); flap(t, .08, col / 8 - 1); }
+    land(CUT, B, { wind: 0, hit: .4 }); land(ISA, [69], { hit: .25, wind: .05 });
+    GRID.forEach((beat, i) => land(beat, [[57, 64], [57, 66], [57, 69], [57, 74]][i], { pan: i * .4 - .6, wind: .08 }));
+    SETS.forEach((beat, i) => pluck(at(beat), [81, 78, 76, 74][i], .1, .5, .7));
+    for (let row = 0; row < 8; row++) for (let k = 0; k < 4; k++) flap(at(COUNT - 1) + (row * .09 + .15) * BEAT + k * .009, .07, k * .4 - .6, 2400 + 260 * row);
+    land(NUMBERS - .5, [64], { hit: .25, wind: .05 }); land(NUMBERS, [45, 57, 64, 69], { hit: .7 });
+    push(at(SHUT), .6, .22, 0, 1400); press(at(SHUT), .95, 38); chord(at(SHUT), [38, 45], .13, 2);
+    push(at(UNTIL), .5, .09, -.7); push(at(UNTIL), .5, .09, .7); press(at(UNTIL), .4); chord(at(UNTIL), [57, 64, 70], .07, 1.8);
+    { const t = at(OPEN); voice(wave(t - .6, "triangle", hz(45), hz(57), .58), t - .6, 1.1, .1, { attack: .4 }); }
+    land(OPEN, B, { hit: .5, long: 1.4 }); pluck(at(LOOK), 78, .14, -.5); land(LOOKS, [57, 62, 69], { hit: .5 });
+    push(at(GLANCE), .4, .1, 0, 3600); pluck(at(GLANCE), 81, .14, .6); flap(at(BLINK) - .02, .3, 0, 1800); flap(at(BLINK) + .16, .22, 0, 2600);
+    push(at(CLOSE), .6, .26, 0, 3000); press(at(CLOSE), .95, 36); chord(at(CLOSE), [38, 45, 53], .1, 1.6); land(BACK, [38, 50, 57, 65, 69], { hit: .95, loud: .1, long: 1.8 });
+    push(at(SUN), .6, .1, .5, 1800); press(at(SUN), .45); chord(at(SUN), R, .09, 1.2);
+    WHOLE.forEach((beat, i) => land(beat, [[50, 62, 66], [47, 62, 66], [43, 59, 62], BOTH][i], { hit: .5 + .1 * i, long: i === 3 ? 2.4 : .8 }));
+    push(at(CLEAR), .5, .12, -.6); push(at(CLEAR), .5, .12, .6);
+
+    // As a 16-bit WAV file, its loudest moment just under full.
+    const made = await sound.startRendering(), sides = [made.getChannelData(0), made.getChannelData(1)], top = Math.max(...sides.map((d) => d.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
+    const file = new DataView(new ArrayBuffer(44 + made.length * 4)), text = (at, word) => [...word].forEach((c, i) => file.setUint8(at + i, c.charCodeAt(0)));
+    text(0, "RIFF"); file.setUint32(4, 36 + made.length * 4, true); text(8, "WAVEfmt "); [[16, 16, 4], [20, 1, 2], [22, 2, 2], [24, RATE, 4], [28, RATE * 4, 4], [32, 4, 2], [34, 16, 2], [40, made.length * 4, 4]].forEach(([at, v, bytes]) => bytes === 4 ? file.setUint32(at, v, true) : file.setUint16(at, v, true)); text(36, "data");
+    for (let i = 0; i < made.length; i++) for (const c of [0, 1]) file.setInt16(44 + i * 4 + c * 2, sides[c][i] / top * .84 * 32767, true);
+    const wav = new Blob([file.buffer], { type: "audio/wav" });
+    Object.assign(document.createElement("a"), { href: URL.createObjectURL(wav), download: "two-inks.wav" }).click();
+    return wav;
+  }
+</script>
