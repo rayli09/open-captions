@@ -317,7 +317,7 @@ pub fn render(
     let size = (size.0 & !1, size.1 & !1);
     let mut writer = Writer::open(size, &stage.rate, Pixels::Planes, sound, quality, out)?;
     let size = (size.0 as usize, size.1 as usize);
-    let mut plates = Planes::open(&stage.source, stage.from, &stage.rate, size, Fit::Own)?;
+    let mut plates = Planes::open(&stage.source, stage.from, 1.0, &stage.rate, size, Fit::Own)?;
     std::thread::scope(|s| {
         let (sender, plates_read) = std::sync::mpsc::sync_channel(8);
         s.spawn(move || {
@@ -424,7 +424,7 @@ pub(crate) fn serve(stage: &Stage, footage: Arc<Footage>) -> Serve {
         if path == "/__sound" {
             // The clip's, or silence as long.
             let sound = sound.get_or_init(|| {
-                let mut sound = video::sound(&stage.source, stage.from, stage.duration());
+                let mut sound = video::sound(&stage.source, stage.from, stage.duration(), 1.0);
                 let length = (stage.duration() * f64::from(SOUND_RATE)).ceil() as usize * 2;
                 sound.resize(length, 0);
                 Arc::new(video::wav(&sound))

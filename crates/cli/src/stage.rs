@@ -44,13 +44,27 @@ pub enum Tools {
     ///   [{"clip": "talk.mp4", "from": 12.4, "to": 15.1, "words": "talk.json"},
     ///    {"clip": "talk.mp4", "from": 31, "to": 36.5, "words": "talk.json",
     ///     "show": {"clip": "desk.mp4", "from": 3}},
-    ///    {"empty": 1.5}]
+    ///    {"clip": "run.mp4", "from": 2, "to": 4, "speed": 0.5, "dissolve": 0.5},
+    ///    {"clip": "map.png", "to": 3},
+    ///    {"empty": 1.5, "dissolve": 1}]
     ///
     /// Pieces follow each other. "show" puts another picture over the sound: a view of
     /// something else, or the next speaker seen before he is heard. "empty" is black and
-    /// silent. The first clip seen sets the frame rate and, without --size, the size; others
-    /// are made to fill it. The words go beside OUT, as NAME.words.json, for `stage`. Music and
-    /// other sound belong in the page: stage.score.
+    /// silent. A clip may be a still picture, silent, for as long as it says.
+    ///
+    /// "speed" 2 is twice as fast, in half the time; voices keep their pitch, and the words
+    /// move with them. "show" has a speed of its own. Slowed down, frames are repeated
+    /// unless the clip has more of them than the video.
+    ///
+    /// "dissolve" lays the start of a piece over the end of the one before for so many
+    /// seconds, picture and sound, so the video gets that much shorter. From black it needs
+    /// an "empty" before it or to be first; to black, an "empty" that dissolves in. A voice
+    /// goes on unbroken where both pieces hold the same seconds of one clip: 0 to 5.5,
+    /// then 5 to 9 with a "dissolve" of 0.5.
+    ///
+    /// The first clip seen that is no still sets the frame rate and, without --size, the
+    /// size; others are made to fill it. The words go beside OUT, as NAME.words.json, for
+    /// `stage`. Music and other sound belong in the page: stage.score.
     #[command(verbatim_doc_comment)]
     Cut {
         list: PathBuf,
@@ -606,9 +620,16 @@ fn join(list: &Path, out: &Path, size: Option<(u32, u32)>) -> Result<(), String>
             eprintln!("{done} frames");
         }
     })?;
-    let name = |(clip, from, to): &(PathBuf, f64, f64)| {
-        let name = clip.file_name().unwrap_or_default().to_string_lossy();
-        format!("{name} {from:.2}-{to:.2}s")
+    let name = |part: &cut::Stretch| {
+        let name = part.clip.file_name().unwrap_or_default().to_string_lossy();
+        if part.still {
+            return name.to_string();
+        }
+        let speed = match part.speed {
+            1.0 => String::new(),
+            speed => format!(" at {speed}x"),
+        };
+        format!("{name} {:.2}-{:.2}s{speed}", part.from, part.to)
     };
     for piece in &made.pieces {
         let heard = piece.heard.as_ref().map_or("empty".to_string(), name);

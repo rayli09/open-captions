@@ -44,7 +44,7 @@ Done means both:
 |---|---|---|
 | `words` | What is said, when each word starts and ends, and which words the engine was unsure of | Works on macOS 26, with Apple's speech engine: under 2 s for a 77 s clip, on the Mac itself. Elsewhere, bring the JSON |
 | `hear` | Loudness over time, sudden starts, quiet stretches, the start, loudness and pitch of each word | Works. Words that run together may have no start of their own |
-| `cut` | Pieces of clips joined into one, by a list; another picture over the same sound; the words moved along, and those a cut goes through | Works, to the frame. Hard cuts only, one speed, no stills |
+| `cut` | Pieces of clips and still pictures joined into one, by a list; another picture over the same sound; slower or faster at the same pitch; dissolves, also from and to black; the words moved along, and those a cut goes through | Works, to the frame. Slow motion repeats frames, it makes no new ones. Slowed to 0.4, a voice comes about 0.02 s early |
 | `look` | Shot cuts, faces, people, writing already in the picture, and areas that stay free, with their brightness, detail and colour | Works, on a Mac |
 | `matte` | Soft cut-outs of a person or a named object, as layers, and a list of the separate pieces it caught | Works for people, on macOS 14 or later; `--pick x,y` keeps one of several. Most hands and dark cloth hold. Furniture beside a person can come and go, and a very fast hand can drop for a few frames |
 | `room` | The footage without its cut-outs, from moments when nobody stood there | Works. What was always hidden is guessed as a smooth blur, and it says how much that is. About 0.15 s per 1080p frame |

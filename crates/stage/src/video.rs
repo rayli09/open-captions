@@ -10,7 +10,9 @@ use serde_json::Value;
 
 pub struct Info {
     pub rate: String,
+    /// Nothing for a still picture.
     pub duration: f64,
+    pub still: bool,
     matrix: &'static str,
 }
 
@@ -34,7 +36,7 @@ pub fn probe(video: &Path) -> Result<Info, String> {
             "-show_entries",
             "stream=height,avg_frame_rate,color_space,color_transfer,duration",
         ])
-        .args(["-show_entries", "format=duration"])
+        .args(["-show_entries", "format=format_name,duration"])
         .arg(video)
         .output()
         .map_err(|e| format!("running ffprobe: {e}"))?;
@@ -58,6 +60,8 @@ pub fn probe(video: &Path) -> Result<Info, String> {
     }
     let text = stream["avg_frame_rate"].as_str().unwrap_or("");
     rate(text).ok_or_else(missing)?;
+    let format = shown["format"]["format_name"].as_str().unwrap_or("");
+    let still = format == "image2" || format.ends_with("_pipe");
     // Untagged HD is BT.709 everywhere but in ffmpeg's own defaults.
     let matrix = match stream["color_space"].as_str() {
         None | Some("unknown") if height >= 720 => "bt709",
@@ -70,16 +74,29 @@ pub fn probe(video: &Path) -> Result<Info, String> {
         duration: [&stream["duration"], &shown["format"]["duration"]]
             .iter()
             .find_map(|d| d.as_str()?.parse().ok())
+            .filter(|_| !still)
+            .or(still.then_some(0.0))
             .ok_or_else(missing)?,
+        still,
         matrix,
     })
+}
+
+/// ffmpeg, about to be given a file to read from a moment on.
+fn open(info: &Info, from: f64) -> Command {
+    let mut ffmpeg = Command::new("ffmpeg");
+    ffmpeg.args(["-v", "error", "-nostdin"]);
+    // Going to a moment of a picture, even the first, finds nothing in some.
+    if !info.still {
+        ffmpeg.args(["-ss", &from.to_string()]);
+    }
+    ffmpeg
 }
 
 /// ffmpeg, set up to give every frame of a stretch of video as RGB. The first is
 /// the one showing at `from`.
 pub(crate) fn decode(video: &Path, info: &Info, from: f64, to: Option<f64>, size: &str) -> Command {
-    let mut ffmpeg = Command::new("ffmpeg");
-    ffmpeg.args(["-v", "error", "-nostdin", "-ss", &from.to_string()]);
+    let mut ffmpeg = open(info, from);
     if let Some(to) = to {
         ffmpeg.args(["-t", &(to - from).to_string()]);
     }
@@ -112,10 +129,12 @@ pub(crate) struct Planes {
 }
 
 impl Planes {
-    /// `width` and `height` are even. Runs on to the end of the video.
+    /// `width` and `height` are even. Runs on to the end of the video; a still picture
+    /// is one frame. At another speed than 1, a frame is the one showing at its moment.
     pub fn open(
         video: &Path,
         from: f64,
+        speed: f64,
         rate: &str,
         (width, height): (usize, usize),
         fit: Fit,
@@ -128,12 +147,21 @@ impl Planes {
                 "",
             ),
         };
-        let child = Command::new("ffmpeg")
-            .args(["-v", "error", "-nostdin", "-ss", &from.to_string(), "-i"])
+        let time = if info.still {
+            // What is clear in a picture is black.
+            "format=gbrap,premultiply=inplace=1".to_string()
+        } else if speed == 1.0 {
+            format!("fps={rate}:start_time=0")
+        } else {
+            // A thousandth early, so that a frame due just now is not missed by a rounding.
+            format!("settb=AVTB,setpts=(PTS-1000)/{speed},fps={rate}:start_time=0:round=up")
+        };
+        let child = open(&info, from)
+            .arg("-i")
             .arg(video)
             .args(["-map", "0:v:0", "-vf"])
             .arg(format!(
-                "fps={rate}:start_time=0,scale={scale}in_color_matrix={}:out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+lanczos,format=yuv420p,crop={width}:{height}{place}",
+                "{time},scale={scale}in_color_matrix={}:out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+lanczos,format=yuv420p,crop={width}:{height}{place}",
                 info.matrix
             ))
             .args(["-f", "rawvideo", "-"])
@@ -214,15 +242,23 @@ pub(crate) fn first(video: &Path) -> Result<RgbImage, String> {
 /// Samples a second in every sound made here, for each of two sides.
 pub const SOUND_RATE: u32 = 48_000;
 
-/// A stretch of a clip's sound, two sides taking turns. It is shorter where the sound
-/// ends early, and nothing where there is none.
-pub(crate) fn sound(clip: &Path, from: f64, length: f64) -> Vec<i16> {
+/// A stretch of a clip's sound, two sides taking turns, played at a speed without a change
+/// of pitch. It is shorter where the sound ends early, and nothing where there is none.
+pub(crate) fn sound(clip: &Path, from: f64, length: f64, speed: f64) -> Vec<i16> {
+    // The sound may start later than the picture; the gap is kept as silence.
+    let mut filter = "aresample=async=1:first_pts=0".to_string();
+    // One step goes no lower than half, and above double it leaves sound out.
+    let mut left = speed;
+    while left != 1.0 {
+        let step = left.clamp(0.5, 2.0);
+        filter += &format!(",atempo={step}");
+        left /= step;
+    }
     let bytes = Command::new("ffmpeg")
         .args(["-v", "error", "-nostdin", "-ss", &from.to_string()])
         .args(["-t", &length.to_string(), "-i"])
         .arg(clip)
-        // The sound may start later than the picture; the gap is kept as silence.
-        .args(["-map", "0:a:0", "-af", "aresample=async=1:first_pts=0"])
+        .args(["-map", "0:a:0", "-af", &filter])
         .args([
             "-ac",
             "2",
