@@ -43,9 +43,33 @@ ffmpeg/ffprobe with libass on PATH.
 CLI: open-captions make words.json captions.ass --style netflix ·
 open-captions burn in.mp4 out.mp4 captions.ass · open-captions styles
 
+Dynamic captions (in progress, Rust CLI only): design on an open web page over
+the footage, with people cut out as a layer so words can go behind them.
+
+    open-captions words in.mp4 words.json          # what is said, and when; macOS 26
+    open-captions look in.mp4 --out look.png       # shots, faces, free areas
+    open-captions stage in.mp4 shot --words words.json --from 3 --to 6
+    open-captions look shot                        # the same facts for the page
+    open-captions hear shot                        # when words really start
+    open-captions matte shot                       # people, on macOS 14 or later
+    open-captions track shot                       # keep words on a wall
+    # edit shot/index.html: any HTML, CSS, SVG, canvas or WebGL
+    open-captions see shot look.png --at 0.5,1.2   # or --strip 0.5,0.9
+    open-captions check shot                       # what a viewer can see, and when
+    open-captions compare shot reference.mp4 beside.png --from 1.2,14
+    open-captions render shot out.mp4 --shutter 180
+
+Each command works alone; `--help` on any of them says more. The new page
+explains itself in a comment. Finished pages to
+learn from are in [examples/stage](examples/stage), and
+[skills/editorial-captions](skills/editorial-captions/SKILL.md) teaches an agent
+the whole loop.
+
+Needs Chrome as well as ffmpeg.
+
 ## Showcase
 
-Every preset and overlay look over footage, in a grid:
+Every preset and overlay look, burned with libass over footage:
 
 <img src="docs/assets/showcase.avif" width="540" alt="All caption styles over a stormy sea photograph">
 
@@ -55,18 +79,20 @@ Background: Picsum photo id 1019, blurred and darkened. Regenerate with `cargo r
 
 | Preset | Look |
 | --- | --- |
-| default_style() | Serif card low in a portrait frame, speaking word highlighted |
-| netflix_style() | White sans on a 75%-black box, no highlight |
+| default_style() | Georgia card low in a portrait frame, soft halo, speaking word in pale butter |
+| netflix_style() | Neutral Arial on a 75%-black box, two balanced lines, no highlight |
 | plain_style(...) | Monospace cards, every word the same colour |
-| paper_style() | Dark mono ink on paper-white outline, no highlight |
-| broadcast_sdh_style(w, h) | BBC/streaming SDH: opaque black box, 42x2, CPS-timed |
-| youtube_player_style(w, h) | Roboto on the 75% player box, 42x2 |
-| tiktok_pop_style(accent, h) / hormozi_style(h) | Big bold words, word highlight + bold |
-| zackd_style(h) | Calm Verdana narration, thin outline, no highlight |
+| paper_style() | Dark mono ink on a strip of warm paper, no highlight |
+| broadcast_sdh_style(w, h) | BBC/streaming SDH: opaque near-black box, two lines (42 chars wide, 30 in portrait), CPS-timed |
+| youtube_player_style(w, h) | Inter on the 75% player box, two lines (42 chars wide, 30 in portrait) |
+| tiktok_pop_style(accent, h) / hormozi_style(h) | Big, tight Inter ExtraBold; the highlight eases word to word |
+| zackd_style(h) | Calm Verdana narration, soft halo, no highlight |
 | blender_style(w, h) / retrieval_style() / dialogue_style() / uppercase_style() | Frame-sized, backing-strip, wide-card and capitals variants |
 
 Highlight modes: word (speaking word recolours), karaoke (sweep),
-none (plain). Overlay looks (heavy caption, karaoke plates, hook,
+none (plain). Finish is three numbers on the style: `blur` (halo
+softness), `tracking` (letter spacing) and `ease_ms` (fades and highlight
+hand-off). Overlay looks (caption, karaoke plates, hook,
 credit, nametag, labels) live in open_captions.overlay.
 
 ## Architecture

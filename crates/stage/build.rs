@@ -1,0 +1,41 @@
+//! On a Mac, compiles the bridge to Apple Vision and Speech into a static library.
+
+use std::path::PathBuf;
+use std::process::Command;
+
+fn main() {
+    println!("cargo:rerun-if-changed=src/vision.swift");
+    println!("cargo:rerun-if-changed=src/speech.swift");
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("macos") {
+        return;
+    }
+    let out = PathBuf::from(std::env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
+    let arch = match std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
+        Ok("aarch64") => "arm64",
+        _ => "x86_64",
+    };
+    let status = Command::new("swiftc")
+        .args(["-O", "-parse-as-library", "-emit-library", "-static"])
+        .args(["-module-name", "OpenCaptionsApple"])
+        .args(["-target", &format!("{arch}-apple-macosx14.0")])
+        .args(["src/vision.swift", "src/speech.swift"])
+        .arg("-o")
+        .arg(out.join("libopen_captions_apple.a"))
+        .status()
+        .expect("swiftc comes with the Xcode command line tools");
+    assert!(status.success(), "swiftc could not build the Swift bridge");
+    let sdk = Command::new("xcrun")
+        .args(["--show-sdk-path"])
+        .output()
+        .expect("xcrun comes with the Xcode command line tools");
+    let sdk = String::from_utf8_lossy(&sdk.stdout).trim().to_string();
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-search=native={sdk}/usr/lib/swift");
+    println!("cargo:rustc-link-lib=static=open_captions_apple");
+    println!("cargo:rustc-link-lib=framework=Vision");
+    println!("cargo:rustc-link-lib=framework=CoreVideo");
+    println!("cargo:rustc-link-lib=framework=AVFoundation");
+    println!("cargo:rustc-link-lib=framework=Speech");
+    // For this crate's own tests; `crates/cli/build.rs` does it for the binaries.
+    println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
+}

@@ -1,4 +1,7 @@
-//! open-captions command line: make captions, burn them in, list presets.
+//! open-captions command line: subtitles from presets, and the dynamic caption
+//! tools.
+
+mod stage;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -18,6 +21,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
+    #[command(flatten)]
+    Tools(stage::Tools),
     /// Words JSON -> .ass/.srt/.vtt file
     Make {
         /// JSON: [{"text": "...", "start": 0.0, "end": 1.0}]
@@ -48,7 +53,7 @@ fn preset(name: &str, width: i64, height: i64) -> Result<Style, String> {
     Ok(match name {
         "default" => Style::default(),
         "netflix" => Style::netflix(),
-        "plain" => Style::plain("Courier New", "#FFFFFF", "#000000", 2.0),
+        "plain" => Style::plain("Courier New", "#F6F1E7", "#0C0A08", 2.0),
         "dialogue" => Style::dialogue(),
         "blender" => Style::blender(width, height),
         "retrieval" => Style::retrieval(),
@@ -62,7 +67,7 @@ fn preset_names(width: i64, height: i64) -> Vec<(&'static str, Style)> {
     vec![
         ("default", Style::default()),
         ("netflix", Style::netflix()),
-        ("plain", Style::plain("Courier New", "#FFFFFF", "#000000", 2.0)),
+        ("plain", Style::plain("Courier New", "#F6F1E7", "#0C0A08", 2.0)),
         ("dialogue", Style::dialogue()),
         ("blender", Style::blender(width, height)),
         ("retrieval", Style::retrieval()),
@@ -74,6 +79,7 @@ fn preset_names(width: i64, height: i64) -> Vec<(&'static str, Style)> {
 fn run() -> Result<(), String> {
     let cli = Cli::parse();
     match cli.command {
+        Commands::Tools(tool) => stage::run(tool),
         Commands::Styles => {
             for (name, style) in preset_names(1080, 1920) {
                 println!(

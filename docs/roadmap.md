@@ -4,9 +4,17 @@ Living tracker for open-captions. Only unfinished work lives here.
 Research basis: [caption-styles-research.md](caption-styles-research.md),
 [dynamic-captions.md](research/dynamic-captions.md).
 
-## Dynamic captions (from docs/research/dynamic-captions.md)
+## Dynamic captions
 
-- [ ] Behind-subject/matte captions (VEED look) — ASS cannot express; needs a compositing path. Deferred pending a real use case.
+Plan: [dynamic-captions-plan.md](dynamic-captions-plan.md).
+
+- [x] Phase 1: one accepted shot on real footage
+- [ ] Phase 2: give the agent eyes; InVideo, Submagic and Motion rebuilt, the three VEED references are missing
+- [x] Library: ten finished pages to learn from, and a skill that teaches the tools
+- [ ] Phase 3: range test ran, five different results with no code change; waiting for the verdict
+- [ ] Phase 4: publish examples, delete the ASS overlays
+- [ ] `words` off the Mac, and before macOS 26: times must still be supplied
+- [ ] Deferred, phase 5: any object, any machine (SAM), and more cut-out tuning
 
 ## Later / decisions pending
 

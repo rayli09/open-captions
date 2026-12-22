@@ -3,7 +3,7 @@ name = "open-captions-cli"
 version = "0.2.0"
 edition = "2021"
 license = "MIT"
-description = "open-captions command line: make, burn and styles"
+description = "open-captions command line: subtitles and dynamic captions"
 
 [[bin]]
 name = "open-captions"
@@ -12,6 +12,6 @@ path = "src/main.rs"
 [dependencies]
 clap = { version = "4", features = ["derive"] }
 open-captions-core = { path = "../core" }
+open-captions-stage = { path = "../stage" }
 serde_json = "1"
-fontdue = "0.9"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }

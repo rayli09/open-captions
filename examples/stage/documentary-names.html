@@ -1,0 +1,87 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  Three names in one system. The picture is cropped to a wide strip and the band
+  below it is for type, so nothing lies on the people. A thin line starts under
+  whoever speaks and grows for as long as he does. On "we" the two lines run
+  towards each other, and where they meet stands the third name: the company.
+  Suits: introductions, interviews, anything that must look exact and be trusted.
+  Why it works: every spoken word is there, in two sizes; line and light say who
+  is speaking, so nothing else has to.
+  Change first: --kyle and --adish (where each man sits), the words and their times.
+  Needs only the "plate" layer. Font: STIX Two Text (open).
+  Rendered with shutter 180, 16 samples.
+-->
+<style>
+  /* Enlarged by 1.082, the picture has the two men at equal distances from its middle. */
+  :root { --kyle: 648px; --adish: 1272px; --middle: 960px; --left: 120px; --right: 1800px;
+          --strip: 790px; --line: 826px;
+          --ink: #f4efe7; --quiet: #bdb6ab; --ground: #100f10; --calm: cubic-bezier(.3, 0, .1, 1); }
+  body { margin: 0; overflow: hidden; background: var(--ground); color: var(--ink); }
+  body *:not(i, b) { position: absolute; }
+
+  /* The strip is set before the first word. */
+  #picture { inset: 0; overflow: hidden; animation: strip .5s .067s var(--calm) both; }
+  @keyframes strip { from { height: 1080px; } to { height: var(--strip); } }
+  #picture canvas { transform-origin: 0 0; filter: saturate(.8); animation: reframe .5s .067s var(--calm) both; }
+  @keyframes reframe { to { transform: translateY(-236px) scale(1.082); } }
+
+  /* The one who listens sits in a little shade. */
+  .shade { inset: 0; opacity: 0; animation: on .2s var(--from) forwards, off .2s var(--to) forwards; }
+  #on-kyle { --from: .467s; --to: 2.067s; background: linear-gradient(90deg, rgb(12 10 12 / .42) 42%, transparent 56%); }
+  #on-adish { --from: 2.067s; --to: 2.933s; background: linear-gradient(270deg, rgb(12 10 12 / .42) 42%, transparent 56%); }
+  @keyframes on { to { opacity: 1; } }
+  @keyframes off { from { opacity: 1; } to { opacity: 0; } }
+
+  /* Lines: --x is the end that stays, the length grows while the voice lasts. */
+  .line { top: var(--line); height: 2px; background: var(--ink); left: var(--x); width: var(--long);
+          transform-origin: 0 0; animation: grow var(--lasts) var(--at) linear both; }
+  .line.leftward { left: calc(var(--x) - var(--long)); transform-origin: 100% 0; }
+  @keyframes grow { from { transform: scaleX(0); } }
+  .tick { top: var(--strip); left: calc(var(--x) - 1px); width: 2px; height: calc(var(--line) - var(--strip));
+          background: var(--ink); transform-origin: 0 100%; animation: tick .167s var(--at) ease-out both; }
+  @keyframes tick { from { transform: scaleY(0); } }
+
+  .said, .name { white-space: nowrap; font-family: "STIX Two Text"; line-height: 1; }
+  .said { top: 852px; font-size: 42px; font-style: italic; color: var(--quiet); }
+  .name { top: 902px; font-size: 118px; letter-spacing: -.022em; }
+  .at-left { left: var(--left); }
+  .at-right { right: calc(1920px - var(--right)); }
+  .at-middle { left: var(--middle); transform: translateX(-50%); }
+  /* Words cut in, each in the place it will keep. */
+  i, b { font: inherit; animation: cut 1ms var(--at) both, cut 1ms var(--gone, 99s) reverse forwards; }
+  @keyframes cut { from { visibility: hidden; } }
+</style>
+
+<div id="picture">
+  <canvas data-layer="plate"></canvas>
+  <div class="shade" id="on-kyle"></div>
+  <div class="shade" id="on-adish"></div>
+</div>
+
+<!-- Times are read off the loudness of the voice, on whole frames. -->
+<div class="tick" style="--x: var(--adish); --at: .567s"></div>
+<div class="line" style="--x: var(--adish); --long: 528px; --at: .6s; --lasts: 1.4s"></div>
+<div class="tick" style="--x: var(--kyle); --at: 2.1s"></div>
+<div class="line leftward" style="--x: var(--kyle); --long: 528px; --at: 2.133s; --lasts: .667s"></div>
+<div class="line" style="--x: var(--kyle); --long: 312px; --at: 2.967s; --lasts: 1s"></div>
+<div class="line leftward" style="--x: var(--adish); --long: 312px; --at: 2.967s; --lasts: 1s"></div>
+
+<div class="said at-right"><i data-at=".6" data-gone="1.267">Hey</i> <i data-at=".8" data-gone="1.267">everyone,</i></div>
+<div class="said at-right"><i data-at="1.267">My</i> <i data-at="1.4">name</i> <i data-at="1.533">is</i></div>
+<div class="name at-right"><b data-at="1.667">Adish</b></div>
+
+<div class="said at-left"><i data-at="2.133">My</i> <i data-at="2.267">name</i> <i data-at="2.4">is</i></div>
+<div class="name at-left"><b data-at="2.5">Kyle</b></div>
+
+<div class="said at-middle"><i data-at="2.967">And</i> <i data-at="3.1">we</i> <i data-at="3.267">are</i> <i data-at="3.367">the</i>
+  <i data-at="3.567">founders</i> <i data-at="3.867">of</i></div>
+<div class="name at-middle"><b data-at="3.967">Frame</b> <b data-at="4.233">AI</b></div>
+
+<script>
+  // A hair early, so motion blur never shows a word half there.
+  for (const word of document.querySelectorAll("[data-at]")) {
+    word.style.setProperty("--at", `${word.dataset.at - .002}s`);
+    if (word.dataset.gone) word.style.setProperty("--gone", `${word.dataset.gone - .002}s`);
+  }
+</script>

@@ -1,0 +1,119 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  "let me POST THIS": a block of words tilted onto the wall behind her, stuck to
+  it while the camera moves. Suits a punch line said in front of a flat wall.
+  Why it works: a thin glowing italic against heavy white capitals, one shared
+  perspective, and no movement of its own. It cuts in whole, and the picture
+  jumps closer on the same frame.
+  Source to copy and change: start with K (the tilt, from four points) and the
+  two placements. They belong to this 1920x1080 clip and the five words "Okay,
+  let me post this."
+  Needs a "subject" cut-out and `track`. Rendered with shutter 180, 16 samples.
+  Fonts: Bebas Neue (OFL, put the file in this folder), Helvetica, Times New Roman.
+-->
+<style>
+  @font-face { font-family: "Hero"; src: url(BebasNeue-Regular.ttf); }
+  body { margin: 0; background: #000; overflow: hidden; }
+  canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .plane { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+  .plane span { position: absolute; white-space: pre; line-height: 1; }
+
+  /* Painted on the window wall, flat, like the reference's opening block. */
+  #okay { font: 700 258px/1 Helvetica; letter-spacing: -.022em; color: #fff;
+          text-shadow: 0 0 9px rgb(200 226 255 / .30), 0 0 30px rgb(170 208 255 / .32); }
+
+  /* One tilted plane, two lines. Both are laid out at their drawn size. */
+  #hero { filter: url(#stems) blur(.5px); font-family: Hero; color: #fff; }
+  #over { filter: blur(1.1px); font-family: "Times New Roman"; font-style: italic; color: #ffd600;
+          -webkit-text-stroke: 3px #ffd600; paint-order: stroke; }
+  /* The glow is light added to the room, so it is its own layer. */
+  .light { mix-blend-mode: plus-lighter; }
+  .light span::before { content: attr(data-text); }
+  #halo, #rim { font-family: "Times New Roman"; font-style: italic; }
+  #halo { color: rgb(112 38 0); -webkit-text-stroke: 20px rgb(112 38 0); filter: blur(24px); }
+  #rim { color: rgb(96 26 20); -webkit-text-stroke: 8px rgb(96 26 20); filter: blur(5px); }
+  #haze { font-family: Hero; color: rgb(24 33 46); -webkit-text-stroke: 20px rgb(24 33 46); filter: blur(20px); }
+</style>
+<!-- The reference's cut of the face is wider in the stems, not in the bars. -->
+<svg width="0" height="0" style="position:absolute"><filter id="stems" x="-2%" y="-2%" width="104%" height="104%"><feMorphology operator="dilate" radius="4.6 0"/></filter></svg>
+<div id="scene">
+  <canvas data-layer="plate"></canvas>
+  <div class="plane" id="wallText"><span id="okay"></span></div>
+  <div class="plane light" id="light"><span id="haze"></span><span id="halo"></span><span id="rim"></span></div>
+  <div class="plane" id="lockup"><span id="over"></span><span id="hero"></span></div>
+  <canvas data-layer="subject"></canvas>
+</div>
+<script>
+  const [okayW, letW, meW, postW, thisW] = stage.words;
+  const frame = (t) => Math.round(t * stage.fps);
+  const okayIn = frame(okayW.start), cut = frame(letW.start);
+  okay.textContent = okayW.text;
+  over.textContent = letW.text + " " + meW.text;
+  hero.textContent = (postW.text + " " + thisW.text).replace(/\W+$/, "").toUpperCase();
+
+  // 3x3 helpers, rows first.
+  const mul = (a, b) => a.map((_, i) => { const r = i / 3 | 0, c = i % 3;
+    return a[r * 3] * b[c] + a[r * 3 + 1] * b[c + 3] + a[r * 3 + 2] * b[c + 6]; });
+  const sim = (s, x, y) => [s, 0, x, 0, s, y, 0, 0, 1];
+  const aff = ([a, b, c, d, e, f]) => [a, c, e, b, d, f, 0, 0, 1];
+  const css = (m) => `matrix3d(${[m[0], m[3], 0, m[6], m[1], m[4], 0, m[7], 0, 0, 1, 0, m[2], m[5], 0, m[8]]})`;
+  // The homography that takes four points to four others.
+  function plane(from, to) {
+    const A = from.flatMap(([x, y], i) => { const [u, v] = to[i];
+      return [[x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]]; });
+    for (let i = 0; i < 8; i++) {
+      let p = i; for (let r = i; r < 8; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
+      [A[i], A[p]] = [A[p], A[i]];
+      for (let r = 0; r < 8; r++) if (r !== i) { const k = A[r][i] / A[i][i];
+        for (let c = i; c < 9; c++) A[r][c] -= k * A[i][c]; }
+    }
+    return [...A.map((r, i) => r[8] / r[i]), 1];
+  }
+
+  const EM = 400;                       // hero font size in the plane, near its drawn size
+  const CAP = .7 * EM;
+  // Measured in the reference (its own pixels) with its own words in the same
+  // font: the left edges of B and E in SUBTITLES, x in ems of Bebas Neue.
+  const K = plane([[.800 * EM, -CAP], [.800 * EM, 0], [2.468 * EM, -CAP], [2.468 * EM, 0]],
+                  [[358.5, 819], [310, 1001.7], [756.5, 813.7], [804, 999]]);
+
+  // The moment the placements were measured at. From there they ride the wall.
+  const WALL = 69 / 30;
+
+  // Two placements: `grow` and `at` put the reference's picture into this one.
+  const GROW = 1.66, AT = [916 - 509 * GROW, 40 - 712 * GROW];
+  const lockupM = mul(sim(GROW, ...AT), K);
+  // The cut: the same shot, closer. Everything in the room gets it.
+  const NEAR = 1.14, near = sim(NEAR, 985 * (1 - NEAR), 0);
+  const okayM = sim(1, 104, 242);
+
+  // Layout, in the plane's own units.
+  const baseline = (el, font, size, x, y, sx = 1) => {
+    const c = new OffscreenCanvas(1, 1).getContext("2d"); c.font = font.replace("$", size + "px");
+    const m = c.measureText("x"), a = m.fontBoundingBoxAscent, d = m.fontBoundingBoxDescent;
+    el.style.fontSize = size + "px"; el.style.left = x + "px"; el.style.top = y - ((size - a - d) / 2 + a) + "px";
+    el.style.transformOrigin = `0 ${(size - a - d) / 2 + a}px`; if (sx !== 1) el.style.transform = `scaleX(${sx})`;
+  };
+  hero.style.wordSpacing = haze.style.wordSpacing = ".08em";
+  for (const el of [over, halo, rim]) el.style.wordSpacing = "-.06em";
+  halo.dataset.text = rim.dataset.text = over.textContent;
+  haze.dataset.text = hero.textContent;
+
+  const OVERX = .66, OVERY = -.80, OVER = .665;
+  document.fonts.load("100px Hero").then(() => {
+    for (const el of [hero, haze]) baseline(el, "$ Hero", EM, 0, 0);
+    for (const el of [over, halo, rim]) baseline(el, "italic $ Times New Roman", OVER * EM, OVERX * EM, OVERY * EM, 1.1);
+  });
+
+  const all = [...document.querySelectorAll("#scene > canvas")];
+  stage.draw((t) => {
+    const n = frame(t);
+    const shot = n >= cut ? near : sim(1, 0, 0), room = mul(shot, aff(stage.ride(WALL)));
+    for (const c of all) c.style.transform = css(shot);
+    wallText.style.transform = css(mul(room, okayM));
+    lockup.style.transform = light.style.transform = css(mul(room, lockupM));
+    wallText.style.visibility = n >= okayIn && n < cut ? "" : "hidden";
+    lockup.style.visibility = light.style.visibility = n >= cut ? "" : "hidden";
+  });
+</script>

@@ -1,0 +1,359 @@
+//! Headless Chrome over its debugging pipe: calls go in, replies and events
+//! come out, and every request the page makes is ours to answer.
+
+use std::io::{BufRead, BufReader, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::time::{Duration, Instant};
+
+use base64::{engine::general_purpose::STANDARD, Engine};
+use image::DynamicImage;
+use serde_json::{json, Value};
+
+const ORIGIN: &str = "http://stage.localhost";
+const PATIENCE: Duration = Duration::from_secs(60);
+
+/// Answers a path on the stage's origin with a content type and a body.
+pub type Serve = Box<dyn Fn(&str) -> Option<(String, Vec<u8>)>>;
+
+pub struct Chrome {
+    child: Child,
+    stdin: ChildStdin,
+    messages: Receiver<Value>,
+    session: Option<String>,
+    next: u64,
+    serve: Serve,
+    loaded: bool,
+    profile: PathBuf,
+    /// What went wrong on the page: script errors, blocked and missing files.
+    pub faults: Vec<String>,
+    /// What the page wrote with console.log and the like.
+    pub console: Vec<String>,
+}
+
+fn find() -> Result<PathBuf, String> {
+    if let Some(path) = std::env::var_os("OPEN_CAPTIONS_CHROME") {
+        return Ok(PathBuf::from(path));
+    }
+    let app = Path::new("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+    if app.exists() {
+        return Ok(app.to_path_buf());
+    }
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    [
+        "google-chrome",
+        "google-chrome-stable",
+        "chromium",
+        "chromium-browser",
+    ]
+    .iter()
+    .flat_map(|name| std::env::split_paths(&path).map(move |dir| dir.join(name)))
+    .find(|p| p.exists())
+    .ok_or_else(|| "Chrome not found: install it or set OPEN_CAPTIONS_CHROME".to_string())
+}
+
+impl Chrome {
+    pub fn open(width: u32, height: u32, serve: Serve) -> Result<Self, String> {
+        static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let profile = std::env::temp_dir().join(format!(
+            "open-captions-chrome-{}-{}",
+            std::process::id(),
+            COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        ));
+        // Chrome reads its pipe from descriptor 3 and writes to 4.
+        let mut child = Command::new("sh")
+            .args([
+                "-c",
+                r#"exec "$0" "$@" 3<&0 4>&1 </dev/null >/dev/null 2>&1"#,
+            ])
+            .arg(find()?)
+            .args(["--headless=new", "--remote-debugging-pipe"])
+            .arg(format!("--user-data-dir={}", profile.display()))
+            .arg(format!("--window-size={width},{height}"))
+            .args([
+                "--no-first-run",
+                "--no-default-browser-check",
+                "--disable-background-networking",
+                "--disable-component-update",
+                "--disable-sync",
+                "--disable-extensions",
+                "--disable-lcd-text",
+                "--font-render-hinting=none",
+                "--force-color-profile=srgb",
+                "--hide-scrollbars",
+                "--mute-audio",
+                // Pages are agent-written code: they get the stage and nothing else.
+                "--host-resolver-rules=MAP * ~NOTFOUND",
+                "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+                "about:blank",
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .map_err(|e| format!("starting Chrome: {e}"))?;
+        let stdin = child.stdin.take().ok_or("Chrome gave no pipe")?;
+        let mut stdout = BufReader::new(child.stdout.take().ok_or("Chrome gave no pipe")?);
+        let (sender, messages) = std::sync::mpsc::channel();
+        std::thread::spawn(move || loop {
+            let mut raw = Vec::new();
+            match stdout.read_until(0, &mut raw) {
+                Ok(n) if n > 0 => {
+                    raw.pop();
+                    if let Ok(message) = serde_json::from_slice(&raw) {
+                        if sender.send(message).is_err() {
+                            return;
+                        }
+                    }
+                }
+                _ => return,
+            }
+        });
+        let mut chrome = Self {
+            child,
+            stdin,
+            messages,
+            session: None,
+            next: 0,
+            serve,
+            loaded: false,
+            profile,
+            faults: Vec::new(),
+            console: Vec::new(),
+        };
+        let target = chrome.call("Target.createTarget", json!({"url": "about:blank"}))?;
+        let attached = chrome.call(
+            "Target.attachToTarget",
+            json!({"targetId": target["targetId"], "flatten": true}),
+        )?;
+        chrome.session = attached["sessionId"].as_str().map(str::to_string);
+        chrome.call("Page.enable", json!({}))?;
+        chrome.call("Runtime.enable", json!({}))?;
+        chrome.call("Fetch.enable", json!({"patterns": [{"urlPattern": "*"}]}))?;
+        chrome.call(
+            "Emulation.setDeviceMetricsOverride",
+            json!({"width": width, "height": height, "deviceScaleFactor": 1, "mobile": false}),
+        )?;
+        Ok(chrome)
+    }
+
+    fn send(&mut self, method: &str, params: Value) -> Result<u64, String> {
+        self.next += 1;
+        let mut message = json!({"id": self.next, "method": method, "params": params});
+        if let Some(session) = &self.session {
+            message["sessionId"] = json!(session);
+        }
+        let mut raw = message.to_string().into_bytes();
+        raw.push(0);
+        self.stdin
+            .write_all(&raw)
+            .and_then(|()| self.stdin.flush())
+            .map_err(|e| format!("Chrome closed during {method}: {e}"))?;
+        Ok(self.next)
+    }
+
+    pub fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
+        let id = self.send(method, params)?;
+        let deadline = Instant::now() + PATIENCE;
+        loop {
+            let message = self.receive(deadline, method)?;
+            if message["id"].as_u64() == Some(id) {
+                if let Some(error) = message["error"]["message"].as_str() {
+                    return Err(format!("{method}: {error}"));
+                }
+                return Ok(message["result"].clone());
+            }
+            self.handle(message)?;
+        }
+    }
+
+    fn receive(&mut self, deadline: Instant, what: &str) -> Result<Value, String> {
+        let left = deadline.saturating_duration_since(Instant::now());
+        self.messages.recv_timeout(left).map_err(|e| match e {
+            RecvTimeoutError::Timeout => {
+                format!(
+                    "the page did not answer within {}s ({what})",
+                    PATIENCE.as_secs()
+                )
+            }
+            RecvTimeoutError::Disconnected => format!("Chrome closed during {what}"),
+        })
+    }
+
+    fn handle(&mut self, message: Value) -> Result<(), String> {
+        let params = &message["params"];
+        match message["method"].as_str() {
+            Some("Fetch.requestPaused") => return self.answer(params),
+            Some("Runtime.exceptionThrown") => {
+                let details = &params["exceptionDetails"];
+                self.faults.push(error_text(details));
+            }
+            Some("Runtime.consoleAPICalled") => {
+                let text: Vec<String> = params["args"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|a| match (&a["value"], a["description"].as_str()) {
+                        (Value::String(text), _) => text.clone(),
+                        (Value::Null, Some(text)) => text.to_string(),
+                        (value, _) => value.to_string(),
+                    })
+                    .collect();
+                let text = text.join(" ");
+                if params["type"] == "error" {
+                    self.faults.push(text);
+                } else {
+                    self.console.push(text);
+                }
+            }
+            Some("Inspector.targetCrashed") => return Err("the page crashed".to_string()),
+            Some("Page.loadEventFired") => self.loaded = true,
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn answer(&mut self, params: &Value) -> Result<(), String> {
+        let url = params["request"]["url"].as_str().unwrap_or("").to_string();
+        let id = params["requestId"].clone();
+        let Some(path) = url.strip_prefix(ORIGIN) else {
+            self.faults.push(format!(
+                "blocked {url}: the page may only use files in its folder"
+            ));
+            self.send(
+                "Fetch.failRequest",
+                json!({"requestId": id, "errorReason": "BlockedByClient"}),
+            )?;
+            return Ok(());
+        };
+        let path = decode(path.split(['?', '#']).next().unwrap_or(""));
+        let (code, kind, body) = match (self.serve)(&path) {
+            Some((kind, body)) => (200, kind, body),
+            None => {
+                if path != "/favicon.ico" {
+                    self.faults.push(format!("missing file: {path}"));
+                }
+                (404, "text/plain".to_string(), Vec::new())
+            }
+        };
+        self.send(
+            "Fetch.fulfillRequest",
+            json!({
+                "requestId": id,
+                "responseCode": code,
+                "responseHeaders": [
+                    {"name": "Content-Type", "value": kind},
+                    {"name": "Cache-Control", "value": "no-store"},
+                ],
+                "body": STANDARD.encode(body),
+            }),
+        )?;
+        Ok(())
+    }
+
+    pub fn goto(&mut self, path: &str) -> Result<(), String> {
+        self.loaded = false;
+        let shown = self.call("Page.navigate", json!({"url": format!("{ORIGIN}{path}")}))?;
+        if let Some(error) = shown["errorText"].as_str() {
+            return Err(format!("opening {path}: {error}"));
+        }
+        let deadline = Instant::now() + PATIENCE;
+        while !self.loaded {
+            let message = self.receive(deadline, "loading the page")?;
+            self.handle(message)?;
+        }
+        Ok(())
+    }
+
+    /// Runs a script and waits for its promise.
+    pub fn run(&mut self, script: &str) -> Result<Value, String> {
+        let done = self.call(
+            "Runtime.evaluate",
+            json!({"expression": script, "awaitPromise": true, "returnByValue": true}),
+        )?;
+        if done["exceptionDetails"].is_object() {
+            return Err(error_text(&done["exceptionDetails"]));
+        }
+        Ok(done["result"]["value"].clone())
+    }
+
+    /// The page as it is now, or only the part at x, y, width, height.
+    pub fn screenshot(&mut self, part: Option<[u32; 4]>) -> Result<DynamicImage, String> {
+        let mut ask = json!({"format": "png", "optimizeForSpeed": true});
+        if let Some([x, y, w, h]) = part {
+            ask["clip"] = json!({"x": x, "y": y, "width": w, "height": h, "scale": 1});
+        }
+        let shot = self.call("Page.captureScreenshot", ask)?;
+        let png = STANDARD
+            .decode(shot["data"].as_str().unwrap_or(""))
+            .map_err(|e| format!("reading the screenshot: {e}"))?;
+        image::load_from_memory_with_format(&png, image::ImageFormat::Png)
+            .map_err(|e| format!("reading the screenshot: {e}"))
+    }
+
+    /// The fonts Chrome really used for the text of one element, given by a
+    /// script. A font the page loaded itself comes back as `None`.
+    pub fn fonts(&mut self, element: &str) -> Result<Vec<Option<String>>, String> {
+        self.call("DOM.enable", json!({}))?;
+        self.call("CSS.enable", json!({}))?;
+        self.call("DOM.getDocument", json!({}))?;
+        let object = self.call("Runtime.evaluate", json!({"expression": element}))?;
+        let node = self.call(
+            "DOM.requestNode",
+            json!({"objectId": object["result"]["objectId"]}),
+        )?;
+        let used = self.call(
+            "CSS.getPlatformFontsForNode",
+            json!({"nodeId": node["nodeId"]}),
+        )?;
+        let fonts = used["fonts"].as_array().into_iter().flatten();
+        Ok(fonts
+            .map(|f| {
+                let own = f["isCustomFont"].as_bool().unwrap_or(false);
+                (!own).then(|| f["familyName"].as_str().unwrap_or("").to_string())
+            })
+            .collect())
+    }
+}
+
+impl Drop for Chrome {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        let _ = std::fs::remove_dir_all(&self.profile);
+    }
+}
+
+fn error_text(details: &Value) -> String {
+    let text = details["exception"]["description"]
+        .as_str()
+        .or(details["exception"]["value"].as_str())
+        .or(details["text"].as_str())
+        .unwrap_or("script error");
+    text.to_string()
+}
+
+fn decode(path: &str) -> String {
+    let raw = path.as_bytes();
+    let mut out = Vec::with_capacity(raw.len());
+    let mut i = 0;
+    while i < raw.len() {
+        let hex = (raw[i] == b'%')
+            .then(|| path.get(i + 1..i + 3))
+            .flatten()
+            .and_then(|h| u8::from_str_radix(h, 16).ok());
+        out.push(hex.unwrap_or(raw[i]));
+        i += if hex.is_some() { 3 } else { 1 };
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn paths_are_decoded() {
+        assert_eq!(super::decode("/my%20font.ttf"), "/my font.ttf");
+        assert_eq!(super::decode("/100%"), "/100%");
+        assert_eq!(super::decode("/%é"), "/%é");
+    }
+}

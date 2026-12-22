@@ -1,0 +1,819 @@
+//! The dynamic caption tools. Each works alone, on plain files.
+
+use std::path::{Path, PathBuf};
+
+use clap::{Args, Subcommand};
+use open_captions::words::Word;
+use open_captions_stage::check::{self, Sample};
+use open_captions_stage::compare::{self, Side, Take};
+use open_captions_stage::hear::Sound;
+use open_captions_stage::look::{Area, Look, Stretch};
+use open_captions_stage::speech;
+use open_captions_stage::{matte, page, probe, track, Page, Shutter, Stage};
+
+#[derive(Subcommand)]
+pub enum Tools {
+    /// What is said in a clip, and when: a words JSON for `stage` and `make`
+    ///
+    /// Also prints it, a line for each sentence or breath, with (?) after a word the
+    /// engine was unsure of. Names and jargon are often misheard, sure or not, and
+    /// numbers become digits: read it through and correct the JSON. Needs
+    /// macOS 26; anywhere else, bring the times from any speech model.
+    Words {
+        clip: PathBuf,
+        /// The JSON to write: [{"text": "...", "start": 0.0, "end": 1.0}]
+        out: PathBuf,
+        /// Such as de-DE. An unknown one lists those that are known
+        #[arg(long, default_value = "en-US")]
+        language: String,
+        /// Let macOS fetch the language's model if it is missing
+        #[arg(long)]
+        download: bool,
+    },
+    /// Clip + words JSON -> a folder with frames, word times and a web page
+    Stage {
+        clip: PathBuf,
+        dir: PathBuf,
+        /// Size of the page and the finished video, such as 1080x1920. The
+        /// footage keeps its own
+        #[arg(long, value_parser = size)]
+        size: Option<(u32, u32)>,
+        /// JSON: [{"text": "...", "start": 0.0, "end": 1.0}], timed
+        /// from the start of the clip, not from --from
+        #[arg(long)]
+        words: Option<PathBuf>,
+        /// Where in the clip to start and stop, in seconds
+        #[arg(long, default_value_t = 0.0)]
+        from: f64,
+        #[arg(long)]
+        to: Option<f64>,
+    },
+    /// What is in a clip or a stage: shots, faces, people, writing, free areas
+    ///
+    /// On a stage it also writes look.json, which the page gets as stage.look.
+    Look {
+        /// A video, or a stage folder
+        source: PathBuf,
+        /// Also draw one picture per shot: faces yellow, people blue, writing
+        /// pink, free areas green
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Which part of a video, in seconds
+        #[arg(long, default_value_t = 0.0)]
+        from: f64,
+        #[arg(long)]
+        to: Option<f64>,
+        /// Seconds between looks
+        #[arg(long, default_value_t = 0.2)]
+        every: f64,
+    },
+    /// How loud a clip or a stage is, where the sound jumps, where it is quiet
+    ///
+    /// On a stage it also lists each word: the jump that seems to start it, how loud
+    /// it is and how high. It writes sound.json, which gives the page
+    /// stage.loud(t) and stage.pitch(t).
+    Hear {
+        /// A video, or a stage folder
+        source: PathBuf,
+        /// Which part of a video, in seconds
+        #[arg(long, default_value_t = 0.0)]
+        from: f64,
+        #[arg(long)]
+        to: Option<f64>,
+    },
+    /// Cut the people out of a stage's footage, as a layer the page can use
+    ///
+    /// Look at the result over a plain colour: hands that move fast can be lost.
+    Matte {
+        dir: PathBuf,
+        /// The new layer's name
+        #[arg(long, default_value = "subject")]
+        name: String,
+        /// Only the person at this point of the first frame: x,y in pixels.
+        /// Without it, everyone
+        #[arg(long, value_parser = numbers::<u32, 2>)]
+        pick: Option<[u32; 2]>,
+    },
+    /// Follow the camera, so words can stay fixed to the background
+    ///
+    /// Writes track.json. In the page, data-ride="1.2" on an element keeps it
+    /// where it was at 1.2 s; stage.ride(1.2) gives the same as six numbers.
+    /// Noise of a pixel or more means there was too little to follow.
+    Track {
+        dir: PathBuf,
+        /// Layers that move on their own. Default: every cut-out
+        #[arg(long, value_delimiter = ',')]
+        skip: Option<Vec<String>>,
+    },
+    /// Draw a stage's page, or a video, at chosen moments, as one PNG
+    See {
+        #[command(flatten)]
+        moments: Moments,
+        out: PathBuf,
+        /// Enlarge or shrink what is drawn: 3 shows single pixels
+        #[arg(long, default_value_t = 1.0)]
+        zoom: f64,
+        #[arg(long, default_value_t = 4)]
+        columns: u32,
+    },
+    /// Read colours and places off a page or a video, frame by frame
+    ///
+    /// Gives the average, darkest and brightest colour of the picture or crop.
+    /// With --colour, only of pixels close to it, and the box they fill: the
+    /// boxes of a --strip are the word's movement.
+    Probe {
+        #[command(flatten)]
+        moments: Moments,
+        /// Like ffd600
+        #[arg(long, value_parser = hex)]
+        colour: Option<[u8; 3]>,
+        /// How far red, green and blue may each be from it, 0 to 255
+        #[arg(long, default_value_t = 40, requires = "colour")]
+        within: u8,
+    },
+    /// Measure a page's text: how much is visible, contrast, fonts, word timing
+    ///
+    /// Faces are where the footage has them: if the page moves the footage, ignore
+    /// what it says about faces.
+    Check {
+        dir: PathBuf,
+        /// The page in the stage folder
+        #[arg(long, default_value = "index.html")]
+        page: String,
+        /// Seconds between measurements
+        #[arg(long, default_value_t = 0.2)]
+        every: f64,
+    },
+    /// Set two videos, or a stage's page and a video, beside each other in time
+    ///
+    /// A .png out gives strips of every frame, ours above theirs; an .mp4
+    /// plays them side by side, with our sound unless slowed down.
+    Compare {
+        /// A video, or a stage folder
+        ours: PathBuf,
+        /// A video, or a stage folder
+        theirs: PathBuf,
+        out: PathBuf,
+        /// Where each one starts, in seconds: ours,theirs
+        #[arg(long, value_parser = numbers::<f64, 2>, default_value = "0,0")]
+        from: [f64; 2],
+        /// How long to compare, in seconds
+        #[arg(long = "for", default_value_t = 1.0)]
+        length: f64,
+        /// Only part of the picture: x,y,width,height in its own pixels
+        #[arg(long, value_parser = numbers::<u32, 4>)]
+        crop_ours: Option<[u32; 4]>,
+        #[arg(long, value_parser = numbers::<u32, 4>)]
+        crop_theirs: Option<[u32; 4]>,
+        /// The height both are brought to
+        #[arg(long, default_value_t = 360)]
+        height: u32,
+        #[arg(long, default_value_t = 6)]
+        columns: u32,
+        /// For .mp4: 0.25 plays four times slower
+        #[arg(long, default_value_t = 1.0)]
+        speed: f64,
+        #[command(flatten)]
+        look: Drawing,
+    },
+    /// Render a stage's page to MP4, with the clip's sound
+    Render {
+        dir: PathBuf,
+        out: PathBuf,
+        #[command(flatten)]
+        look: Drawing,
+    },
+}
+
+/// Which pictures a tool works on.
+#[derive(Args)]
+pub struct Moments {
+    /// A stage folder, or a video
+    source: PathBuf,
+    /// Moments in seconds, like 0.5,1.2
+    #[arg(long, value_delimiter = ',', required_unless_present = "strip")]
+    at: Vec<f64>,
+    /// Every frame between two moments, like 0.5,0.9
+    #[arg(long, value_parser = numbers::<f64, 2>, conflicts_with = "at")]
+    strip: Option<[f64; 2]>,
+    /// Only this part of the picture: x,y,width,height in pixels
+    #[arg(long, value_parser = numbers::<u32, 4>)]
+    crop: Option<[u32; 4]>,
+    #[command(flatten)]
+    look: Drawing,
+}
+
+impl Moments {
+    /// Gives each picture with its time.
+    fn read(
+        &self,
+        mut each: impl FnMut(f64, image::RgbImage) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let stage = if self.source.is_dir() {
+            Some(Stage::open(&self.source)?)
+        } else {
+            None
+        };
+        let side = match &stage {
+            Some(stage) => Side::Page(stage, &self.look.page, self.look.shutter()),
+            None => Side::Video(&self.source),
+        };
+        let fps = side.fps()?;
+        let frames: Vec<u32> = match self.strip {
+            Some([from, to]) => compare::span(from, to - from + 1.0 / fps, fps),
+            None => self
+                .at
+                .iter()
+                .flat_map(|t| compare::span(*t, 0.0, fps))
+                .collect(),
+        };
+        side.read(&frames, |frame, shot| {
+            let size = [0, 0, shot.width(), shot.height()];
+            let [x, y, w, h] = self.crop.unwrap_or(size);
+            let part = image::imageops::crop_imm(&shot, x, y, w, h).to_image();
+            if part.width() == 0 || part.height() == 0 {
+                return Err(format!("the crop is outside {}x{}", size[2], size[3]));
+            }
+            each(f64::from(frame) / fps, part)
+        })
+    }
+}
+
+#[derive(Args)]
+pub struct Drawing {
+    /// The page in the stage folder
+    #[arg(long, default_value = "index.html")]
+    page: String,
+    /// Motion blur: shutter angle in degrees, 0 to 360. Film is 180. It opens at
+    /// the frame's own time and closes later
+    #[arg(long, default_value_t = 0.0)]
+    shutter: f64,
+    /// Pictures blended for each blurred frame
+    #[arg(long, default_value_t = 12)]
+    samples: u32,
+}
+
+impl Drawing {
+    fn shutter(&self) -> Shutter {
+        Shutter {
+            angle: self.shutter,
+            samples: self.samples,
+        }
+    }
+}
+
+pub fn run(tool: Tools) -> Result<(), String> {
+    match tool {
+        Tools::Words {
+            clip,
+            out,
+            language,
+            download,
+        } => words(&clip, &out, &language, download),
+        Tools::Stage {
+            clip,
+            dir,
+            size,
+            words,
+            from,
+            to,
+        } => {
+            let words: Vec<Word> = match words {
+                Some(path) => {
+                    let raw = std::fs::read_to_string(&path)
+                        .map_err(|e| format!("reading {}: {e}", path.display()))?;
+                    serde_json::from_str(&raw)
+                        .map_err(|e| format!("parsing {}: {e}", path.display()))?
+                }
+                None => Vec::new(),
+            };
+            let stage = Stage::create(&clip, &dir, from, to, &words, size)?;
+            println!(
+                "{}: {}x{}, {} frames at {} fps, {} of {} words fall in it",
+                stage.dir.join("index.html").display(),
+                stage.width,
+                stage.height,
+                stage.frames,
+                stage.rate,
+                stage.words.len(),
+                words.len()
+            );
+            Ok(())
+        }
+        Tools::Look {
+            source,
+            out,
+            from,
+            to,
+            every,
+        } => look(&source, out.as_deref(), from, to, every),
+        Tools::Hear { source, from, to } => hear(&source, from, to),
+        Tools::Matte { dir, name, pick } => {
+            let stage = Stage::open(&dir)?;
+            let pieces = matte::cut(
+                &stage,
+                matte::people(pick)?.as_mut(),
+                &name,
+                progress(stage.frames),
+            )?;
+            for piece in pieces {
+                println!(
+                    "piece  {:.2}-{:.2}s  within {}  up to {:.1}% of the picture",
+                    f64::from(piece.frames.0) / stage.fps(),
+                    f64::from(piece.frames.1 + 1) / stage.fps(),
+                    place(&piece.area),
+                    piece.share * 100.0
+                );
+            }
+            println!("{}", stage.layer(&name).display());
+            Ok(())
+        }
+        Tools::Track { dir, skip } => follow(&dir, skip),
+        Tools::Probe {
+            moments,
+            colour,
+            within,
+        } => {
+            let [left, top, ..] = moments.crop.unwrap_or_default();
+            moments.read(|time, part| {
+                match probe::probe(&part, colour.map(|c| (c, within))) {
+                    Some(found) => {
+                        let show = |[r, g, b]: [u8; 3]| format!("{r:02x}{g:02x}{b:02x}");
+                        let [dark, bright] = found.range.map(show);
+                        print!(
+                            "{time:.3}s  {}  from {dark} to {bright}",
+                            show(found.colour)
+                        );
+                        if colour.is_some() {
+                            let [x, y, w, h] = found.area;
+                            let area = place(&[left + x, top + y, w, h]);
+                            print!("  at {area}  {:.2}%", found.share * 100.0);
+                        }
+                        println!();
+                    }
+                    None => println!("{time:.3}s  none"),
+                }
+                Ok(())
+            })
+        }
+        Tools::See {
+            moments,
+            out,
+            zoom,
+            columns,
+        } => {
+            let (mut shots, mut times) = (Vec::new(), Vec::new());
+            moments.read(|time, part| {
+                let size = |v: u32| ((f64::from(v) * zoom).round() as u32).max(1);
+                let filter = if zoom > 1.0 {
+                    image::imageops::FilterType::Nearest
+                } else {
+                    image::imageops::FilterType::CatmullRom
+                };
+                let (w, h) = (size(part.width()), size(part.height()));
+                shots.push(image::imageops::resize(&part, w, h, filter));
+                times.push(format!("{time:.3}s"));
+                Ok(())
+            })?;
+            let sheet = page::sheet(&shots, columns).ok_or("no moments to draw")?;
+            for row in times.chunks(columns.max(1) as usize) {
+                println!("{}", row.join("  "));
+            }
+            save(&sheet, &out)
+        }
+        Tools::Compare {
+            ours,
+            theirs,
+            out,
+            from,
+            length,
+            crop_ours,
+            crop_theirs,
+            height,
+            columns,
+            speed,
+            look,
+        } => {
+            if length <= 0.0 || speed <= 0.0 || height == 0 {
+                return Err("--for, --speed and --height must be above 0".to_string());
+            }
+            let take = |path: &Path, from: f64, crop: Option<[u32; 4]>| {
+                let stage = path.is_dir().then(|| Stage::open(path)).transpose()?;
+                let side = match &stage {
+                    Some(stage) => Side::Page(stage, &look.page, look.shutter()),
+                    None => Side::Video(path),
+                };
+                Take::new(&side, from, length, crop, height)
+            };
+            let a = take(&ours, from[0], crop_ours)?;
+            let b = take(&theirs, from[1], crop_theirs)?;
+            if out.extension().is_some_and(|e| e == "mp4") {
+                let whose = ours.is_dir().then(|| Stage::open(&ours)).transpose()?;
+                let sound = match &whose {
+                    Some(stage) => (stage.source.as_path(), stage.from + from[0], length),
+                    None => (ours.as_path(), from[0], length),
+                };
+                let sound = (speed == 1.0).then_some(sound);
+                compare::film(&a, &b, length, speed, sound, &out)?;
+                println!("{}", out.display());
+                return Ok(());
+            }
+            let moments = compare::moments(&a, &b, length);
+            save(&compare::strips(&a, &b, &moments, columns), &out)?;
+            println!("times in ours/theirs, ours above theirs:");
+            for row in moments.chunks(columns.max(1) as usize) {
+                let times: Vec<String> = row
+                    .iter()
+                    .map(|t| format!("{:.3}/{:.3}", from[0] + t, from[1] + t))
+                    .collect();
+                println!("{}", times.join("  "));
+            }
+            Ok(())
+        }
+        Tools::Check { dir, page, every } => measure(&dir, &page, every),
+        Tools::Render { dir, out, look } => render(&dir, &out, &look),
+    }
+}
+
+fn render(dir: &Path, out: &Path, look: &Drawing) -> Result<(), String> {
+    let stage = Stage::open(dir)?;
+    let mut page = Page::open(&stage, &look.page)?;
+    page.frame(0, Shutter::OFF)?;
+    let faults = page.faults();
+    if !faults.is_empty() {
+        return Err(format!("the page is broken:\n  {}", faults.join("\n  ")));
+    }
+    drop(page);
+    for fault in page::render(
+        &stage,
+        &look.page,
+        out,
+        look.shutter(),
+        progress(stage.frames),
+    )? {
+        eprintln!("page: {fault}");
+    }
+    println!("{}", out.display());
+    Ok(())
+}
+
+/// Footage of a screen can hold hundreds of lines of writing.
+const LINES: usize = 6;
+
+fn look(
+    source: &Path,
+    out: Option<&Path>,
+    from: f64,
+    to: Option<f64>,
+    every: f64,
+) -> Result<(), String> {
+    let stage = source.is_dir().then(|| Stage::open(source)).transpose()?;
+    let stretch = match &stage {
+        Some(stage) => Stretch {
+            video: &stage.source,
+            from: stage.from,
+            to: stage.from + stage.duration(),
+            starts_at: 0.0,
+        },
+        None => Stretch {
+            video: source,
+            from,
+            to: to.unwrap_or(f64::MAX),
+            starts_at: from,
+        },
+    };
+    let (look, pictures) = Look::at(&stretch, every, |_| {})?;
+    println!("{}x{}, {} shots", look.width, look.height, look.shots.len());
+    for (n, shot) in look.shots.iter().enumerate() {
+        println!("shot {}  {:.2}-{:.2}s", n + 1, shot.start, shot.end);
+        let seen: Vec<_> = look
+            .moments
+            .iter()
+            .filter(|m| m.time >= shot.start && m.time < shot.end)
+            .collect();
+        // Where things are at the start and at the end says how far they move.
+        let ends = [seen.first(), seen.last().filter(|_| seen.len() > 1)];
+        for moment in ends.into_iter().flatten() {
+            let faces: Vec<String> = moment.faces.iter().map(place).collect();
+            println!(
+                "  {:.2}s  faces {}  people {}",
+                moment.time,
+                none_or(faces.join(" and ")),
+                none_or(moment.people.as_ref().map(place).unwrap_or_default()),
+            );
+        }
+        let mut lines: Vec<(&str, f64, &Area)> = Vec::new();
+        for (moment, line) in seen.iter().flat_map(|m| m.text.iter().map(move |t| (m, t))) {
+            // One line is read differently from moment to moment.
+            if !lines
+                .iter()
+                .any(|l| l.0 == line.text || same_place(l.2, &line.area))
+            {
+                lines.push((&line.text, moment.time, &line.area));
+            }
+        }
+        for (text, time, area) in lines.iter().take(LINES) {
+            println!("  writing {text:?} at {}, from {time:.2}s", place(area));
+        }
+        if lines.len() > LINES {
+            println!("  and {} more lines of writing", lines.len() - LINES);
+        }
+        for free in &shot.free {
+            let [mean, low, high] = free.brightness;
+            println!(
+                "  free {}  brightness {mean:.2} ({low:.2}-{high:.2})  detail {:.2}  {}",
+                place(&free.area),
+                free.detail,
+                free.colour
+            );
+        }
+    }
+    if let Some(stage) = &stage {
+        let path = stage.dir.join("look.json");
+        let json = serde_json::to_string(&look).map_err(|e| e.to_string())?;
+        std::fs::write(&path, json).map_err(|e| format!("writing {}: {e}", path.display()))?;
+        println!("{}", path.display());
+    }
+    if let Some(out) = out {
+        save(&page::sheet(&pictures, 4).ok_or("no shots")?, out)?;
+    }
+    Ok(())
+}
+
+fn words(clip: &Path, out: &Path, language: &str, download: bool) -> Result<(), String> {
+    const UNSURE: f64 = 0.6;
+    const BREATH: f64 = 0.3;
+    let heard = speech::listen(clip, language, download)?;
+    let words: Vec<&Word> = heard.iter().map(|h| &h.word).collect();
+    let json = serde_json::to_string_pretty(&words).map_err(|e| e.to_string())?;
+    std::fs::write(out, json).map_err(|e| format!("writing {}: {e}", out.display()))?;
+    let mut line = String::new();
+    for (n, h) in heard.iter().enumerate() {
+        if line.is_empty() {
+            line = format!("{:7.2} ", h.word.start);
+        }
+        line += &format!(" {}", h.word.text);
+        if h.sure < UNSURE {
+            line += "(?)";
+        }
+        let next = heard.get(n + 1).map(|next| next.word.start);
+        let ends = h.word.text.ends_with(['.', '?', '!', '。', '？', '！']);
+        if ends || next.is_none_or(|next| next - h.word.end > BREATH) {
+            println!("{line}");
+            line.clear();
+        }
+    }
+    println!("{}: {} words", out.display(), words.len());
+    Ok(())
+}
+
+fn hear(source: &Path, from: f64, to: Option<f64>) -> Result<(), String> {
+    let stage = source.is_dir().then(|| Stage::open(source)).transpose()?;
+    let (sound, offset) = match &stage {
+        Some(stage) => (
+            Sound::hear(&stage.source, stage.from, stage.duration())?,
+            0.0,
+        ),
+        None => (
+            Sound::hear(source, from, to.map_or(1e6, |to| to - from))?,
+            from,
+        ),
+    };
+    // One line a second, a mark for every 0.05 s.
+    const BARS: [char; 9] = [' ', '▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+    for (n, second) in sound.loud.chunks(100).enumerate() {
+        let line: String = second
+            .chunks(5)
+            .map(|part| part.iter().copied().fold(0.0, f64::max))
+            .map(|v| BARS[(v * 8.0).round() as usize])
+            .collect();
+        println!("{:>7.2}s |{line}|", n as f64 + offset);
+    }
+    let times = |all: &[f64]| {
+        let all: Vec<String> = all.iter().map(|t| format!("{:.2}", t + offset)).collect();
+        none_or(all.join("  "))
+    };
+    println!("jumps: {}", times(&sound.hits));
+    let quiet: Vec<String> = sound
+        .quiet
+        .iter()
+        .map(|(a, b)| format!("{:.2}-{:.2}", a + offset, b + offset))
+        .collect();
+    println!("quiet: {}", none_or(quiet.join("  ")));
+    if let Some(stage) = &stage {
+        if !stage.words.is_empty() {
+            println!("words: given start, the jump that seems to start it, loudness, pitch");
+        }
+        let given: Vec<f64> = stage.words.iter().map(|w| w.start).collect();
+        for (word, jump) in stage.words.iter().zip(sound.starts(&given)) {
+            let jump = match jump {
+                Some(hit) => format!("{hit:.2}s ({:+.2}s)", hit - word.start),
+                None => "no jump of its own".to_string(),
+            };
+            let (loud, pitch) = sound.voice(word.start, word.end);
+            let pitch = pitch.map_or("-".to_string(), |p| format!("{p:.0} Hz"));
+            println!(
+                "  {:<14} {:.2}s  {jump:<18}  {loud:.2}  {pitch}",
+                word.text, word.start
+            );
+        }
+        let path = stage.dir.join("sound.json");
+        let json = serde_json::to_string(&sound).map_err(|e| e.to_string())?;
+        std::fs::write(&path, json).map_err(|e| format!("writing {}: {e}", path.display()))?;
+        println!("{}", path.display());
+    }
+    Ok(())
+}
+
+fn follow(dir: &Path, skip: Option<Vec<String>>) -> Result<(), String> {
+    let stage = Stage::open(dir)?;
+    let skip = skip.unwrap_or_else(|| {
+        let mut layers = stage.layers();
+        layers.retain(|l| l != "plate");
+        layers
+    });
+    println!("leaving out: {}", none_or(skip.join(", ")));
+    let found = track::track(&stage, &skip, progress(stage.frames))?;
+    for (n, start) in found.shots.iter().enumerate() {
+        let end = found.shots.get(n + 1).copied().unwrap_or(stage.frames);
+        let [a, b, .., e, f] = found.frames[end as usize - 1];
+        let (w, h) = (f64::from(stage.width) / 2.0, f64::from(stage.height) / 2.0);
+        let [_, _, c, d, ..] = found.frames[end as usize - 1];
+        let errors = &found.error[*start as usize..end as usize];
+        let worst = errors.iter().copied().fold(0.0, f64::max);
+        println!(
+            "shot {}  {:.2}-{:.2}s  middle moves {:+.0},{:+.0}  zoom {:.3}  turn {:+.1} degrees  noise {worst:.2} pixels",
+            n + 1,
+            f64::from(*start) / stage.fps(),
+            f64::from(end) / stage.fps(),
+            a * w + c * h + e - w,
+            b * w + d * h + f - h,
+            a.hypot(b),
+            b.atan2(a).to_degrees(),
+        );
+    }
+    let path = stage.dir.join("track.json");
+    let json = serde_json::to_string(&found).map_err(|e| e.to_string())?;
+    std::fs::write(&path, json).map_err(|e| format!("writing {}: {e}", path.display()))?;
+    println!("{}", path.display());
+    Ok(())
+}
+
+fn measure(dir: &Path, page: &str, every: f64) -> Result<(), String> {
+    let stage = Stage::open(dir)?;
+    let found = check::check(&stage, page, every, |_| {})?;
+    for text in &found.text {
+        let [x, y, w, h] = text.area;
+        println!(
+            "{:?}  {:.2}-{:.2}s  {x},{y} {w}x{h}  {}",
+            text.text,
+            text.start,
+            text.end,
+            text.fonts.join(", ")
+        );
+        let percent = |v: f64| format!("{:.0}%", v * 100.0);
+        let mut facts = vec![format!(
+            "visible {}",
+            span(text, |s| Some(s.visible), percent)
+        )];
+        facts.push(format!(
+            "opacity {}",
+            span(text, |s| Some(s.opacity), percent)
+        ));
+        let ratio = |v: f64| format!("{v:.1}");
+        facts.push(format!(
+            "contrast {}, weakest part {}",
+            span(text, |s| s.contrast.map(|c| c.0), ratio),
+            span(text, |s| s.contrast.map(|c| c.1), ratio)
+        ));
+        if text.samples.iter().any(|s| s.off_screen > 0.005) {
+            let part = span(text, |s| Some(s.off_screen), percent);
+            facts.push(format!("line box off-screen {part}"));
+        }
+        if text.samples.iter().any(|s| s.face > 0.005) {
+            facts.push(format!(
+                "covers a face {}",
+                span(text, |s| Some(s.face), percent)
+            ));
+        }
+        println!("  {}", facts.join("  "));
+        for font in &text.missing {
+            println!("  font {font:?} was not found");
+        }
+    }
+    if !found.words.is_empty() {
+        println!("words: said, then on screen from-to");
+    }
+    for word in &found.words {
+        let seen = match word.seen {
+            Some((from, to)) => format!("{from:.2}-{to:.2}s ({:+.2}s)", from - word.said),
+            None if found.unread => "not in the page's text".to_string(),
+            None => "never on screen".to_string(),
+        };
+        println!("  {:<14} {:.2}s  {seen}", word.word, word.said);
+    }
+    for note in &found.notes {
+        println!("note: {note}");
+    }
+    Ok(())
+}
+
+/// The lowest and highest of a fact, with the time of the lowest.
+fn span(
+    text: &check::Text,
+    fact: impl Fn(&Sample) -> Option<f64>,
+    show: impl Fn(f64) -> String,
+) -> String {
+    let all: Vec<(f64, f64)> = text
+        .samples
+        .iter()
+        .filter_map(|s| fact(s).map(|v| (v, s.time)))
+        .collect();
+    let low = all.iter().min_by(|a, b| a.0.total_cmp(&b.0));
+    let high = all.iter().max_by(|a, b| a.0.total_cmp(&b.0));
+    match (low, high) {
+        (Some(low), Some(high)) if show(low.0) != show(high.0) => {
+            format!("{} (at {:.2}s) to {}", show(low.0), low.1, show(high.0))
+        }
+        (Some(low), _) => show(low.0),
+        _ => "none".to_string(),
+    }
+}
+
+/// Whether two areas share more than half of the smaller one.
+fn same_place(a: &Area, b: &Area) -> bool {
+    let shared = |i: usize| {
+        let end = (a[i] + a[i + 2]).min(b[i] + b[i + 2]);
+        u64::from(end.saturating_sub(a[i].max(b[i])))
+    };
+    let size = |v: &Area| u64::from(v[2]) * u64::from(v[3]);
+    2 * shared(0) * shared(1) > size(a).min(size(b))
+}
+
+fn place([x, y, w, h]: &Area) -> String {
+    format!("{x},{y} {w}x{h}")
+}
+
+fn none_or(text: String) -> String {
+    if text.is_empty() {
+        "none".to_string()
+    } else {
+        text
+    }
+}
+
+fn save(picture: &image::RgbImage, out: &Path) -> Result<(), String> {
+    picture
+        .save(out)
+        .map_err(|e| format!("writing {}: {e}", out.display()))?;
+    println!("{}", out.display());
+    Ok(())
+}
+
+/// `1,2,3,4` as exactly that many numbers.
+fn numbers<T: std::str::FromStr, const N: usize>(text: &str) -> Result<[T; N], String> {
+    text.split(',')
+        .map(|n| n.trim().parse().ok())
+        .collect::<Option<Vec<T>>>()
+        .and_then(|n| n.try_into().ok())
+        .ok_or_else(|| format!("give {N} numbers with commas between them"))
+}
+
+fn size(text: &str) -> Result<(u32, u32), String> {
+    let sides = text
+        .split_once('x')
+        .and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?)));
+    sides.ok_or_else(|| "a size looks like 1080x1920".to_string())
+}
+
+fn hex(text: &str) -> Result<[u8; 3], String> {
+    let text = text.trim_start_matches('#');
+    u32::from_str_radix(text, 16)
+        .ok()
+        .filter(|_| text.len() == 6)
+        .map(|v| [(v >> 16) as u8, (v >> 8) as u8, v as u8])
+        .ok_or_else(|| "give a colour like ffd600".to_string())
+}
+
+/// A line now and then, so a long job shows it is alive.
+fn progress(total: u32) -> impl FnMut(u32) {
+    move |done| {
+        if done % 30 == 0 || done == total {
+            eprintln!("{done}/{total}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lists_need_every_number() {
+        assert_eq!(numbers::<u32, 4>("1, 2,3,4"), Ok([1, 2, 3, 4]));
+        assert!(numbers::<u32, 4>("1,2,3").is_err());
+        assert!(numbers::<f64, 2>("a,b").is_err());
+        assert_eq!(hex("#ffd600"), Ok([255, 214, 0]));
+        assert!(hex("fd6").is_err());
+    }
+}

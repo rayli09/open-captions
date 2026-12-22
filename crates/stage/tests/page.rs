@@ -1,0 +1,295 @@
+//! The stage end to end. Needs ffmpeg and Chrome.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use open_captions::words::Word;
+use open_captions_stage::check::check;
+use open_captions_stage::clip::frame_file;
+use open_captions_stage::page::render;
+use open_captions_stage::video;
+use open_captions_stage::{Page, Shutter, Stage};
+
+const BLUR: Shutter = Shutter {
+    angle: 360.0,
+    samples: 8,
+};
+
+struct Folder(PathBuf);
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Half a second of a test pattern on a stage, with this page.
+fn stage(name: &str, page: &str) -> (Stage, Folder) {
+    let folder = Folder(
+        std::env::temp_dir().join(format!("open-captions-test-{}-{name}", std::process::id())),
+    );
+    std::fs::create_dir_all(&folder.0).unwrap();
+    let clip = folder.0.join("clip.mp4");
+    let made = Command::new("ffmpeg")
+        .args([
+            "-y",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=s=320x180:r=30:d=0.5",
+        ])
+        .args(["-pix_fmt", "yuv420p"])
+        .arg(&clip)
+        .status()
+        .unwrap();
+    assert!(made.success());
+    let words = [Word::new("hi", 0.1, 0.3).unwrap()];
+    let dir = folder.0.join("stage");
+    let stage = Stage::create(&clip, &dir, 0.0, None, &words, None).unwrap();
+    std::fs::write(dir.join("index.html"), page).unwrap();
+    (stage, folder)
+}
+
+fn plate(stage: &Stage, frame: u32) -> image::RgbImage {
+    image::open(frame_file(&stage.layer("plate"), frame))
+        .unwrap()
+        .to_rgb8()
+}
+
+#[test]
+fn footage_comes_through_untouched() {
+    let (stage, _folder) = stage(
+        "plate",
+        "<body style='margin:0'><canvas data-layer=plate style='display:block'>",
+    );
+    let mut page = Page::open(&stage, "index.html").unwrap();
+    for frame in [0, 9, 4] {
+        assert_eq!(
+            page.frame(frame, Shutter::OFF).unwrap(),
+            plate(&stage, frame)
+        );
+    }
+    assert_eq!(page.faults(), Vec::<String>::new());
+}
+
+#[test]
+fn a_page_can_hold_another_moment() {
+    let (stage, _folder) = stage(
+        "still",
+        "<body style='margin:0'><canvas id=c width=320 height=180 style='display:block'></canvas>
+         <script>stage.draw(async () => c.getContext('2d').drawImage(await stage.still('plate', 4 / 30), 0, 0))</script>",
+    );
+    let mut page = Page::open(&stage, "index.html").unwrap();
+    assert_eq!(page.frame(11, Shutter::OFF).unwrap(), plate(&stage, 4));
+    assert_eq!(page.faults(), Vec::<String>::new());
+}
+
+#[test]
+fn the_page_can_have_its_own_size() {
+    let (mut stage, _folder) = stage(
+        "size",
+        "<body style='margin:0'><canvas data-layer=plate style='display:block'></canvas>
+         <script>if (stage.footage.width !== 320 || stage.width !== 90) throw new Error('size');</script>",
+    );
+    (stage.width, stage.height) = (90, 160);
+    let mut page = Page::open(&stage, "index.html").unwrap();
+    let seen = page.frame(3, Shutter::OFF).unwrap();
+    assert_eq!(seen.dimensions(), (90, 160));
+    let part = image::imageops::crop_imm(&plate(&stage, 3), 0, 0, 90, 160).to_image();
+    assert_eq!(seen, part);
+    assert_eq!(page.faults(), Vec::<String>::new());
+}
+
+#[test]
+fn check_knows_split_and_drawn_words() {
+    let page = |script: &str| {
+        format!(
+            "<p aria-label=hi><b style='display:inline-block'>h</b><b style='display:inline-block'>i</b></p>
+             <canvas></canvas><script>{script}</script>"
+        )
+    };
+    let (stage, _folder) = stage(
+        "says",
+        &page("stage.draw(t => t > .2 && stage.says('drawn'))"),
+    );
+    let mut stage = stage;
+    stage.words.push(Word::new("drawn", 0.2, 0.3).unwrap());
+    let found = check(&stage, "index.html", 0.2, |_| {}).unwrap();
+    assert_eq!(found.text.len(), 1);
+    assert_eq!(found.words[0].seen.unwrap().0, 0.0);
+    assert!((found.words[1].seen.unwrap().0 - 7.0 / 30.0).abs() < 0.001);
+    assert!(!found.unread);
+}
+
+#[test]
+fn a_moment_always_looks_the_same() {
+    // CSS, a clock-reading loop and random numbers, seen in two orders.
+    let (stage, _folder) = stage(
+        "same",
+        "<body style='background:#000'>
+         <style>i{position:absolute;width:20px;height:20px;background:red;animation:m .3s .1s both}
+         @keyframes m{to{transform:translateX(200px)}}</style><i></i>
+         <canvas id=c width=320 height=100></canvas><script>
+         const y = Math.random() * 50, g = c.getContext('2d');
+         g.fillStyle = 'lime';
+         requestAnimationFrame(function loop() {
+           g.clearRect(0, 0, 320, 100);
+           g.fillRect(performance.now() / 5, y, 20, 20);
+           requestAnimationFrame(loop);
+         });</script>",
+    );
+    let mut page = Page::open(&stage, "index.html").unwrap();
+    let forward: Vec<_> = [2, 6, 12]
+        .map(|f| page.frame(f, Shutter::OFF).unwrap())
+        .into();
+    assert_ne!(forward[0], forward[1]);
+    let mut page = Page::open(&stage, "index.html").unwrap();
+    let back: Vec<_> = [12, 6, 2]
+        .map(|f| page.frame(f, Shutter::OFF).unwrap())
+        .into();
+    assert!(forward.iter().eq(back.iter().rev()));
+}
+
+#[test]
+fn the_shutter_blurs_what_moves() {
+    let (stage, _folder) = stage(
+        "blur",
+        "<body style='margin:0;background:#000'><i id=i style='position:absolute;width:10px;height:180px;background:#fff'></i>
+         <script>stage.draw(t => i.style.left = t * 1200 + 'px')</script>",
+    );
+    let mut page = Page::open(&stage, "index.html").unwrap();
+    let crisp = page.frame(3, Shutter::OFF).unwrap();
+    let soft = page.frame(3, BLUR).unwrap();
+    let lit = |i: &image::RgbImage| (0..320).filter(|x| i.get_pixel(*x, 90).0[0] > 0).count();
+    assert_eq!(lit(&crisp), 10);
+    assert!(lit(&soft) > 40, "only {} columns lit", lit(&soft));
+}
+
+#[test]
+fn the_page_stays_in_its_folder() {
+    let (stage, folder) = stage(
+        "sealed",
+        "<script>
+         window.got = [];
+         stage.draw(async () => {
+           for (const url of ['https://example.com/x', '/..%2fsecret.txt', '/link.txt'])
+             await fetch(url).then(r => r.ok && got.push(url), () => {});
+           if (got.length) throw new Error('reached ' + got);
+         });</script>",
+    );
+    std::fs::write(folder.0.join("secret.txt"), "secret").unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(folder.0.join("secret.txt"), stage.dir.join("link.txt")).unwrap();
+    let mut page = Page::open(&stage, "index.html").unwrap();
+    page.frame(0, Shutter::OFF).unwrap();
+    let faults = page.faults();
+    assert!(
+        faults
+            .iter()
+            .any(|f| f.starts_with("blocked https://example.com/x")),
+        "{faults:?}"
+    );
+}
+
+#[test]
+fn mistakes_reach_the_author() {
+    let (stage, _folder) = stage(
+        "wrong",
+        "<img src=nope.png><canvas data-layer=ghost></canvas><script>missing()</script>",
+    );
+    let mut page = Page::open(&stage, "index.html").unwrap();
+    let error = page.frame(0, Shutter::OFF).unwrap_err();
+    assert!(
+        error.contains("no layer \"ghost\": this stage has plate"),
+        "{error}"
+    );
+    let faults = page.faults().join("\n");
+    assert!(faults.contains("missing file: /nope.png"), "{faults}");
+    assert!(faults.contains("missing is not defined"), "{faults}");
+}
+
+#[test]
+fn a_stage_keeps_its_page() {
+    let (stage, folder) = stage("kept", "mine");
+    Stage::create(
+        &folder.0.join("clip.mp4"),
+        &stage.dir,
+        0.1,
+        Some(0.4),
+        &[],
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        std::fs::read_to_string(stage.dir.join("index.html")).unwrap(),
+        "mine"
+    );
+    let again = Stage::open(Path::new(&stage.dir)).unwrap();
+    assert_eq!(
+        (again.frames, again.layers()),
+        (9, vec!["plate".to_string()])
+    );
+}
+
+#[test]
+fn check_measures_what_can_be_seen() {
+    let (stage, _folder) = stage(
+        "check",
+        "<body style='margin:0;background:#000;color:#fff;font:700 40px sans-serif'>
+         <style>div{position:absolute;white-space:nowrap} .late{animation:on .1s .2s steps(1) both}
+         @keyframes on{from{visibility:hidden}}</style>
+         <div style='left:10px;top:10px'><b class=late>h</b><b class=late>i</b></div>
+         <div style='left:10px;top:70px;opacity:.5'>half</div>
+         <div style='left:290px;top:120px'>edge</div>
+         <div style='left:150px;top:70px'>cover</div>
+         <div style='left:200px;top:60px;width:200px;height:60px;background:#000'></div>
+         <div style='left:150px;top:10px;font-family:Nowhere,sans-serif;color:#222'>dim</div>",
+    );
+    let found = check(&stage, "index.html", 0.1, |_| {}).unwrap();
+    let text = |name: &str| found.text.iter().find(|t| t.text == name).unwrap();
+    let last = |name: &str| text(name).samples.last().unwrap();
+    assert!(
+        (text("hi").start - 0.3).abs() < 0.02,
+        "{}",
+        text("hi").start
+    );
+    assert!(last("hi").visible > 0.99);
+    assert!(last("hi").contrast.unwrap().0 > 15.0);
+    assert!((last("half").opacity - 0.5).abs() < 0.02);
+    assert!(last("edge").off_screen > 0.5);
+    let cover = last("cover").visible;
+    assert!((0.2..0.8).contains(&cover), "{cover}");
+    assert!(last("dim").contrast.unwrap().0 < 2.0);
+    assert_eq!(text("dim").missing, ["Nowhere"]);
+    assert!(text("hi").missing.is_empty());
+    let word = &found.words[0];
+    assert!((word.seen.unwrap().0 - 0.3).abs() < 0.02);
+}
+
+#[test]
+fn render_keeps_the_frames_in_order() {
+    let (stage, folder) = stage(
+        "render",
+        "<body style='margin:0'><canvas data-layer=plate style='display:block'>",
+    );
+    let out = folder.0.join("out.mp4");
+    let mut told = Vec::new();
+    render(&stage, "index.html", &out, Shutter::OFF, |n| told.push(n)).unwrap();
+    assert_eq!(told, (1..=stage.frames).collect::<Vec<_>>());
+    let mut count = 0;
+    video::read(&out, 0.0, 9.0, u32::MAX, |n, shot| {
+        // Each frame is nearest to its own source frame.
+        let off = |m: u32| -> u64 {
+            let source = plate(&stage, m);
+            let pairs = shot.as_raw().iter().zip(source.as_raw());
+            pairs.map(|(a, b)| u64::from(a.abs_diff(*b))).sum()
+        };
+        assert_eq!((0..stage.frames).min_by_key(|m| off(*m)), Some(n));
+        count += 1;
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(count, stage.frames);
+}

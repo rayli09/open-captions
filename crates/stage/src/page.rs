@@ -1,0 +1,271 @@
+//! A stage's page, open in Chrome and held at any moment.
+
+use std::path::Path;
+
+use image::RgbImage;
+use serde_json::json;
+
+use crate::chrome::{Chrome, Serve};
+use crate::clip::Stage;
+use crate::hear::Sound;
+use crate::look::Look;
+use crate::track::Track;
+use crate::video::Writer;
+
+/// Motion blur: how long the shutter stays open and how often it looks.
+#[derive(Debug, Clone, Copy)]
+pub struct Shutter {
+    /// 360 is a whole frame; film is 180; 0 is off.
+    pub angle: f64,
+    pub samples: u32,
+}
+
+impl Shutter {
+    pub const OFF: Self = Self {
+        angle: 0.0,
+        samples: 1,
+    };
+}
+
+pub struct Page {
+    pub(crate) chrome: Chrome,
+    stage: Stage,
+}
+
+impl Page {
+    /// Opens a page, given by its file name in the stage folder.
+    pub fn open(stage: &Stage, name: &str) -> Result<Self, String> {
+        if !stage.dir.join(name).is_file() {
+            return Err(format!("no {name} in {}", stage.dir.display()));
+        }
+        let mut chrome = Chrome::open(stage.width, stage.height, serve(&stage.dir))?;
+        let clip = json!({
+            "words": stage.words,
+            "width": stage.width,
+            "height": stage.height,
+            "footage": {"width": stage.footage.0, "height": stage.footage.1},
+            "fps": stage.fps(),
+            "frames": stage.frames,
+            "duration": stage.duration(),
+            "layers": stage.layers(),
+            "look": Look::open(stage)?,
+            "track": Track::open(stage)?,
+            "sound": Sound::open(stage)?,
+        });
+        let script = include_str!("stage.js").replace("__CLIP__", &clip.to_string());
+        chrome.call(
+            "Page.addScriptToEvaluateOnNewDocument",
+            json!({"source": script}),
+        )?;
+        chrome.goto(&format!("/{name}"))?;
+        Ok(Self {
+            chrome,
+            stage: stage.clone(),
+        })
+    }
+
+    /// Script errors and missing or blocked files since the last call.
+    pub fn faults(&mut self) -> Vec<String> {
+        let mut faults = std::mem::take(&mut self.chrome.faults);
+        faults.dedup();
+        faults
+    }
+
+    /// What the page wrote to the console since the last call.
+    pub fn console(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.chrome.console)
+    }
+
+    /// Moves the page to a moment without taking its picture.
+    pub(crate) fn seek(&mut self, time: f64) -> Result<(), String> {
+        self.chrome
+            .run(&format!("__seek({time})"))
+            .map(|_| ())
+            .map_err(|e| format!("at {time:.3}s: {e}"))
+    }
+
+    fn at(&mut self, time: f64) -> Result<RgbImage, String> {
+        self.seek(time)?;
+        Ok(self.chrome.screenshot(None)?.to_rgb8())
+    }
+
+    /// The picture of one frame, its motion blurred by the shutter.
+    pub fn frame(&mut self, frame: u32, shutter: Shutter) -> Result<RgbImage, String> {
+        let step = 1.0 / self.stage.fps();
+        let start = f64::from(frame) * step;
+        let first = self.at(start)?;
+        if shutter.angle <= 0.0 || shutter.samples < 2 {
+            return Ok(first);
+        }
+        let open = step * (shutter.angle / 360.0).min(1.0);
+        let gap = open / f64::from(shutter.samples);
+        let last = self.at(start + gap * f64::from(shutter.samples - 1))?;
+        // Nothing moved while the shutter was open.
+        if last == first {
+            return Ok(first);
+        }
+        let mut shots = vec![first, last];
+        for k in 1..shutter.samples - 1 {
+            shots.push(self.at(start + gap * f64::from(k))?);
+        }
+        Ok(blend(&shots))
+    }
+}
+
+/// Renders the whole stage, with several Chromes sharing the frames. Tells
+/// `progress` each finished frame and returns the page's faults.
+pub fn render(
+    stage: &Stage,
+    name: &str,
+    out: &Path,
+    shutter: Shutter,
+    mut progress: impl FnMut(u32),
+) -> Result<Vec<String>, String> {
+    let hands = std::thread::available_parallelism().map_or(1, |n| n.get().div_ceil(2).min(6));
+    let size = (stage.width, stage.height);
+    let sound = (stage.source.as_path(), stage.from, stage.duration());
+    let mut writer = Writer::open(size, &stage.rate, Some(sound), out)?;
+    std::thread::scope(|s| {
+        let mut queues = Vec::new();
+        let mut workers = Vec::new();
+        for hand in 0..hands {
+            let (sender, queue) = std::sync::mpsc::sync_channel(2);
+            queues.push(queue);
+            workers.push(s.spawn(move || {
+                let mut page = match Page::open(stage, name) {
+                    Ok(page) => page,
+                    Err(e) => {
+                        let _ = sender.send(Err(e));
+                        return Vec::new();
+                    }
+                };
+                for frame in (hand as u32..stage.frames).step_by(hands) {
+                    let shot = page.frame(frame, shutter);
+                    let failed = shot.is_err();
+                    if sender.send(shot).is_err() || failed {
+                        break;
+                    }
+                }
+                page.faults()
+            }));
+        }
+        for frame in 0..stage.frames {
+            let shot = queues[frame as usize % hands]
+                .recv()
+                .map_err(|_| "a page stopped early".to_string())??;
+            writer.frame(shot.as_raw())?;
+            progress(frame + 1);
+        }
+        writer.finish()?;
+        let mut faults: Vec<String> = workers
+            .into_iter()
+            .flat_map(|w| w.join().unwrap_or_default())
+            .collect();
+        faults.sort();
+        faults.dedup();
+        Ok(faults)
+    })
+}
+
+/// How much light an sRGB value stands for, both 0 to 1.
+pub(crate) fn light(value: f64) -> f64 {
+    if value <= 0.04045 {
+        value / 12.92
+    } else {
+        ((value + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+/// The average as a camera sees it: in light, not in screen values.
+fn blend(shots: &[RgbImage]) -> RgbImage {
+    let light: Vec<f32> = (0..256)
+        .map(|v| light(f64::from(v) / 255.0) as f32)
+        .collect();
+    let mut out = shots[0].clone();
+    for (i, value) in out.iter_mut().enumerate() {
+        if shots.iter().all(|s| s.as_raw()[i] == *value) {
+            continue;
+        }
+        let sum: f32 = shots.iter().map(|s| light[s.as_raw()[i] as usize]).sum();
+        let mean = sum / shots.len() as f32;
+        let screen = if mean <= 0.003_130_8 {
+            mean * 12.92
+        } else {
+            1.055 * mean.powf(1.0 / 2.4) - 0.055
+        };
+        *value = (screen * 255.0).round() as u8;
+    }
+    out
+}
+
+/// Lays pictures out in a grid, left to right, top to bottom.
+pub fn sheet(shots: &[RgbImage], columns: u32) -> Option<RgbImage> {
+    let (w, h) = shots.first()?.dimensions();
+    let columns = columns.clamp(1, shots.len() as u32);
+    let rows = (shots.len() as u32).div_ceil(columns);
+    let mut out = RgbImage::new(columns * w, rows * h);
+    for (i, shot) in (0u32..).zip(shots) {
+        image::imageops::replace(
+            &mut out,
+            shot,
+            i64::from(i % columns * w),
+            i64::from(i / columns * h),
+        );
+    }
+    Some(out)
+}
+
+fn serve(dir: &Path) -> Serve {
+    let root = dir.to_path_buf();
+    Box::new(move |path| {
+        let file = root
+            .join(path.trim_start_matches('/'))
+            .canonicalize()
+            .ok()?;
+        // Links and `..` must not lead out of the stage.
+        if !file.starts_with(&root) {
+            return None;
+        }
+        let kind = match file.extension().and_then(|e| e.to_str()).unwrap_or("") {
+            "html" => "text/html; charset=utf-8",
+            "js" | "mjs" => "text/javascript; charset=utf-8",
+            "css" => "text/css; charset=utf-8",
+            "json" => "application/json",
+            "svg" => "image/svg+xml",
+            "png" => "image/png",
+            "jpg" | "jpeg" => "image/jpeg",
+            "webp" => "image/webp",
+            "wasm" => "application/wasm",
+            "ttf" => "font/ttf",
+            "otf" => "font/otf",
+            "woff" => "font/woff",
+            "woff2" => "font/woff2",
+            _ => "application/octet-stream",
+        };
+        Some((kind.to_string(), std::fs::read(file).ok()?))
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn blur_averages_light() {
+        let black = RgbImage::from_pixel(1, 1, image::Rgb([0; 3]));
+        let white = RgbImage::from_pixel(1, 1, image::Rgb([255; 3]));
+        assert_eq!(blend(&[black, white]).get_pixel(0, 0).0, [188; 3]);
+    }
+
+    #[test]
+    fn sheets_fill_rows_first() {
+        let shots: Vec<RgbImage> = (0..3)
+            .map(|v| RgbImage::from_pixel(2, 1, image::Rgb([v + 1; 3])))
+            .collect();
+        let out = sheet(&shots, 2).expect("three pictures");
+        assert_eq!(out.dimensions(), (4, 2));
+        assert_eq!(out.get_pixel(2, 0).0, [2; 3]);
+        assert_eq!(out.get_pixel(0, 1).0, [3; 3]);
+        assert_eq!(out.get_pixel(3, 1).0, [0; 3]);
+    }
+}

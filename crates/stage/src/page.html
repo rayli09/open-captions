@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  An open canvas: change or replace anything here. Use HTML, CSS, SVG, canvas or
+  WebGL. Fonts, images and scripts are loaded from this folder.
+
+  <canvas data-layer="plate">  the footage. Also any other layer by name, such as
+                               "subject", the cut-out made by `matte`.
+  stage.words                  [{text, start, end}], in seconds
+  stage.width .height .duration .fps .frames .layers
+  stage.footage                {width, height} of the layers: the page may have
+                               another size
+  stage.draw(t => ...)         runs at every moment drawn
+  stage.look                   what `look` found, or null: {shots: [{start, end,
+                               free: [{area, brightness, detail, colour}]}],
+                               moments: [{time, faces, people, text}]};
+                               areas are [x, y, width, height]
+  stage.still("plate", 1.2)    a promise of its picture at another time, to hold
+                               it: stage.draw(async (t) => { await ... })
+  stage.loud(t) .pitch(t)      after `hear`: how loud it is, 0 to 1, and how high
+                               the voice, in Hz. Also stage.sound.hits, the
+                               seconds where it jumps
+  stage.says("word")           inside draw, for words painted on a canvas: tells
+                               `check` they are showing. For words split into
+                               letters, put aria-label="word" around them
+  stage.ride(1.2)              after `track`: how the background moved since
+                               1.2 s, as CSS matrix() numbers. data-ride="1.2"
+                               on an element does it for you
+  stage.image("plate")         this frame's picture, for drawImage or a texture
+
+  CSS animations run on the clip's time: animation-delay: 1.2s starts at 1.2 s.
+  var(--time) holds the time in seconds. console.log is shown by `see`.
+  Motion blur opens at the frame's time: start words on whole frames,
+  Math.round(start * stage.fps) / stage.fps, or one frame shows them half there.
+  CSS blend modes mix screen values. To mix light, as cameras do, use WebGL.
+  Set text near its final size: scaled down a lot, its edges turn rough.
+-->
+<style>
+  body { margin: 0; overflow: hidden; }
+  canvas, p { position: absolute; margin: 0; }
+  canvas { width: 100%; height: 100%; object-fit: cover; }
+  p { left: 8%; bottom: 10%; font: 600 5vw sans-serif; color: white; }
+  span { animation: in 0.2s both; }
+  @keyframes in { from { opacity: 0; } }
+</style>
+<canvas data-layer="plate"></canvas>
+<p></p>
+<script>
+  for (const word of stage.words) {
+    const span = document.createElement("span");
+    span.textContent = word.text + " ";
+    span.style.animationDelay = word.start + "s";
+    document.querySelector("p").append(span);
+  }
+</script>

@@ -1,0 +1,84 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  A calm column beside the speaker. Each word comes up 12 px in pink as it is said
+  and turns white a fifth of a second later, so the eye always knows where the voice
+  is. The last word, the product, gets a box instead.
+  Suits talking heads with room on one side, for whole sentences without a hero word.
+  Why it works: large and tight, one weight, one accent colour that is only ever on
+  one word. The room is softer and darker than he is, and drifts slower, so a flat
+  shot gets depth.
+  Change first: the words with their times, then `zoom` and the point it aims at.
+  Needs a "subject" cut-out. Rendered with shutter 180, 16 samples.
+  Font: Inter (OFL, put the variable font in this folder).
+-->
+<style>
+  @font-face { font-family: Inter; src: url(InterVariable.ttf); font-weight: 100 900; }
+  :root { --white: #f3f2ec; --pink: #dd7496; }
+  body { margin: 0; background: #000; overflow: hidden; }
+  body > * { position: absolute; inset: 0; }
+  #footage canvas { position: absolute; transform-origin: 0 0; }
+  #room { filter: blur(6px) brightness(.8) contrast(.9) saturate(.75); }
+  /* Pulled in and feathered: the rim of a cut-out still holds sharp room. */
+  #him { filter: url(#feather) brightness(.95) saturate(.8); clip-path: polygon(0 0, 960px 0, 960px 600px, 906px 790px, 912px 1080px, 0 1080px); }
+  /* The cut-out loses fast hands. In front of his jacket the plain footage needs no edge. */
+  #hands { filter: brightness(.95) saturate(.8); clip-path: polygon(310px 765px, 790px 765px, 850px 830px, 860px 1080px, 215px 1080px, 255px 830px); }
+  #edge { background: radial-gradient(1365px 726px at 50% 45%, transparent 57%, rgb(0 0 0 / .32)); }
+
+  #words { left: 1150px; top: 313px; font: 346 125px/132px Inter; letter-spacing: -.066em; font-variation-settings: "opsz" 24;
+           color: var(--white); white-space: pre; text-shadow: 0 2px 20px rgb(0 0 0 / .25); }
+  #words span { display: inline-block; animation: rise .18s var(--at) cubic-bezier(.17, .84, .44, 1) both, lit .2s var(--at) step-end both; }
+  @keyframes rise { from { translate: 0 12px; } }
+  @keyframes lit { 0%, 99% { color: var(--pink); } }
+  #words .box { margin: 66px 0 0 6px; padding: 8px 25px 10px; border: 3px solid; font-size: 53.7px; line-height: 1; letter-spacing: -.045em;
+                transform-origin: 0 50%; animation: box .16s var(--at) cubic-bezier(.17, .84, .44, 1) both; }
+  @keyframes box { from { scale: .7; } }
+</style>
+<svg width="0" height="0"><filter id="feather" x="0" y="0" width="1" height="1">
+  <feMorphology in="SourceAlpha" operator="erode" radius="2" /><feGaussianBlur stdDeviation="2" result="edge" />
+  <feComposite in="SourceGraphic" in2="edge" operator="in" />
+</filter></svg>
+<div id="footage">
+  <canvas data-layer="plate" id="room"></canvas>
+  <canvas data-layer="subject" id="him"></canvas>
+  <canvas data-layer="plate" id="hands"></canvas>
+</div>
+<div id="edge"></div>
+<div id="words"><span style="--at: .792s">As</span> <span style="--at: 1.042s">software</span>
+<span style="--at: 1.208s">engineers,</span>
+<span style="--at: 1.667s">we</span> <span style="--at: 1.75s">both</span> <span style="--at: 2s">use</span>
+<span class="box" style="--at: 2.25s">Cursor</span></div>
+<canvas id="grain" width="1920" height="1080"></canvas>
+<script>
+  // Film grain over all of it, type too: one tile, thrown to a new place each frame.
+  const tile = new OffscreenCanvas(512, 512), dust = tile.getContext("2d"), dots = dust.createImageData(512, 512);
+  for (let i = 0; i < dots.data.length; i += 4) {
+    const v = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+    dots.data.fill(v > 0 ? 255 : 0, i, i + 3);
+    dots.data[i + 3] = Math.abs(v) * 7;
+  }
+  dust.putImageData(dots, 0, 0);
+  const paper = grain.getContext("2d"), pattern = paper.createPattern(tile, "repeat");
+
+  // The point of the footage that sits in the middle, and how close we are.
+  const aim = { x: 668, y: 524 };
+  const zoom = (t) => 1.523 + .0245 * t;
+  const words = document.querySelector("#words");
+  // Not there at all before its time: words arrive solid.
+  const spans = [...words.querySelectorAll("span")].map((el) => [el, parseFloat(el.style.getPropertyValue("--at"))]);
+
+  stage.draw((t) => {
+    for (const [el, at] of spans) el.style.visibility = t >= at - .001 ? "visible" : "hidden";
+    const place = (scale) => `translate(${960 - aim.x * scale}px, ${540 - aim.y * scale}px) scale(${scale})`;
+    him.style.transform = hands.style.transform = place(zoom(t));
+    // The room starts a little larger than he is, and he catches up.
+    room.style.transform = place(zoom(t) * (1.0095 - .0028 * t));
+    // Its own frame of the footage decides the grain, so the shutter does not smear it.
+    const at = Math.abs(Math.sin(stage.frame * 12.9898) * 43758.5453) % 1;
+    paper.resetTransform();
+    paper.clearRect(0, 0, 1920, 1080);
+    paper.translate(-Math.floor(at * 512), -Math.floor((at * 7919) % 512));
+    paper.fillStyle = pattern;
+    paper.fillRect(0, 0, 2432, 1592);
+  });
+</script>

@@ -1,0 +1,149 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  The frame is a set of tiles, and every word needs room. A new word shoves its way
+  in; the words and the footage already there are squeezed, and the letters change
+  width, not just size, to fit. The cursor is the thread: it types, blinks in the
+  silence, becomes a playhead, and what it uncovers is video.
+  Suits: a fast line with short, stressed words. A calm voice makes it silly.
+  Why it works: the voice makes the cuts, and the pauses are left alone.
+  Change first: `beats` (times and rectangles), then the colour pairs in the CSS.
+  Needs only the "plate" layer. Font: SF Pro (comes from Apple; not open) for its
+  width axis, 30 to 150. Roboto Flex is an open font that can do the same.
+  Rendered without a shutter: blur turns flat colour to mud, hard steps keep the hit.
+-->
+<style>
+  /* The blue and the pink are in the painting behind them. */
+  :root { --blue: #1a3cff; --pink: #ff9f8b; --paper: #fff4ee; --ink: #08070b; }
+  body { margin: 0; overflow: hidden; background: var(--paper); }
+  .tile { position: absolute; overflow: hidden; display: grid; place-content: center;
+          background: var(--ground); color: var(--letters); }
+  .tile canvas { position: absolute; transform-origin: 0 0; }
+  .tile span { font-family: "SF Pro"; white-space: nowrap; line-height: 1; letter-spacing: -.012em; }
+
+  #and, #why, #make { --ground: var(--pink); --letters: var(--ink); }
+  #thought, #dont { --ground: var(--blue); --letters: var(--paper); }
+  #we, #us { --ground: var(--ink); --letters: var(--pink); }
+  #cur, #sor { --letters: var(--pink); }
+  #for { --letters: var(--paper); }
+  #edit, #ing { --ground: var(--pink); --letters: var(--ink); }
+  #blue { background: var(--blue); }
+  #caret { background: var(--paper); }
+  /* The footage inside letters, on any colour: multiply by white letters on black,
+     then screen with black letters on the colour. */
+  #video { --ground: #000; --letters: #fff; mix-blend-mode: multiply; }
+  #wall { --ground: var(--blue); --letters: #000; mix-blend-mode: screen; }
+</style>
+
+<!-- Later ones lie on top. -->
+<!-- data-view: the part of the footage that must fill the tile. -->
+<div class="tile" id="film" data-view="0,0,1920,1080"><canvas data-layer="plate"></canvas></div>
+<div class="tile" id="kyle" data-view="365,270,540,540"><canvas data-layer="plate"></canvas></div>
+<div class="tile" id="adish" data-view="965,270,540,540"><canvas data-layer="plate"></canvas></div>
+<div class="tile" id="video"><span>VIDEO</span></div>
+<div class="tile" id="wall" aria-hidden="true"><span>VIDEO</span></div>
+<div class="tile" id="blue"></div>
+<div class="tile" id="and" data-turn><span>AND</span></div>
+<div class="tile" id="we" data-turn><span>WE</span></div>
+<div class="tile" id="thought"><span>THOUGHT</span></div>
+<div class="tile" id="why"><span>WHY</span></div>
+<div class="tile" id="dont"><span>DON’T</span></div>
+<div class="tile" id="us"><span>WE</span></div>
+<div class="tile" id="make"><span>MAKE</span></div>
+<div class="tile" id="cur"><span>CUR</span></div>
+<div class="tile" id="sor"><span>SOR</span></div>
+<div class="tile" id="for"><span>FOR</span></div>
+<div class="tile" id="edit"><span>EDIT</span></div>
+<div class="tile" id="ing"><span>ING?</span></div>
+<div class="tile" id="caret"></div>
+
+<script>
+  // [start, frames the move takes, { tile: [x, y, width, height, edge it comes in from] }]
+  // A tile that is not named is gone. Starts were read off the loudness of the voice:
+  // the word times are up to .15 s late here.
+  const all = [0, 0, 1920, 1080];
+  const beats = [
+    [0, 0, { film: all }],
+    [.2, 3, { film: [380, 0, 1540, 1080], and: [0, 0, 380, 1080, "left"] }],
+    [.333, 3, { film: [380, 0, 1540, 1080], and: [0, 470, 380, 610], we: [0, 0, 380, 470, "top"] }],
+    [.5, 4, { film: [380, 0, 1540, 720], and: [0, 470, 380, 610], we: [0, 0, 380, 470],
+              thought: [380, 720, 1540, 360, "bottom"] }],
+
+    [1.3, 0, { why: all }],
+    [1.433, 3, { why: [0, 0, 1920, 480], dont: [0, 480, 1920, 600, "bottom"] }],
+    [1.533, 3, { blue: all, why: [0, 0, 760, 480], dont: [760, 0, 1160, 480], us: [0, 480, 1920, 600, "bottom"] }],
+    [1.667, 3, { blue: all, why: [0, 0, 760, 480], dont: [760, 0, 1160, 480], us: [0, 480, 600, 600],
+                 make: [600, 480, 1320, 600, "right"] }],
+
+    [1.933, 0, { blue: all, cur: [40, 0, 1700, 1080], caret: [1770, 26, 90, 1028] }],
+    [2.133, 4, { blue: all, cur: [40, 260, 880, 560], sor: [880, 260, 880, 560, "right"], caret: [1790, 286, 50, 508] }],
+    [2.567, 0, { blue: all, cur: [40, 260, 880, 560], sor: [880, 260, 880, 560] }],
+    [2.767, 0, { blue: all, for: [90, 440, 330, 200], caret: [430, 440, 22, 200] }],
+
+    [3, 0, { film: all, video: all, wall: all, blue: all, caret: [0, 0, 40, 1080] }],
+    [3.033, 6, { film: all, video: all, wall: all, blue: [1920, 0, 0, 1080], caret: [1920, 0, 40, 1080] }],
+    [3.433, 3, { video: [0, 0, 780, 560], wall: [0, 0, 780, 560], film: [780, 0, 1140, 560],
+                 edit: [0, 560, 1920, 520, "bottom"] }],
+    // The cursor makes the cut between the two men.
+    [3.6, 3, { video: [0, 0, 780, 560], wall: [0, 0, 780, 560], kyle: [780, 0, 560, 560], adish: [1360, 0, 560, 560],
+               caret: [1340, 0, 20, 560, "top"],
+               edit: [0, 560, 980, 520], ing: [940, 560, 980, 520, "right"] }],
+  ];
+
+  const edge = {
+    left: ([x, y, w, h]) => [x, y, 0, h], right: ([x, y, w, h]) => [x + w, y, 0, h],
+    top: ([x, y, w, h]) => [x, y, w, 0], bottom: ([x, y, w, h]) => [x, y + h, w, 0],
+  };
+  const margin = 26, capHeight = .705, widths = [30, 50, 70, 90, 110, 130, 150];
+  const axes = (width) => `"wght" 1000, "wdth" ${width}`;
+
+  // How wide each word is, for a letter height of 1, along the font's width axis.
+  const natural = new Map();
+  for (const span of document.querySelectorAll(".tile span")) {
+    span.style.fontSize = "100px";
+    natural.set(span, widths.map((width) => {
+      span.style.fontVariationSettings = axes(width);
+      return span.offsetWidth / 100 / capHeight;
+    }));
+  }
+
+  // Fill a box: letter height sets the size, the width axis does the rest, and
+  // what the axis cannot reach is stretched.
+  function fill(span, long, high, turn) {
+    const size = high / capHeight, wanted = long / high, table = natural.get(span);
+    let i = table.findIndex((value) => value >= wanted);
+    i = i < 0 ? table.length - 1 : Math.max(1, i);
+    const part = Math.min(1, Math.max(0, (wanted - table[i - 1]) / (table[i] - table[i - 1])));
+    const width = widths[i - 1] + part * (widths[i] - widths[i - 1]);
+    const reached = table[i - 1] + part * (table[i] - table[i - 1]);
+    span.style.fontSize = `${size}px`;
+    span.style.fontVariationSettings = axes(width);
+    span.style.transform = `${turn ? "rotate(-90deg)" : ""} scaleX(${wanted / reached})`;
+  }
+
+  stage.draw((t) => {
+    const now = beats.findLastIndex(([start]) => t >= start - .001);
+    const [start, frames, layout] = beats[now];
+    // The first frame has already moved, so the hit lands on the voice.
+    const p = frames ? Math.min(1, ((t - start) * stage.fps + 1) / frames) : 1;
+    const eased = 1 - (1 - p) ** 3;
+    for (const tile of document.querySelectorAll(".tile")) {
+      const to = layout[tile.id];
+      tile.style.display = to ? "" : "none";
+      if (!to) continue;
+      const from = beats[now - 1]?.[2][tile.id] ?? (to[4] ? edge[to[4]](to) : to);
+      const [x, y, w, h] = from.slice(0, 4).map((value, i) => value + (to[i] - value) * eased);
+      Object.assign(tile.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
+
+      const span = tile.querySelector("span"), turn = "turn" in tile.dataset;
+      const long = Math.max(1, (turn ? h : w) - 2 * margin), high = Math.max(1, (turn ? w : h) - 2 * margin);
+      if (span) fill(span, long, high, turn);
+      if (tile.dataset.view) {
+        const [viewX, viewY, viewW, viewH] = tile.dataset.view.split(",").map(Number);
+        const scale = Math.max(w / viewW, h / viewH);
+        const left = w / 2 - (viewX + viewW / 2) * scale, top = h / 2 - (viewY + viewH / 2) * scale;
+        tile.firstChild.style.transform = `translate(${left}px, ${top}px) scale(${scale})`;
+      }
+    }
+  });
+</script>

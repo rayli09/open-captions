@@ -1,0 +1,249 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  Cut-paper collage: the story acted out with scissors. The two men are cut out of
+  one photograph and set apart, one in San Diego, one in Palo Alto. On "flew" paper
+  wings unfold behind the speaker and he flies over to where he was filmed.
+  Suits anecdotes and journeys: anything with a before, a move and an after.
+  Works because one clock of 12 drawings a second moves everything, footage too, and
+  paper behaves like paper: it lands lifted, settles, and falls when its beat is over.
+  Change first: the pieces in the body (data-at, data-fall), then `flight`.
+  Layers: plate, subject. Rendered without shutter. Fonts: Anton, Montserrat (OFL);
+  American Typewriter, Bodoni 72, Futura, Didot (macOS).
+-->
+<style>
+  :root { --red: #d23a29; --ink: #1c1b1e; --cream: #f4ead3; --yellow: #f2bd35; --navy: #223f78;
+          --pink: #f0a79b; --pine: #1f5f47; --grass: #86a95f; --sand: #e6b56a; --sky: #58a3cc;
+          /* Printed papers: map contours, halftone dots, exercise book. */
+          --hills: repeating-radial-gradient(ellipse 60% 90% at 30% 130%, transparent 0 24px, rgb(90 50 10 / .3) 25px 27px), var(--sand);
+          --woods: repeating-radial-gradient(ellipse 50% 110% at 75% 140%, transparent 0 24px, rgb(10 60 30 / .32) 25px 27px), var(--grass);
+          --dots: radial-gradient(#e07f1e 30%, transparent 34%) 0 0 / 15px 15px, radial-gradient(#e07f1e 30%, transparent 34%) 7.5px 7.5px / 15px 15px, var(--yellow);
+          --ruled: repeating-linear-gradient(transparent 0 15px, rgb(60 110 170 / .4) 16px 17px), #fdfaf0; }
+  body { margin: 0; overflow: hidden; background: var(--sky); color: var(--ink); }
+  body > * { position: absolute; }
+  #sky { inset: 0; background: var(--grain); mix-blend-mode: hard-light; }
+
+  /* .piece moves and throws the shadow; .sheet inside it is cut to shape. Torn
+     paper shows a white core, so its colour stops short of the edge. */
+  .piece { position: absolute; visibility: hidden; left: var(--x); top: var(--y); width: var(--w); height: var(--h);
+           filter: drop-shadow(1px 2px 1px rgb(20 20 50 / .5)) drop-shadow(3px var(--lift, 7px) 6px rgb(20 20 50 / .3)); }
+  .sheet { display: block; position: relative; height: 100%; clip-path: var(--edge); background: #fdfaf3; white-space: pre; }
+  .sheet::before, .sheet::after { content: ""; position: absolute; inset: 0; }
+  .sheet::before { background: var(--paper, var(--cream)); clip-path: var(--colour); }
+  .sheet::after { background: var(--grain) var(--spot); mix-blend-mode: hard-light; }
+  .sheet > * { position: relative; }
+
+  .letters { display: flex; align-items: center; white-space: nowrap; left: var(--x); top: var(--y); }
+  .letters .piece { position: relative; left: 0; width: auto; height: auto; margin: 0 -.02em; }
+  .letters .sheet { padding: .1em .15em; line-height: 1; }
+  .typed .sheet { font: 700 46px/1 "American Typewriter"; padding: 14px 26px 16px; }
+  .tape::after { content: ""; position: absolute; right: 30px; top: -26px; width: 150px; height: 46px; rotate: 24deg;
+                 background: rgb(250 232 170 / .62); clip-path: polygon(0 0, 3% 20%, 0 40%, 3% 60%, 0 80%, 2% 100%, 100% 100%, 97% 80%, 100% 60%, 97% 40%, 100% 20%, 98% 0); }
+  .label .sheet { font: 400 156px/1 Anton; letter-spacing: .01em; color: var(--red); padding: 30px 62px 40px;
+                  --paper: linear-gradient(var(--cream), var(--cream)) 50% / calc(100% - 52px) calc(100% - 52px) no-repeat,
+                           repeating-linear-gradient(115deg, var(--red) 0 34px, var(--cream) 34px 58px, var(--navy) 58px 92px, var(--cream) 92px 116px); }
+  svg { position: absolute; inset: 0; overflow: visible; fill: none; }
+  .man, .man canvas { position: absolute; left: 0; top: 0; }
+  .man { transform-origin: 500px 1000px; }
+  .wing { --x: 790px; --y: 540px; --w: 470px; --h: 300px; transform-origin: 10px 250px; rotate: var(--flap); }
+  .wing.left { --x: 480px; rotate: calc(var(--flap) * -1); scale: -1 1; }
+  .wing.small { --paper: var(--dots); scale: .62; }
+  .wing.small.left { scale: -.62 .62; }
+  .man canvas { filter: drop-shadow(2px 3px 1px rgb(20 20 50 / .45)) drop-shadow(5px 12px 9px rgb(20 20 50 / .35)); }
+</style>
+
+<div id="sky"></div>
+<i class="piece" style="--x: 70px; --y: 50px; --w: 300px; --h: 300px; --paper: var(--dots)" data-points="150,0 222,18 280,72 300,146 284,222 230,280 154,300 76,282 18,226 0,150 20,74 74,20"></i>
+<i class="piece" style="--x: 1180px; --y: 60px; --w: 470px; --h: 190px; --paper: var(--ruled)" data-torn data-points="10,120 70,70 150,78 210,18 310,8 370,62 440,76 464,130 420,176 60,180"></i>
+<i class="piece" style="--x: 1690px; --y: 330px; --w: 210px; --h: 560px; --paper: var(--pine)" data-points="104,0 150,112 128,108 178,232 146,224 208,372 122,362 124,560 88,560 88,362 0,374 62,224 30,234 80,108 60,114"></i>
+<div id="trail"></div>
+
+<p class="piece label tape" style="--x: 452px; --y: 46px" data-turn="-3" data-at=".28" data-fall="1.62">IMMEDIATELY</p>
+<p class="piece typed" style="--x: 676px; --y: 318px; --paper: var(--ruled)" data-turn="-5" data-at=".83" data-fall="1.92">I</p>
+<div class="letters" style="--x: 680px; --y: 398px; font-size: 166px" data-first="2" data-at="1.3" data-over="0" data-fall="1.92">FLEW</div>
+<p class="piece typed" style="--x: 1090px; --y: 620px; --paper: var(--ruled)" data-turn="4" data-at="1.62" data-fall="1.92">out</p>
+
+<div class="man" id="speaker">
+  <i class="piece wing"></i><i class="piece wing left"></i><i class="piece wing small"></i><i class="piece wing small left"></i>
+  <canvas></canvas>
+</div>
+<div class="man" id="listener"><canvas></canvas></div>
+
+<i class="piece" style="--x: 850px; --y: 880px; --w: 1130px; --h: 270px; --paper: var(--woods)" data-torn data-points="0,60 180,34 400,48 640,16 900,30 1130,0 1130,270 30,270"></i>
+<i class="piece" style="--x: -40px; --y: 880px; --w: 960px; --h: 280px; --paper: var(--hills)" data-torn data-points="0,16 220,0 430,30 660,22 850,70 950,150 930,280 0,280"></i>
+
+<p class="piece typed" style="--x: 34px; --y: 812px; --paper: var(--ruled)" data-turn="-4" data-at="1.9">from</p>
+<div class="letters" style="--x: 30px; --y: 896px; font-size: 118px" data-first="0" data-at="2.1" data-over=".1">SAN</div>
+<div class="letters" style="--x: 336px; --y: 900px; font-size: 118px" data-first="3" data-at="2.34" data-over=".2">DIEGO</div>
+<p class="piece typed" style="--x: 846px; --y: 930px; --paper: var(--ruled)" data-turn="-6" data-at="2.7">to</p>
+<div class="letters" style="--x: 968px; --y: 892px; font-size: 126px" data-first="6" data-at="2.93" data-over=".1">PALO</div>
+<div class="letters" style="--x: 1452px; --y: 888px; font-size: 126px" data-first="1" data-at="3.17" data-over=".1">ALTO</div>
+
+<i class="piece" id="calendar" style="--x: 40px; --y: 40px; --w: 690px; --h: 720px; --paper: #fdfaf0" data-torn data-turn="-2" data-at="3.46"
+   data-points="6,10 670,4 682,710 10,714"><svg></svg></i>
+<p class="piece typed" style="--x: 70px; --y: 26px; --paper: var(--yellow)" data-turn="-5" data-at="3.46">for</p>
+<p class="piece typed" style="--x: 206px; --y: 20px; --paper: var(--yellow)" data-turn="2" data-at="3.95">the last</p>
+<div class="letters" style="--x: 62px; --y: 104px; font-size: 226px" data-first="5" data-at="4.22" data-over="0">TWO</div>
+<div class="letters" style="--x: 58px; --y: 356px; font-size: 144px" data-first="1" data-at="4.42" data-over="0">WEEKS</div>
+
+<script>
+  const noise = (seed) => { const s = Math.sin(seed * 127.1 + 1.7) * 43758.5453; return s - Math.floor(s); };
+  const jitter = (seed, by) => (noise(seed) * 2 - 1) * by;
+  const all = (query) => [...document.querySelectorAll(query)];
+
+  // --- Paper grain: one tile of bumps lit from the top left; flat paper is grey.
+  const bumps = (x, y) => [[6, 7], [27, 2.2], [102, .9], [256, .5]].reduce((sum, [cells, height]) => {
+    const smooth = (v) => v * v * (3 - 2 * v);
+    const i = Math.floor(x * cells / 512), j = Math.floor(y * cells / 512);
+    const u = smooth(x * cells / 512 - i), v = smooth(y * cells / 512 - j);
+    const at = (a, b) => noise(a % cells + b % cells * 157 + cells);
+    return sum + height * ((at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v);
+  }, 0);
+  const tile = Object.assign(document.createElement("canvas"), { width: 512, height: 512 });
+  const light = new ImageData(512, 512);
+  for (let i = 0; i < 512 * 512; i++) {
+    const x = i % 512, y = Math.floor(i / 512);
+    const grey = 128 + (bumps(x + 3, y + 4) - bumps(x, y)) * 9 + jitter(i, 9);
+    light.data.set([grey, grey, grey, 255], i * 4);
+  }
+  tile.getContext("2d").putImageData(light, 0, 0);
+  document.documentElement.style.setProperty("--grain", `url(${tile.toDataURL()})`);
+
+  // --- Letters cut from magazines.
+  const cuttings = [
+    ["700 1em 'Bodoni 72'", "--red", "--cream"], ["400 .94em Anton", "--cream", "--ink"],
+    ["900 .86em Montserrat", "--yellow", "--ink"], ["700 1em 'American Typewriter'", "--cream", "--navy"],
+    ["700 .92em Futura", "--navy", "--yellow"], ["700 1.02em Didot", "--pink", "--ink"],
+    ["400 .96em Anton", "--red", "--cream"], ["900 .84em Montserrat", "--cream", "--red"],
+    ["700 1.04em 'Bodoni 72'", "--ink", "--cream"],
+  ];
+  for (const word of all(".letters")) {
+    const { first, at, over, fall } = word.dataset;
+    word.innerHTML = [...word.textContent].map((letter, i, { length }) => {
+      const [font, paper, ink] = cuttings[(+first + i) % cuttings.length];
+      return `<b class="piece" data-at="${+at + over * i / length}" ${fall ? `data-fall="${fall}"` : ""} data-turn="${jitter(i + +first * 9, 6)}"
+        style="top: ${jitter(i * 3 + +first, .05)}em; --paper: var(${paper}); color: var(${ink}); font: ${font}">${letter}</b>`;
+    }).join("");
+  }
+
+  // --- Scissors. A piece without data-points is a crooked rectangle.
+  const wing = "10,250 60,150 170,60 320,12 470,0 412,64 446,86 372,132 398,160 318,190 336,222 250,234 258,268 170,262 168,296 80,284 20,300";
+  for (const el of all(".wing")) Object.assign(el.dataset, { points: wing, at: 1.3, fall: 3.42 });
+  const path = (points) => `polygon(${points.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`)})`;
+  const tear = (points, depth, seed) => points.flatMap(([x, y], i) => {
+    const [x2, y2] = points[(i + 1) % points.length], length = Math.hypot(x2 - x, y2 - y);
+    return Array.from({ length: Math.ceil(length / 9) }, (_, k) => {
+      const along = k * 9 / length, n = seed + i * 100 + k;
+      const inward = depth * (.4 + noise(n) * .5 + noise(Math.floor(n / 5)) * .9);
+      return [x + (x2 - x) * along - (y2 - y) / length * inward, y + (y2 - y) * along + (x2 - x) / length * inward];
+    });
+  });
+  all(".piece").forEach((piece, seed) => {
+    const sheet = document.createElement("span");
+    sheet.className = "sheet";
+    sheet.innerHTML = piece.children.length ? piece.innerHTML : `<span>${piece.innerHTML}</span>`;
+    piece.replaceChildren(sheet);
+    const { offsetWidth: w, offsetHeight: h } = sheet, bend = Math.min(w, h) * .05;
+    const points = piece.dataset.points?.split(" ").map((p) => p.split(",").map(Number)) ??
+      [[0, 0], [w, 0], [w, h], [0, h]].map(([x, y], i) => [Math.abs(x - noise(seed * 4 + i) * bend), Math.abs(y - noise(seed * 5 + i) * bend)]);
+    const torn = "torn" in piece.dataset;
+    sheet.style.setProperty("--spot", `${seed * 131}px ${seed * 77}px`);
+    sheet.style.setProperty("--edge", path(torn ? tear(points, 4, seed) : points));
+    sheet.style.setProperty("--colour", path(torn ? tear(points, 13, seed + 7) : points));
+  });
+
+  // --- Fourteen days, crossed off while he says it.
+  const days = Array.from({ length: 14 }, (_, i) => [30 + i % 7 * 90, 540 + Math.floor(i / 7) * 80]);
+  document.querySelector("#calendar svg").innerHTML = days.map(([x, y], i) =>
+    `<rect x="${x}" y="${y}" width="80" height="70" stroke="#21407e" stroke-width="3"/>
+     <path class="cross" d="M${x + 14 + jitter(i, 6)} ${y + 12} L${x + 70} ${y + 58 + jitter(i + 20, 6)} M${x + 68 + jitter(i + 40, 6)} ${y + 8} L${x + 16} ${y + 60}" stroke="#d8392b" stroke-width="9" stroke-linecap="round"/>`).join("");
+
+  // --- The two men, each cut from the photograph on his own. `inside` keeps the
+  // other man and the sofa out.
+  const SIZE = .9;
+  const men = [
+    { box: speaker, middle: 640, inside: [[90, 1080], [165, 870], [250, 715], [420, 590], [420, 0], [905, 0], [905, 1080]] },
+    { box: listener, middle: 1260, inside: [[912, 0], [1668, 0], [1668, 1080], [912, 1080]] },
+  ];
+  // Where the speaker is, for p from 0, San Diego, to 1, Palo Alto.
+  const flight = (p) => ({ x: -170 + 545 * p, y: -10 - 250 * Math.sin(Math.PI * p), turn: 9 * Math.sin(Math.PI * 2 * p + .3) * (p > 0 && p < 1) });
+  const ease = (v) => v * v * (3 - 2 * v);
+  const progress = (t) => ease(Math.min(1, Math.max(0, (t - 1.55) / 1.7)));
+
+  trail.innerHTML = Array.from({ length: 15 }, (_, i) => {
+    const p = i / 14, a = flight(p), b = flight(p + .02);
+    const slope = Math.atan2(b.y - a.y, b.x - a.x);
+    return `<i class="piece dash" data-p="${p}" style="--x: ${a.x + 576}px; --y: ${a.y + 800}px; --w: 36px; --h: 14px; rotate: ${slope}rad"><span class="sheet" style="--edge: polygon(0 10%, 100% 0, 96% 100%, 3% 90%); --colour: inset(0)"></span></i>`;
+  }).join("");
+
+  const small = new OffscreenCanvas(480, 270).getContext("2d", { willReadFrequently: true });
+
+  // Scissors follow a man loosely: look outwards along 46 rays from his chest,
+  // find his edge on each, and snip straight from one to the next.
+  function snip(people, { middle }, seed) {
+    small.clearRect(0, 0, 480, 270);
+    small.drawImage(people, 0, 0, 480, 270);
+    const { data } = small.getImageData(0, 0, 480, 270);
+    const rays = Array.from({ length: 46 }, (_, i) => {
+      const angle = Math.PI * (1 + i / 45), dx = Math.cos(angle), dy = Math.sin(angle);
+      let reach = 0;
+      for (let r = 0; r < 900; r += 4) {
+        const x = middle + dx * r, y = 860 + dy * r;
+        if (data[(Math.floor(y / 4) * 480 + Math.floor(x / 4)) * 4 + 3] > 140) reach = r;
+      }
+      reach += 26 + jitter(seed + i, 5);
+      return [middle + dx * reach, 860 + dy * reach];
+    });
+    return [[rays[0][0] - 30, 1080], ...rays, [rays[45][0] + 20, 1080]];
+  }
+
+  stage.draw(async (now) => {
+    const drawing = Math.floor(now * 12 + 1e-3), t = drawing / 12;
+    const [plate, people] = await Promise.all([stage.still("plate", t), stage.still("subject", t)]);
+
+    for (const man of men) {
+      const canvas = man.box.querySelector("canvas"), ink = canvas.getContext("2d");
+      canvas.width = 1920; canvas.height = 1080;
+      const line = (points) => { ink.beginPath(); points.forEach(([x, y]) => ink.lineTo(x, y)); ink.closePath(); };
+      ink.save();
+      line(man.inside);
+      ink.clip();
+      ink.drawImage(people, 0, 0);
+      ink.restore();
+      line(snip(canvas, man, drawing * 50));
+      ink.fillStyle = "#fbf7ec";
+      ink.fill();
+      ink.clip();
+      line(man.inside);
+      ink.clip();
+      // The matte loses his fast hand: under it, inside his jacket, lies the plate.
+      if (man.box === speaker) {
+        ink.save();
+        line([[170, 1080], [235, 890], [370, 760], [520, 715], [740, 730], [880, 840], [915, 1080]]);
+        ink.clip();
+        ink.drawImage(plate, 0, 0);
+        ink.restore();
+      }
+      ink.drawImage(people, 0, 0);
+    }
+
+    const p = progress(t), at = flight(p), flying = p > 0 && p < 1;
+    speaker.style.transform = `translate(${at.x}px, ${at.y + (flying ? (drawing % 2) * 14 : 0)}px) rotate(${at.turn}deg) scale(${SIZE})`;
+    listener.style.transform = `translate(375px, -10px) scale(${SIZE})`;
+
+    speaker.style.setProperty("--flap", flying && (drawing >> 1) % 2 ? "-34deg" : "8deg");
+
+    for (const piece of all(".piece")) {
+      const { at = -9, fall = 99, turn = 0 } = piece.dataset;
+      const age = drawing - Math.round(at * 12), falling = drawing - Math.round(fall * 12);
+      piece.style.visibility = age >= 0 && falling < 7 ? "visible" : "hidden";
+      // Lands big and crooked, overshoots, lies still; later it drops off the page.
+      const land = [{ size: 1 + Math.min(.22, 80 / piece.offsetWidth), turn: 7, lift: 26 }, { size: .97, turn: -2, lift: 5 }][age] ?? { size: 1, turn: 0, lift: 7 };
+      const down = Math.max(0, falling + 1);
+      piece.style.setProperty("--lift", land.lift + "px");
+      piece.style.transform = `translate(${down * 8}px, ${down * down * 26}px) rotate(${+turn + land.turn + down * 9}deg) scale(${land.size})`;
+    }
+    for (const dash of all(".dash")) dash.style.visibility = p > +dash.dataset.p + .04 ? "visible" : "hidden";
+    all(".cross").forEach((cross, i) => { cross.style.visibility = t >= 3.62 + i * .075 ? "visible" : "hidden"; });
+  });
+</script>

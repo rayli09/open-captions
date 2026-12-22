@@ -1,0 +1,104 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  Quiet editorial: two still pages of a magazine. First a portrait beside the
+  sentence, then three crops of the same shot act out "sees, hears and
+  understands": his eyes, the listener's ear, the two of them.
+  Suits a calm claim over busy footage, and lists of two to four verbs.
+  Works because the page is empty and holds still, so a cut is an event, and
+  because the room behind them is thrown out of focus: no writing to read but ours.
+  Change first: data-crop (x, y, width, height in the footage), then the words.
+  Layers: plate, subject. Font: Cochin (comes with macOS).
+  Rendered with: shutter 180, samples 16.
+-->
+<style>
+  :root { --paper: #e8e6e2; --ink: #1c1b19; }
+  body { margin: 0; overflow: hidden; background: var(--paper); color: var(--ink); }
+  .page { position: absolute; inset: 0; animation: turn 1ms var(--from) both, turn 1ms var(--to) reverse forwards; }
+  @keyframes turn { from { visibility: hidden; } }
+
+  canvas, p { position: absolute; margin: 0; }
+  canvas { filter: saturate(.78) contrast(.96); }
+  p { font: 400 72px/1 Cochin; white-space: pre; letter-spacing: -.012em; }
+  i { font-style: inherit; animation: turn 1ms var(--at) both; }
+  .lead { font-size: 46px; line-height: 1.24; letter-spacing: 0; }
+  .name { font-size: 118px; line-height: 1.02; letter-spacing: -.022em; }
+  em { letter-spacing: -.005em; }
+
+  /* The eye opens like an eye. The last picture widens from one man to both. */
+  #eyes, #both { clip-path: inset(0); }
+  #eyes { animation: lids .36s calc(var(--at) + .13s) cubic-bezier(.3, .7, .1, 1) both; }
+  @keyframes lids { from { clip-path: inset(50% 0); } }
+  #ear { animation: turn 1ms var(--at) both; }
+  #both { animation: turn 1ms var(--at) both, widen .4s var(--at) cubic-bezier(.3, .7, .1, 1) both; }
+  @keyframes widen { from { clip-path: inset(0 0 0 52%); } }
+</style>
+
+<div class="page" style="--from: -1s; --to: 4.365s">
+  <canvas data-crop="888,0,800,1080" style="left: 1120px; top: 0; width: 800px"></canvas>
+  <p class="lead" style="left: 124px; top: 610px" data-say="3">What we’ve got at the end
+of these two weeks is</p>
+  <p class="name" style="left: 116px; top: 748px" data-say="14">a natural language
+<em>video editor,</em></p>
+</div>
+
+<div class="page" style="--from: 4.365s; --to: 99s">
+  <canvas id="eyes" data-crop="1074,410,312,110" style="left: 120px; top: 508px; width: 544px"></canvas>
+  <canvas id="ear" data-crop="366,424,150,214" style="left: 704px; top: 386px; width: 220px"></canvas>
+  <canvas id="both" data-crop="110,170,1600,910" style="left: 964px; top: 224px; width: 836px"></canvas>
+  <p style="left: 118px; top: 738px" data-say="19">which <em>sees,</em></p>
+  <p style="left: 704px; top: 738px" data-say="21"><em>hears</em></p>
+  <p style="left: 962px; top: 738px" data-say="22">and <em>understands</em> your video.</p>
+</div>
+
+<script>
+  // Heard starts, where the word times are off by more than a frame or two.
+  const heard = { 3: .57, 19: 4.37, 20: 4.67, 21: 5.37, 22: 5.7, 23: 5.87 };
+  const at = (n) => Math.round((heard[n] ?? stage.words[n].start) * stage.fps) / stage.fps - .001 + "s";
+
+  // Each word is on the page when it is said; data-say is the line's first word.
+  for (const line of document.querySelectorAll("[data-say]")) {
+    let n = +line.dataset.say;
+    line.innerHTML = line.innerHTML.replace(/(<[^>]+>)|([^\s<]+)/g, (all, tag, word) =>
+      tag ?? `<i style="--at: ${at(n++)}">${word}</i>`);
+  }
+  eyes.style.setProperty("--at", at(20));
+  ear.style.setProperty("--at", at(21));
+  both.style.setProperty("--at", at(23));
+
+  // The room out of focus, the people sharp. The people are cut out of the
+  // plate before it is blurred, so no dark halo grows around them; drawing the
+  // blurred room several times fills the soft edge of that hole with room colour.
+  const { width, height } = stage;
+  const canvas = () => new OffscreenCanvas(width, height).getContext("2d");
+  const room = canvas(), calm = canvas(), sofa = canvas();
+  const near = sofa.createLinearGradient(0, 810, 0, 890);
+  near.addColorStop(0, "transparent");
+  near.addColorStop(1, "#000");
+  stage.draw(() => {
+    const people = stage.image("subject");
+    room.globalCompositeOperation = "copy";
+    room.drawImage(stage.image("plate"), 0, 0);
+    room.globalCompositeOperation = "destination-out";
+    room.filter = "blur(5px)";
+    for (let i = 0; i < 4; i++) room.drawImage(people, 0, 0);
+    room.filter = "none";
+    calm.drawImage(stage.image("plate"), 0, 0);
+    calm.filter = "blur(34px) saturate(.55)";
+    for (let i = 0; i < 9; i++) calm.drawImage(room.canvas, 0, 0);
+    calm.filter = "none";
+    // The sofa is as near as they are, so it stays sharp.
+    sofa.globalCompositeOperation = "copy";
+    sofa.drawImage(stage.image("plate"), 0, 0);
+    sofa.globalCompositeOperation = "destination-in";
+    sofa.fillStyle = near;
+    sofa.fillRect(0, 0, width, height);
+    calm.drawImage(sofa.canvas, 0, 0);
+    calm.drawImage(people, 0, 0);
+    for (const view of document.querySelectorAll("[data-crop]")) {
+      const [x, y, w, h] = view.dataset.crop.split(",");
+      view.width = w * 2; view.height = h * 2;
+      view.getContext("2d").drawImage(calm.canvas, x, y, w, h, 0, 0, w * 2, h * 2);
+    }
+  });
+</script>
