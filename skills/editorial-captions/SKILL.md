@@ -35,7 +35,9 @@ of the ready looks, `oc stage --style NAME` and edit its page.
    only when the page is finished. Full size for the finish, strips of
    every frame for the movement. Done when you would defend each still at full
    size, every move reads in its strip, and `check` holds no surprise.
-   With a reference, `compare` beside it at its own frame rate.
+   With a reference, `compare` beside it at its own frame rate. If it was filmed or
+   photographed, or your page needs real texture, light or grain, follow
+   [realistic detail](../../docs/realistic-detail.md).
 5. **Render**, then `see` the video itself, first and last frame included.
 
 ## What has made results better
@@ -55,7 +57,8 @@ Findings, not rules. Break one when the idea asks for it.
 
 - Word times can be 0.1 s off, at worst half a second. `hear` gives the jump in the
   sound that seems to start each word: better, but still a guess for words that
-  run together. It also shows which words he leans on, by loudness and pitch.
+  run together. It also shows which words he leans on, by loudness and pitch. Put better
+  times into `stage.json` once: `stage.cue` and `check` go by them.
 - Start words on whole frames, or motion blur shows them half there.
 - The cut-out drops fast hands and can catch furniture. See it over a flat colour
   first. If it fails, put the words where no edge is needed, or hide it as
