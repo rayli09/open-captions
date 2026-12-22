@@ -1,6 +1,6 @@
 # Finished pages
 
-Thirty-four pages, each made for one clip. They are here to be read, not picked
+Thirty-five pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
@@ -11,6 +11,7 @@ the clip it was made for. The footage is not in this repository, except for
 |---|---|
 | [quiet-pages](quiet-pages.html) | Still magazine pages; crops of the shot act out the verbs |
 | [documentary-names](documentary-names.html) | Type below a wide picture; a line grows while someone speaks |
+| [footnotes](footnotes.html) | A podcast clip: calm captions, and a gold number that leads to a note beside him, a source, a name or a chart; wide or upright |
 | [one-word-lit](one-word-lit.html) | A calm column where only the word being said has colour |
 | [hero-behind](hero-behind.html) | One huge word rises behind the person |
 | [on-the-wall](on-the-wall.html) | A tilted lockup stuck to the wall while the camera moves |
@@ -56,6 +57,8 @@ Small pieces that work in any design.
 - Everything, footage too, on 12 drawings a second for a handmade feel:
   `paper-collage`, `drawing`.
 - Grow a line for as long as someone speaks: `documentary-names`, `grow`.
+- Notes that come on words and number themselves, in the note and in the caption, straight from
+  the HTML: `footnotes`, `data-on` and `data-till`.
 - One spring that each new word pushes further: `two-person-chat`, `push` and
   `follow`.
 - A stop that hits: drive everything from one number that is still moving fast in
@@ -78,6 +81,7 @@ Small pieces that work in any design.
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
   and how deep, and work back to its place: `words-in-the-air`, `words`.
+- One wide shot cut like three cameras, each a face, a place for it and a zoom: `footnotes`, `cameras`.
 - Whip, land, then let each word pull the camera along: `through-the-letters`,
   `whip` and `follow`.
 - A flat page seen through a real lens, with tilt and shallow focus:
@@ -91,6 +95,8 @@ Small pieces that work in any design.
 - Bend a whole picture into another shape with one formula, not a cross-fade: `log-of-a-film`, `frame`.
 
 **Type**
+- Captions that break themselves where a sentence breathes, from the words alone, hardly ever after
+  "the" and with two even lines: `footnotes`, `cut` and `lines`.
 - Words that sit on a curve and swell slowly through the cuts: `one-horizon`, `curved`.
 - Words folded by mirrors that open until they can be read: `kaleidoscope`, `fold` and `pane`.
 - Text and formulas written letter by letter, outline first and then ink: `log-of-a-film`, `write`.
@@ -178,6 +184,8 @@ Small pieces that work in any design.
   word that melts into the next: blur both, add them, cut hard, `print`.
 - Typing, highlighter, pencil and black marker on paper: `marked-transcript`,
   `type`, `mark` and the shader's `desk`.
+- A source shown whole, then out of focus behind the one line that matters, with a highlighter
+  that runs on over the line break, in CSS alone: `footnotes`, `.sheet` and `mark`.
 - Letters reflected in moving water: `out-of-the-sea`, `mirror`.
 - Solid letters from any font, with soft shadows and reflections:
   `standing-letters`, `distance` and `trace`.
