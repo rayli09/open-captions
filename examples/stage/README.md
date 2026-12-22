@@ -1,11 +1,11 @@
 # Finished pages
 
-Thirty-nine pages, each made for one clip. They are here to be read, not picked
+Forty pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
 the clip it was made for. The footage is not in this repository, except for
-`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table`, `two-inks` and `drawn-to-scale`: you can make those from their comments.
+`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table`, `two-inks`, `drawn-to-scale` and `open-secret`: you can make those from their comments.
 
 | Page | Idea |
 |---|---|
@@ -44,6 +44,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [one-dot](one-dot.html) | One dot is the caret, the guesses for the next word, a crowd and the dot of every "i" and "?"; the page makes its own sound; needs no footage |
 | [one-table](one-table.html) | Twelve facts on twelve tiles: the camera flies from one to the next while each acts itself out, and pulls back to a finished poster; needs no footage |
 | [two-inks](two-inks.html) | One line as seven Swiss posters in red and blue ink, each made out of the one before, every move ending on the beat; the page makes its own sound; needs no footage |
+| [open-secret](open-secret.html) | A film title in cut paper: a keyhole turns out to be somebody and tells everyone; two words, no font; the page makes its own sound; needs no footage |
 | [drawn-to-scale](drawn-to-scale.html) | An argument in things one can count: one machine becomes 2,000, two files are marked and joined, and the difference is run along a ruler; needs no footage |
 | [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
@@ -82,6 +83,8 @@ Small pieces that work in any design.
   its own, so that both change together: `one-dot`, `score`.
 - Moves that end on the beat instead of starting there, so that every rest is a finished poster:
   `two-inks`, `lands`.
+- Pieces pushed in at one speed that stop dead and lie still, and hard cuts closer: `open-secret`,
+  `slid` and `pose`.
 - One word through a dozen printed typefaces, pinned at its middle: `paper-strips`, `clip`.
 - Slices of the frame that slide in from both sides and meet on the word:
   `sliced-titles`, `pile`.
@@ -121,6 +124,8 @@ Small pieces that work in any design.
 - A line that grows away from a caret which never moves: `one-dot`, `before` and `typing`.
 - A word printed twice, in two colours that slide together and turn dark as they meet:
   `two-inks`, `register`.
+- Letters with no font, each a list of corners, cut anew every time: `open-secret`, `LETTERS` and
+  `word`.
 - Fill any box using the font's width axis: `loud-tiles`, `fill`.
 - Letters that swing up into place on a spring: `room-bursts-open`, `swing`.
 - Letters driven by the sound itself, a little before and after each one is said:
@@ -224,6 +229,8 @@ Small pieces that work in any design.
 - Old film that is not a filter, worked in density: `archive-flicker`, `STOCKS`.
 - Bent, flying paper with no 3D: `room-bursts-open`, `fly`.
 - Torn paper and scissor outlines: `paper-collage`, `tear` and `snip`.
+- Flat shapes cut by hand, no two copies alike, with grain that goes along, a pale edge and real
+  holes: `open-secret`, `cut`, `lay` and `hole`.
 - Film grain that does not smear under motion blur: `one-word-lit`, `#grain`.
 
 **Exact detail, for flat looks**
