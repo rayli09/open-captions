@@ -1,11 +1,11 @@
 # Finished pages
 
-Thirty-two pages, each made for one clip. They are here to be read, not picked
+Thirty-three pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
 the clip it was made for. The footage is not in this repository, except for
-`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `torn-signal` and `log-of-a-film`: you can make those from their comments.
+`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal` and `log-of-a-film`: you can make those from their comments.
 
 | Page | Idea |
 |---|---|
@@ -37,6 +37,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [one-horizon](one-horizon.html) | One curve holds still while the world under it changes at every cut; needs no footage |
 | [kaleidoscope](kaleidoscope.html) | Words unfold between mirrors over petals and scales; needs no footage |
 | [log-of-a-film](log-of-a-film.html) | A drawn film that holds itself is unrolled into tiles, tilted and rolled up into a spiral, as a lesson in maths; needs no footage |
+| [every-circle](every-circle.html) | Sixteen round things swap round one black pupil that never moves; needs no footage |
 | [torn-signal](torn-signal.html) | Twenty unlike pictures on one old screen, whose signal tears at every cut while small typed words stay calm; needs no footage |
 | [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
@@ -59,6 +60,9 @@ Small pieces that work in any design.
 - Hard cuts a few frames apart, with words that never move: `archive-flicker`, `CUTS`.
 - A cut every quarter second that nobody tires of, because one line never moves:
   `one-horizon`, `CUTS`.
+- Swap everything but the middle: a ring closes in and stops at the pupil they all share:
+  `every-circle`, `pair`.
+- A hit is one white frame and three that fade: `every-circle`, `HITS`.
 - Three torn frames that hide any cut: bend the picture after its scan lines are on, so the
   lines ripple too: `torn-signal`, `show`.
 - One word through a dozen printed typefaces, pinned at its middle: `paper-strips`, `clip`.
@@ -72,6 +76,8 @@ Small pieces that work in any design.
   `whip` and `follow`.
 - A flat page seen through a real lens, with tilt and shallow focus:
   `marked-transcript`, `camera` and the shader's `main`.
+- Pull back for ever: each picture turns out to stand in the middle of a larger one:
+  `every-circle`, `nest` and `nested`.
 - Pull back evenly from a few letters to the whole picture: `set-in-type`, `camera`.
 - Zoom into a drawing for ever, sharp at every depth, from two sizes of it: `log-of-a-film`, `film`.
 - Bend a whole picture into another shape with one formula, not a cross-fade: `log-of-a-film`, `frame`.
@@ -119,6 +125,7 @@ Small pieces that work in any design.
 - Depth in a flat shot, by moving room and person at different speeds:
   `one-word-lit`, `zoom`.
 - Footage inside letters on any flat colour: `loud-tiles`, `#video` and `#wall`.
+- A wall of small pictures that turns out to be one large one: `every-circle`, `tiles`.
 - Crop footage into a tile: `loud-tiles`, `data-view`; `quiet-pages`, `data-crop`.
 
 **Light and material**
