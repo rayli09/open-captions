@@ -8,6 +8,7 @@ use open_captions::words::Word;
 use open_captions_stage::check::{self, Sample};
 use open_captions_stage::compare::{self, Side, Take};
 use open_captions_stage::hear::Sound;
+use open_captions_stage::live::Live;
 use open_captions_stage::look::{Area, Look, Stretch};
 use open_captions_stage::speech;
 use open_captions_stage::video::Quality;
@@ -193,6 +194,16 @@ pub enum Tools {
         speed: f64,
         #[command(flatten)]
         look: Drawing,
+    },
+    /// Play a stage's page in a browser, with sound, and draw it again on every save
+    ///
+    /// Prints a link and runs until stopped. Leave it open while you edit: the page
+    /// keeps its place in time. Without motion blur.
+    Play {
+        dir: PathBuf,
+        /// The page in the stage folder
+        #[arg(long, default_value = "index.html")]
+        page: String,
     },
     /// Render a stage's page to MP4, with the clip's sound
     Render {
@@ -493,6 +504,7 @@ pub fn run(tool: Tools) -> Result<(), String> {
             Ok(())
         }
         Tools::Check { dir, page, every } => measure(&dir, &page, every),
+        Tools::Play { dir, page } => play(&dir, &page),
         Tools::Render {
             dir,
             out,
@@ -633,6 +645,17 @@ fn look(
         save(&page::sheet(&pictures, 4).ok_or("no shots")?, out)?;
     }
     Ok(())
+}
+
+fn play(dir: &Path, page: &str) -> Result<(), String> {
+    let live = Live::open(&Stage::open(dir)?, page)?;
+    println!("{}", live.link());
+    loop {
+        for fault in live.missing() {
+            eprintln!("{fault}");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
 }
 
 fn words(clip: &Path, out: &Path, language: &str, download: bool) -> Result<(), String> {

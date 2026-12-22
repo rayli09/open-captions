@@ -1,6 +1,7 @@
 // The stage's side of the page. Loaded before anything the page brings.
 (() => {
   const clip = __CLIP__;
+  const AHEAD = 8;
   const callbacks = [];
   const animations = new Set();
   const images = {};
@@ -33,9 +34,33 @@
     image.src = src;
   });
 
+  // The same, quickly: Chrome makes bitmaps side by side, and images one by one. A
+  // canvas goes wherever an image does.
+  const loadLive = async (src) => {
+    const answer = await fetch(src);
+    if (!answer.ok) throw new Error(`cannot load ${src}`);
+    const bitmap = await createImageBitmap(await answer.blob());
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.naturalWidth = bitmap.width;
+    canvas.height = canvas.naturalHeight = bitmap.height;
+    canvas.getContext("2d").drawImage(bitmap, 0, 0);
+    bitmap.close();
+    return canvas;
+  };
+
   const frameAt = (at) => Math.min(clip.frames - 1, Math.max(0, Math.floor(at * clip.fps + 1e-6)));
   const file = (name, frame) => `/layers/${name}/${String(frame).padStart(5, "0")}.png`;
   const stills = new Map();
+  // Pictures of whole frames, asked for once: live, a few come before they are due.
+  const soon = new Map();
+  const pictures = (frame, load) => {
+    if (!soon.has(frame)) {
+      const all = Promise.all(layers.map((name) => load(file(name, frame))));
+      all.catch(() => {});
+      soon.set(frame, all);
+    }
+    return soon.get(frame);
+  };
 
   window.stage = {
     ...clip,
@@ -234,12 +259,17 @@ ${code}`);
   };
   window.__said = () => said;
   window.__mute = (which) => { muted = which; };
-  window.__seek = async (to) => {
+  // `live`: someone is watching it play, so nothing waits for the screen.
+  window.__seek = async (to, live) => {
     time = to;
     said = [];
     const frame = frameAt(to);
     if (frame !== shown) {
-      const loaded = await Promise.all(layers.map((name) => load(file(name, frame))));
+      for (const n of soon.keys()) if (n < frame || n > frame + AHEAD) soon.delete(n);
+      const how = live ? loadLive : load, due = pictures(frame, how);
+      for (let n = frame + 1; live && n <= Math.min(frame + AHEAD, clip.frames - 1); n++) pictures(n, how);
+      const loaded = await due;
+      if (!live) soon.clear();
       layers.forEach((name, i) => { images[name] = loaded[i]; });
       shown = frame;
       paint();
@@ -262,6 +292,6 @@ ${code}`);
       last = now;
     }
     await document.fonts.ready;
-    await new Promise((done) => nativeFrame(() => nativeFrame(done)));
+    if (!live) await new Promise((done) => nativeFrame(() => nativeFrame(done)));
   };
 })();

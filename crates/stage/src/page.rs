@@ -38,6 +38,24 @@ pub struct Page {
     patch: Arc<Option<Patch>>,
 }
 
+/// What runs before the page's own code, and gives it `stage`.
+pub(crate) fn script(stage: &Stage) -> Result<String, String> {
+    let clip = json!({
+        "words": stage.words,
+        "width": stage.width,
+        "height": stage.height,
+        "footage": {"width": stage.footage.0, "height": stage.footage.1},
+        "fps": stage.fps(),
+        "frames": stage.frames,
+        "duration": stage.duration(),
+        "layers": stage.layers(),
+        "look": Look::open(stage)?,
+        "track": Track::open(stage)?,
+        "sound": Sound::open(stage)?,
+    });
+    Ok(include_str!("stage.js").replace("__CLIP__", &clip.to_string()))
+}
+
 impl Page {
     /// Opens a page, given by its file name in the stage folder.
     pub fn open(stage: &Stage, name: &str) -> Result<Self, String> {
@@ -54,20 +72,7 @@ impl Page {
             stage.height,
             serve(&stage.dir, footage.clone()),
         )?;
-        let clip = json!({
-            "words": stage.words,
-            "width": stage.width,
-            "height": stage.height,
-            "footage": {"width": stage.footage.0, "height": stage.footage.1},
-            "fps": stage.fps(),
-            "frames": stage.frames,
-            "duration": stage.duration(),
-            "layers": stage.layers(),
-            "look": Look::open(stage)?,
-            "track": Track::open(stage)?,
-            "sound": Sound::open(stage)?,
-        });
-        let script = include_str!("stage.js").replace("__CLIP__", &clip.to_string());
+        let script = script(stage)?;
         chrome.call(
             "Page.addScriptToEvaluateOnNewDocument",
             json!({"source": script}),
@@ -354,7 +359,7 @@ pub fn sheet(shots: &[RgbImage], columns: u32) -> Option<RgbImage> {
     Some(out)
 }
 
-fn serve(dir: &Path, footage: Arc<Footage>) -> Serve {
+pub(crate) fn serve(dir: &Path, footage: Arc<Footage>) -> Serve {
     let root = dir.to_path_buf();
     Box::new(move |path| {
         if let Some(frame) = path.strip_prefix("/layers/plate/") {

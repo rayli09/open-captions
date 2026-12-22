@@ -29,7 +29,9 @@ of the ready looks, `oc stage --style NAME` and edit its page.
    people, `room` for the place without them, `track` for words that stay on a
    wall. `shot/index.html` explains itself in its comment: any HTML, CSS, SVG,
    canvas or WebGL.
-4. **See it and fix it**, round after round. Full size for the finish, strips of
+4. **See it and fix it**, round after round. Keep `oc play` running in the background
+   and give the user its link: they watch it move, with sound, as you save. Render
+   only when the page is finished. Full size for the finish, strips of
    every frame for the movement. Done when you would defend each still at full
    size, every move reads in its strip, and `check` holds no surprise.
    With a reference, `compare` beside it at its own frame rate.

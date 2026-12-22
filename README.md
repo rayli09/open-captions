@@ -60,6 +60,7 @@ Or do it by hand. Your clip becomes a folder with a web page in it, and the page
 oc stage clip.mp4 shot --words words.json     # footage and word times, ready to design on
 oc matte shot                                 # cut the people out, so words can go behind them
 # edit shot/index.html: HTML, CSS, SVG, canvas or WebGL
+oc play shot                                  # a link: plays with sound, updates on every save
 oc see shot look.png --at 0.5,1.2             # look at any moment
 oc check shot                                 # can people read it, and is it on time?
 oc render shot out.mp4 --shutter 180          # finished video, with motion blur (slower)

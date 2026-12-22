@@ -1,4 +1,5 @@
-//! The stage's files over HTTP on this computer, for the one Chrome that has the key.
+//! The stage's files over HTTP on this computer, for whoever has the key: the Chrome
+//! that draws it sends a header, and a browser opened by `link` gets a cookie.
 //! Frames are too big to pass through the debugging pipe: it only carries text.
 
 use std::hash::{BuildHasher, RandomState};
@@ -23,6 +24,7 @@ pub struct Server {
 struct Shared {
     serve: Serve,
     key: String,
+    cookie: String,
     missing: Mutex<Vec<String>>,
     closed: AtomicBool,
 }
@@ -37,6 +39,7 @@ impl Server {
         let shared = Arc::new(Shared {
             serve,
             key: key.clone(),
+            cookie: format!("stage-{}={key}", address.port()),
             missing: Mutex::default(),
             closed: AtomicBool::new(false),
         });
@@ -56,6 +59,11 @@ impl Server {
             key,
             shared,
         })
+    }
+
+    /// Opens a path in any browser.
+    pub fn link(&self, path: &str) -> String {
+        format!("http://{}{path}?{}", self.address, self.key)
     }
 
     /// Files asked for since the last call that are not there.
@@ -80,7 +88,9 @@ impl Shared {
             let mut line = String::new();
             from.read_line(&mut line).ok()?;
             let path = line.split(' ').nth(1)?.to_string();
-            let mut known = false;
+            let (path, query) = path.split_once('?').unwrap_or((&path, ""));
+            let welcome = query == self.key;
+            let mut known = welcome;
             loop {
                 let mut header = String::new();
                 from.read_line(&mut header).ok()?;
@@ -88,11 +98,13 @@ impl Shared {
                     break;
                 };
                 known |= name.eq_ignore_ascii_case(KEY) && value.trim() == self.key;
+                known |= name.eq_ignore_ascii_case("cookie")
+                    && value.split(';').any(|c| c.trim() == self.cookie);
             }
             if !known {
                 return None;
             }
-            let path = decode(path.split('?').next().unwrap_or(""));
+            let path = decode(path);
             let (code, (kind, body)) = if let Some(file) = (self.serve)(&path) {
                 ("200 OK", file)
             } else {
@@ -102,8 +114,13 @@ impl Shared {
                 ("404 Not Found", Default::default())
             };
             let head = format!(
-                "HTTP/1.1 {code}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\n\r\n",
-                body.len()
+                "HTTP/1.1 {code}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\n{}\r\n",
+                body.len(),
+                if welcome {
+                    format!("Set-Cookie: {}; HttpOnly; SameSite=Strict; Path=/\r\n", self.cookie)
+                } else {
+                    String::new()
+                }
             );
             let mut to = stream;
             to.write_all(head.as_bytes()).ok()?;
@@ -160,5 +177,8 @@ mod tests {
         };
         assert!(ask(&server.key).ends_with("\r\n\r\nhello"));
         assert_eq!(ask("guess"), "");
+        let cookie = format!("\r\nCookie: a=b; stage-{}=", server.address.port());
+        assert!(ask(&format!("{cookie}{}", server.key)).ends_with("hello"));
+        assert_eq!(ask(&format!("{cookie}guess")), "");
     }
 }

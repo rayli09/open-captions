@@ -13,6 +13,7 @@ pub mod footage;
 #[cfg(target_os = "macos")]
 mod hands;
 pub mod hear;
+pub mod live;
 pub mod look;
 pub mod matte;
 pub(crate) mod over;
