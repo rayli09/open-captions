@@ -1,11 +1,11 @@
 # Finished pages
 
-Forty-four pages, each made for one clip. They are here to be read, not picked
+Forty-five pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
 the clip it was made for. The footage is not in this repository, except for
-`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table`, `two-inks`, `drawn-to-scale`, `open-secret`, `fade-by-hand`, `downhill`, `the-next-word` and `dead-straight`: you can make those from their comments.
+`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table`, `two-inks`, `drawn-to-scale`, `open-secret`, `fade-by-hand`, `downhill`, `the-next-word`, `dead-straight` and `second-draft`: you can make those from their comments.
 
 | Page | Idea |
 |---|---|
@@ -50,6 +50,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [drawn-to-scale](drawn-to-scale.html) | An argument in things one can count: one machine becomes 2,000, two files are marked and joined, and the difference is run along a ruler; needs no footage |
 | [downhill](downhill.html) | How a model learns, as one drawing that only grows: misses become squares, a column, a valley, a bowl, and it all folds up again; captions wear the colour of the error; needs no footage |
 | [dead-straight](dead-straight.html) | A catalogue film for a machine that says no: an invented object seen square on, turned by quarters, pulled apart and put to work on one monday; the page makes its own voice; needs no footage |
+| [second-draft](second-draft.html) | An event's identity on three screens, wide, tall and square: the same words at the same times, set as three different posters, and every line is corrected before your eyes; the page makes its own sound; needs no footage |
 | [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
@@ -94,6 +95,10 @@ Small pieces that work in any design.
   `two-inks`, `lands`.
 - Pieces pushed in at one speed that stop dead and lie still, and hard cuts closer: `open-secret`,
   `slid` and `pose`.
+- One film for three screens: words and times written once, and for each screen a law of its own
+  that sets them, a line, a stack or a stair: `second-draft`, `SCRIPT`, `PAGES` and `SHEETS`.
+- Only the stills are designed, and each word finds its own way from one to the next: `second-draft`,
+  `STILLS`.
 - One word through a dozen printed typefaces, pinned at its middle: `paper-strips`, `clip`.
 - Slices of the frame that slide in from both sides and meet on the word:
   `sliced-titles`, `pile`.
@@ -144,6 +149,11 @@ Small pieces that work in any design.
   `two-inks`, `register`.
 - Letters with no font, each a list of corners, cut anew every time: `open-secret`, `LETTERS` and
   `word`.
+- Lines that all fill the width, each in the size that takes, with even gaps between the ink:
+  `second-draft`, `fits` and `stack`.
+- A bar that strikes a word out, stands up as the caret and writes the next one: `second-draft`,
+  `through` and `pull`.
+- Words that change colour exactly where another shape passes under them: `second-draft`, `put`.
 - Fill any box using the font's width axis: `loud-tiles`, `fill`.
 - Letters that swing up into place on a spring: `room-bursts-open`, `swing`.
 - Words of the caption that wear the live colour of the thing they name: `downhill`, `captions`.
