@@ -227,6 +227,93 @@ fn a_moment_always_looks_the_same() {
 }
 
 #[test]
+fn scenes_have_a_clock_of_their_own() {
+    // The word "hi" is said at frame 3; the scene starts there and ends at frame 9.
+    let (stage, _folder) = stage(
+        "scenes",
+        "<body style='margin:0; background:#000'>
+         <style>i { position: absolute; width: 10px; height: 10px; background: #fff }
+           #css { top: 40px; animation: go .1s linear both } @keyframes go { to { translate: 100px } }
+           #time { top: 80px; left: calc(var(--time) * 1000px) }</style>
+         <div data-scene=word><i id=css></i><i id=time></i></div>
+         <i id=js style='top:120px; visibility:hidden'></i><i id=in style='top:160px; visibility:hidden'></i>
+         <script>
+           const $ = (id) => document.getElementById(id);
+           const word = stage.scene('word', stage.cue('Hi!'), .3);
+           const show = (id, x) => Object.assign($(id).style, { visibility: 'visible', left: x + 'px' });
+           stage.draw(() => { for (const id of ['js', 'in']) $(id).style.visibility = 'hidden'; });
+           stage.scene('js', .1, .3, (t, p) => show('js', stage.keys(t, [[0, 0], [.1, 100, 'linear']]) + p * 100));
+           word.scene('in', .1, 9, (t) => show('in', t * 1000));
+         </script>",
+    );
+    let mut page = Page::open(&stage, "index.html").unwrap();
+    let mut lefts = |frame| {
+        let shot = page.frame(frame, Shutter::OFF).unwrap();
+        [45, 85, 125, 165].map(|y| (0..320).find(|x| shot.get_pixel(*x, y).0[0] > 200))
+    };
+    // Out of order, as a render draws them.
+    assert_eq!(lefts(9), [None; 4]);
+    assert_eq!(lefts(6), [Some(100), Some(100), Some(150), Some(0)]);
+    assert_eq!(lefts(2), [None; 4]);
+    assert_eq!(lefts(3), [Some(0), Some(0), Some(0), None]);
+    assert_eq!(page.faults(), Vec::<String>::new());
+}
+
+#[test]
+fn keys_mix_numbers_lists_objects_and_colours() {
+    let (stage, _folder) = stage(
+        "keys",
+        "<body><script>
+           const { keys } = stage, got = [
+             keys(-1, [[0, 5], [1, 9]]), keys(2, [[0, 5], [1, 9]]), keys(.5, [[0, 0], [1, 10]]),
+             keys(.5, [[0, 0], [1, 10, 'steps(1)']]), keys(1, [[0, 0], [1, 10, 'steps(1)']]),
+             keys(.5, [[0, 0], [1, 10, (x) => x * x]]),
+             keys(.5, [[0, [0, { x: 2, y: 4 }]], [1, [10, { x: 4, y: 8 }], 'linear']]),
+             keys(.5, [[0, 'red'], [1, 'blue', 'linear']]),
+             keys(.5, [[0, 0], [1, 1, 'cubic-bezier(.3, 2, .6, 1)']]) > 1,
+           ];
+           const want = [5, 9, 5, 0, 10, 2.5, [5, { x: 3, y: 6 }], 'color-mix(in oklab, red, blue 50%)', true];
+           if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(JSON.stringify(got));
+         </script>",
+    );
+    let mut page = Page::open(&stage, "index.html").unwrap();
+    page.frame(0, Shutter::OFF).unwrap();
+    assert_eq!(page.faults(), Vec::<String>::new());
+}
+
+#[test]
+fn slips_in_the_timeline_are_told() {
+    for (page, told) in [
+        (
+            "<script>stage.words[0].text = 'ha'; stage.cue('ha'); stage.cue('hi')</script>",
+            "nobody says \"hi\"",
+        ),
+        (
+            "<script>stage.cue('hi', .2)</script>",
+            "nobody says \"hi\" from 0.20 s on",
+        ),
+        (
+            "<script>stage.scene('a', .3, .1)</script>",
+            "scene \"a\" has no length",
+        ),
+        (
+            "<p data-scene=b></p><script>stage.scene('a', 0, 1)</script>",
+            "no scene \"b\": this page has a",
+        ),
+        (
+            "<script>stage.draw(() => stage.scene('a', 0, 1))</script>",
+            "scene \"a\" comes too late",
+        ),
+    ] {
+        let (stage, _folder) = stage("slips", page);
+        let mut page = Page::open(&stage, "index.html").unwrap();
+        let mut said = page.frame(0, Shutter::OFF).err().unwrap_or_default();
+        said += &page.faults().join("\n");
+        assert!(said.contains(told), "{told}: {said}");
+    }
+}
+
+#[test]
 fn the_shutter_blurs_what_moves() {
     let (stage, _folder) = stage(
         "blur",
@@ -435,6 +522,10 @@ fn footage_under_the_page_looks_the_same() {
         "<canvas id=c width=320 height=180 style='position:absolute; left:0; top:0'></canvas>
          <script>stage.draw(t => { const d = c.getContext('2d'); d.clearRect(0, 0, 320, 180);
            d.fillStyle = '#fff8'; d.fillRect(t * 300, 50, 60, 60) })</script>",
+        // A scene that comes, moves, rests and goes.
+        "<style>i { position: absolute; left: 21px; top: 33px; width: 90px; height: 41px; background: #e33a;
+           animation: go .1s both } @keyframes go { to { translate: 80px 9px } }</style><i data-scene=a></i>
+         <script>stage.scene('a', .1, .4)</script>",
     ];
     for (n, page) in pages.iter().enumerate() {
         let (stage, folder) = stage(&format!("under-{n}"), "");

@@ -15,6 +15,24 @@
   stage.footage                {width, height} of the layers: the page may have
                                another size
   stage.draw(t => ...)         runs at every moment drawn
+  stage.cue("a few words")     when they are said, on a whole frame, so that moves hang
+                               on the voice and not on numbers. The second argument
+                               is the time to search from. If a word came out wrong
+                               or late, put it right first, in stage.json or here:
+                               stage.words[4].start = 1.36
+  stage.scene("name", from, to, (t, p) => ...)
+                               a stretch of time with its own clock: t counts from its
+                               start, p goes 0 to 1. The function runs only while it
+                               plays. data-scene="name" shows an element only then, and
+                               its CSS animations and var(--time) count from there too.
+                               It returns the scene; its own .scene(...) is timed from
+                               it and moves with it. Make scenes before drawing starts
+  stage.keys(t, [[0, 1], [.3, 1.4, "ease-out"], ...])
+                               the value at t between [time, value, easing], easing being
+                               for the way there: any CSS easing or a function,
+                               "steps(1)" for a cut. Values are numbers, colours, or
+                               lists and objects of them, such as { x, y, zoom }.
+                               `play` shows words, scenes and cues as a timeline
   stage.look                   what `look` found, or null: {shots: [{start, end,
                                free: [{area, brightness, detail, colour}]}],
                                moments: [{time, faces, people, text}]};

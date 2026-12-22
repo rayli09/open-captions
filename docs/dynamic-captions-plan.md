@@ -65,6 +65,9 @@ On the stage, the page receives plain data and the agent does what it likes:
 stage.words    [{text, start, end}, ...]
 stage.layers   plate, and cut-outs by name
 stage.draw(fn) runs at every moment drawn; the same time always draws the same
+stage.cue("two words")  when they are said
+stage.scene(name, from, to, fn)  a stretch with its own clock, which may hold others
+stage.keys(t, [[0, 1], [.3, 1.4]])  a value between times, for a camera or anything else
 stage.look     what `look` found: shots with free areas, moments with faces
 stage.loud(t)  how loud the voice is, after `hear`
 stage.ride(t)  how the background moved since then, after `track`; stage.ride(t, "jacket") for one thing

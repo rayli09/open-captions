@@ -8,26 +8,32 @@
   iframe { position: absolute; left: 50%; top: 50%; border: 0; background: white; }
   footer { display: flex; gap: 12px; align-items: center; padding: 10px 14px; background: #1b1b1b; }
   button { width: 64px; padding: 7px 0; border: 0; border-radius: 6px; background: #333; color: inherit; font: inherit; }
-  input { flex: 1; min-width: 0; accent-color: #ddd; }
+  #line { position: relative; max-height: 40vh; overflow: hidden auto; padding: 6px 0; background: #161616; font-size: 11px; cursor: pointer; user-select: none; touch-action: none; }
+  .row { position: relative; height: 18px; margin: 2px 0; }
+  .row > * { position: absolute; top: 0; bottom: 0; overflow: hidden; white-space: nowrap; padding: 0 4px; line-height: 18px; border-radius: 3px; }
+  .word { background: #2a2a2a; color: #aaa; }
+  .scene { background: #2d4a63; color: #dcebf7; box-shadow: inset 1px 0 #7fb2d9; }
+  .cue { color: #ffc861; border-left: 1px solid #ffc861; border-radius: 0 !important; }
+  .cut { position: absolute; top: 0; bottom: 0; width: 1px; background: #666; }
+  #now { position: absolute; top: 0; bottom: 0; width: 1px; background: #fff; pointer-events: none; }
   output { font-variant-numeric: tabular-nums; white-space: nowrap; }
   #fault { padding: 10px 14px; background: #7a1f1f; color: white; line-height: 1.4; white-space: pre-wrap; }
   #fault:empty { display: none; }
 </style>
 <main></main>
 <div id="fault"></div>
+<div id="line" title="Click or drag to go there. Arrow keys: one frame"></div>
 <footer>
   <button title="Space">Play</button>
-  <input type="range" min="0" step="1" value="0" title="Arrow keys: one frame">
   <output></output>
 </footer>
 <script>
   const clip = __CLIP__;
   const $ = (name) => document.querySelector(name);
-  const bar = $("input"), sound = new Audio();
+  const line = $("#line"), sound = new Audio(), length = clip.frames / clip.fps;
   // Kept over a reload of the player itself.
   let frame = Math.min(clip.frames - 1, Number(location.hash.slice(1)) || 0);
   let page = null, drawn = -1, busy = false, times = [];
-  bar.max = clip.frames - 1;
   sound.loop = true;
 
   const fault = (error) => { $("#fault").textContent = error ? String(error.message ?? error) : ""; };
@@ -36,6 +42,39 @@
     const { clientWidth, clientHeight } = $("main");
     const scale = Math.min(clientWidth / clip.width, clientHeight / clip.height);
     for (const view of document.querySelectorAll("iframe")) view.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+
+  // What is said, the page's scenes and cues, and the shots of the clip, on one line of time.
+  function chart(inside) {
+    const place = (kind, text, from, to) => {
+      const el = Object.assign(document.createElement("div"), { className: kind, textContent: text, title: `${text}  ${from.toFixed(2)} s` });
+      el.style.left = `${from / length * 100}%`;
+      if (to !== undefined) el.style.width = `${(to - from) / length * 100}%`;
+      return el;
+    };
+    const row = (all) => {
+      const el = Object.assign(document.createElement("div"), { className: "row" });
+      el.append(...all);
+      return el;
+    };
+    const { scenes, ...page } = inside.__timeline(), { words, look } = inside.stage;
+    const cues = page.cues.toSorted((a, b) => a.at - b.at);
+    // Scenes at the same time go below each other, a scene inside another below it.
+    const lanes = [];
+    for (const scene of scenes) {
+      const free = lanes.find((lane) => lane.every((s) => s.to <= scene.from || s.from >= scene.to));
+      if (free) free.push(scene); else lanes.push([scene]);
+    }
+    const now = Object.assign(document.createElement("div"), { id: "now" });
+    line.replaceChildren(
+      ...(look?.shots ?? []).slice(1).map(({ start }) => place("cut", "", start)),
+      row(words.map((w) => place("word", w.text, w.start, w.end))),
+      ...lanes.map((lane) => row(lane.map((s) => place("scene", s.name, s.from, s.to)))),
+      ...(cues.length ? [row(cues.map((c, n) => place("cue", c.text, c.at, cues[n + 1]?.at ?? length)))] : []),
+      now,
+    );
+    tell();
+    fit();
   }
 
   // The new page is drawn behind the old one, which stays until it is ready.
@@ -59,13 +98,14 @@
     fault(wrong);
     if (wrong && page) return next.remove();
     page = inside;
+    chart(inside);
     page.addEventListener("keydown", keys);
     drawn = frame;
     for (const view of document.querySelectorAll("iframe")) if (view !== next) view.remove();
   }
 
   function tell() {
-    bar.value = frame;
+    if ($("#now")) $("#now").style.left = `${frame / clip.frames * 100}%`;
     const rate = !sound.paused && times.length > 5 ? `  ${Math.round((times.length - 1) * 1000 / (times.at(-1) - times[0]))} fps` : "";
     $("output").textContent = `${(frame / clip.fps).toFixed(2)} s  frame ${frame}${rate}`;
   }
@@ -111,7 +151,12 @@
   }
   addEventListener("keydown", keys);
   $("button").onclick = (e) => { e.target.blur(); toggle(); };
-  bar.oninput = () => go(Number(bar.value));
+  const point = (e) => {
+    const { left, width } = line.getBoundingClientRect();
+    go(Math.floor((e.clientX - left) / width * clip.frames));
+  };
+  line.onpointerdown = (e) => { line.setPointerCapture(e.pointerId); point(e); };
+  line.onpointermove = (e) => { if (line.hasPointerCapture(e.pointerId)) point(e); };
   addEventListener("resize", fit);
 
   async function watch() {

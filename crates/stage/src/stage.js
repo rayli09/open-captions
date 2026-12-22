@@ -68,6 +68,15 @@
     get frame() { return shown; },
     // Calls fn(time) at every moment drawn. It may return a promise.
     draw(fn) { callbacks.push(fn); },
+    // When these words are said, on a whole frame: the first time from `after` on.
+    cue(text, after = 0) { return cue(text, after); },
+    // A stretch of time with a clock of its own: fn(t, p) gets the seconds since it
+    // began and how far through it is, 0 to 1, and runs only while it plays. It gives
+    // the scene, whose own .scene() counts from there and ends with it at the latest.
+    scene(name, from, to, fn) { return scene(name, from, to, fn); },
+    // The value at t between [time, value, easing], ... with any CSS easing, or a
+    // function, for the way to that value.
+    keys(t, list) { return keys(t, list); },
     // This frame's picture of a layer, for drawImage or a texture.
     image(name) {
       if (name === "plate" && under()) throw new Error("this page reads the footage: take data-under off its canvas");
@@ -107,6 +116,78 @@
     // Needs `track`; within one shot.
     ride(from, on) { return ride(from, on); },
   };
+
+  const onFrame = (at) => Math.round(at * clip.fps) / clip.fps;
+  const plain = (text) => String(text).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").split(/\s+/).filter(Boolean);
+  const cues = [], scenes = [];
+
+  function cue(text, after) {
+    // Read now: a page may put a word right that was misheard, or its time.
+    const spoken = clip.words.flatMap(({ text, start }) => plain(text).map((word) => ({ word, at: onFrame(start) })));
+    const words = plain(text);
+    const n = spoken.findIndex(({ at }, i) => at >= after - 1e-6 && words.every((word, k) => spoken[i + k]?.word === word));
+    if (n < 0 || !words.length) throw new Error(`nobody says "${text}"${after ? ` from ${after.toFixed(2)} s on` : ""}`);
+    const { at } = spoken[n];
+    if (!cues.some((c) => c.text === text && c.at === at)) cues.push({ text, at });
+    return at;
+  }
+
+  function scene(name, from, to = Infinity, fn, whole = { from: 0, to: clip.duration }) {
+    if (shown >= 0) throw new Error(`scene "${name}" comes too late: make scenes once, before anything is drawn`);
+    const start = onFrame(whole.from + from), end = Math.min(whole.to, onFrame(whole.from + to));
+    if (!(end > start)) throw new Error(`scene "${name}" has no length: it goes from ${start.toFixed(2)} to ${end.toFixed(2)} s`);
+    const own = { name, from: start, to: end };
+    own.scene = (name, from, to, fn) => scene(name, from, to, fn, own);
+    scenes.push(own);
+    if (fn) callbacks.push((t) => { if (plays(own)) return fn(t - start, (t - start) / (end - start)); });
+    return own;
+  }
+
+  const plays = ({ from, to }) => time >= from && time < to;
+
+  // <div data-scene="title"> shows only while a scene of that name plays, and its CSS
+  // animations and var(--time) count from the scene's start.
+  const hidden = new CSSStyleSheet();
+  hidden.replaceSync("[data-scene][data-off] { opacity: 0 !important; }");
+  function clock(el) {
+    const name = el.dataset.scene, all = scenes.filter((s) => s.name === name);
+    if (!all.length) throw new Error(`no scene "${name}": this page has ${scenes.map((s) => s.name).join(", ") || "none"}`);
+    const on = all.findLast(plays);
+    return { on, from: (on ?? all.findLast((s) => s.from <= time) ?? all[0]).from };
+  }
+  function set() {
+    if (!document.adoptedStyleSheets.includes(hidden)) document.adoptedStyleSheets.push(hidden);
+    for (const el of document.querySelectorAll("[data-scene]")) {
+      const { on, from } = clock(el);
+      el.toggleAttribute("data-off", !on);
+      el.style.setProperty("--time", time - from);
+    }
+  }
+
+  // The browser's own easing, read off an animation of nothing.
+  const eases = new Map();
+  function ease(how, x) {
+    if (typeof how === "function") return how(x);
+    if (!eases.has(how)) eases.set(how, new Animation(new KeyframeEffect(null, null, { duration: 1000, fill: "both", easing: how })));
+    const animation = eases.get(how);
+    animation.currentTime = x * 1000;
+    return animation.effect.getComputedTiming().progress;
+  }
+
+  function mix(a, b, x) {
+    if (Array.isArray(a)) return a.map((v, i) => mix(v, b[i], x));
+    if (typeof a === "number") return a + (b - a) * x;
+    if (typeof a === "object") return Object.fromEntries(Object.keys(a).map((k) => [k, mix(a[k], b[k], x)]));
+    return `color-mix(in oklab, ${a}, ${b} ${Math.min(1, Math.max(0, x)) * 100}%)`;
+  }
+
+  function keys(t, list) {
+    const next = list.findIndex(([at]) => at > t);
+    if (next === 0) return list[0][1];
+    if (next < 0) return list.at(-1)[1];
+    const [from, a] = list[next - 1], [to, b, how = "ease-in-out"] = list[next];
+    return mix(a, b, ease(how, (t - from) / (to - from)));
+  }
 
   function heard() {
     if (!clip.sound) throw new Error("nothing heard yet: run `hear` on this stage first");
@@ -218,7 +299,8 @@ ${code}`);
     for (const animation of document.getAnimations()) animations.add(animation);
     for (const animation of animations) {
       animation.pause();
-      animation.currentTime = time * 1000;
+      const scene = animation.effect?.target?.closest("[data-scene]");
+      animation.currentTime = (time - (scene ? clock(scene).from : 0)) * 1000;
     }
   }
 
@@ -240,7 +322,7 @@ ${code}`);
     const root = document.documentElement;
     const own = root.getAttribute("style").replace(/--time:[^;]*;?/, "");
     const moves = document.getAnimations().map((a) => a.effect.getComputedTiming().progress);
-    return [root.className, own, document.head.innerHTML, document.body.outerHTML, moves].join("\n");
+    return [root.className, own, document.head.innerHTML, document.body.outerHTML.replace(/--time:[^;"]*;?/g, ""), moves].join("\n");
   }
 
   // Leaves the footage out, to be put under the page's picture afterwards.
@@ -260,6 +342,7 @@ ${code}`);
     layers = clip.layers.filter((name) => name !== "plate");
     return true;
   };
+  window.__timeline = () => ({ cues, scenes });
   window.__said = () => said;
   window.__mute = (which) => { muted = which; };
   // `live`: someone is watching it play, so nothing waits for the screen.
@@ -280,6 +363,7 @@ ${code}`);
     // Chance is the same all through a frame, whatever was drawn before it.
     seed = Math.imul(frame + 1, 0x9e3779b1);
     document.documentElement.style.setProperty("--time", to);
+    set();
     hold();
     const due = queue;
     queue = [];
