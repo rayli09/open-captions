@@ -6,7 +6,7 @@ use image::imageops::{self, FilterType};
 use image::RgbImage;
 
 use crate::clip::Stage;
-use crate::page::{Page, Shutter};
+use crate::page::{self, Shutter};
 use crate::video::{self, Writer};
 
 /// One side: a video, or a stage's page drawn on the spot.
@@ -54,11 +54,13 @@ impl Side<'_> {
                 }
             }
             Side::Page(stage, name, shutter) => {
-                let mut page = Page::open(stage, name)?;
-                for frame in frames.iter().filter(|f| **f < stage.frames) {
-                    each(*frame, page.frame(*frame, *shutter)?)?;
-                }
-                for line in page.console().into_iter().chain(page.faults()) {
+                let frames: Vec<u32> = frames
+                    .iter()
+                    .copied()
+                    .filter(|f| *f < stage.frames)
+                    .collect();
+                let (faults, console) = page::frames(stage, name, &frames, *shutter, each)?;
+                for line in console.iter().chain(&faults) {
                     eprintln!("page: {line}");
                 }
             }

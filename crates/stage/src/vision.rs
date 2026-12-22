@@ -32,7 +32,7 @@ extern "C" {
         joints: *mut f32,
         most: isize,
     ) -> isize;
-    fn oc_find(bgra: *mut c_void, width: isize, height: isize) -> *mut c_char;
+    fn oc_find(bgra: *mut c_void, width: isize, height: isize, reading: bool) -> *mut c_char;
     fn free(memory: *mut c_void);
 }
 
@@ -136,8 +136,9 @@ fn hands(picture: &RgbImage) -> Result<Vec<Hand>, String> {
     Ok(found)
 }
 
-/// The faces and written text in a picture, as `vision.swift` describes them.
-pub fn find(picture: &RgbImage) -> Result<String, String> {
+/// The faces in a picture, and what is written if `reading`, as `vision.swift`
+/// describes them.
+pub fn find(picture: &RgbImage, reading: bool) -> Result<String, String> {
     let mut bgra = bgra(picture);
     // SAFETY: `bgra` holds width * height * 4 bytes and outlives the call. The
     // string is ours: copied, then freed once.
@@ -146,6 +147,7 @@ pub fn find(picture: &RgbImage) -> Result<String, String> {
             bgra.as_mut_ptr().cast(),
             picture.width() as isize,
             picture.height() as isize,
+            reading,
         );
         if raw.is_null() {
             return Err("Apple Vision could not read a frame".to_string());

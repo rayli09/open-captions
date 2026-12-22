@@ -5,7 +5,8 @@
   WebGL. Fonts, images and scripts are loaded from this folder.
 
   <canvas data-layer="plate">  the footage. Also any other layer by name, such as
-                               "subject", the cut-out made by `matte`.
+                               "subject", the cut-out made by `matte`, or "room",
+                               the footage without them, made by `room`.
   stage.words                  [{text, start, end}], in seconds
   stage.width .height .duration .fps .frames .layers
   stage.footage                {width, height} of the layers: the page may have
@@ -20,14 +21,26 @@
   stage.loud(t) .pitch(t)      after `hear`: how loud it is, 0 to 1, and how high
                                the voice, in Hz. Also stage.sound.hits, the
                                seconds where it jumps
-  stage.says("word")           inside draw, for words painted on a canvas: tells
-                               `check` they are showing. For words split into
-                               letters, put aria-label="word" around them
+  stage.says("two words", () => ...)
+                               inside draw, around what puts words on a canvas.
+                               `check` leaves it out to see what they change, so
+                               draw everything else outside it. If that cannot be,
+                               stage.says("word") alone gives their timing. For
+                               words split into letters, put aria-label="word"
+                               around them
   stage.ride(1.2)              after `track`: how the background moved since
                                1.2 s, as CSS matrix() numbers. data-ride="1.2"
                                on an element does it for you
   stage.image("plate")         this frame's picture, for drawImage or a texture
+  stage.shader(canvas, code)   a WebGL 2 fragment shader over a whole canvas. The code
+                               gets `in vec2 at`, 0 to 1 from the top left, and sets
+                               `out vec4 colour`, alpha multiplied in. It returns a
+                               function that draws, given the uniforms: numbers,
+                               arrays, and pictures or canvases for a sampler2D:
+                               paint({ plate: stage.image("plate"), warmth: .3 })
 
+  Frames are drawn out of order, by several browsers: work everything out from t.
+  Math.random gives the same numbers for the same frame.
   CSS animations run on the clip's time: animation-delay: 1.2s starts at 1.2 s.
   var(--time) holds the time in seconds. console.log is shown by `see`.
   Motion blur opens at the frame's time: start words on whole frames,

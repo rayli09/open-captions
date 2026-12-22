@@ -9,7 +9,7 @@ use open_captions_stage::compare::{self, Side, Take};
 use open_captions_stage::hear::Sound;
 use open_captions_stage::look::{Area, Look, Stretch};
 use open_captions_stage::speech;
-use open_captions_stage::{matte, page, probe, track, Page, Shutter, Stage};
+use open_captions_stage::{matte, page, probe, room, track, Page, Shutter, Stage};
 
 #[derive(Subcommand)]
 pub enum Tools {
@@ -94,6 +94,17 @@ pub enum Tools {
         #[arg(long, value_parser = numbers::<u32, 2>)]
         pick: Option<[u32; 2]>,
     },
+    /// The footage without its people, as the layer `room`
+    ///
+    /// For moving people, or the camera, apart from what is behind them. Run `matte`
+    /// first. What people always hid is guessed, and only a smooth blur: keep the
+    /// cut-out over it, or put it out of focus.
+    Room {
+        dir: PathBuf,
+        /// The cut-outs to take away. Default: every one
+        #[arg(long, value_delimiter = ',')]
+        people: Option<Vec<String>>,
+    },
     /// Follow the camera, so words can stay fixed to the background
     ///
     /// Writes track.json. In the page, data-ride="1.2" on an element keeps it
@@ -110,9 +121,10 @@ pub enum Tools {
         #[command(flatten)]
         moments: Moments,
         out: PathBuf,
-        /// Enlarge or shrink what is drawn: 3 shows single pixels
-        #[arg(long, default_value_t = 1.0)]
-        zoom: f64,
+        /// Enlarge or shrink what is drawn: 3 shows single pixels. By default it
+        /// shrinks only if the whole would be more than 2000 pixels wide or high
+        #[arg(long)]
+        zoom: Option<f64>,
         #[arg(long, default_value_t = 4)]
         columns: u32,
     },
@@ -133,8 +145,9 @@ pub enum Tools {
     },
     /// Measure a page's text: how much is visible, contrast, fonts, word timing
     ///
-    /// Faces are where the footage has them: if the page moves the footage, ignore
-    /// what it says about faces.
+    /// Text the page holds is found by itself. Words on a canvas are measured when they
+    /// are drawn inside stage.says(words, draw). Faces are looked for in the finished
+    /// picture, on a Mac.
     Check {
         dir: PathBuf,
         /// The page in the stage folder
@@ -204,29 +217,45 @@ pub struct Moments {
 }
 
 impl Moments {
-    /// Gives each picture with its time.
-    fn read(
-        &self,
-        mut each: impl FnMut(f64, image::RgbImage) -> Result<(), String>,
-    ) -> Result<(), String> {
-        let stage = if self.source.is_dir() {
-            Some(Stage::open(&self.source)?)
-        } else {
-            None
-        };
-        let side = match &stage {
+    fn stage(&self) -> Result<Option<Stage>, String> {
+        let is_stage = self.source.is_dir();
+        is_stage.then(|| Stage::open(&self.source)).transpose()
+    }
+
+    fn side<'a>(&'a self, stage: Option<&'a Stage>) -> Side<'a> {
+        match stage {
             Some(stage) => Side::Page(stage, &self.look.page, self.look.shutter()),
             None => Side::Video(&self.source),
-        };
-        let fps = side.fps()?;
-        let frames: Vec<u32> = match self.strip {
+        }
+    }
+
+    fn frames(&self, fps: f64) -> Vec<u32> {
+        match self.strip {
             Some([from, to]) => compare::span(from, to - from + 1.0 / fps, fps),
             None => self
                 .at
                 .iter()
                 .flat_map(|t| compare::span(*t, 0.0, fps))
                 .collect(),
-        };
+        }
+    }
+
+    /// How many pictures were asked for.
+    fn count(&self) -> Result<u32, String> {
+        let stage = self.stage()?;
+        let fps = self.side(stage.as_ref()).fps()?;
+        Ok(self.frames(fps).len() as u32)
+    }
+
+    /// Gives each picture with its time.
+    fn read(
+        &self,
+        mut each: impl FnMut(f64, image::RgbImage) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let stage = self.stage()?;
+        let side = self.side(stage.as_ref());
+        let fps = side.fps()?;
+        let frames = self.frames(fps);
         side.read(&frames, |frame, shot| {
             let size = [0, 0, shot.width(), shot.height()];
             let [x, y, w, h] = self.crop.unwrap_or(size);
@@ -328,6 +357,21 @@ pub fn run(tool: Tools) -> Result<(), String> {
             println!("{}", stage.layer(&name).display());
             Ok(())
         }
+        Tools::Room { dir, people } => {
+            let stage = Stage::open(&dir)?;
+            let people = people.unwrap_or_else(|| stage.cutouts());
+            let hidden = room::empty(&stage, &people, progress(stage.frames))?;
+            println!(
+                "taken away: {}, {:.0}% of the picture. {:.0}% of that was in view at other \
+                 moments, {:.0}% is guessed from around it",
+                people.join(", "),
+                hidden.share * 100.0,
+                (1.0 - hidden.guessed) * 100.0,
+                hidden.guessed * 100.0
+            );
+            println!("{}", stage.layer(room::NAME).display());
+            Ok(())
+        }
         Tools::Track { dir, skip } => follow(&dir, skip),
         Tools::Probe {
             moments,
@@ -363,7 +407,12 @@ pub fn run(tool: Tools) -> Result<(), String> {
             columns,
         } => {
             let (mut shots, mut times) = (Vec::new(), Vec::new());
+            let count = moments.count()?;
             moments.read(|time, part| {
+                let across = count.min(columns).max(1);
+                let down = count.div_ceil(across);
+                let most = (across * part.width()).max(down * part.height());
+                let zoom = zoom.unwrap_or((2000.0 / f64::from(most)).min(1.0));
                 let size = |v: u32| ((f64::from(v) * zoom).round() as u32).max(1);
                 let filter = if zoom > 1.0 {
                     image::imageops::FilterType::Nearest
@@ -627,11 +676,7 @@ fn hear(source: &Path, from: f64, to: Option<f64>) -> Result<(), String> {
 
 fn follow(dir: &Path, skip: Option<Vec<String>>) -> Result<(), String> {
     let stage = Stage::open(dir)?;
-    let skip = skip.unwrap_or_else(|| {
-        let mut layers = stage.layers();
-        layers.retain(|l| l != "plate");
-        layers
-    });
+    let skip = skip.unwrap_or_else(|| stage.cutouts());
     println!("leaving out: {}", none_or(skip.join(", ")));
     let found = track::track(&stage, &skip, progress(stage.frames))?;
     for (n, start) in found.shots.iter().enumerate() {
@@ -669,26 +714,37 @@ fn measure(dir: &Path, page: &str, every: f64) -> Result<(), String> {
             text.text,
             text.start,
             text.end,
-            text.fonts.join(", ")
+            if text.drawn {
+                "drawn".to_string()
+            } else {
+                text.fonts.join(", ")
+            }
         );
         let percent = |v: f64| format!("{:.0}%", v * 100.0);
-        let mut facts = vec![format!(
-            "visible {}",
-            span(text, |s| Some(s.visible), percent)
-        )];
-        facts.push(format!(
-            "opacity {}",
-            span(text, |s| Some(s.opacity), percent)
-        ));
+        let mut facts = Vec::new();
+        if !text.drawn {
+            let letters = |fact: fn(&check::Letters) -> f64| {
+                span(text, |s| s.letters.as_ref().map(fact), percent)
+            };
+            facts.push(format!("visible {}", letters(|l| l.visible)));
+            facts.push(format!("opacity {}", letters(|l| l.opacity)));
+            if letters(|l| l.off_screen) != "0%" {
+                facts.push(format!("line box off-screen {}", letters(|l| l.off_screen)));
+            }
+        }
         let ratio = |v: f64| format!("{v:.1}");
         facts.push(format!(
             "contrast {}, weakest part {}",
             span(text, |s| s.contrast.map(|c| c.0), ratio),
             span(text, |s| s.contrast.map(|c| c.1), ratio)
         ));
-        if text.samples.iter().any(|s| s.off_screen > 0.005) {
-            let part = span(text, |s| Some(s.off_screen), percent);
-            facts.push(format!("line box off-screen {part}"));
+        let gone = text.samples.iter().filter(|s| s.contrast.is_none());
+        let gone: Vec<String> = gone.map(|s| format!("{:.2}s", s.time)).collect();
+        if text.drawn && !gone.is_empty() {
+            facts.push(format!(
+                "too faint or small to measure at {}",
+                gone.join(" ")
+            ));
         }
         if text.samples.iter().any(|s| s.face > 0.005) {
             facts.push(format!(

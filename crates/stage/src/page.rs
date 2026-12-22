@@ -112,19 +112,18 @@ impl Page {
     }
 }
 
-/// Renders the whole stage, with several Chromes sharing the frames. Tells
-/// `progress` each finished frame and returns the page's faults.
-pub fn render(
+/// Draws these frames, with several Chromes sharing the work, and gives them in
+/// this order. Returns the page's faults and what it wrote to the console.
+pub fn frames(
     stage: &Stage,
     name: &str,
-    out: &Path,
+    frames: &[u32],
     shutter: Shutter,
-    mut progress: impl FnMut(u32),
-) -> Result<Vec<String>, String> {
-    let hands = std::thread::available_parallelism().map_or(1, |n| n.get().div_ceil(2).min(6));
-    let size = (stage.width, stage.height);
-    let sound = (stage.source.as_path(), stage.from, stage.duration());
-    let mut writer = Writer::open(size, &stage.rate, Some(sound), out)?;
+    mut each: impl FnMut(u32, RgbImage) -> Result<(), String>,
+) -> Result<(Vec<String>, Vec<String>), String> {
+    let hands = std::thread::available_parallelism()
+        .map_or(1, |n| n.get().div_ceil(2).min(6))
+        .min(frames.len());
     std::thread::scope(|s| {
         let mut queues = Vec::new();
         let mut workers = Vec::new();
@@ -136,35 +135,59 @@ pub fn render(
                     Ok(page) => page,
                     Err(e) => {
                         let _ = sender.send(Err(e));
-                        return Vec::new();
+                        return Default::default();
                     }
                 };
-                for frame in (hand as u32..stage.frames).step_by(hands) {
-                    let shot = page.frame(frame, shutter);
+                for frame in frames.iter().skip(hand).step_by(hands) {
+                    let shot = page.frame(*frame, shutter);
                     let failed = shot.is_err();
                     if sender.send(shot).is_err() || failed {
                         break;
                     }
                 }
-                page.faults()
+                (page.faults(), page.console())
             }));
         }
-        for frame in 0..stage.frames {
-            let shot = queues[frame as usize % hands]
+        for (n, frame) in frames.iter().enumerate() {
+            let shot = queues[n % hands]
                 .recv()
                 .map_err(|_| "a page stopped early".to_string())??;
-            writer.frame(shot.as_raw())?;
-            progress(frame + 1);
+            each(*frame, shot)?;
         }
-        writer.finish()?;
-        let mut faults: Vec<String> = workers
-            .into_iter()
-            .flat_map(|w| w.join().unwrap_or_default())
-            .collect();
-        faults.sort();
-        faults.dedup();
-        Ok(faults)
+        let (mut faults, mut console) = (Vec::new(), Vec::new());
+        for (wrong, said) in workers.into_iter().flat_map(|w| w.join()) {
+            faults.extend(wrong);
+            console.extend(said);
+        }
+        // Every Chrome opened the page, and says the same about that.
+        for lines in [&mut faults, &mut console] {
+            let mut seen = std::collections::HashSet::new();
+            lines.retain(|line| seen.insert(line.clone()));
+        }
+        Ok((faults, console))
     })
+}
+
+/// Renders the whole stage. Tells `progress` each finished frame and returns
+/// the page's faults.
+pub fn render(
+    stage: &Stage,
+    name: &str,
+    out: &Path,
+    shutter: Shutter,
+    mut progress: impl FnMut(u32),
+) -> Result<Vec<String>, String> {
+    let size = (stage.width, stage.height);
+    let sound = (stage.source.as_path(), stage.from, stage.duration());
+    let mut writer = Writer::open(size, &stage.rate, Some(sound), out)?;
+    let all: Vec<u32> = (0..stage.frames).collect();
+    let (faults, _) = frames(stage, name, &all, shutter, |frame, shot| {
+        writer.frame(shot.as_raw())?;
+        progress(frame + 1);
+        Ok(())
+    })?;
+    writer.finish()?;
+    Ok(faults)
 }
 
 /// How much light an sRGB value stands for, both 0 to 1.

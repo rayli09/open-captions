@@ -1,0 +1,288 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  Solid letters stand on the speakers' own whiteboard at night; each word is swapped
+  for the next on the voice while the camera creeps in. We dive into the board behind
+  them and come out over it, so the dark place belongs to the footage. For sign-offs,
+  launches and titles: a few short words with a beat each. It works because nothing is
+  painted to look lit. The shader sends 20 light rays per pixel through a real lens to
+  two lamps of real size, so soft shadows, red glow on the floor, blur and grain all
+  come free. Change first: `words`, the colour in `trace`, then key and rim, the two
+  lamps ("HELL" turns the front one down and the back one up).
+  Layers: plate. Font: Montserrat Black (OFL). Fits 1920x1080, 30 fps.
+  Rendered with -shutter 180 -samples 16 (two dashes each); without them it is grainy.
+-->
+<style>
+  body { margin: 0; background: #000; overflow: hidden; }
+  canvas { position: absolute; width: 100%; height: 100%; }
+  #plate { transform-origin: 46% 36%; }
+  #bloom { filter: blur(22px) brightness(.8); mix-blend-mode: screen; opacity: .35; }
+</style>
+<canvas data-layer="plate" id="plate"></canvas>
+<canvas id="set"></canvas>
+<canvas id="bloom"></canvas>
+<script id="camera" type="x-shader">#version 300 es
+precision highp float;
+uniform sampler2D word, board;
+uniform vec4 size;               // of the word: width, height, half depth, bevel
+uniform vec3 eye, look;
+uniform vec3 key, rim;           // the colour and power of the two lamps
+uniform float seed, focus, lens;
+out vec4 colour;
+
+const float NONE = 1e9, AIR = .0011;
+const int RAYS = 20;
+
+uint state;
+float random() {
+  state = state * 747796405u + 2891336453u;
+  uint n = ((state >> ((state >> 28) + 4u)) ^ state) * 277803737u;
+  return float((n >> 22) ^ n) / 4294967296.;
+}
+vec3 randomDirection() {
+  float z = random() * 2. - 1., a = random() * 6.2832;
+  return vec3(sqrt(1. - z * z) * vec2(cos(a), sin(a)), z);
+}
+
+// Distance to the letters: the flat distance in the texture, given a depth and a round edge.
+float letters(vec3 p) {
+  vec2 flatWall = vec2(texture(word, vec2(p.x / size.x + .5, p.y / size.y)).r, abs(p.z) - size.z) + size.w;
+  return min(max(flatWall.x, flatWall.y), 0.) + length(max(flatWall, 0.)) - size.w;
+}
+vec2 box(vec3 from, vec3 way, vec3 low, vec3 high) {
+  vec3 a = (low - from) / way, b = (high - from) / way, near = min(a, b), far = max(a, b);
+  return vec2(max(max(near.x, near.y), max(near.z, 0.)), min(far.x, min(far.y, far.z)));
+}
+float hitLetters(vec3 from, vec3 way) {
+  vec2 span = box(from, way, vec3(-.5 * size.x, 0, -size.z), vec3(.5 * size.x, size.y, size.z));
+  for (int i = 0; i < 70 && span.x < span.y; i++) {
+    float gap = letters(from + way * span.x);
+    if (gap < .0015) return span.x;
+    span.x += gap;
+  }
+  return NONE;
+}
+const vec3 woodLow = vec3(-14, 0, -6.6), woodHigh = vec3(14, .34, -6.1);
+
+const vec3 AIM = vec3(0, .7, 0);  // where both lamps point
+struct Lamp { vec3 at, across, up, power; };
+Lamp lamp(int i) {
+  if (i == 0) return Lamp(vec3(-5.4, 1.9, 6.4), vec3(.8, 0, .7), vec3(0, .8, .2), key);
+  return Lamp(vec3(1.6, 4.4, -6.2), vec3(.9, 0, .2), vec3(0, .5, .35), rim);
+}
+
+struct Hit { float far; vec3 at, normal, paint; float shine, blur; };
+Hit trace(vec3 from, vec3 way) {
+  Hit hit; hit.far = NONE;
+  float floorAt = way.y < 0. ? -from.y / way.y : NONE;
+  vec2 wood = box(from, way, woodLow, woodHigh);
+  float woodAt = wood.x < wood.y ? wood.x : NONE;
+  float wordAt = hitLetters(from, way);
+  hit.far = min(wordAt, min(floorAt, woodAt));
+  hit.at = from + way * hit.far;
+  if (hit.far == NONE) return hit;
+  if (hit.far == wordAt) {
+    vec2 e = vec2(.014, 0);
+    hit.normal = normalize(vec3(letters(hit.at + e.xyy) - letters(hit.at - e.xyy),
+                                letters(hit.at + e.yxy) - letters(hit.at - e.yxy),
+                                letters(hit.at + e.yyx) - letters(hit.at - e.yyx)));
+    hit.paint = vec3(.8, .055, .035); hit.blur = .12;
+  } else if (hit.far == woodAt) {
+    hit.normal = hit.at.y > .335 ? vec3(0, 1, 0) : vec3(0, 0, 1);
+    hit.paint = vec3(.62, .3, .09) * (.8 + .2 * sin(hit.at.y * 90. + sin(hit.at.x * 1.3) * 3.)); hit.blur = .4;
+  } else {
+    hit.normal = vec3(0, 1, 0);
+    hit.paint = texture(board, hit.at.xz / 20. + .5).rgb; hit.blur = .09;
+  }
+  return hit;
+}
+
+// What one lamp, chosen at random, sends straight to a point: from where, and how much.
+vec3 arrives(vec3 at, out vec3 way) {
+  Lamp from = lamp(random() < .5 ? 0 : 1);
+  way = from.at + from.across * (random() * 2. - 1.) + from.up * (random() * 2. - 1.) - at;
+  float far = length(way); way /= far;
+  float beam = pow(max(0., dot(-way, normalize(AIM - from.at))), 20.);
+  if (beam < .001 || hitLetters(at, way) < far) return vec3(0);
+  return 2. * from.power * beam / (far * far);
+}
+// A lamp seen in a shiny surface.
+vec3 seen(vec3 from, vec3 way) {
+  vec3 sum = vec3(0);
+  for (int i = 0; i < 2; i++) {
+    Lamp it = lamp(i);
+    vec3 normal = normalize(AIM - it.at);
+    float far = dot(it.at - from, normal) / dot(way, normal);
+    vec3 p = from + way * far - it.at;
+    if (far > 0. && abs(dot(p, it.across)) < dot(it.across, it.across) && abs(dot(p, it.up)) < dot(it.up, it.up))
+      sum += it.power * .04;
+  }
+  return sum;
+}
+
+void main() {
+  state = uint(gl_FragCoord.x) + uint(gl_FragCoord.y) * 4099u + uint(seed) * 7919731u;
+  random();
+  vec3 ahead = normalize(look - eye), side = normalize(cross(ahead, vec3(0, 1, -.001))), up = cross(side, ahead);
+  vec3 sum = vec3(0);
+  for (int i = 0; i < RAYS; i++) {
+    vec2 at = (gl_FragCoord.xy + vec2(random(), random()) - vec2(960, 540)) / 960. * .4;
+    vec3 way = ahead + side * at.x + up * at.y;
+    float a = random() * 6.2832;
+    vec3 shift = (side * cos(a) + up * sin(a)) * sqrt(random()) * lens;
+    vec3 from = eye + shift;
+    way = normalize(way * focus - shift);
+
+    vec3 left = vec3(1), light = vec3(0);
+    for (int bounce = 0; bounce < 3; bounce++) {
+      Hit hit = trace(from, way);
+      vec3 toLamp;
+      if (bounce == 0) {             // dust in the air, at one random place on the way
+        float reach = min(hit.far, 22.);
+        light += arrives(from + way * reach * random(), toLamp) * reach * AIR;
+      }
+      if (hit.far == NONE) break;
+      from = hit.at + hit.normal * .01;
+      vec3 arriving = arrives(from, toLamp);
+      light += left * hit.paint * arriving * max(0., dot(hit.normal, toLamp));
+      if (bounce == 2) break;
+      float mirror = .04 + .96 * pow(1. - max(0., -dot(way, hit.normal)), 5.);
+      if (random() < .5) {
+        way = normalize(reflect(way, hit.normal) + randomDirection() * hit.blur * random());
+        left *= 2. * mirror;
+        if (hitLetters(from, way) == NONE) light += left * seen(from, way);
+      } else {
+        way = normalize(hit.normal + randomDirection() * .999);
+        left *= 2. * (1. - mirror) * hit.paint;
+      }
+    }
+    sum += min(light, vec3(6));
+  }
+  vec3 film = sum / float(RAYS);
+  film = film * (2.51 * film + .03) / (film * (2.43 * film + .59) + .14);
+  colour = vec4(pow(film, vec3(1. / 2.2)), 1);
+}
+</script>
+<script>
+  const { width, height, fps } = stage;
+  const at = (frame) => frame / fps;
+  // What stands there, from which frame, and how tall its letters are.
+  const words = [["WE", 7, 1.2], ["HOPE YOU", 16, 1.05], ["ENJOY IT.", 22, 1.05], ["HELL", 41, 1.4], ["YEAH.", 48, 1.4]];
+  const back = 72;
+
+  const gl = set.getContext("webgl2", { preserveDrawingBuffer: true });
+  set.width = bloom.width = width; set.height = bloom.height = height;
+  const program = gl.createProgram();
+  for (const [kind, code] of [[gl.FRAGMENT_SHADER, camera.textContent],
+    [gl.VERTEX_SHADER, "#version 300 es\nvoid main() { gl_Position = vec4(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1, 0, 1); }"]]) {
+    const shader = gl.createShader(kind);
+    gl.shaderSource(shader, code.trim()); gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) console.log(gl.getShaderInfoLog(shader));
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program); gl.useProgram(program);
+  const give = (name, ...v) => gl[`uniform${v.length}f`](gl.getUniformLocation(program, name), ...v);
+  const texture = (unit, wrap, fill) => {
+    const made = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, made);
+    for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, wrap);
+    for (const size of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, size, gl.LINEAR);
+    fill();
+    return made;
+  };
+  gl.uniform1i(gl.getUniformLocation(program, "board"), 1);
+
+  // Squared distance to the nearest zero, along one line of cells (Felzenszwalb).
+  function sweep(line) {
+    const n = line.length, from = [0], edge = [-1e9, 1e9], out = new Float32Array(n);
+    let k = 0;
+    for (let q = 1; q < n; q++) {
+      let s;
+      while ((s = (line[q] + q * q - line[from[k]] - from[k] ** 2) / (2 * (q - from[k]))) <= edge[k]) k--;
+      from[++k] = q; edge[k] = s; edge[k + 1] = 1e9;
+    }
+    for (let q = 0, i = 0; q < n; q++) { while (edge[i + 1] < q) i++; out[q] = (q - from[i]) ** 2 + line[from[i]]; }
+    return out;
+  }
+  // How far each dot is from the shape whose edge runs where `cover` is a half.
+  function distance(cover, w, h) {
+    const cells = Float32Array.from(cover, (c) => c > 0 ? Math.max(0, .5 - c) ** 2 : 1e8);
+    for (let x = 0; x < w; x++) sweep(Float32Array.from({ length: h }, (_, y) => cells[y * w + x])).forEach((v, y) => { cells[y * w + x] = v; });
+    for (let y = 0; y < h; y++) cells.set(sweep(cells.slice(y * w, y * w + w)), y * w);
+    return cells.map(Math.sqrt);
+  }
+
+  const DOTS = 340, PAD = .12;   // texture dots for one unit of the set, and air around a word
+  function solid(text, tall) {
+    const ink = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+    const font = `900 ${tall * DOTS / .7}px Montserrat`;
+    ink.font = font; ink.letterSpacing = `${-.02 * tall * DOTS}px`;
+    const w = Math.ceil(ink.measureText(text).width + 2 * PAD * DOTS), h = Math.ceil((tall + 2 * PAD) * DOTS);
+    ink.canvas.width = w; ink.canvas.height = h;
+    ink.font = font; ink.letterSpacing = `${-.02 * tall * DOTS}px`;
+    ink.setTransform(1, 0, 0, -1, 0, 0);             // the set's up is the texture's up
+    ink.fillText(text, PAD * DOTS, 0);
+    const pixels = ink.getImageData(0, 0, w, h).data;
+    const cover = Float32Array.from({ length: w * h }, (_, i) => pixels[i * 4 + 3] / 255);
+    const outside = distance(cover, w, h), within = distance(cover.map((c) => 1 - c), w, h);
+    return { w: w / DOTS, h: h / DOTS, map: texture(0, gl.CLAMP_TO_EDGE, () => gl.texImage2D(gl.TEXTURE_2D, 0,
+      gl.R16F, w, h, 0, gl.RED, gl.FLOAT, outside.map((v, i) => (v - within[i]) / DOTS))) };
+  }
+
+  // The floor: a whiteboard with a plan drawn on it.
+  function plan() {
+    const ink = new OffscreenCanvas(4000, 4000).getContext("2d");
+    ink.fillStyle = "rgb(226 226 222)"; ink.fillRect(0, 0, 4000, 4000);
+    ink.lineCap = "round"; ink.lineWidth = 150; ink.strokeStyle = "rgb(60 80 130 / .05)";
+    for (let i = 0; i < 160; i++) {                  // where it was wiped
+      const x = Math.random() * 4000, y = Math.random() * 4000;
+      ink.beginPath(); ink.moveTo(x, y); ink.quadraticCurveTo(x + 300, y - 160, x + 560, y + 60 * Math.random()); ink.stroke();
+    }
+    ink.lineWidth = 9; ink.lineCap = ink.lineJoin = "round";
+    const wobble = () => (Math.random() - .5) * 14;
+    const line = (...p) => {
+      ink.beginPath();
+      for (let i = 0; i < p.length; i += 2) ink.lineTo(p[i] + wobble(), p[i + 1] + wobble());
+      ink.stroke();
+    };
+    for (let row = 0; row < 11; row++) for (let column = 0; column < 11; column++) {
+      const x = 90 + column * 360, y = 90 + row * 360;
+      ink.strokeStyle = (row * 3 + column * 5) % 7 === 0 ? "#c8322c" : "#23489c";
+      line(x, y, x + 240, y, x + 240, y + 210, x, y + 210, x, y);
+      for (let i = 0; i < 3; i++) line(x + 35, y + 55 + i * 50, x + 90 + Math.random() * 110, y + 55 + i * 50);
+      if (row % 2) line(x + 250, y + 100, x + 345, y + 100, x + 320, y + 80, x + 345, y + 100, x + 320, y + 122);
+      else line(x + 120, y + 220, x + 120, y + 345, x + 98, y + 318, x + 120, y + 345, x + 142, y + 318);
+    }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ink.canvas);
+  }
+  texture(1, gl.REPEAT, plan);
+
+  let made;
+  const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  stage.draw(async (t) => {
+    await document.fonts.load("900 40px Montserrat");
+    made ??= words.map(([text, , tall]) => solid(text, tall));
+    const frame = Math.floor(t * fps + 1e-4);
+    const now = words.findLastIndex(([, from]) => from <= frame), cut = now >= 0 && frame < back;
+    set.hidden = bloom.hidden = !cut;
+    // Into the board between them, and back out onto their faces.
+    const zoom = frame < back ? 1 + 3.6 * (t / at(7)) ** 3 : 1 + .3 * Math.exp(-(t - at(back)) * 14);
+    plate.style.transform = `scale(${zoom})`;
+    if (!cut) return;
+
+    const creep = (t - at(7)) / at(65), land = Math.exp(-(t - at(7)) * 16);
+    const eye = mix([-3.8 + 1.6 * creep, .9, 13.8 - 4.4 * creep], [0, 9, .6], land), look = mix([0, .62, 0], [0, 0, 0], land);
+    give("eye", ...eye); give("look", ...look);
+    give("focus", Math.hypot(...eye.map((v, i) => v - look[i])) - .2);
+    give("lens", .07);
+    const [front, behind] = [[1, 1], [1, 1], [1, 1], [.35, 4.5], [1.15, 1.6]][now];
+    give("key", 62 * front, 53 * front, 41 * front); give("rim", 40 * behind, 41 * behind, 43 * behind);
+    give("seed", Math.round(t * 100000) % 65536);
+    give("size", made[now].w, made[now].h, .32, .05);
+    stage.says(words[now][0]);       // its light and shadow are everywhere, so no more than when
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, made[now].map);
+    gl.viewport(0, 0, width, height);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    bloom.getContext("2d").drawImage(set, 0, 0);
+  });
+</script>

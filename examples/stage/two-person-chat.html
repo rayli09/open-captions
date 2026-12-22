@@ -1,0 +1,89 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  Two people talk, so the caption is their chat. Each one's words fill a bubble on
+  their own side, which grows as they speak; three dots show someone is about to.
+  Suits interviews, podcasts and any back-and-forth between two people.
+  Why it works: side and colour say who is talking, with no name needed. The dots
+  start while the other is still talking, so the reply is expected before it comes.
+  Everything moves on one spring, which each new word pushes further.
+  Change first: `lines`, with who says them. Colours come from the room.
+  Needs only the footage. Rendered with shutter 180, 16 samples.
+  Font: Inter (OFL, put the variable font in this folder).
+-->
+<style>
+  @font-face { font-family: Inter; src: url(InterVariable.ttf); font-weight: 100 900; }
+  body { margin: 0; background: #000; overflow: hidden; }
+  body > * { position: absolute; }
+  #footage { width: 1920px; height: 1080px; transform-origin: 780px 1080px; filter: saturate(.86) contrast(1.03); }
+  #shade { inset: 0; background: linear-gradient(transparent 45%, rgb(20 12 10 / .62)), radial-gradient(1500px 900px at 42% 40%, transparent 50%, rgb(20 12 10 / .4)); }
+  .bubble { bottom: 0; height: 116px; border-radius: 58px; overflow: hidden; font: 560 66px/112px Inter; letter-spacing: -.045em;
+            white-space: pre; box-shadow: 0 18px 50px rgb(20 8 4 / .34), 0 2px 5px rgb(20 8 4 / .28); }
+  .left { left: 150px; transform-origin: 0 100%; border-bottom-left-radius: 18px; background: #f4eee4; color: #211b18; }
+  .right { right: 150px; transform-origin: 100% 100%; border-bottom-right-radius: 18px; background: #c4472f; color: #fff6ec; }
+  .bubble p { position: absolute; left: 44px; top: 0; margin: 0; }
+  .bubble span { display: inline-block; }
+  .dots { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; gap: 13px; }
+  .dots i { width: 17px; height: 17px; border-radius: 50%; background: currentColor; }
+</style>
+<canvas data-layer="plate" id="footage"></canvas>
+<div id="shade"></div>
+<script>
+  // Who, when the dots start, how far it lifts the lines above, and the words with
+  // their times. A short reply lifts less: it has its side of the row to itself.
+  const lines = [
+    { side: "right", dots: -.5, words: [["And", .1], ["we", .3], ["were", .633], ["just", .767], ["like,", .933]] },
+    { side: "right", dots: 1.1, words: [["why", 1.1], ["can’t", 1.333], ["AI", 1.567], ["help", 1.867], ["us", 2.033], ["do", 2.167], ["this?", 2.3]] },
+    { side: "left", dots: 2.2, lift: 84, words: [["Yeah,", 2.733]] },
+  ];
+  const ROW = 132, FLOOR = 64, DOTS = 158;
+
+  // A push at time 0 that settles at 1, a little past it on the way.
+  const push = (t, speed = 25, damp = .68) => {
+    if (t <= 0) return 0;
+    const w = speed * Math.sqrt(1 - damp * damp);
+    return 1 - Math.exp(-damp * speed * t) * (Math.cos(w * t) + (damp * speed / w) * Math.sin(w * t));
+  };
+  // One value that is pushed to a new target at each moment: [[time, target], ...].
+  const follow = (t, targets) => targets.reduce((sum, [at, to], i) => sum + (to - (i ? targets[i - 1][1] : 0)) * push(t - at), 0);
+
+  for (const line of lines) {
+    line.el = document.createElement("div");
+    line.el.className = `bubble ${line.side}`;
+    line.el.innerHTML = `<p>${line.words.map(([w]) => `<span>${w}</span>`).join(" ")}</p><div class="dots"><i></i><i></i><i></i></div>`;
+    document.body.append(line.el);
+  }
+  document.fonts.load("560 66px Inter").then(() => {
+    for (const line of lines) {
+      line.spans = [...line.el.querySelectorAll("span")];
+      line.widths = line.spans.map((el, i) => [line.words[i][1], el.offsetLeft + el.offsetWidth + 92]);
+    }
+  });
+
+  stage.draw(async (t) => {
+    await document.fonts.ready;
+    footage.style.transform = `scale(${1.1 + .012 * t})`;
+    for (const [n, { el, dots, words, spans, widths }] of lines.entries()) {
+      const first = words[0][1];
+      // The room for a word opens just ahead of it.
+      const targets = widths.map(([at, width]) => [at - .034, width]);
+      el.style.width = `${dots < first ? DOTS + follow(t, targets.map(([at, width]) => [at, width - DOTS])) : follow(t, [[dots, widths[0][1]], ...targets.slice(1)])}px`;
+      // Every later line lifts this one by a row.
+      const lift = lines.slice(n + 1).reduce((sum, later) => sum + (later.lift ?? ROW) * push(t - later.dots, 21, .78), 0);
+      el.style.visibility = t > dots ? "visible" : "hidden";
+      el.style.transform = `translateY(${-FLOOR - lift}px) scale(${.45 + .55 * push(t - dots)})`;
+      spans.forEach((span, i) => {
+        const at = words[i][1];
+        span.style.visibility = t >= at - .001 ? "visible" : "hidden";
+        span.style.transform = `translateY(${26 * (1 - push(t - at + .034, 30, .8))}px)`;
+      });
+      const typing = el.querySelector(".dots");
+      typing.style.visibility = t > dots && t < first - .001 ? "visible" : "hidden";
+      [...typing.children].forEach((dot, i) => {
+        const wave = Math.max(0, Math.sin(t * 11 - i * .9));
+        dot.style.transform = `translateY(${-13 * wave}px)`;
+        dot.style.opacity = .4 + .6 * wave;
+      });
+    }
+  });
+</script>

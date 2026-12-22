@@ -138,6 +138,13 @@ impl Stage {
         names.sort();
         names
     }
+
+    /// The layers that hold something cut out of the footage.
+    pub fn cutouts(&self) -> Vec<String> {
+        let mut names = self.layers();
+        names.retain(|name| name != "plate" && name != crate::room::NAME);
+        names
+    }
 }
 
 pub fn frame_file(layer: &Path, frame: u32) -> PathBuf {

@@ -162,18 +162,18 @@ public func ocHands(
     }
 }
 
-/// Faces and written text as JSON, boxes in 0...1 from the top left. The caller
+/// Faces, and written text if `reading`, as JSON, boxes in 0...1 from the top left. The caller
 /// frees the string. Null when Vision fails.
 @_cdecl("oc_find")
 public func ocFind(
-    _ bgra: UnsafeMutableRawPointer, _ width: Int, _ height: Int
+    _ bgra: UnsafeMutableRawPointer, _ width: Int, _ height: Int, _ reading: Bool
 ) -> UnsafeMutablePointer<CChar>? {
     autoreleasepool {
         let faces = VNDetectFaceRectanglesRequest()
         let text = VNRecognizeTextRequest()
         text.recognitionLevel = .accurate
         guard let image = picture(bgra, width, height),
-            (try? VNImageRequestHandler(cvPixelBuffer: image).perform([faces, text])) != nil
+            (try? VNImageRequestHandler(cvPixelBuffer: image).perform(reading ? [faces, text] : [faces])) != nil
         else { return nil }
         func box(_ b: CGRect) -> [Double] { [b.minX, 1 - b.maxY, b.width, b.height] }
         let found: [String: Any] = [

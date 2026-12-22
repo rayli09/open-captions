@@ -119,7 +119,7 @@ pub fn cut(
     name: &str,
     mut progress: impl FnMut(u32),
 ) -> Result<Vec<Piece>, String> {
-    if name == "plate"
+    if ["plate", crate::room::NAME].contains(&name)
         || !name
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')

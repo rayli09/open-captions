@@ -39,6 +39,12 @@
     return r - l > 0.5 && b - t > 0.5;
   }
 
+  // Words set apart by layout alone, with no space between them in the page.
+  function apart(last, rect, el) {
+    return !el.closest("[aria-label]")
+      && (rect.left - last.right > 0.18 * parseFloat(getComputedStyle(el).fontSize) || rect.top > last.top + last.height / 2);
+  }
+
   // Every block of text on screen now: its words, box and elements.
   let blocks = new Map();
   window.__blocks = () => {
@@ -59,8 +65,10 @@
       range.selectNodeContents(node);
       const rects = [...range.getClientRects()].filter((r) => seen(r, parent));
       if (!rects.length) continue;
-      if (!blocks.has(owner)) blocks.set(owner, { text: "", box: null, ink: new Set() });
+      if (!blocks.has(owner)) blocks.set(owner, { text: "", box: null, last: null, ink: new Set() });
       const block = blocks.get(owner);
+      if (block.last && apart(block.last, rects[0], parent)) block.text += " ";
+      block.last = rects.at(-1);
       block.text += node.data;
       block.ink.add(parent);
       for (const r of rects) {
@@ -75,13 +83,14 @@
     });
   };
 
-  // "without" paints the page minus one block's letters; "alone" only them.
+  // "without" paints the page minus one block's letters, or all with id null;
+  // "alone" only them.
   window.__only = (id, mode) => {
     for (const el of document.querySelectorAll("[data-oc-ink]")) el.removeAttribute("data-oc-ink");
     document.documentElement.toggleAttribute("data-oc-mode", false);
     if (!mode) return;
     for (const [owner, { ink }] of blocks) {
-      if (ids.get(owner) !== id) continue;
+      if (id !== null && ids.get(owner) !== id) continue;
       for (const el of ink) {
         el.setAttribute("data-oc-ink", "on");
         // Letters may be painted by a background higher up, cut to their shape.

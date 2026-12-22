@@ -40,7 +40,11 @@ fn stage(name: &str, page: &str) -> (Stage, Folder) {
             "-i",
             "testsrc2=s=320x180:r=30:d=0.5",
         ])
-        .args(["-pix_fmt", "yuv420p"])
+        // Tagged as cameras do: Chrome must not take that as a reason to convert.
+        .args([
+            "-vf",
+            "format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709",
+        ])
         .arg(&clip)
         .status()
         .unwrap();
@@ -124,6 +128,78 @@ fn check_knows_split_and_drawn_words() {
 }
 
 #[test]
+fn check_measures_drawn_words() {
+    let (mut stage, _folder) = stage(
+        "drawn",
+        "<body style='margin:0;background:#000'><canvas id=c width=320 height=180 style='display:block'></canvas>
+         <script>const g = c.getContext('2d'); let runs = 0;
+         stage.draw(t => {
+           g.reset(); g.font = '700 40px sans-serif'; g.textBaseline = 'top';
+           g.fillStyle = '#222'; g.fillRect(200, 100, 100, 80);
+           g.fillStyle = '#fff';
+           if (t < .2 || t > .4) stage.says('two', () => g.fillText('TWO', 20, 20));
+           g.fillStyle = '#333'; stage.says('dim', () => g.fillText('dim', 210, 120));
+           g.fillRect(0, 170, runs++, 10);
+         })</script>",
+    );
+    stage.words = [("2", 0.0), ("2", 0.42), ("dim", 0.1)]
+        .map(|(w, at)| Word::new(w, at, at + 0.05).unwrap())
+        .into();
+    let found = check(&stage, "index.html", 0.1, |_| {}).unwrap();
+    let texts: Vec<&str> = found.text.iter().map(|t| t.text.as_str()).collect();
+    assert_eq!(texts, ["two", "dim", "two"]);
+    let two = &found.text[0];
+    assert!((two.end - 0.2).abs() < 0.02, "{}", two.end);
+    let [x, y, w, h] = two.area;
+    assert!((18..26).contains(&x) && (18..32).contains(&y), "{x},{y}");
+    assert!((60..110).contains(&w) && (24..40).contains(&h), "{w}x{h}");
+    assert!(two.samples[0].contrast.unwrap().0 > 15.0);
+    assert!(found.text[1].samples[0].contrast.unwrap().0 < 2.0);
+    // Said twice, shown twice.
+    let seen = [0, 1].map(|n| found.words[n].seen.unwrap().0);
+    assert_eq!(seen[0], 0.0);
+    assert!((seen[1] - 0.4).abs() < 0.04, "{}", seen[1]);
+    // It counts how often it was drawn.
+    assert!(
+        found.notes.iter().any(|n| n.contains("drawn again")),
+        "{:?}",
+        found.notes
+    );
+}
+
+#[test]
+fn shaders_get_pictures_the_right_way_up() {
+    let page = |code: &str, give: &str| {
+        format!(
+            "<body style='margin:0'><canvas id=c width=320 height=180 style='display:block'></canvas>
+             <script>const paint = stage.shader(c, `{code}`);
+             stage.draw(t => paint({{plate: stage.image('plate'), {give}}}))</script>"
+        )
+    };
+    let code = "uniform sampler2D plate; uniform vec3 tint; uniform float fade[2];
+        void main() { colour = vec4(texture(plate, at).rgb * tint * fade[1], 1); }";
+    let (stage, _folder) = stage("shader", &page(code, "tint: [1, 1, 1], fade: [0, 1]"));
+    let mut page_ = Page::open(&stage, "index.html").unwrap();
+    for frame in [2, 7] {
+        let shot = page_.frame(frame, Shutter::OFF).unwrap();
+        assert_eq!(shot, plate(&stage, frame));
+    }
+    assert_eq!(page_.faults(), Vec::<String>::new());
+
+    let write = |text: String| std::fs::write(stage.dir.join("index.html"), text).unwrap();
+    write(page(code, "tnt: 1"));
+    let mut page_ = Page::open(&stage, "index.html").unwrap();
+    let error = page_.frame(0, Shutter::OFF).unwrap_err();
+    assert!(error.contains("no uniform \"tnt\""), "{error}");
+
+    write(page("void main() {\n colour = nope; }", ""));
+    let mut page_ = Page::open(&stage, "index.html").unwrap();
+    let _ = page_.frame(0, Shutter::OFF);
+    let faults = page_.faults().join("\n");
+    assert!(faults.contains("0:2: 'nope'"), "{faults}");
+}
+
+#[test]
 fn a_moment_always_looks_the_same() {
     // CSS, a clock-reading loop and random numbers, seen in two orders.
     let (stage, _folder) = stage(
@@ -137,6 +213,7 @@ fn a_moment_always_looks_the_same() {
          requestAnimationFrame(function loop() {
            g.clearRect(0, 0, 320, 100);
            g.fillRect(performance.now() / 5, y, 20, 20);
+           g.fillRect(Math.random() * 300, 80, 4, 20);
            requestAnimationFrame(loop);
          });</script>",
     );
@@ -250,16 +327,17 @@ fn check_measures_what_can_be_seen() {
     let found = check(&stage, "index.html", 0.1, |_| {}).unwrap();
     let text = |name: &str| found.text.iter().find(|t| t.text == name).unwrap();
     let last = |name: &str| text(name).samples.last().unwrap();
+    let letters = |name: &str| last(name).letters.as_ref().unwrap();
     assert!(
         (text("hi").start - 0.3).abs() < 0.02,
         "{}",
         text("hi").start
     );
-    assert!(last("hi").visible > 0.99);
+    assert!(letters("hi").visible > 0.99);
     assert!(last("hi").contrast.unwrap().0 > 15.0);
-    assert!((last("half").opacity - 0.5).abs() < 0.02);
-    assert!(last("edge").off_screen > 0.5);
-    let cover = last("cover").visible;
+    assert!((letters("half").opacity - 0.5).abs() < 0.02);
+    assert!(letters("edge").off_screen > 0.5);
+    let cover = letters("cover").visible;
     assert!((0.2..0.8).contains(&cover), "{cover}");
     assert!(last("dim").contrast.unwrap().0 < 2.0);
     assert_eq!(text("dim").missing, ["Nowhere"]);

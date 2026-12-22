@@ -46,11 +46,12 @@ Done means both:
 | `hear` | Loudness over time, sudden starts, quiet stretches, the start, loudness and pitch of each word | Works. Words that run together may have no start of their own |
 | `look` | Shot cuts, faces, people, writing already in the picture, and areas that stay free, with their brightness, detail and colour | Works, on a Mac |
 | `matte` | Soft cut-outs of a person or a named object, as layers, and a list of the separate pieces it caught | Works for people, on macOS 14 or later; `--pick x,y` keeps one of several. Most hands and dark cloth hold. Furniture beside a person can come and go, and a very fast hand can drop for a few frames |
+| `room` | The footage without its cut-outs, from moments when nobody stood there | Works. What was always hidden is guessed as a smooth blur, and it says how much that is. About 0.15 s per 1080p frame |
 | `track` | How the background moves, so words stay on a wall | Works for flat or distant backgrounds, within one shot |
 | `stage` | A page of any size with the footage, cut-outs and word times loaded and the clock wired up | Works |
 | `see` | Stills and frame strips of a page or a video, plus crops and enlargements | Works |
 | `probe` | Colours and places read off a page or a video, frame by frame | Works |
-| `check` | Facts measured from what the page paints: how much of each text is visible, opacity, contrast, off-screen, over a face, fonts missing, and when each word appears beside when it is said | Works for text in the page. Words on a canvas: timing only, when the page says them |
+| `check` | Facts measured from what the page paints: how much of each text is visible, opacity, contrast, off-screen, over a face, fonts missing, and when each word appears beside when it is said | Works for text in the page, and for words on a canvas drawn inside `stage.says`. Faces are found where the page shows them, on a Mac. Also tells when a moment does not draw the same twice |
 | `compare` | Our page or video beside a reference: strips of every frame, or a video at any speed, with sound | Works. Does not measure the difference |
 | `render` | MP4, or a transparent layer for another editor | MP4 works; transparent output is not built |
 
@@ -67,6 +68,7 @@ stage.look     what `look` found: shots with free areas, moments with faces
 stage.loud(t)  how loud the voice is, after `hear`
 stage.ride(t)  how the background moved since then, after `track`
 stage.still(layer, t)  a picture from another moment
+stage.shader(canvas, code)  a fragment shader, without the setup
 ```
 
 ## Rust core, Chrome as the paintbrush
@@ -86,7 +88,8 @@ What the renderer (`crates/stage`) guarantees, each covered by a test:
   `requestAnimationFrame`, clocks and `Math.random` all follow the clip.
 - Motion blur for any page (`--shutter 180`), by blending moments inside the
   frame. Frames where nothing moves are not redrawn.
-- Several Chromes share the frames, which is safe because order cannot matter.
+- Several Chromes share the frames, for `see` as for `render`. Safe while a page
+  works from the time alone; `check` says when one does not.
 - The page can read its own folder and nothing else: no network.
 - Script errors and missing files come back to the agent.
 
@@ -179,7 +182,7 @@ sound), five fresh agents with only the skill and the tools.
   a hand-edited `stage.json`; the skill ran `matte` and `track` before there was an
   idea to need them.
 - **Still open:** the cut-out cost the advert most of its time. Its hands are better
-  since, but the advert was not rendered again. Pages that use WebGL each write the same setup code.
+  since, but the advert was not rendered again.
 
 ## Risks
 

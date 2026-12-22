@@ -25,8 +25,9 @@ Plain subtitles need none of this: `open-captions words`, `styles`, `make`, `bur
    [the finished pages](../../examples/stage/README.md) to see how a thing was
    done: borrow a piece, mix several, or make something none of them do.
 3. **Make the page.** Now run what the idea needs: `matte` for words behind
-   people, `track` for words that stay on a wall. `shot/index.html` explains itself in its comment: any HTML,
-   CSS, SVG, canvas or WebGL.
+   people, `room` for the place without them, `track` for words that stay on a
+   wall. `shot/index.html` explains itself in its comment: any HTML, CSS, SVG,
+   canvas or WebGL.
 4. **See it and fix it**, round after round. Full size for the finish, strips of
    every frame for the movement. Done when you would defend each still at full
    size, every move reads in its strip, and `check` holds no surprise.
@@ -55,9 +56,9 @@ Findings, not rules. Break one when the idea asks for it.
 - The cut-out drops fast hands and can catch furniture. See it over a flat colour
   first. If it fails, put the words where no edge is needed, or hide it as
   `marker-notes` does. A darkened room shows every bad edge.
-- CSS blend modes mix screen values. Light needs WebGL.
-- `check` measures text in the page. For words drawn on a canvas it knows only the
-  timing, and only if the page calls `stage.says`. It knows faces where they were
-  filmed, not where your page moved them.
+- `room` guesses what people always hid: a smooth blur, good behind them or out of
+  focus, not bare in the middle of the picture.
+- CSS blend modes mix screen values. Light needs WebGL: `stage.shader`.
+- `check` sees words on a canvas only where the page draws them inside `stage.says`.
 - A font that is missing falls back silently in design, loudly in `check`.
 - Leave people's faces and bodies as they were filmed.

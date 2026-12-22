@@ -251,15 +251,8 @@ impl Open {
         let (across, down) = self.grid;
         let matte = self.matter.matte(picture)?;
         let body = imageops::resize(&matte, across, down, imageops::FilterType::Triangle);
-        let found: Found = serde_json::from_str(&find(picture)?).map_err(|e| e.to_string())?;
-
-        let area = |b: [f64; 4]| -> Area {
-            let x = (b[0].clamp(0.0, 1.0) * f64::from(width)) as u32;
-            let y = (b[1].clamp(0.0, 1.0) * f64::from(height)) as u32;
-            let right = ((b[0] + b[2]).clamp(0.0, 1.0) * f64::from(width)) as u32;
-            let bottom = ((b[1] + b[3]).clamp(0.0, 1.0) * f64::from(height)) as u32;
-            [x, y, right - x, bottom - y]
-        };
+        let found = Found::read(picture, true)?;
+        let area = |b: [f64; 4]| pixels(b, (width, height));
         let moment = Moment {
             time,
             faces: found.faces.iter().map(|b| area(*b)).collect(),
@@ -391,13 +384,37 @@ impl Open {
     }
 }
 
+impl Found {
+    fn read(picture: &RgbImage, reading: bool) -> Result<Self, String> {
+        serde_json::from_str(&find(picture, reading)?).map_err(|e| e.to_string())
+    }
+}
+
+/// A box in parts of the picture, as pixels.
+fn pixels(b: [f64; 4], (width, height): (u32, u32)) -> Area {
+    let x = (b[0].clamp(0.0, 1.0) * f64::from(width)) as u32;
+    let y = (b[1].clamp(0.0, 1.0) * f64::from(height)) as u32;
+    let right = ((b[0] + b[2]).clamp(0.0, 1.0) * f64::from(width)) as u32;
+    let bottom = ((b[1] + b[3]).clamp(0.0, 1.0) * f64::from(height)) as u32;
+    [x, y, right - x, bottom - y]
+}
+
+/// The faces in one picture.
+pub(crate) fn faces(picture: &RgbImage) -> Result<Vec<Area>, String> {
+    let found = Found::read(picture, false)?.faces;
+    Ok(found
+        .iter()
+        .map(|b| pixels(*b, picture.dimensions()))
+        .collect())
+}
+
 #[cfg(target_os = "macos")]
-fn find(picture: &RgbImage) -> Result<String, String> {
-    crate::vision::find(picture)
+fn find(picture: &RgbImage, reading: bool) -> Result<String, String> {
+    crate::vision::find(picture, reading)
 }
 
 #[cfg(not(target_os = "macos"))]
-fn find(_: &RgbImage) -> Result<String, String> {
+fn find(_: &RgbImage, _: bool) -> Result<String, String> {
     Err("finding faces and writing needs a Mac for now".to_string())
 }
 

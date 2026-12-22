@@ -1,0 +1,202 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  An editor's film archive: the words never move, the picture behind them is swapped
+  every two to six frames: full bleed, a small print on white, one on black, a strip on a
+  light table, a cut-out. Type is white on pictures and black on paper, to the pixel.
+  Suits: montages, "all the things it can do", history, anything with lots of footage.
+  Why it works: cuts land on the voice, and between them the picture runs faster than
+  you can read, so the still words are the only thing the eye can hold on to.
+  Change first: CUTS (frame, picture, layout, stock) and WORDS. Then STOCKS.
+  Craft: film is worked in density, not in screen colour: dyes fade by scaling it, grain
+  adds to it, a scratch takes it away. Dust lives one frame, scratches run on for many.
+  Layers: plate; reel/ holds six stills a picture, cropped by ffmpeg from the same film.
+  Font: IBM Plex Mono (OFL). Rendered without a shutter: cuts must stay hard.
+-->
+<style>
+  body { margin: 0; background: #000; overflow: hidden; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<canvas id="type" width="1920" height="1080"></canvas>
+<script>
+  const W = 1920, H = 1080;
+
+  // from frame, text, where it stands: x, align, size. Always on the middle line.
+  const EDGE = 96;
+  const WORDS = [
+    [4, 26, "and you can even", W / 2, "center", 80],
+    [26, 45, "have it", EDGE, "left", 80], [37, 45, "perform", W - EDGE, "right", 80],
+    [45, 69, "simple", 902, "right", 176], [55, 69, "edits", 986, "left", 176],
+    [69, 85, "to your", EDGE, "left", 80], [80, 85, "video,", W - EDGE, "right", 80],
+    [85, 109, "like", EDGE, "left", 80], [97, 109, "adding", W - EDGE, "right", 80],
+    [109, 999, "dynamic", EDGE, "left", 80], [120, 999, "text", 894, "center", 80], [124, 999, "overlays.", W - EDGE, "right", 80],
+  ];
+
+  // from frame, picture, layout, stock. Layouts: full, white 560 (a print that high on
+  // white paper), black 560, strip. A picture named cut-… stands on the page's edge.
+  const CUTS = [
+    [0, "wave", "full", "mono"], [4, "shaka", "full", "green"], [7, "title", "full", "negative"],
+    [10, "palms", "full", "mono"], [14, "palms", "full", "negative"], [15, "mural", "full", "pink"],
+    [17, "pinch", "full", "amber"], [22, "kylehand", "full", "green"],
+    [26, "cut-framing", "white 800", "mono"], [29, "profile2", "white 620", "mono"], [32, "cut-raise", "white 800", "dots"],
+    [35, "fists", "black 600", "chrome"], [37, "todo", "strip", "chrome"], [41, "raise", "white 620", "chrome"], [43, "now", "white 520", "negative"],
+    [45, "hold", "full", "amber"], [50, "title", "white 400", "blue"], [53, "fists", "black 760", "chrome"],
+    [55, "pinch", "full", "pink"], [60, "editor", "full", "blue"], [63, "framing", "strip", "mono"],
+    [69, "cut-both", "white 640", "dots"], [73, "mural", "black 560", "chrome"], [75, "palms", "white 560", "green"],
+    [78, "raise", "full", "green"], [80, "title", "full", "blue"], [84, "title", "full", "negative"],
+    [85, "wave", "white 600", "pink"], [88, "cut-raise", "white 860", "mono"], [90, "kylehand", "black 620", "amber"],
+    [93, "fists", "full", "mono"], [96, "fists", "full", "negative"], [97, "cut-framing", "white 860", "chrome"],
+    [101, "todo", "full", "negative"], [104, "shaka", "black 640", "chrome"], [106, "profile", "white 560", "mono"],
+    [109, "raise", "full", "amber"], [114, "framing", "strip", "chrome"], [120, "hold", "full", "mono"],
+    [124, "plate", "full", "evening"],
+  ];
+
+  // gain: how strong each dye still is (red, green, blue light held back); base: stain.
+  const STOCKS = {
+    mono:     { hue: 0,   light: 1.0, contrast: 1.35, gain: [1, 1, 1.02],     base: [.03, .03, .05], grain: .30 },
+    amber:    { hue: .35, light: .72, contrast: 1.2,  gain: [.72, .95, 1.45], base: [.02, .08, .3],  grain: .22 },
+    green:    { hue: .75, light: .62, contrast: 1.25, gain: [1.2, .86, 1.0],  base: [.12, .02, .1],  grain: .22 },
+    pink:     { hue: .9,  light: .9,  contrast: 1.05, gain: [.6, 1.02, .86],  base: [.02, .12, .06], grain: .20 },
+    blue:     { hue: 0,   light: .5,  contrast: 1.5,  gain: [1.5, 1.0, .5],   base: [.5, .25, .05],  grain: .18, invert: 1 },
+    chrome:   { hue: 1.0, light: .8,  contrast: 1.15,  gain: [.95, 1.0, 1.1],  base: [.0, .02, .05],  grain: .15 },
+    evening:  { hue: .9,  light: .42, contrast: 1.05, gain: [1, 1, .98],      base: [.03, .03, .03], grain: .16 },
+    negative: { hue: 0,   light: .5,  contrast: 1.5,  gain: [1, 1, 1],        base: [.12, .12, .13], grain: .26, invert: 1 },
+    dots:     { hue: 0,   light: 2.6, contrast: 1.0,  gain: [1, 1, 1],        base: [0, 0, 0],       grain: .05, dots: 1 },
+  };
+
+  // Chance that belongs to a frame, so any frame can be drawn first.
+  const chance = (seed) => () => { seed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x9e3779b9 | 0;
+    return ((seed ^ (seed >>> 13)) >>> 0) / 4294967296; };
+  const canvas = () => new OffscreenCanvas(W, H).getContext("2d");
+
+  const loaded = {};
+  const picture = (name, n) => {
+    if (name === "plate") return stage.image("plate");
+    const file = `reel/${name}-${n}.${name.startsWith("cut-") ? "png" : "jpg"}`;
+    return loaded[file] ??= new Promise((done, fail) => { const image = new Image(); image.onload = () => done(image); image.onerror = fail; image.src = file; });
+  };
+
+  // ---- the table: what lies there this frame. Where a picture is, it is opaque.
+  const table = canvas();
+  async function lay([from, name, layout, stock], frame) {
+    const [kind, high] = layout.split(" "), age = frame - from, any = chance(frame * 977 + 5);
+    const weave = (much) => (any() + any() - 1) * much;
+    table.clearRect(0, 0, W, H);
+    if (kind === "strip") return strip(name, age, weave);
+    const image = await picture(name, Math.min(5, age));
+    if (kind === "full") {
+      const k = Math.max(W / image.width, H / image.height) * 1.02, w = image.width * k, h = image.height * k;
+      return table.drawImage(image, (W - w) / 2 + weave(5), (H - h) / 2 + weave(8), w, h);
+    }
+    const h = Number(high), w = h * image.width / image.height, x = (W - w) / 2 + weave(2);
+    table.drawImage(image, x, name.startsWith("cut-") ? H - h : (H - h) / 2 + weave(3), w, h);
+  }
+  // Film on a light table: it stands for two frames, then is pulled down by one picture.
+  async function strip(name, age, weave) {
+    const wide = 860, tall = 520, left = (W - wide) / 2 + weave(2), rail = 84;
+    const pulled = .5 + Math.floor(age / 3) + (age % 3 === 2 ? .45 : 0);                // .5: words lie on the line between pictures
+    table.fillStyle = "#0a0908"; table.fillRect(left, 0, wide, H);
+    for (let i = -4; i < 2; i++) {
+      const y = H / 2 - tall / 2 + (i + pulled) * tall, image = await picture(name, i + 4);
+      const w = wide - 2 * rail, h = tall - 26, k = Math.max(w / image.width, h / image.height);
+      table.drawImage(image, (image.width - w / k) / 2, (image.height - h / k) / 2, w / k, h / k, left + rail, y + 13, w, h);
+      table.save(); table.globalCompositeOperation = "destination-out"; table.beginPath();
+      for (let p = 0; p < 4; p++) for (const x of [left + 26, left + wide - 26 - 38]) table.roundRect(x, y + 36 + p * tall / 4, 38, 58, 9);
+      table.fill(); table.restore();
+    }
+  }
+
+  // ---- dirt, as density to add (red), to take away (green), and scratches (blue)
+  const dirt = canvas();
+  const SCRATCHES = [[402, 0, 40, 1.1], [1196, 12, 78, 1.5], [1682, 26, 60, 1], [1712, 26, 96, .8], [610, 66, 124, 1.2], [1420, 90, 141, 1], [212, 100, 141, .8]];
+  function soil(frame) {
+    const any = chance(frame * 7919 + 11), ink = dirt;
+    ink.globalCompositeOperation = "source-over"; ink.fillStyle = "#000"; ink.fillRect(0, 0, W, H);
+    ink.globalCompositeOperation = "lighter"; ink.lineCap = "round";
+    const tint = (a) => any() < .6 ? `rgb(255 0 0 / ${a})` : `rgb(0 255 0 / ${a})`;
+    for (let i = 8 + any() * 22; i > 0; i--) {                                      // specks, never round
+      const x = any() * W, y = any() * H, r = .8 + any() ** 4 * 6; ink.fillStyle = tint(.35 + any() * .6);
+      ink.beginPath(); for (let a = 0; a < 6; a++) ink.lineTo(x + Math.cos(a) * r * (.4 + any()), y + Math.sin(a) * r * (.4 + any())); ink.fill();
+    }
+    for (let i = any() * 4.4; i > 1; i--) {                                         // fibres curl
+      let x = any() * W, y = any() * H, turn = any() * 7, bend = (any() - .5) * .3; ink.strokeStyle = tint(.3 + any() * .4); ink.lineWidth = .9 + any();
+      ink.beginPath(); ink.moveTo(x, y);
+      for (let s = 20 + any() * 60; s > 0; s--) { bend += (any() - .5) * .09; turn += bend; ink.lineTo(x += Math.cos(turn) * 4, y += Math.sin(turn) * 4); }
+      ink.stroke();
+    }
+    if (any() < .22) { const x = any() * W, y = any() * H, blot = ink.createRadialGradient(x, y, 10, x, y, 60 + any() * 90);   // a water mark
+      blot.addColorStop(0, "rgb(255 0 0 / .05)"); blot.addColorStop(.86, "rgb(255 0 0 / .11)"); blot.addColorStop(1, "transparent"); ink.fillStyle = blot; ink.fillRect(0, 0, W, H); }
+    for (const [at, from, to, width] of SCRATCHES) {                                // the same scratch, walking a little, breaking up
+      if (frame < from || frame >= to) continue;
+      let x = at + Math.sin(frame * .37 + at) * 5, hold = .5; ink.lineWidth = width;
+      for (let y = 0; y < H; y += 24) { hold = Math.min(1, Math.max(0, hold + (any() - .5) * .75)); ink.strokeStyle = `rgb(0 0 255 / ${hold * .8})`;
+        ink.beginPath(); ink.moveTo(x, y); ink.lineTo(x += (any() - .5) * .5, y + 24); ink.stroke(); }
+    }
+  }
+
+  // ---- the print: everything above, as light through film
+  const print = stage.shader(film, `
+    uniform sampler2D table, dirt; uniform vec3 gain, base; uniform float hue, light, contrast, grain, invert, dots, paper, seed, flash;
+    float dice(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; return float(v.x) / 4294967295.; }
+    float clump(vec2 p, float n) { vec2 i = floor(p), f = fract(p); uint s = uint(seed * 31. + n);
+      return mix(mix(dice(uvec3(i, s)), dice(uvec3(i + vec2(1, 0), s)), f.x), mix(dice(uvec3(i + vec2(0, 1), s)), dice(uvec3(i + 1., s)), f.x), f.y) - .5; }
+    float silver(vec2 p, float n) { return clump(p / 1.5, n) + .8 * clump(p / 2.7, n + 7.) + .35 * clump(p / 6., n + 13.); }
+    void main() {
+      vec2 uv = at, at = uv * vec2(1920, 1080);
+      vec4 see = texture(table, uv, .6); vec3 dirty = texture(dirt, uv).rgb;
+      vec3 lit = pow(see.rgb / max(see.a, .01), vec3(2.2));
+      lit = max(mix(vec3(dot(lit, vec3(.3, .55, .15))), lit, hue), 0.) * light;
+      vec3 glow = pow(textureLod(table, uv, 4.5).rgb, vec3(3.)) * see.a;                  // halation: light bounced off the film's back
+      lit += glow * mix(vec3(.1), vec3(.3, .1, .03), min(hue, 1.));
+      vec3 density = -log(lit + .006) / log(10.);
+      density = (density - .7) * contrast + .7;
+      if (invert > .5) density = 1.75 - density;
+      density = max(density, 0.) * gain + base;
+      vec3 noise = mix(vec3(silver(at, 0.)), vec3(silver(at, 1.), silver(at, 2.), silver(at, 3.)), .55 * min(hue, 1.));
+      density += noise * grain * (.35 + 1.3 * smoothstep(0., .9, density) * smoothstep(2.4, .9, density));
+      if (dots > .5) {                                                                   // a newspaper block: ink dots at 45 degrees
+        vec2 cell = mat2(.7071, .7071, -.7071, .7071) * at / 7.; float ink = 1. - pow(10., -density.g);
+        float dot = .5 + .25 * (cos(cell.x * 6.2832) + cos(cell.y * 6.2832));
+        density = vec3(mix(.02, 1.9, smoothstep(-.12, .12, ink - 1. + dot + (ink - .5) * .15)));
+      }
+      vec3 sheet = paper > .5 ? vec3(.018, .02, .032) + .02 * silver(at, 21.) + .012 * clump(at / vec2(90, 60), 0.) : vec3(4.);
+      density = mix(sheet, density, smoothstep(.3, .7, see.a));
+      float onPaper = paper * (1. - see.a);
+      density = mix(density, density + 1.1, dirty.r * mix(.8, .6, onPaper));
+      density = mix(density, vec3(.05), dirty.g * (1. - onPaper) * step(.01, see.a));
+      density = mix(density, mix(density * .25 + vec3(.1, .0, .06), density + .45, onPaper), dirty.b * max(see.a, paper) * .8);
+      vec2 edge = min(uv, 1. - uv) * vec2(1.78, 1.);
+      density += .22 * (pow(1. - smoothstep(0., .14, edge.x), 2.) + pow(1. - smoothstep(0., .14, edge.y), 2.)) + .16 * dot(uv - .5, uv - .5);
+      density -= flash * (vec3(.35, .22, .12) + vec3(.9, .45, .1) * smoothstep(.75, 0., uv.x + .15 * sin(uv.y * 5.)));     // the gate opened a moment too early
+      colour = vec4(pow(pow(vec3(10.), -max(density, 0.)), vec3(1. / 2.2)), 1);
+    }`);
+  const FLASHES = [17, 45, 93];                                                       // cuts whose first frame is burnt out
+
+  // ---- words: black on white paper, white wherever the table holds a picture
+  const words = type.getContext("2d"), white = canvas();
+  function write(frame, onWhite) {
+    const shown = [];
+    for (const word of WORDS) if (frame >= word[0] && frame < word[1]) stage.says(word[2], () => shown.push(word));
+    const letter = (ink, fill) => { ink.clearRect(0, 0, W, H); ink.fillStyle = fill; ink.shadowColor = fill === "#fff" ? "rgb(0 0 0 / .55)" : "transparent"; ink.shadowBlur = 34; ink.textBaseline = "alphabetic";
+      for (const [, , text, x, align, size] of shown) {
+        ink.font = `600 ${size}px "IBM Plex Mono"`; ink.letterSpacing = `${-.055 * size}px`; ink.textAlign = align; ink.fillText(text, x, H / 2 + size * .26); } };
+    letter(words, onWhite ? "#131210" : "#fff");
+    if (!onWhite) return;
+    for (const [ink, mode] of [[white, "destination-in"], [words, "destination-out"]]) {
+      if (ink === white) letter(white, "#fff");
+      ink.shadowColor = "transparent"; ink.globalCompositeOperation = mode; ink.drawImage(table.canvas, 0, 0); ink.globalCompositeOperation = "source-over"; }
+    words.drawImage(white.canvas, 0, 0);
+  }
+
+  stage.draw(async () => {
+    const frame = stage.frame, cut = CUTS.findLast(([from]) => from <= frame), [from, , layout, stock] = cut;
+    const onWhite = /white|strip/.test(layout);
+    await lay(cut, frame); soil(frame);
+    const look = { invert: 0, dots: 0, ...STOCKS[stock] };
+    look.light *= 1 + .07 * Math.sin(frame * 2.3) * Math.sin(frame * 1.1);             // the lamp breathes
+    print({ ...look, table: table.canvas, dirt: dirt.canvas, paper: onWhite, seed: frame,
+      flash: FLASHES.includes(from) && frame === from ? .7 : 0 });
+    write(frame, onWhite);
+  });
+</script>

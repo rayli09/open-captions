@@ -15,6 +15,7 @@ pub mod look;
 pub mod matte;
 pub mod page;
 pub mod probe;
+pub mod room;
 pub mod speech;
 pub mod track;
 pub mod video;

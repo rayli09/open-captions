@@ -1,0 +1,154 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  Words hang in the room at real depths while one camera pushes in through them.
+  Suits a calm, close talk, where a list of ideas should feel like a place. It
+  works because nothing is animated by hand: place, size, focus, speed and what
+  covers what all follow from a word's depth, so near words loom and pass the
+  lens, far ones wait behind the men. The camera surges in his pause and so
+  clears the first sentence away for the second.
+  Evening light: one lamp off to the left falls on the wall and on the men.
+  Change first: `words` (where on screen each one is when heard, and how deep),
+  then `camera`. Every word has one type size; only depth makes it big.
+  Needs the layers "subject" (from `matte`) and "room" (from `room`). Font: Charter (comes with macOS).
+  Rendered with shutter 180, samples 16.
+-->
+<style>
+  body { margin: 0; background: #0b0a12; overflow: hidden; }
+  body > * { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .word { font: 700 118px/.86 Charter; letter-spacing: -.045em; white-space: pre; }
+</style>
+<!-- The rim of a cut-out still holds bright whiteboard: pull it in and soften it. -->
+<svg width="0" height="0"><filter id="feather" x="0" y="0" width="1" height="1">
+  <feMorphology in="SourceAlpha" operator="erode" radius="4" /><feGaussianBlur stdDeviation="2.2" result="edge" />
+  <feComposite in="SourceGraphic" in2="edge" operator="in" />
+</filter></svg>
+<canvas id="room" width="1920" height="1080"></canvas>
+<canvas id="men" width="1920" height="1080"></canvas>
+
+<script>
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
+
+  // Depths count from where the lens starts. At MEN, things have their filmed size.
+  const MEN = 10, ROOM = 26;
+  // How far in the lens is: a steady push, and a surge while he pauses.
+  const camera = (t) => .32 * t + 1.5 * smooth((t - 1.35) / .75);
+  // What is sharp, as 1 / distance: the men, but nearer for the two close words.
+  const focus = (t) => .143 + .05 * (smooth((t - .85) / .25) - smooth((t - 1.4) / .4) + smooth((t - 3.7) / .25));
+
+  // [word, heard at, depth, x, y]: x and y are where it is on screen when heard.
+  // Times are read off the sound; the speech model was up to 0.2 s off.
+  const words = [
+    ["You", .2, 5.2, 215, 270],
+    ["can", .33, 5.2, 620, 140],
+    ["ask it", .47, 5.2, 1100, 115],
+    ["questions,", .9, 3.8, 960, 900],
+    ["ask\nit", 1.8, 10.6, 266, 470],
+    ["to generate", 2.13, 9.2, 535, 770],
+    ["suggestions", 2.63, 11, 850, 215],
+    ["or", 3.53, 8, 1680, 480],
+    ["opinions", 3.74, 6.8, 1290, 922],
+  ].map(([text, heard, depth, x, y]) => {
+    const start = Math.round(heard * stage.fps) / stage.fps;
+    const away = (depth - camera(start)) / MEN;
+    const el = document.createElement("div");
+    el.className = "word";
+    el.textContent = text;
+    document.body.append(el);
+    return { el, start, depth, x: (x - 960) * away, y: (y - 540) * away };
+  });
+
+  // The lens. Everything on screen goes through here: returns scale and blur.
+  function see(el, x, y, distance, t) {
+    const scale = MEN / distance;
+    el.style.transform = `translate(${960 + x * scale}px, ${540 + y * scale}px) scale(${scale}) translate(-50%, -50%)`;
+    el.style.zIndex = Math.round(1000 - distance * 10);
+    return { scale, blur: 75 * Math.max(0, Math.abs(1 / distance - focus(t)) - .06) };
+  }
+
+  // The layer "room": without the men, or they would show twice once the camera moves.
+  const picture = () => new OffscreenCanvas(1920, 1080).getContext("2d");
+  const wall = room.getContext("2d");
+  function paintRoom() {
+    wall.globalCompositeOperation = "copy";
+    wall.drawImage(stage.image("room"), 0, 0);
+    // Evening: one lamp, off to the left, and blue from everywhere else.
+    wall.globalCompositeOperation = "multiply";
+    wall.fillStyle = lamp(wall, "#8d5638", "#40324a", "#1a2c52");
+    wall.fillRect(0, 0, 1920, 1080);
+  }
+
+  const lamp = (paper, near, middle, far) => {
+    const light = paper.createRadialGradient(-160, 420, 100, -160, 420, 2000);
+    light.addColorStop(0, near);
+    light.addColorStop(.5, middle);
+    light.addColorStop(1, far);
+    return light;
+  };
+
+  // The same lamp on the men. Their own outline, moved away from the lamp and
+  // blurred, is where its light does not reach: that rounds heads and shoulders.
+  const glow = picture(), light = picture(), rim = picture(), lit = men.getContext("2d");
+  function lightMen() {
+    const cutOut = stage.image("subject");
+    glow.globalCompositeOperation = "copy";
+    glow.fillStyle = lamp(glow, "#ffb068", "#eda064", "#8a5640");
+    glow.fillRect(0, 0, 1920, 1080);
+    glow.globalCompositeOperation = "destination-out";
+    glow.globalAlpha = .85;
+    glow.filter = "blur(50px)";
+    glow.drawImage(cutOut, 120, 40);
+    glow.filter = "none";
+    glow.globalAlpha = 1;
+
+    light.globalCompositeOperation = "source-over";
+    light.fillStyle = "#525f92";
+    light.fillRect(0, 0, 1920, 1080);
+    light.globalCompositeOperation = "lighter";
+    light.drawImage(glow.canvas, 0, 0);
+
+    lit.globalCompositeOperation = "copy";
+    lit.drawImage(cutOut, 0, 0);
+    lit.globalCompositeOperation = "multiply";
+    lit.drawImage(light.canvas, 0, 0);
+    lit.globalCompositeOperation = "destination-in";
+    lit.drawImage(cutOut, 0, 0);
+
+    // The room behind bleeds a little over their edge.
+    rim.globalCompositeOperation = "copy";
+    rim.drawImage(room, 0, 0);
+    rim.globalCompositeOperation = "destination-out";
+    rim.filter = "blur(12px)";
+    rim.drawImage(cutOut, 0, 0);
+    rim.filter = "none";
+    lit.globalCompositeOperation = "source-atop";
+    lit.drawImage(rim.canvas, 0, 0);
+  }
+
+  let painted;
+  stage.draw((t) => {
+    if (painted !== stage.frame) {
+      painted = stage.frame;
+      paintRoom();
+      lightMen();
+    }
+    const z = camera(t);
+    // The room is further away, so it has to be bigger to fill the same frame, and
+    // a hair more, or its blurred edge would show.
+    const back = see(room, 0, 0, ROOM - z, t);
+    room.style.transform += ` translate(50%, 50%) scale(${ROOM / MEN * 1.012}) translate(-50%, -50%)`;
+    room.style.filter = `blur(${back.blur / back.scale * MEN / ROOM}px)`;
+    men.style.filter = `url(#feather) blur(${see(men, 0, 0, MEN - z, t).blur}px)`;
+
+    for (const { el, start, depth, x, y } of words) {
+      const age = t - start;
+      el.style.visibility = age > -.001 ? "visible" : "hidden";
+      // It arrives a little too near the lens, out of focus and warm, and settles.
+      const late = (1 - clamp(age / .34)) ** 3;
+      const { scale, blur } = see(el, x, y, depth - .8 * late - z, t);
+      el.style.filter = `blur(${(blur + 22 * late) / scale}px)`;
+      el.style.color = `color-mix(in oklab, #fff3e2 ${100 * smooth((age - .1) / .36)}%, #ff9440)`;
+    }
+  });
+</script>

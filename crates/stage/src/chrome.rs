@@ -83,6 +83,9 @@ impl Chrome {
                 "--force-color-profile=srgb",
                 "--hide-scrollbars",
                 "--mute-audio",
+                // Pictures are asked for, not timed: no waiting for a screen.
+                "--disable-gpu-vsync",
+                "--disable-frame-rate-limit",
                 // Pages are agent-written code: they get the stage and nothing else.
                 "--host-resolver-rules=MAP * ~NOTFOUND",
                 "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",

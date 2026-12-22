@@ -1,0 +1,344 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  A gallery wall: the story's things hang on it, exact type sits beside them, one
+  word per stop is blue. Two old staff passes on lanyards (they both worked there),
+  then a gilt frame with the truck they liked, driving out of its painting. In front of
+  it stand the two of them as paper cut-outs, a new print knocked down on a word.
+  Suits: founder stories, "where we came from", anything with nouns you can hang up.
+  Why it works: every object is lit from the same upper left and moves by its weight:
+  lanyards swing, the car brakes and dips, the frame and the prints are knocked and settle.
+  Change first: PASSES, the two lists of words, PRINTS (moments with whole hands), truckBody().
+  Craft: relief() lights a height map once, which makes gilt, brass and plaster.
+  Layers: plate, subject. Fonts: Charter (free licence, comes with macOS).
+  Rendered with -shutter 180 -samples 40 (two dashes each).
+-->
+<style>
+  :root { --blue: #1b3fd8; --ink: #1d1c1a; }
+  body { margin: 0; overflow: hidden; background: #e8e7e3; }
+  canvas, div, p { position: absolute; margin: 0; transform-origin: 0 0; }
+  .full { inset: 0; }
+
+  /* The camera: one whip pan, 6 frames, then it keeps creeping closer. */
+  #wall { width: 3840px; height: 1080px; animation: pan .2s 2s cubic-bezier(.75, 0, .2, 1) both; }
+  @keyframes pan { to { transform: translateX(-1920px); } }
+  #push { animation: push 2.5s 2.2s linear both; transform-origin: 70% 55%; }
+  @keyframes push { to { transform: scale(1.022); } }
+  /* The light belongs to the camera, so the pan does not drag it along. */
+  #light { background: radial-gradient(ellipse 66% 80% at 44% 40%, #fff 40%, #b3b1aa 118%); mix-blend-mode: multiply; }
+
+  p { font: 700 58px/1.17 Charter; letter-spacing: -.012em; color: var(--ink); white-space: pre; }
+  p b { font: 900 138px/1 Charter; letter-spacing: -.04em; color: var(--blue); display: block; margin: 12px 0 0 -6px; }
+  p i { font-style: normal; animation: cut 1ms var(--at) both; }
+  @keyframes cut { from { visibility: hidden; } }
+
+  .strap { transform-origin: 50% 0; }
+  .card { width: 300px; height: 424px; border-radius: 20px; transform-origin: 50% -46px; }
+  .face { inset: 0; overflow: hidden; border-radius: 20px; background: linear-gradient(160deg, #fdfdfb, #efeeea);
+          box-shadow: inset 1.5px 1.5px 1px #fff, inset -2px -2px 2px rgb(60 55 45 / .28); }
+  .face canvas { left: 30px; top: 62px; border-radius: 6px; }
+  .face p { left: 30px; top: 326px; font: 900 46px/1 Charter; }
+  .band { left: 0; right: 0; bottom: 0; height: 26px; background: var(--blue); }
+  .slot { left: 118px; top: 20px; width: 64px; height: 15px; border-radius: 8px; background: #cfcdc6;
+          box-shadow: inset 2px 3px 3px rgb(40 36 30 / .6); }
+  .sheen { inset: -10%; background: linear-gradient(112deg, transparent 38%, rgb(255 255 255 / .3) 49%, transparent 57%); }
+
+  #gilt { left: 2860px; top: 84px; width: 920px; height: 652px; transform-origin: 50% -60px; }
+  #drive { inset: -80px 92px -80px -400px; overflow: hidden; }
+  #people { left: 876px; top: 498px; animation: people .2s 2s cubic-bezier(.75, 0, .2, 1) both; }
+  .print { left: 0; top: 0; transform-origin: 50% 100%; }
+  @keyframes people { from { transform: translateX(2500px); } }
+</style>
+
+<div id="push" class="full">
+  <div id="wall">
+    <canvas id="plaster"></canvas>
+    <p id="first" style="left: 1150px; top: 318px"></p>
+    <p id="second" style="left: 2042px; top: 300px"></p>
+    <div id="gilt">
+      <canvas id="frame"></canvas>
+      <canvas id="painting" style="left: 90px; top: 90px"></canvas>
+      <canvas id="lip" style="left: 90px; top: 90px"></canvas>
+      <div id="drive"><div id="truck"></div></div>
+    </div>
+  </div>
+  <div id="people"></div>
+</div>
+<div id="light" class="full"></div>
+
+<script>
+  const frame = (n) => n / stage.fps;
+  const mix = (a, b, k) => a + (b - a) * k;
+  const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+  const smooth = (lo, hi, v) => { const k = clamp((v - lo) / (hi - lo)); return k * k * (3 - 2 * k); };
+  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const noise = (x, y) => {
+    const X = Math.floor(x), Y = Math.floor(y), u = smooth(0, 1, x - X), v = smooth(0, 1, y - Y);
+    return mix(mix(hash(X, Y), hash(X + 1, Y), u), mix(hash(X, Y + 1), hash(X + 1, Y + 1), u), v);
+  };
+  const size = (canvas, w, h) => { canvas.width = w; canvas.height = h; return canvas.getContext("2d"); };
+
+  // Light a height map from the upper left. height(x, y) is in pixels, or null for
+  // nothing; colour(diffuse, shine, x, y, height) gives [red, green, blue].
+  function relief(canvas, w, h, height, colour) {
+    const ink = size(canvas, w, h), out = ink.createImageData(w, h);
+    const map = new Float32Array((w + 1) * (h + 1));
+    for (let y = 0; y <= h; y++) for (let x = 0; x <= w; x++) map[y * (w + 1) + x] = height(x, y) ?? NaN;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const at = y * (w + 1) + x, z = map[at];
+      if (isNaN(z)) continue;
+      const nx = z - (map[at + 1] || z), ny = z - (map[at + w + 1] || z), n = 1 / Math.hypot(nx, ny, 1);
+      const diffuse = clamp((-.5 * nx - .62 * ny + .6) * n), shine = clamp((-.29 * nx - .36 * ny + .89) * n);
+      const [r, g, b] = colour(diffuse, shine, x, y, z);
+      out.data.set([r, g, b, 255], (y * w + x) * 4);
+    }
+    ink.putImageData(out, 0, 0);
+  }
+
+  // ---- the wall: roller-painted plaster
+  {
+    const tile = document.createElement("canvas");
+    const wrap = (x, y, n) => hash(((x % n) + n) % n, ((y % n) + n) % n);
+    const soft = (x, y) => (wrap(x, y, 512) + wrap(x + 1, y, 512) + wrap(x, y + 1, 512) + wrap(x + 1, y + 1, 512)) / 4;
+    relief(tile, 512, 512, (x, y) => soft(x, y) * .16, (light) => {
+      const v = (light - .6) * 150; return [240 + v, 239 + v, 234 + v]; });
+    const ink = size(plaster, 3840, 1080);
+    ink.fillStyle = ink.createPattern(tile, "repeat");
+    ink.fillRect(0, 0, 3840, 1080);
+  }
+
+  // ---- words cut in on whole frames: [text, frame]
+  const write = (box, lines) => { box.innerHTML = lines.map((line) => line.map(([text, at, tag]) =>
+    `<i style="--at:${frame(at) - .001}s">${tag ? `<${tag}>${text}</${tag}>` : text}</i>`).join("")).join("\n"); };
+  write(first, [[["So ", 8], ["we ", 10], ["actually", 15]], [["both ", 23], ["used to", 28]],
+                [["work ", 42], ["at", 46]], [["Tesla", 50, "b"]]]);
+  write(second, [[["we ", 68], ["always", 73]], [["thought ", 80], ["the", 85]], [["Cybertruck", 90, "b"]],
+                 [["was a ", 105], ["pretty", 113]], [["cool ", 119], ["car.", 126]]]);
+
+  // ---- two passes on lanyards. Each is a double pendulum: strap, then card.
+  const PASSES = [
+    { name: "Kyle", x: 400, strap: 236, lands: 4, push: 2.1, from: [396, 330] },
+    { name: "Adish", x: 796, strap: 300, lands: 22, push: -1.9, from: [992, 330] },
+  ];
+  const pins = document.createElement("canvas");
+  relief(pins, 34, 34, (x, y) => { const r = Math.hypot(x - 17, y - 17); return r > 16 ? null : Math.sqrt(290 - r * r) * .9; },
+    (d, s) => [70 + d * 150 + s ** 30 * 130, 48 + d * 118 + s ** 30 * 150, 16 + d * 50 + s ** 30 * 170]);
+
+  for (const pass of PASSES) {
+    // How it hangs at every 1/600 s: strap angle, card angle against the strap, twist.
+    let [a, va, b, vb, c, vc] = [0, pass.push, 0, -pass.push * 2.6, pass.push * 12, 0];
+    pass.path = Array.from({ length: 600 * 5 }, () => {
+      const dt = 1 / 600;
+      va += (-46 * a + 6 * b - 2.3 * va) * dt; a += va * dt;
+      vb += (-260 * b - 8 * va - 5.5 * vb) * dt; b += vb * dt;
+      vc += (-70 * c - 3.2 * vc) * dt; c += vc * dt;
+      return [a, b, c];
+    });
+    const { strap } = pass;
+    wall.insertAdjacentHTML("beforeend", `<div class="strap" style="left:${pass.x}px; top:128px; width:0">
+      <canvas class="cloth"></canvas>
+      <div class="card" style="left:-150px; top:${strap + 46}px">
+        <div class="face"><canvas></canvas><p>${pass.name}</p><div class="band"></div><div class="slot"></div><div class="sheen"></div></div>
+        <canvas class="hook" style="left:128px; top:-52px"></canvas>
+      </div></div>`);
+    pass.el = wall.lastElementChild;
+    pass.card = pass.el.querySelector(".card");
+    pass.sheen = pass.el.querySelector(".sheen");
+    pass.photo = pass.el.querySelector(".face canvas");
+    size(pass.photo, 240, 240);
+
+    // The lanyard: a loop of woven ribbon over the pin, both ends in one crimp.
+    const ink = size(pass.el.querySelector(".cloth"), 120, strap + 20);
+    ink.canvas.style.cssText = "left:-60px; top:-6px";
+    const ribbon = (top, dark) => {
+      ink.beginPath();
+      ink.moveTo(60 + top - 11, 4); ink.lineTo(60 + top + 11, 4);
+      ink.lineTo(60 + top * .1 + 11, strap + 8); ink.lineTo(60 + top * .1 - 11, strap + 8);
+      const cloth = ink.createLinearGradient(49 + top, 0, 71 + top, 0);
+      cloth.addColorStop(0, dark ? "#10268f" : "#3559ee"); cloth.addColorStop(.25, dark ? "#142c9e" : "#2347dd");
+      cloth.addColorStop(1, dark ? "#0c1c70" : "#1736b8");
+      ink.fillStyle = cloth; ink.fill();
+      ink.save(); ink.clip(); ink.lineWidth = 1; ink.strokeStyle = dark ? "rgb(255 255 255 / .07)" : "rgb(255 255 255 / .16)";
+      for (let y = -30; y < strap + 30; y += 3.5) { ink.beginPath(); ink.moveTo(20, y); ink.lineTo(100, y + 34); ink.stroke(); }
+      ink.restore();
+    };
+    ribbon(13, true); ribbon(-12, false);
+    ink.globalCompositeOperation = "destination-in";                     // the bend over the pin
+    ink.beginPath(); ink.roundRect(35, 0, 50, strap + 30, 22); ink.fill();
+
+    relief(pass.el.querySelector(".hook"), 44, 86, (x, y) => {
+      const crimp = y < 34 ? Math.min(x, 43 - x, y, 34 - y, 5) + (y % 9 < 2 ? -1.4 : 0) : -1;
+      const ring = 5 - Math.abs(Math.hypot(x - 22, y - 41) - 9);
+      const claw = y > 44 ? Math.min(5, 9 - Math.abs(x - 22), 80 - y) : -1;
+      const z = Math.max(crimp, ring, claw); return z < 0 ? null : z; },
+      (d, s) => { const v = 40 + d * 150 + s ** 14 * 95; return [v, v, v * 1.02]; });
+    wall.insertAdjacentHTML("beforeend", `<div style="left:${pass.x - 17}px; top:110px; filter:drop-shadow(5px 7px 4px rgb(40 34 24 / .5))"></div>`);
+    pass.pin = wall.lastElementChild;
+    const pin = document.createElement("canvas");
+    size(pin, 34, 34).drawImage(pins, 0, 0);
+    pass.pin.append(pin);
+    pass.el.style.filter = "drop-shadow(3px 4px 2px rgb(40 34 24 / .35)) drop-shadow(18px 26px 20px rgb(40 34 24 / .32))";
+  }
+
+  // ---- the gilt frame: one moulding profile, carved leaves, beads, a shell in each corner
+  const W = 920, H = 652, RAIL = 92;
+  relief(document.getElementById("frame"), W, H, (x, y) => {
+    const dx = Math.min(x, W - x), dy = Math.min(y, H - y), d = Math.min(dx, dy);
+    if (d > RAIL) return 0;
+    const along = dy < dx ? Math.abs(x - W / 2) : Math.abs(y - H / 2);
+    let z = 13 * smooth(0, 9, d) - 9 * smooth(11, 17, d) + 25 * smooth(16, 50, d) * (1 - smooth(60, 80, d)) + 7 * smooth(80, 84, d) * (1 - smooth(88, 92, d));
+    const u = ((along / 44) % 1) - .5, q = (d - 17) / 34;                    // acanthus leaves in the hollow
+    if (q > 0 && q < 1) {
+      const leaf = .47 * Math.sqrt(Math.sin(Math.PI * Math.min(1, q * .82 + .18))) - Math.abs(u) + .035 * Math.sin(q * 26);
+      z += 8 * smooth(0, .16, leaf) * (.7 + .3 * Math.cos(u * 42 + q * 5 * Math.sign(u))) + 3 * smooth(.05, .015, Math.abs(u)) * smooth(0, .1, leaf);
+    }
+    const bead = Math.hypot(((along + 6.5) % 13) - 6.5, d - 57);             // a string of beads on the crest
+    if (bead < 6) z += Math.sqrt(37 - bead * bead) * 1.1;
+    const r = Math.hypot(dx - 60, dy - 60), turn = Math.atan2(dy - 60, dx - 60);  // the corner shell
+    if (r < 62 && d < 74) {
+      const edge = 50 + 7 * Math.abs(Math.cos(turn * 5.5));
+      z = Math.max(z, (13 + 20 * Math.sqrt(clamp(1 - (r / 62) ** 2)) + 5 * Math.abs(Math.cos(turn * 5.5))) * smooth(edge, edge - 6, r));
+    }
+    return z + noise(x / 5, y / 5) * 1.1 + noise(x / 1.7, y / 1.7) * .35;
+  }, (d, s, x, y, z) => {
+    // Gold is dark where it reflects the room and pale where it sees the window;
+    // red clay shows on worn crests, brown dirt sits in the hollows.
+    const tone = clamp(d * .78 + s ** 9 * .2 + s ** 34 * .55) , worn = smooth(.66, .8, noise(x / 23, y / 23)) * smooth(18, 34, z);
+    const dirt = mix(.62, 1, smooth(2, 20, z));
+    const ramp = [[46, 24, 6], [126, 76, 16], [198, 141, 44], [240, 200, 104], [255, 243, 200]];
+    const k = clamp(tone, 0, .999) * 4, i = Math.floor(k);
+    return [0, 1, 2].map((c) => mix(mix(ramp[i][c], ramp[i + 1][c], k - i) * dirt, [150, 62, 30][c] * (.5 + d * .7), worn * .5));
+  });
+  document.getElementById("frame").style.filter =
+    "drop-shadow(5px 7px 4px rgb(40 34 24 / .42)) drop-shadow(22px 30px 26px rgb(40 34 24 / .38))";
+
+  // ---- the painting: a desert at dusk, in some thousands of strokes
+  {
+    const w = 740, h = 472, ink = size(painting, w, h), stops = [[0, 52, 62, 104], [.3, 128, 98, 132], [.5, 222, 132, 104], [.6, 250, 184, 112]];
+    const hill = (x, k) => h * k + 34 * noise(x / 90 + k * 40, k) + 16 * noise(x / 26, k * 9) - 25;
+    const colour = (x, y) => {
+      if (y > h * .68) { const k = (y / h - .68) / .32; return [mix(206, 96, k), mix(128, 58, k), mix(88, 56, k)]; }
+      if (y > hill(x, .66)) return [104, 66, 88];
+      if (y > hill(x, .57)) return [158, 96, 108];
+      const v = y / h, i = Math.max(1, stops.findIndex((s) => s[0] > v)), a = stops[i - 1], b = stops[i] ?? a, k = clamp((v - a[0]) / (b[0] - a[0] || 1));
+      const sun = Math.exp(-(((x - 560) / 190) ** 2 + ((y - 270) / 90) ** 2)), cloud = smooth(.52, .78, noise(x / 130, y / 17)) * .55;
+      return [1, 2, 3].map((c) => mix(mix(mix(a[c], b[c], k), [255, 158, 128][c - 1], cloud), [255, 226, 150][c - 1], sun * .8));
+    };
+    ink.lineCap = "round"; ink.fillStyle = "#a0626a"; ink.fillRect(0, 0, w, h);
+    for (let n = 0; n < 17000; n++) {
+      const x = Math.random() * (w + 40) - 40, y = Math.random() * h, tone = (Math.random() - .5) * 34, long = 8 + Math.random() * mix(40, 12, n / 17000);
+      const tilt = y > h * .68 ? .04 : y > hill(x, .57) ? .7 : (noise(x / 80, y / 40) - .5) * .7;
+      ink.strokeStyle = `rgb(${colour(x, y).map((v) => v + tone)})`; ink.lineWidth = mix(11, 3, n / 17000);
+      ink.beginPath(); ink.moveTo(x, y); ink.lineTo(x + Math.cos(tilt) * long, y + Math.sin(tilt) * long); ink.stroke();
+    }
+    // Thick paint: the strokes' own light and dark, lit as height.
+    const { data } = ink.getImageData(0, 0, w, h), at = (x, y) => (Math.min(y, h - 1) * w + Math.min(x, w - 1)) * 4;
+    relief(painting, w, h, (x, y) => data[at(x, y) + 1] * .02 + Math.sin(x * 1.6) * Math.sin(y * 1.6) * .1,
+      (d, s, x, y) => [0, 1, 2].map((c) => data[at(x, y) + c] * (.42 + d * .95) + s ** 60 * 10));
+    const shade = size(lip, w, h);        // the frame stands higher, so it shades the canvas
+    shade.shadowColor = "rgb(20 10 5 / .75)"; shade.shadowBlur = 22; shade.shadowOffsetX = 12; shade.shadowOffsetY = 15;
+    shade.beginPath(); shade.rect(-60, -60, w + 120, h + 120); shade.rect(0, 0, w, h); shade.fill("evenodd");
+  }
+
+  // ---- the truck, facing left, in millimetres: flat steel folded along a few lines
+  const MM = .142;
+  function truckBody(ink) {
+    const shape = (points, fill) => { ink.beginPath(); points.forEach(([x, y]) => ink.lineTo(x, -y)); ink.closePath(); ink.fillStyle = fill; ink.fill(); };
+    const steel = (x0, y0, x1, y1, ...tones) => { const g = ink.createLinearGradient(x0, -y0, x1, -y1);
+      tones.forEach((tone, i) => g.addColorStop(i / (tones.length - 1), tone)); return g; };
+    shape([[60, 560], [150, 420], [5480, 460], [5640, 640], [5600, 970], [60, 970]], "#1c1b1f");                      // sills and arches
+    shape([[20, 1050], [0, 830], [110, 640], [420, 620], [520, 960], [1300, 960], [1480, 560], [4060, 560], [4190, 960], [5000, 960], [5150, 640], [5640, 700], [5660, 1290]],
+      steel(0, 1250, 60, 560, "#dcdadd", "#c2bfc6", "#aaa6af", "#7d727c", "#bda298", "#a48d86", "#6f605e"));               // lower side: sees the desert
+    shape([[20, 1050], [5660, 1290], [5640, 1370], [2360, 1800], [2200, 1795]], steel(300, 1700, 5200, 1000, "#f7f5f2", "#c3c5cd", "#efedec", "#9698a5")); // upper side
+    // Brushed grain, along the sheet.
+    ink.globalCompositeOperation = "source-atop"; ink.lineWidth = 5;
+    for (let i = 0; i < 900; i++) { const y = -450 - Math.random() * 1350, x = Math.random() * 5000;
+      ink.strokeStyle = Math.random() < .5 ? "rgb(255 255 255 / .1)" : "rgb(40 36 44 / .08)";
+      ink.beginPath(); ink.moveTo(x, y); ink.lineTo(x + 300 + Math.random() * 900, y - 20); ink.stroke(); }
+    ink.globalCompositeOperation = "source-over";
+    shape([[980, 1240], [2270, 1722], [3560, 1545], [3700, 1255], [1060, 1155]], steel(1000, 1700, 3400, 1100, "#5b5f74", "#1a1b22", "#2d2a35", "#121217"));   // glass
+    shape([[980, 1240], [2270, 1722], [1700, 1190], [1060, 1155]], "rgb(255 214 180 / .16)");
+    shape([[20, 1050], [940, 1255], [2200, 1795], [2360, 1800], [2270, 1722], [980, 1240], [1060, 1155]], steel(0, 1100, 2300, 1800, "#ffffff", "#dfe0e4", "#fbfbfb")); // bonnet edge and pillar
+    shape([[2360, 1800], [5640, 1370], [5648, 1330], [2350, 1752]], "#fbf9f4");                                         // roof edge catches the sky
+    ink.lineWidth = 11; ink.strokeStyle = "rgb(30 28 34 / .6)";
+    for (const line of [[[1500, 1172], [1500, 600]], [[2640, 1690], [2700, 1220], [2650, 570]], [[3740, 1540], [3800, 1270], [3780, 570]], [[3800, 1270], [5655, 1300]]]) {
+      ink.beginPath(); line.forEach(([x, y]) => ink.lineTo(x, -y)); ink.stroke(); }
+    ink.lineWidth = 16; ink.strokeStyle = "rgb(255 255 255 / .85)"; ink.beginPath(); ink.moveTo(20, -1050); ink.lineTo(5660, -1290); ink.stroke();
+  }
+  function wheel(ink) {
+    const disc = (r, fill) => { ink.beginPath(); ink.arc(0, 0, r, 0, 7); ink.fillStyle = fill; ink.fill(); };
+    disc(445, "#121114"); disc(400, "#242227"); disc(335, "#0c0b0e");
+    for (let i = 0; i < 7; i++) { ink.rotate(Math.PI * 2 / 7); ink.fillStyle = i % 2 ? "#4a474e" : "#625f67";
+      ink.beginPath(); ink.moveTo(-60, -60); ink.lineTo(-115, -300); ink.lineTo(75, -318); ink.lineTo(50, -40); ink.fill(); }
+    disc(85, "#4b484f");
+  }
+  const place = (x, y, w, h, draw) => { const c = document.createElement("canvas"), ink = size(c, w * 2 * MM, h * 2 * MM);
+    c.style.cssText = `left:${x * MM}px; top:${-(y + h) * MM}px; width:${w * MM}px; height:${h * MM}px`;
+    ink.scale(2 * MM, 2 * MM); truck.append(c); return draw(ink, c); };
+  place(100, -90, 5700, 420, (ink) => { ink.translate(2850, 230); ink.scale(1, .06); ink.filter = "blur(26px)";     // on the sand
+    ink.beginPath(); ink.arc(0, 0, 2550, 0, 7); ink.fillStyle = "rgb(34 14 16 / .85)"; ink.fill(); });
+  const [body, front, rear] = [
+    place(-200, 0, 6100, 2000, (ink, c) => { ink.translate(200, 2000); truckBody(ink); return c; }),
+    ...[930, 4580].map((x) => place(x - 450, 0, 900, 900, (ink, c) => { ink.translate(450, 450); wheel(ink); return c; })),
+  ];
+  body.style.transformOrigin = "60% 60%"; front.style.transformOrigin = rear.style.transformOrigin = "50% 50%";
+  truck.insertAdjacentHTML("beforeend", `<div id="lamp" style="left:-62px; top:-215px; width:130px; height:130px; background:
+    radial-gradient(ellipse 50% 5%, #fff, transparent), radial-gradient(circle, #fff, rgb(255 236 196 / .5) 20%, transparent 60%)"></div>`);
+  truck.style.cssText = "top:640px; filter:drop-shadow(0 0 1px #fff) drop-shadow(8px 14px 9px rgb(30 14 6 / .55))";
+
+  // ---- the two of them, cut from paper. [from frame, frame of the clip, resting tilt]
+  // Still prints, because a cut-out of a moving hand never has a clean edge.
+  const PRINTS = [[0, 64, -.5], [80, 44, .7], [90, 26, -.8], [119, 4, .3]], PEOPLE = .56, RIM = 8;
+  const scissors = (ink) => {                                                  // every edge is either paper or not
+    const cut = ink.getImageData(0, 0, ink.canvas.width, ink.canvas.height);
+    for (let i = 3; i < cut.data.length; i += 4) cut.data[i] = clamp((cut.data[i] - 110) / 70) * 255;
+    ink.putImageData(cut, 0, 0);
+  };
+  const prints = Promise.all(PRINTS.map(async ([, moment]) => {
+    const w = 1920 * PEOPLE, h = 1080 * PEOPLE, photo = document.createElement("canvas"), print = document.createElement("canvas");
+    const them = size(photo, w, h), paper = size(print, w, h);
+    them.drawImage(await stage.still("subject", frame(moment)), 0, 0, w, h);
+    scissors(them);
+    paper.filter = "blur(4px)";                                                // scissors do not follow every hair
+    for (let i = 0; i < 32; i++) paper.drawImage(photo, RIM * Math.cos(i * Math.PI / 16), RIM * Math.sin(i * Math.PI / 16));
+    paper.filter = "none";
+    scissors(paper);
+    paper.globalCompositeOperation = "source-in"; paper.fillStyle = "#fcfbf7"; paper.fillRect(0, 0, w, h);
+    paper.globalCompositeOperation = "source-over"; paper.drawImage(photo, 0, 0);
+    print.className = "print"; people.append(print);
+    return print;
+  }));
+
+  // ---- every moment
+  const settle = (t, rate, decay) => t < 0 ? 0 : Math.exp(-decay * t) * Math.sin(rate * t);
+  stage.draw(async (t) => {
+    for (const pass of PASSES) {
+      const since = t - frame(pass.lands);
+      const [a, b, c] = pass.path[clamp(Math.round(since * 600), 0, 2999)];
+      const fall = since < 0 ? 900 * since / .13 : 0;                           // dropped onto the pin
+      const stretch = 26 * settle(since, 38, 13);
+      pass.el.style.transform = `translateY(${fall + stretch}px) rotate(${a}rad)`;
+      pass.card.style.transform = `perspective(1500px) rotate(${b}rad) rotateY(${c}deg)`;
+      pass.sheen.style.transform = `translateX(${-120 + c * 12}px)`;
+      pass.el.style.visibility = pass.pin.style.visibility = since < -.2 ? "hidden" : "visible";
+    }
+    // It drives in, brakes hard, and stops with its nose out of the frame.
+    const arrive = t - frame(88), stop = .4, k = clamp(arrive / stop), gone = 840 * (1 - k) ** 2.6;
+    truck.style.transform = `translateX(${388 + gone}px)`;
+    truck.style.visibility = arrive < 0 ? "hidden" : "visible";
+    body.style.transform = `rotate(${-1.5 * smooth(0, .22, arrive) * (1 - smooth(.3, .42, arrive)) + .7 * settle(arrive - .36, 17, 6)}deg)`;
+    front.style.transform = rear.style.transform = `rotate(${gone / (445 * MM)}rad)`;
+    gilt.style.transform = `rotate(${-1.15 * settle(arrive - .17, 11, 3.2)}deg)`;     // and knocks the frame
+    lamp.style.opacity = t < frame(119) ? 0 : 1;
+
+    // A new print is slapped down over the last: big and crooked for two frames, then flat.
+    (await prints).forEach((print, i) => {
+      const [from, , tilt] = PRINTS[i], since = t - frame(from) + .001, lift = i ? clamp(1 - since / .1) ** 2 : 0;
+      print.style.visibility = since >= 0 && t < frame(PRINTS[i + 1]?.[0] ?? 999) - .001 ? "visible" : "hidden";
+      print.style.transform = `rotate(${tilt * (1 + 2.2 * lift) + (i ? 1.1 * tilt * settle(since - .08, 34, 11) : 0)}deg) scale(${1 + .06 * lift})`;
+      print.style.filter = `drop-shadow(${3 + 14 * lift}px ${4 + 16 * lift}px ${3 + 8 * lift}px rgb(40 34 24 / .42)) drop-shadow(${20 + 26 * lift}px ${18 + 26 * lift}px 24px rgb(40 34 24 / .32))`;
+    });
+
+    for (const { photo, from: [x, y] } of PASSES) photo.getContext("2d").drawImage(stage.image("plate"), x, y, 370, 370, 0, 0, 240, 240);
+  });
+</script>

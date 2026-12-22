@@ -9,6 +9,7 @@
   let queue = [];
   let shown = -1;
   let said = [];
+  let muted = null;
 
   // The clock is the stage's: code that reads it, or loops on it, draws the
   // same picture for the same moment.
@@ -52,8 +53,15 @@
       }
       return stills.get(key);
     },
-    // Tells `check` which words a canvas shows at this moment.
-    says(text) { said.push(String(text)); },
+    // These words are on a canvas now. If draw() puts them there, `check` can leave
+    // it out to see what they change; it gives what draw() returns.
+    says(text, draw) {
+      const here = muted === said.length || muted === "all";
+      said.push({ text: String(text), drawn: Boolean(draw) });
+      if (draw && !here) return draw();
+    },
+    // A fragment shader over a whole canvas: call what it returns with the uniforms.
+    shader(canvas, code) { return shader(canvas, code); },
     // How high the voice is at a time, in Hz, or 0 where there is none. Needs `hear`.
     pitch(at = time) {
       const { step, pitch } = heard();
@@ -83,6 +91,75 @@
     if (shot(at) !== shot(shown)) return [1, 0, 0, 1, 0, 0];
     const m = new DOMMatrix(track.frames[shown]).multiply(new DOMMatrix(track.frames[at]).inverse());
     return [m.a, m.b, m.c, m.d, m.e, m.f];
+  }
+
+  function shader(canvas, code) {
+    const gl = canvas.getContext("webgl2", { preserveDrawingBuffer: true });
+    if (!gl) throw new Error("no WebGL 2 here: does this canvas already have another context?");
+    const program = gl.createProgram();
+    const add = (kind, text) => {
+      const part = gl.createShader(kind);
+      gl.shaderSource(part, text);
+      gl.compileShader(part);
+      if (!gl.getShaderParameter(part, gl.COMPILE_STATUS)) throw new Error(`shader: ${gl.getShaderInfoLog(part)}`);
+      gl.attachShader(program, part);
+    };
+    add(gl.VERTEX_SHADER, `#version 300 es
+      out vec2 at;
+      void main() {
+        vec2 p = vec2(gl_VertexID == 1 ? 2 : 0, gl_VertexID == 2 ? 2 : 0);
+        at = vec2(p.x, 1. - p.y);
+        gl_Position = vec4(p * 2. - 1., 0, 1);
+      }`);
+    add(gl.FRAGMENT_SHADER, `#version 300 es
+      precision highp float; precision highp int;
+      in vec2 at; out vec4 colour;
+#line 1
+${code}`);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`shader: ${gl.getProgramInfoLog(program)}`);
+    gl.useProgram(program);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+
+    const vector = { [gl.FLOAT]: "1f", [gl.FLOAT_VEC2]: "2f", [gl.FLOAT_VEC3]: "3f", [gl.FLOAT_VEC4]: "4f",
+      [gl.INT]: "1i", [gl.INT_VEC2]: "2i", [gl.INT_VEC3]: "3i", [gl.INT_VEC4]: "4i", [gl.BOOL]: "1i" };
+    const square = { [gl.FLOAT_MAT2]: 2, [gl.FLOAT_MAT3]: 3, [gl.FLOAT_MAT4]: 4 };
+    const uniforms = {};
+    let units = 0;
+    for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
+      const { name, type } = gl.getActiveUniform(program, i), place = gl.getUniformLocation(program, name);
+      if (type === gl.SAMPLER_2D) {
+        const unit = units++, texture = gl.createTexture();
+        let last;
+        const bind = () => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, texture); };
+        bind();
+        gl.uniform1i(place, unit);
+        for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        uniforms[name] = (picture) => {
+          // A loaded picture never changes; a canvas may have.
+          if (picture === last && picture instanceof HTMLImageElement) return;
+          last = picture;
+          bind();
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+          gl.generateMipmap(gl.TEXTURE_2D);
+        };
+      } else if (square[type]) {
+        uniforms[name.replace("[0]", "")] = (v) => gl[`uniformMatrix${square[type]}fv`](place, false, v);
+      } else {
+        uniforms[name.replace("[0]", "")] = (v) => gl[`uniform${vector[type]}v`](place, [v].flat(2).map(Number));
+      }
+    }
+    return (values = {}) => {
+      for (const [name, value] of Object.entries(values)) {
+        // The compiler drops uniforms that change nothing; a name not in the code is a slip.
+        if (uniforms[name]) uniforms[name](value);
+        else if (!new RegExp(`\\b${name}\\b`).test(code)) throw new Error(`shader: no uniform "${name}"`);
+      }
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
   }
 
   // <div data-ride="1.2"> stays on the background as it was placed at 1.2 s.
@@ -115,6 +192,7 @@
   document.addEventListener("DOMContentLoaded", hold);
 
   window.__said = () => said;
+  window.__mute = (which) => { muted = which; };
   window.__seek = async (to) => {
     time = to;
     said = [];
@@ -125,6 +203,8 @@
       shown = frame;
       paint();
     }
+    // Chance is the same all through a frame, whatever was drawn before it.
+    seed = Math.imul(frame + 1, 0x9e3779b1);
     document.documentElement.style.setProperty("--time", to);
     hold();
     const due = queue;

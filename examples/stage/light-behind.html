@@ -67,41 +67,23 @@
   }
 
   const g = document.getElementById("gl"); g.width = W; g.height = H;
-  const gl = g.getContext("webgl2", { alpha: false, preserveDrawingBuffer: true });
-  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-  const p = gl.createProgram();
-  gl.attachShader(p, sh(gl.VERTEX_SHADER, `#version 300 es
-    out vec2 uv; void main() { vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.;
-    uv = vec2(q.x, 1. - q.y); gl_Position = vec4(q * 2. - 1., 0, 1); }`));
-  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `#version 300 es
-    precision highp float; in vec2 uv; out vec4 o;
+  const print = stage.shader(g, `
     uniform sampler2D plate, subject, heroCore, heroGlow, whatCore, whatGlow, isCore, isGlow;
     uniform vec3 heroInk, whatInk, isInk;
     vec3 lin(vec3 v) { return mix(v / 12.92, pow((v + .055) / 1.055, vec3(2.4)), step(.04045, v)); }
     vec3 enc(vec3 v) { v = clamp(v, 0., 1.); return mix(v * 12.92, 1.055 * pow(v, vec3(1. / 2.4)) - .055, step(.0031308, v)); }
     // Lens halation: red spreads furthest past an edge.
     vec3 cover(sampler2D core, sampler2D glow) {
-      return mix(vec3(texture(core, uv).a), vec3(texture(glow, uv).a), vec3(.26, .20, .15)); }
+      return mix(vec3(texture(core, at).a), vec3(texture(glow, at).a), vec3(.26, .20, .15)); }
     void main() {
-      vec3 room = lin(texture(plate, uv).rgb);
+      vec3 room = lin(texture(plate, at).rgb);
       vec3 c = mix(room, abs(lin(heroInk) - room), cover(heroCore, heroGlow));
-      c = mix(c, room, texture(subject, uv).a);
+      c = mix(c, room, texture(subject, at).a);
       c = mix(c, lin(whatInk), cover(whatCore, whatGlow));
       c = mix(c, lin(isInk), cover(isCore, isGlow));
-      o = vec4(enc(c), 1);
-    }`));
-  gl.linkProgram(p); gl.useProgram(p);
-  const names = ["plate", "subject", "heroCore", "heroGlow", "whatCore", "whatGlow", "isCore", "isGlow"];
-  const tex = names.map((n, i) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
-    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
-    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
-    gl.uniform1i(gl.getUniformLocation(p, n), i); return t; });
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-  const put = (i, image) => { gl.activeTexture(gl.TEXTURE0 + i);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); };
-  const ink = (n, k) => gl.uniform3fv(gl.getUniformLocation(p, n), at(INK, k).map((v) => v / 255));
+      colour = vec4(enc(c), 1);
+    }`);
+  const ink = (k) => at(INK, k).map((v) => v / 255);
 
   stage.draw((t) => {
     const shot = t < CUT ? 0 : 1, px = H / 2160;
@@ -109,9 +91,8 @@
     draw("what", (c) => on(kWhat) && word(c, "what", 232, [170, 170][shot] + rise(kWhat) * px));
     draw("is", (c) => on(kIs) && word(c, "is", [1120, 1672][shot], [990, 170][shot] + rise(kIs) * px));
     draw("hero", (c) => on(kHero) && set(c, "THIS?", HERO.font, HERO.x, HERO.y + rise(kHero) * px, HERO.gap, HERO.stretch));
-    ink("whatInk", kWhat); ink("isInk", kIs); ink("heroInk", kHero);
-    put(0, stage.image("plate")); put(1, stage.image("subject"));
-    [...sheets.hero, ...sheets.what, ...sheets.is].forEach((c, i) => put(2 + i, c.canvas));
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const [[heroCore, heroGlow], [whatCore, whatGlow], [isCore, isGlow]] = [sheets.hero, sheets.what, sheets.is].map((s) => s.map((c) => c.canvas));
+    print({ plate: stage.image("plate"), subject: stage.image("subject"), heroCore, heroGlow, whatCore, whatGlow, isCore, isGlow,
+      heroInk: ink(kHero), whatInk: ink(kWhat), isInk: ink(kIs) });
   });
 </script>

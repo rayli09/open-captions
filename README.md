@@ -52,6 +52,7 @@ the footage, with people cut out as a layer so words can go behind them.
     open-captions look shot                        # the same facts for the page
     open-captions hear shot                        # when words really start
     open-captions matte shot                       # people, on macOS 14 or later
+    open-captions room shot                        # the footage without them
     open-captions track shot                       # keep words on a wall
     # edit shot/index.html: any HTML, CSS, SVG, canvas or WebGL
     open-captions see shot look.png --at 0.5,1.2   # or --strip 0.5,0.9

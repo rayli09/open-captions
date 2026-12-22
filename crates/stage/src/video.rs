@@ -82,7 +82,8 @@ fn decode(video: &Path, info: &Info, from: f64, to: f64, size: &str) -> Command 
         .arg(video)
         .args(["-map", "0:v:0", "-vf"])
         .arg(format!(
-            "fps={},scale={size}in_color_matrix={}:flags=accurate_rnd+full_chroma_int+lanczos,format=rgb24",
+            // Without the colour tags, by which Chrome would shift every shade a little.
+            "fps={},scale={size}in_color_matrix={}:flags=accurate_rnd+full_chroma_int+lanczos,format=rgb24,setparams=color_primaries=unknown:color_trc=unknown",
             info.rate, info.matrix
         ));
     ffmpeg

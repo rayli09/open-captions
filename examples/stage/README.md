@@ -1,6 +1,6 @@
 # Finished pages
 
-Ten pages, each made for one real clip. They are here to be read, not picked
+Seventeen pages, each made for one real clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
@@ -18,6 +18,13 @@ the clip it was made for, and the footage is not in this repository.
 | [marker-notes](marker-notes.html) | Someone draws on the picture while he talks |
 | [paper-collage](paper-collage.html) | People and words cut from paper act out the story |
 | [loud-tiles](loud-tiles.html) | Words shove each other, and the footage, around the frame |
+| [words-in-the-air](words-in-the-air.html) | Words hang at real depths and the camera pushes in through them |
+| [through-the-letters](through-the-letters.html) | The camera dives past one giant word and follows the next line |
+| [standing-letters](standing-letters.html) | Solid letters stand on a floor under lamps |
+| [racing-clock](racing-clock.html) | A clock as big as the room races down, and its hour lights the room |
+| [framed-on-a-wall](framed-on-a-wall.html) | Things from the story hang on a gallery wall |
+| [archive-flicker](archive-flicker.html) | Still words over old film that is swapped every few frames |
+| [two-person-chat](two-person-chat.html) | Each speaker's words fill a bubble on their own side |
 
 ## Tricks to lift out
 
@@ -29,6 +36,17 @@ Small pieces that work in any design.
 - Everything, footage too, on 12 drawings a second for a handmade feel:
   `paper-collage`, `drawing`.
 - Grow a line for as long as someone speaks: `documentary-names`, `grow`.
+- One spring that each new word pushes further: `two-person-chat`, `push` and
+  `follow`.
+- A stop that hits: drive everything from one number that is still moving fast in
+  its last frame: `racing-clock`, `minutesLeft`.
+- Hard cuts a few frames apart, with words that never move: `archive-flicker`, `CUTS`.
+
+**Camera**
+- One camera over words at real depths. Say where a word is on screen when heard
+  and how deep, and work back to its place: `words-in-the-air`, `words`.
+- Whip, land, then let each word pull the camera along: `through-the-letters`,
+  `whip` and `follow`.
 
 **Type**
 - Fill any box using the font's width axis: `loud-tiles`, `fill`.
@@ -37,6 +55,12 @@ Small pieces that work in any design.
 - Set text on a surface in perspective, from four points: `on-the-wall`, `plane`.
 
 **Footage**
+- Move room and people apart with the `room` layer behind: `through-the-letters`,
+  `words-in-the-air`.
+- Moving hands never get a clean edge: use still prints as paper cut-outs, swapped
+  on a word: `framed-on-a-wall`, `PRINTS` and `scissors`.
+- Change the light on people and room together: `words-in-the-air`, `lamp`;
+  `racing-clock`, `daylight`.
 - Hide a shaky cut-out: average it over time, blur it wide, use it as light:
   `marker-notes`, `#lit`.
 - Take the old room off a cut-out's rim: `one-word-lit`, `#feather`.
@@ -51,5 +75,9 @@ Small pieces that work in any design.
 - Mix ink with the room in linear light: `light-behind`, the shader.
 - Lamps that switch on and light the wall around them: `signs-in-the-room`, `lamp`
   and `shine`.
+- Solid letters from any font, with soft shadows and reflections:
+  `standing-letters`, `distance` and `trace`.
+- Gilt, brass, plaster and thick paint from a height map: `framed-on-a-wall`, `relief`.
+- Old film that is not a filter, worked in density: `archive-flicker`, `STOCKS`.
 - Torn paper and scissor outlines: `paper-collage`, `tear` and `snip`.
 - Film grain that does not smear under motion blur: `one-word-lit`, `#grain`.
