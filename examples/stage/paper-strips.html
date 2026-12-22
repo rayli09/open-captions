@@ -1,0 +1,205 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  Every line is typed onto strips of paper, laid over pictures that cut hard under them.
+  The thing being introduced flickers through a dozen printed typefaces and never leaves
+  its place. Then the pictures pile up and shrink away, and one big line stays: its
+  beginning is set in ink, and what follows it is swapped, strip after strip.
+  Suits a launch, a list of what something can do, or a case made from many voices.
+  Why it works: something always holds still. The strips stay while the pictures
+  change; the word stays while the type changes; "You can" stays while the strips change.
+  Change first: `quotes` (words by number, and where they lie), `SHOTS` (which part of
+  the film, printed how), then `claims`.
+  Craft: a cut every four frames is still easy to read when the eye need not move. A
+  strip is as wide as what has been said, so the paper itself keeps time.
+  Layer: plate. Fonts: Charter, Helvetica Neue and the faces in `faces`, all of which
+  come with macOS. 1920x1080, shutter 180, samples 8.
+  After "Introducing Claude Opus 4.6", a film by Anthropic.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #fcfcfb; }
+  body > * { position: absolute; }
+  #shot, #cards { inset: 0; }
+  .quote { font: 500 45px/1 "Helvetica Neue"; letter-spacing: -.02em; color: #161514; }
+  .strip { position: absolute; white-space: pre; padding: 14px 18px 15px; background: #f4f2ee; box-shadow: 0 3px 14px rgb(0 0 0 / .22); }
+  .chip { position: absolute; display: flex; white-space: nowrap; align-items: center; gap: 14px; padding: 9px 20px 9px 9px; background: #f4f2ee; font-size: 28px; box-shadow: 0 3px 14px rgb(0 0 0 / .22); }
+  .chip canvas { width: 60px; height: 60px; border-radius: 50%; }
+  .chip small { font-size: 22px; color: #8b867f; }
+  .word[hidden] { display: none; }
+  #print { overflow: hidden; left: 50%; top: 50%; translate: -50% -50%; }
+  #print > div { position: absolute; white-space: pre; }
+  #print i { position: absolute; font-style: inherit; top: 0; }
+  #claim { left: 210px; top: 540px; translate: 0 -50%; font: 136px/1 Charter; letter-spacing: -.03em; color: #141312; white-space: pre; }
+  #claims { left: 716px; top: 548px; }
+  #claims .strip { translate: 0 -50%; font: 500 58px/1 "Helvetica Neue"; letter-spacing: -.025em; padding: 17px 22px 19px; color: #161514; background: #f1efeb; box-shadow: 0 2px 10px rgb(0 0 0 / .16); }
+</style>
+<canvas id="shot" width="1920" height="1080"></canvas>
+<canvas id="cards" width="1920" height="1080"></canvas>
+<div id="quotes"></div>
+<div id="print"></div>
+<div id="claim"><span aria-label="You">You</span> <span aria-label="can">can</span></div>
+<div id="claims"></div>
+<script>
+  const words = stage.words, W = 1920, H = 1080;
+  const on = (n) => Math.round(words[n].start * stage.fps) / stage.fps;
+  const clamp = (x) => Math.min(1, Math.max(0, x)), out = (x) => 1 - (1 - clamp(x)) ** 4;
+
+  // From and to which word, then the left edge and the line of each strip.
+  const quotes = [
+    { from: 1, until: 15, chip: [360, 560, "0:47"], strips: [[1, 5, 420, 662], [6, 12, 560, 741], [13, 14, 500, 820]] },
+    { from: 19, until: 26, chip: [360, 560, "0:51"], strips: [[19, 20, 470, 662], [21, 21, 620, 741], [22, 25, 430, 820]] },
+  ];
+  // Start, a crop of the film, and how it is printed.
+  const SHOTS = [
+    [0, [0, 0, 1920], "colour"], [on(6), [960, 220, 960], "colour"], [on(11), [300, 240, 900], "colour"],
+    [on(15), null],
+    [on(19), [0, 0, 1920], "chalk"], [on(20), [430, 380, 380], "dots"], [on(20) + 8 / 30, [1050, 400, 400], "riso"], [on(20) + 16 / 30, [0, 0, 1920], "dots"],
+    [on(21), [360, 330, 420], "scan"], [on(21) + 9 / 30, [1000, 330, 560], "chalk"],
+    [on(23), [420, 130, 1100], "riso"], [on(24), [250, 60, 1400], "scan"], [on(25), [0, 0, 1920], "colour"],
+    [on(26), null],
+  ];
+  const PRINTS = ["colour", "dots", "riso", "scan", "chalk"];
+  // "You can" stays; these follow it: from and to which word, one strip per line.
+  const claims = [[[28, 30]], [[31, 33], [34, 35]], [[36, 37]], [[41, 43], [44, 46], [47, 49]], [[50, 51], [52, 54]]];
+
+  // How a picture is printed. Pictures are small enough to have several at once.
+  function press(width, height) {
+    const canvas = Object.assign(document.createElement("canvas"), { width, height });
+    return [canvas, stage.shader(canvas, `
+      uniform sampler2D plate; uniform vec3 crop; uniform float print, time, size;
+      float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      vec3 film(vec2 p) { return texture(plate, p).rgb; }
+      float light(vec2 p) { return dot(film(p), vec3(.3, .59, .11)); }
+      void main() {
+        vec2 p = (crop.xy + at * vec2(crop.z, crop.z * .5625)) / vec2(1920, 1080), px = at * vec2(1920, 1080) / size;
+        float l = light(p), grain = hash(floor(px / 1.5) + floor(time * 12.)) - .5; vec3 c = film(p);
+        if (print == 0.) { c = pow(c, vec3(1.12, 1.16, 1.3)) * vec3(1.04, 1., .92) + .02; c = mix(vec3(dot(c, vec3(.33))), c, .82); }
+        if (print == 1.) {                                                        // newspaper dots
+          vec2 g = mat2(.71, .71, -.71, .71) * px / 11.; vec2 mid = (floor(g) + .5) * 11.; mid = mat2(.71, -.71, .71, .71) * mid * size / vec2(1920, 1080);
+          float tone = smoothstep(.04, .8, light((crop.xy + mid * vec2(crop.z, crop.z * .5625)) / vec2(1920, 1080)));
+          c = mix(vec3(.09, .085, .08), vec3(.93, .91, .87), smoothstep(-.09, .09, length(fract(g) - .5) - .74 * sqrt(1. - tone)));
+        }
+        if (print == 2.) { float k = smoothstep(.08, .75, l + grain * .22); c = mix(vec3(.17, .1, .32), vec3(.95, .35, .25), smoothstep(0., .5, k)); c = mix(c, vec3(.98, .93, .82), smoothstep(.45, 1., k)); }
+        if (print == 3.) { float k = smoothstep(.05, .9, l); c = mix(vec3(.03, .06, .09), vec3(.74, .87, .92), k * k) * (.8 + .2 * step(.5, fract(px.y / 6.))); c += .4 * smoothstep(.02, 0., abs(at.y - fract(time * .9))); }
+        if (print == 4.) {                                                        // chalk along the edges
+          vec2 e = vec2(crop.z / 1920. * 2.2 * size) / vec2(1920, 1080); float x = light(p + e * vec2(1, 0)) - light(p - e * vec2(1, 0)), y = light(p + e * vec2(0, 1)) - light(p - e * vec2(0, 1));
+          float line = smoothstep(.05, .24, length(vec2(x, y))) * (.6 + .8 * hash(floor(px / 2.))); c = mix(vec3(.1, .115, .11) + .05 * l, vec3(.93, .92, .86), clamp(line, 0., 1.));
+        }
+        c += grain * .07; colour = vec4(clamp(c, 0., 1.), 1);
+      }`)];
+  }
+  const [full, printFull] = press(W, H), g = document.getElementById("shot").getContext("2d");
+  const small = PRINTS.map(() => press(640, 360)), pile = document.getElementById("cards").getContext("2d");
+
+  const strip = (from, to, place) => {
+    const box = Object.assign(document.createElement("div"), { className: "strip" });
+    box.style.left = `${place[0]}px`; box.style.top = `${place[1]}px`;
+    for (let n = from; n <= to; n++) {
+      const word = Object.assign(document.createElement("span"), { className: "word", textContent: (n > from ? " " : "") + words[n].text });
+      word.dataset.from = on(n); box.append(word);
+    }
+    return box;
+  };
+  const faceless = [];
+  for (const quote of quotes) {
+    const el = Object.assign(document.createElement("div"), { className: "quote" }), chip = Object.assign(document.createElement("div"), { className: "chip" });
+    const [x, y, code] = quote.chip, face = Object.assign(document.createElement("canvas"), { width: 120, height: 120 });
+    chip.style.left = `${x}px`; chip.style.top = `${y}px`; chip.append(face, "Kitchen-table demo ", Object.assign(document.createElement("small"), { textContent: code }));
+    el.append(chip, ...quote.strips.map(([from, to, left, top]) => strip(from, to, [left, top])));
+    document.getElementById("quotes").append(el); faceless.push(face); quote.el = el;
+  }
+  const said = claims.map((lines) => {
+    const group = document.createElement("div");
+    group.append(...lines.map(([from, to], i) => strip(from, to, [(i % 2) * 74, (i - (lines.length - 1) / 2) * 102])));
+    document.getElementById("claims").append(group);
+    return { el: group, from: on(lines[0][0]) };
+  });
+
+  // Printed type for one word. What stands around it is what he says around it.
+  const faces = [
+    ["700 190px 'Helvetica Neue'", "#111", "#f2f1ee"], ["800 200px Charter", "#2a2826", "#e9ece6"], ["400 210px Impact", "#111", "#f0eeea"], ["300 200px 'Helvetica Neue'", "#111", "#e4e4e2"],
+    ["italic 210px Baskerville", "#3a3631", "#ece7dc"], ["700 170px Rockwell", "#f4efe4", "#b3392b"], ["700 200px 'Bodoni 72'", "#17191f", "#dfe3e6"], ["400 165px 'American Typewriter'", "#222", "#f3ecd9"],
+    ["800 185px 'Gill Sans'", "#10233f", "#dfe7ee"], ["400 215px Didot", "#161616", "#f5f3f0"], ["700 185px Futura", "#1b1b1b", "#f0c53b"], ["900 190px Charter", "#e9e6df", "#22302b"],
+  ];
+  const paper = document.getElementById("print");
+  function clip(n, turn, wide, high) {
+    const [font, ink, back] = faces[turn % faces.length], text = (from, to) => words.slice(Math.max(0, from), to).map((w) => w.text).join(" ");
+    const row = (from, y, size) => {
+      const line = document.createElement("div"); line.textContent = text(from, from + 14); line.style.cssText = `left:${-60 - (turn * 37) % 90}px;top:${y}px;font:${size}px/1 Charter;opacity:.72`; return line;
+    };
+    paper.replaceChildren(); Object.assign(paper.style, { width: `${wide}px`, height: `${high}px`, background: back, color: ink });
+    const head = document.createElement("div"), key = document.createElement("span"), left = document.createElement("i"), right = document.createElement("i");
+    head.style.cssText = `left:50%;top:50%;translate:-50% -50%;font:${font};line-height:1;letter-spacing:-.025em`;
+    key.setAttribute("aria-label", words[n].text); key.textContent = words[n].text.replace(",", ""); left.textContent = `${text(n - 5, n)} `; right.textContent = ` ${text(n + 1, n + 6)}`;
+    left.style.right = "100%"; right.style.left = "100%"; head.append(left, key, right);
+    const above = [0, 1, 2].map((i) => row(i * 5, high / 2 - 235 - i * 44, 27)), below = [0, 1, 2, 3].map((i) => row(18 + i * 7, high / 2 + 140 + i * 44, 27));
+    if (turn % 3 === 0) { key.style.boxShadow = `inset 0 -.5em ${back === "#f0c53b" ? "#fff8" : "#ffd84d"}`; }
+    paper.append(head, ...above, ...below);
+  }
+
+  // Cards of the pile: when each lands, where, how big, which print and crop.
+  const chance = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+  const crops = [[0, 0, 1920], [430, 330, 520], [1000, 300, 640], [420, 120, 1000], [1200, 90, 700], [60, 500, 900]];
+  const heap = Array.from({ length: 13 }, (_, i) => ({ at: on(25) + i * 1.4 / 30, x: 960 + (chance(i) - .5) * 1150 * (1 - i / 14), y: 540 + (chance(i + 40) - .5) * 640 * (1 - i / 14), wide: 940 - i * 40, look: (i * 2 + 1) % 5, crop: crops[i % 6] }));
+  // Around the claim: cards at different depths, which slide outward and leave.
+  const around = Array.from({ length: 12 }, (_, i) => {
+    const turn = i / 12 * 2 * Math.PI + .3, far = .75 + .5 * chance(i + 80);
+    return { x: 960 + Math.cos(turn) * 850, y: 540 + Math.sin(turn) * 440, wide: 190 + 210 * far, far, look: (i * 3) % 5, crop: crops[(i * 5 + 1) % 6] };
+  }).filter(({ x, y }) => x > 500 || Math.abs(y - 540) > 200);       // not over "You can"
+  function card({ look, crop }, x, y, wide) {
+    const [canvas, print] = small[look], high = wide * .5625;
+    print({ plate: stage.image("plate"), crop, print: look, time: stage.time, size: 1.6 });
+    Object.assign(pile, { shadowColor: "rgb(0 0 0 / .28)", shadowBlur: 26, shadowOffsetY: 7 });
+    pile.drawImage(canvas, x - wide / 2, y - high / 2, wide, high);
+  }
+
+  const FLOOD = [on(34), on(39)], END = stage.duration;
+  stage.draw((t) => {
+    t += 1e-6;
+    const n = SHOTS.findLastIndex(([start]) => start <= t), [start, crop, look] = SHOTS[n];
+    const close = 1 + .035 * (t - start), show = crop && (() => { const wide = crop[2] / close, d = (crop[2] - wide) / 2; return [crop[0] + d, crop[1] + d * .5625, wide]; })();
+    g.canvas.style.visibility = crop ? "visible" : "hidden";
+    if (crop) { printFull({ plate: stage.image("plate"), crop: show, print: PRINTS.indexOf(look), time: t, size: 1 }); g.drawImage(full, 0, 0); }
+
+    for (const [i, quote] of quotes.entries()) {
+      quote.el.style.visibility = t >= on(quote.from) && t < on(quote.until) - (i ? .2 : 0) ? "visible" : "hidden";
+      const f = faceless[i].getContext("2d"); f.drawImage(stage.image("plate"), 1070, 330, 300, 300, 0, 0, 120, 120);
+    }
+    for (const word of document.querySelectorAll(".word")) word.hidden = t < Number(word.dataset.from);
+    for (const box of document.querySelectorAll(".strip")) box.style.display = box.querySelector(".word:not([hidden])") ? "" : "none";
+
+    // The name of the thing, in print, four frames each; the clipping gets smaller.
+    const last = words.length - 3, naming = t >= on(15) && t < on(19), ending = t >= on(last) && t < END;
+    paper.style.visibility = naming || ending ? "visible" : "hidden";
+    if (naming || ending) {
+      const from = on(naming ? 15 : last), turn = Math.floor((t - from) * stage.fps / 4), key = words.findLastIndex((w, i) => on(i) <= t && (naming ? i >= 15 && i < 19 : i >= last));
+      const p = naming ? clamp((t - from) / (on(19) - from)) : 1 - clamp((t - from) / .7);
+      clip(key, turn + (ending ? 5 : 0), ...(naming ? [1920 - 700 * p ** 1.5, 1080 - 640 * p ** 1.5] : [1920 - 520 * p, 1080 - 400 * p]));
+    }
+
+    pile.clearRect(0, 0, W, H);
+    const gone = on(26), left = clamp((t - gone + .1) / .3);
+    if (t >= heap[0].at && left < 1) {
+      for (const item of heap) if (t >= item.at) {
+        const land = out((t - item.at) / .16), k = (1 - left ** 2) * (1.12 - .12 * land);
+        if (k > .02) card(item, 960 + (item.x - 960) * k, 540 + (item.y - 540) * k, item.wide * k);
+      }
+    }
+    if (t >= FLOOD[0] && t < FLOOD[1]) for (const item of around) {
+      const come = out((t - FLOOD[0]) / .5), go = clamp((t - FLOOD[1] + .28) / .28) ** 2, push = (.55 + .45 * come) + (t - FLOOD[0]) * .055 * item.far + go * 1.5 * item.far;
+      card(item, 960 + (item.x - 960) * push, 540 + (item.y - 540) * push, item.wide * (.7 + .3 * come) * (1 + go * .5));
+    }
+
+    const claim = document.getElementById("claim"), page = t >= gone && t < on(last);
+    claim.style.visibility = page ? "visible" : "hidden";
+    // Set as it is said, and said again: the line jumps a little the second time.
+    const again = t >= on(39) ? Math.exp(-14 * (t - on(39))) : 0;
+    claim.children[1].style.visibility = page && t >= on(27) ? "visible" : "hidden";
+    claim.style.transform = `scale(${1 + .07 * again + .05 * Math.exp(-14 * (t - gone))})`; claim.style.transformOrigin = "0 50%";
+    const now = said.findLastIndex(({ from }) => from <= t);
+    said.forEach(({ el, from }, i) => {
+      el.style.display = page && i === now && !(t >= on(38) && i === 2) ? "" : "none";
+      el.style.transform = `translateX(${26 * Math.exp(-22 * (t - from))}px)`;
+    });
+  });
+</script>

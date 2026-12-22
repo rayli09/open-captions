@@ -1,0 +1,307 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  One curve never moves while everything it is made of does: the edge of the earth, a
+  slice of papaya, a blueprint, lace, fur. Words sit on the curve and grow through the
+  cuts. Then night falls, the name hangs there, and the camera sinks back into the
+  first dawn, so the end meets the start.
+  Suits a launch, a title or a trailer: a few words and no speech.
+  Why it works: the eye holds on to the one line that stays, so the cuts can be very
+  fast without tiring anyone, and the words feel as though every world agrees on them.
+  Change first: `lines` and `CUTS`. Each cut names a material and how its words are
+  inked. To add a material, add a `case` to the shader: `d` is how deep under the curve
+  a point lies and `s` how far along it, both in pixels. Photos cut to the same curve
+  work as well.
+  Craft: a rhythm that tightens (1.5 s, 1 s, .5 s, then .25 s) and then a long stop. The
+  words swell slowly and never notice a cut.
+  Font: Charter (comes with macOS). 1920x1080, shutter 180, samples 8.
+  The clip only gives the length and the music; cuts fall on 120 beats a minute:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=30 -i music.wav -shortest horizon.mp4
+  After "Introducing Claude Opus 5.5", a film by Anthropic.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas, svg { position: absolute; inset: 0; }
+  text { font-family: Charter; text-anchor: middle; }
+</style>
+<canvas id="world" width="1920" height="1080"></canvas>
+<svg width="1920" height="1080" viewBox="0 0 1920 1080">
+  <path id="curve" fill="none" />
+  <text id="line"><textPath href="#curve" startOffset="50%"></textPath></text>
+  <text id="name" x="960" letter-spacing="-.02em">open captions</text>
+</svg>
+<script>
+  // When it starts, what it is made of, and "light" or "dark" words on it.
+  const CUTS = [
+    [0, "dawn"], [1.5, "citrus"], [2.5, "amber"], [3.5, "papaya"], [4, "blueprint"], [4.5, "bone"], [5, "leaf"],
+    [5.5, "pleats"], [6, "beads"],
+    [6.5, "pottery", "light"], [7, "halftone", "dark"], [7.25, "engraving", "light"], [7.75, "limb", "light"],
+    [8.25, "denim", "light"], [8.75, "heat", "light"], [9, "lace", "light"],
+    [9.5, "dust", "light"], [10, "stem", "dark"], [10.25, "wood", "light"], [10.5, "paper", "dark"], [10.75, "contours", "dark"],
+    [11, "drafting", "dark"], [11.5, "fur", "light"], [12, "gills", "light"],
+    [12.5, "night"],
+  ];
+  const KINDS = ["dawn", "citrus", "amber", "papaya", "blueprint", "bone", "leaf", "pleats", "beads", "pottery", "halftone", "engraving",
+    "limb", "denim", "heat", "lace", "dust", "stem", "wood", "paper", "contours", "drafting", "fur", "gills", "night"];
+  // Words, from and to when, and how big they are then.
+  const lines = [["Words", 6.5, 8.25, 62, 74], ["can be", 8.25, 9.5, 88, 100], ["anything", 9.5, 12.5, 118, 176]];
+  const NAME = [12.5, 13.1], SINK = [14.5, 17];
+  const APEX = 560, RADIUS = 3300;
+
+  const paint = stage.shader(document.getElementById("world"), `
+    uniform float kind, time, life, sink;
+    const float PI = 3.14159265;
+    float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    vec2 hash2(vec2 p) { return vec2(hash(p), hash(p + 17.7)); }
+    float noise(vec2 p) {
+      vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+      return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y);
+    }
+    float fbm(vec2 p) { float v = 0., a = .5; for (int i = 0; i < 6; i++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1; a *= .5; } return v; }
+    // How far to the nearest of scattered points, how far to the edge between two, and which one.
+    vec3 cells(vec2 p) {
+      vec2 i = floor(p), f = fract(p), best = vec2(9), id; 
+      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+        vec2 g = vec2(x, y), o = g + .15 + .7 * hash2(i + g) - f; float far = length(o);
+        if (far < best.x) { best = vec2(far, best.x); id = i + g; } else best.y = min(best.y, far);
+      }
+      return vec3(best, hash(id));
+    }
+    float line(float x, float wide) { return 1. - smoothstep(wide * .5 - .7, wide * .5 + .9, abs(x)); }
+    float every(float x, float step) { return (fract(x / step + .5) - .5) * step; }
+    vec3 hot(float x) { return mix(mix(vec3(.2, .06, .38), vec3(.8, .16, .44), smoothstep(.0, .45, x)), mix(vec3(.96, .5, .2), vec3(.93, .87, .32), smoothstep(.6, 1., x)), smoothstep(.35, .7, x)); }
+
+    // Air seen from the side: bands of colour that thin out upward.
+    vec3 air(float up, float strength) {
+      vec3 sky = vec3(.02, .025, .035);
+      sky += vec3(.25, .42, .56) * exp(-pow((up - 150.) / 125., 2.));
+      sky += vec3(.18, .2, .22) * exp(-pow((up - 70.) / 60., 2.));
+      sky += vec3(1.05, .42, .13) * exp(-pow((up - 26.) / 34., 2.));
+      sky += vec3(.5, .1, .02) * exp(-pow((up - 4.) / 16., 2.));
+      return sky * strength;
+    }
+
+    void main() {
+      vec2 p = (at - .5) * vec2(1920, 1080);
+      float apex = ${APEX - 540}. + sink, R = ${RADIUS}.;
+      // Every world drifts a little: closer, and along the curve.
+      vec2 c = vec2(0, apex + R);
+      vec2 v = p - c;
+      float near = 1. + .012 * life;
+      float s = atan(v.x, -v.y) * R / near + life * 7., d = R - length(v);
+      vec2 q = vec2(s, d / near);
+      float frame = floor(time * 12.);
+      float grain = hash(gl_FragCoord.xy + frame * 7.13) - .5, soft = fbm(p * .012), fine = fbm(p * .09);
+      float below = smoothstep(-1., 1., d);
+      vec3 up = vec3(0), down = vec3(0);
+      float rough = 0., grainy = .05;
+
+      switch (int(kind)) {
+      case 0: case 24: {                                                          // dawn, night
+        float h = -d + 6. * (fbm(vec2(s * .004, 3.)) - .5);
+        up = air(max(h, 0.), 1.); down = vec3(.045, .03, .028) + vec3(.5, .13, .02) * exp(d < 0. ? 0. : -d / 9.);
+        down += .012 * fbm(q * vec2(.004, .02)); below = smoothstep(-8., 14., d);
+        break; }
+      case 1: {                                                                   // citrus
+        rough = 6. * (noise(vec2(s * .02, 1.)) - .5); below = smoothstep(-1.5, 1.5, d + rough);
+        up = vec3(.035, .04, .06) + .06 * soft + step(.9985, hash(floor(p / 2.))) * vec3(.5, .45, .4);
+        float peel = d - 62.; vec3 k = cells(vec2(s / 74., d / 52. + .2));
+        vec3 wall = mix(vec3(.45, .3, .14), vec3(.85, .78, .62), smoothstep(.02, .3, k.y - k.x)) * (.5 + .7 * k.z);
+        wall += pow(max(0., 1. - k.x * 1.9), 3.) * .35;
+        float a = atan(v.x, -v.y) * 26., seg = abs(fract(a) - .5);
+        vec3 flesh = mix(vec3(.93, .62, .07), vec3(.7, .4, .03), fbm(vec2(s * .035, d * .006)));
+        flesh += .25 * pow(fbm(vec2(s * .1, d * .012)), 3.) * 3.; flesh = mix(flesh, vec3(.98, .88, .55), smoothstep(.46, .495, seg));
+        down = mix(wall, mix(vec3(.96, .88, .66), flesh, smoothstep(18., 44., peel + 10. * soft)), smoothstep(-3., 3., peel));
+        break; }
+      case 2: {                                                                   // amber
+        up = vec3(.008, .008, .01); below = smoothstep(-7., 9., d);
+        down = mix(vec3(.45, .2, .05), vec3(.93, .6, .22), smoothstep(-10., 90., d)) - vec3(.2, .22, .16) * smoothstep(150., 620., d);
+        down += .07 * (fbm(q * vec2(.003, .012)) - .5);
+        vec3 k = cells(q * vec2(.011, .02)); down *= 1. - .85 * step(.86, k.z) * smoothstep(.09 * k.z, .03, k.x);
+        vec2 sun = vec2(s - 190. - life * 90., (d - 176.)); down *= 1. - .9 * (1. - smoothstep(9., 13., length(sun)));
+        break; }
+      case 3: {                                                                   // papaya
+        up = vec3(.17, .56, .54) + .06 * (fine - .5); grainy = .13;
+        down = mix(vec3(.98, .34, .13), vec3(1., .5, .22), fbm(q * .02)) + .3 * (hash(floor(q / 3.)) - .5) * vec3(.5, .4, .3);
+        down = mix(vec3(.62, .68, .2), mix(vec3(1., .74, .35), down, smoothstep(16., 60., d + 14. * soft)), smoothstep(6., 13., d + 4. * fine));
+        break; }
+      case 4: {                                                                   // blueprint
+        vec3 blue = vec3(.16, .34, .57) + .05 * (soft - .5) + .05 * (fine - .5);
+        float ink = line(d, 5.), a = s + 40.;
+        ink = max(ink, line(every(a, 210.), 4.) * step(0., d)); ink = max(ink, line(d - 330., 4.));
+        ink = max(ink, line(every(a + d * .55, 420.), 3.) * step(d, -30.)); ink = max(ink, line(every(a - d * .8, 640.), 3.) * step(d, -80.) * step(.35, fract(d / 60.)));
+        ink = max(ink, line(d + 210., 3.) * step(-300., s) * step(s, 520.)); ink = max(ink, line(length(vec2(s - 330., d - 160.)) - 74., 3.5));
+        ink *= .55 + .7 * noise(p * .35); up = down = mix(blue, vec3(.93, .96, 1.), clamp(ink, 0., 1.));
+        break; }
+      case 5: {                                                                   // bone
+        rough = 16. * (fbm(vec2(s * .006, 4.)) - .5); below = smoothstep(-4., 5., d + rough);
+        up = vec3(.03) + .02 * soft; float shell = smoothstep(90., 24., d + 30. * soft);
+        vec3 k = cells(q * .017 + 1.3 * soft), j = cells(q * .042 + 2. * soft);
+        float web = max(smoothstep(.3, .0, k.y - k.x), .7 * smoothstep(.28, .0, j.y - j.x));
+        down = vec3(max(shell * (.72 + .28 * fine), .1 + web * .72 * (.5 + soft))) * vec3(.94, .97, 1.); grainy = .09;
+        break; }
+      case 6: {                                                                   // leaf
+        up = vec3(.94, .89, .81) + .05 * (fine - .5); rough = 5. * (noise(vec2(s * .05, 2.)) - .5); below = smoothstep(-1., 1., d + rough);
+        float side = abs(s + 70.), rib = side - d * .02, vein = every(d + side * .42 + 26. * soft, 150.);
+        vec3 k = cells(q * .035 + soft);
+        down = mix(vec3(.24, .42, .1), vec3(.43, .6, .2), fbm(q * .009)) * (.82 + .3 * smoothstep(.0, .2, k.y - k.x));
+        down = mix(down, vec3(.66, .77, .38), max(line(vein, 6.) * .8, line(rib, 17.) * 1.)); down *= .85 + .4 * fine;
+        down = mix(vec3(.3, .33, .1), down, smoothstep(2., 9., d + rough));
+        break; }
+      case 7: {                                                                   // pleats
+        float a = s / 118. + .25 * noise(vec2(s * .01, 0.)), fold = abs(fract(a) - .5) * 2.; rough = 44. * (1. - fold * fold) - 20. + 14. * (noise(vec2(s * .04, 1.)) - .5);
+        below = smoothstep(-2., 2., d + rough); up = vec3(.31, .64, .77) + .05 * (fine - .5);
+        float ridge = pow(fold, 1.4); down = mix(vec3(.05, .015, .02), vec3(.42, .2, .19), (1. - ridge) * (.4 + .8 * fbm(q * vec2(.05, .012))));
+        down += vec3(.35, .26, .22) * smoothstep(26., 0., d + rough) * fine; down *= 1. - .5 * smoothstep(0., 460., d);
+        break; }
+      case 8: {                                                                   // beads
+        up = vec3(.012, .01, .014); down = mix(vec3(.86, .2, .38), vec3(.5, .08, .22), smoothstep(10., 380., d));
+        down += .5 * (hash(floor(q / 4.)) - .55) * vec3(.5, .2, .3) + .22 * smoothstep(30., 0., d);
+        down += .14 * line(every(d + 14. * soft, 120.), 26.);
+        for (int i = -1; i <= 1; i++) {
+          float n = floor(s / 128.) + float(i), r = 34. + 24. * hash(vec2(n, 5.));
+          vec2 o = vec2(s - (n + .5) * 128. - 30. * (hash(vec2(n, 2.)) - .5), d + r * .72); float far = length(o);
+          vec3 ball = mix(vec3(.95, .24, .24), vec3(.35, .02, .06), smoothstep(.2, 1., length(o + vec2(r * .28, r * .3)) / r)) + pow(max(0., 1. - length(o + vec2(r * .35, r * .4)) / (r * .4)), 2.);
+          float in_ = smoothstep(r + 1., r - 1., far); up = mix(up, ball, in_); down = mix(down, ball, in_);
+        }
+        break; }
+      case 9: {                                                                   // pottery
+        rough = 22. * (fbm(vec2(s * .018, 8.)) - .5); below = smoothstep(-1., 1., d + rough); up = vec3(.05, .05, .052);
+        vec3 clay = mix(vec3(.72, .4, .3), vec3(.86, .56, .44), fbm(q * .02)) * (.8 + .4 * fine);
+        float u = fract(s / 96.) * 8., w = (d - 86.) / 12.; ivec2 g = ivec2(floor(u), floor(w)); bool dark = false;
+        if (g.y >= 0 && g.y < 7) dark = g.y == 0 || g.y == 6 ? false : (g.x == 0 && g.y < 6) || (g.y == 1) || (g.x == 6 && g.y < 5) || (g.y == 4 && g.x > 1 && g.x < 7) || (g.x == 2 && g.y > 2 && g.y < 5);
+        float glaze = (dark ? 1. : 0.) + line(d - 66., 11.) + line(d - 190., 11.) + smoothstep(33., 24., d + rough + 20. * (soft - .4));
+        down = mix(clay, vec3(.075, .07, .075) + .05 * fine, clamp(glaze, 0., 1.) * smoothstep(.16, .3, fine + .1)); down *= 1. - .55 * smoothstep(210., 420., d);
+        break; }
+      case 10: {                                                                  // halftone
+        up = vec3(.95, .92, .85); vec2 g = mat2(.966, .259, -.259, .966) * p / 19.; float tone = clamp(.95 - d / 640. + .3 * (soft - .5), .1, 1.);
+        float dot_ = length(fract(g) - .5); down = mix(up, vec3(.9, .16, .13), smoothstep(.05, -.05, dot_ - .7 * sqrt(tone) * .82)); below = step(0., d);
+        vec2 b = mat2(.71, .71, -.71, .71) * p / 19.; up = mix(up, vec3(.98, .77, .16), smoothstep(.05, -.05, length(fract(b) - .5) - .3)); grainy = .07;
+        break; }
+      case 11: {                                                                  // engraving
+        up = vec3(.02); float tone = fbm(q * .008) + .25 * sin(s * .012);
+        float cut = every(d + 4. * noise(vec2(s * .02, d * .02)), 11.), wide = 2.5 + 6. * tone, cross_ = every(s + d * .4, 13.);
+        float ink = max(line(cut, wide), line(cross_, 7. * smoothstep(.5, .85, tone)));
+        ink = max(ink, max(line(d - 60., 6.), line(d - 78., 3.))); if (d < 60.) ink = line(every(s, 17.), 6. + 4. * noise(vec2(s * .1, 1.)));
+        down = mix(vec3(.95, .93, .88), vec3(.03), ink); rough = 3. * (noise(vec2(s * .2, 3.)) - .5); below = smoothstep(-1., 1., d + rough);
+        break; }
+      case 12: {                                                                  // limb
+        up = vec3(.014) + vec3(.15, .18, .42) * exp(-max(-d, 0.) / 26.); below = smoothstep(-3., 5., d);
+        float x = d / 46.; vec3 bow = vec3(exp(-pow(x - .15, 2.) * 26.), exp(-pow(x - .42, 2.) * 22.), exp(-pow(x - .8, 2.) * 12.));
+        down = bow * vec3(1.3, .95, 1.25) + vec3(.16, .17, .27) * smoothstep(.2, 1.4, x) * (1. - .5 * smoothstep(100., 600., d)) + .05 * fbm(q * vec2(.004, .02));
+        break; }
+      case 13: {                                                                  // denim and weave
+        vec2 g = p / 5.; float twill = fract((g.x + g.y * 2.) / 4.); up = mix(vec3(.1, .17, .29), vec3(.4, .5, .62), smoothstep(.3, .9, twill) * (.35 + .65 * noise(p * vec2(.35, .06)))); up *= .8 + .4 * soft;
+        vec2 h = q / 7.; bool over = mod(floor(h.x) + floor(h.y), 2.) < 1.; float thread = over ? abs(fract(h.y) - .5) : abs(fract(h.x) - .5);
+        float flower = sin(s * .021 + 3. * soft) * sin(d * .026 + 2. * soft) + .55 * sin(length(vec2(every(s, 330.), every(d - 130., 300.))) * .07);
+        vec3 wool = flower > .32 ? vec3(.88, .47, .3) : flower > .12 ? vec3(.36, .08, .09) : vec3(.72, .16, .12); down = wool * (1.15 - 1.5 * thread) * (.75 + .5 * hash(floor(h)));
+        rough = 5. * (over ? 1. : -1.); below = step(0., d + rough); up *= 1. - .5 * smoothstep(40., 0., -d);
+        break; }
+      case 14: {                                                                  // heat
+        float stripe = .5 + .5 * sin(p.x * .034 + 2. * noise(vec2(p.x * .01, 0.))); up = hot(.3 + .75 * stripe - .5 * smoothstep(300., 20., -d) + .06 * fine);
+        rough = 22. * sin(s * .06) * noise(vec2(s * .02, 1.)); below = smoothstep(-6., 6., d + rough);
+        down = hot(.3 + .5 * (.5 + .5 * cos(d * .034 + 2. * soft)) * exp(-d / 420.) + .1 * soft);
+        break; }
+      case 15: {                                                                  // lace
+        up = vec3(.012); float scallop = abs(fract(s / 150.) - .5) * 2.; rough = 26. * sqrt(max(0., 1. - scallop * scallop)) - 8.; float in_ = d + rough;
+        vec2 g = vec2(s / 13. + mod(floor(d / 11.), 2.) * .5, d / 11.); float net = smoothstep(.27, .36, length(fract(g) - .5));
+        vec2 f = vec2(every(s, 300.), d - 150.); float a = atan(f.y, f.x), r = length(f), petal = 74. * (.62 + .38 * abs(cos(a * 3.)));
+        float bloom = max(smoothstep(petal + 3., petal, r) * (.45 + .55 * step(.4, fract(r / 9.))), line(r - petal, 7.)); bloom = max(bloom, line(r - 15., 8.));
+        vec2 l = vec2(every(s - 150., 300.), d - 235.); float leaf = abs(l.x) * 1.7 + abs(l.y) - 62.; bloom = max(bloom, max(line(leaf, 9.), step(leaf, 0.) * step(.5, fract(l.y / 10. + abs(l.x) / 12.))));
+        float edge = max(line(in_ - 7., 10.), line(in_ - 34., 4.)); edge = max(edge, step(in_, 34.) * step(.45, fract(s / 19.)) * step(8., in_));
+        down = vec3(.93) * max(max(net * .72, bloom), edge) * (.82 + .3 * fine); below = smoothstep(-1., 1., in_);
+        break; }
+      case 16: {                                                                  // dust
+        float fall = smoothstep(260., 0., -d); vec2 g = vec2(s, d * 1.1 + time * 26.) / 7.; float speck = step(1. - .16 * fall * fall * (.4 + soft), hash(floor(g))) * hash(floor(g) + 3.);
+        up = vec3(.012, .01, .008) + speck * vec3(.85, .6, .25); rough = 26. * (fbm(vec2(s * .05, 2.)) - .5); below = smoothstep(-9., 9., d + rough);
+        down = mix(vec3(.33, .19, .06), vec3(.8, .55, .22), fbm(vec2(s * .006 + d * .01, d * .035))) * (.65 + .8 * hash(floor(q / 3.))) * (1. - .45 * smoothstep(60., 520., d));
+        break; }
+      case 17: {                                                                  // stem
+        up = vec3(.95, .93, .91) + .06 * (hash(floor(p / 3.)) - .5); rough = 14. * (fbm(vec2(s * .008, 5.)) - .5); float in_ = d + rough;
+        vec3 k = cells(q / (in_ < 50. ? 19. : 44.)); float wall = smoothstep(.13, .03, k.y - k.x);
+        down = mix(vec3(.96, .95, .9), vec3(.1, .37, .36), wall); if (in_ < 50.) down = mix(vec3(.3, .62, .62), vec3(.05, .16, .3), wall);
+        for (int i = 0; i < 2; i++) {
+          vec2 o = vec2(every(s + (i == 0 ? 0. : 130.), 260.), d - (i == 0 ? 120. : 250.)); float r = length(o * vec2(1., .82)); vec3 j = cells(o / 15. + 9.);
+          vec3 heart = mix(vec3(.25, .72, .63), vec3(.03, .13, .32), smoothstep(.22, .05, j.y - j.x)); heart = mix(heart, vec3(.92, .97, .8), step(length(o - vec2(0, 8)), 17.));
+          down = mix(down, mix(heart, vec3(.03, .2, .36), line(r - 52., 16.)), smoothstep(60., 58., r));
+        }
+        below = smoothstep(-1., 1., in_);
+        break; }
+      case 18: {                                                                  // wood
+        up = vec3(.06, .045, .04); rough = 18. * (fbm(vec2(s * .03, 3.)) - .5); float in_ = d + rough, w = in_ + 60. * noise(vec2(s * .0022, d * .004));
+        float ring = fract(w / 25.); down = mix(vec3(.82, .58, .35), vec3(.52, .29, .14), pow(ring, 3.)) * (.8 + .4 * noise(vec2(s * .9, d * .03)));
+        down *= 1. - .75 * line(every(s + 60. * noise(vec2(d * .02, 1.)), 470.), 6. * smoothstep(40., 260., d));
+        down = mix(vec3(.17, .11, .08) * (.4 + 1.5 * fbm(q * vec2(.12, .05))), down, smoothstep(40., 46., in_)); below = smoothstep(-1.5, 1.5, in_);
+        break; }
+      case 19: {                                                                  // cut paper
+        up = vec3(.93, .95, .87); down = vec3(.13, .23, .5); vec2 g = vec2(s + 60., d - 20.); float n = floor(g.x / 190.); vec2 o = vec2(mod(g.x, 190.) - 95., g.y - 100. - 70. * hash(vec2(n, 1.)));
+        float a = atan(o.y, o.x), pick = mod(n, 5.), shape;
+        shape = pick == 0. ? length(o) - 62. : pick == 1. ? length(o) - 58. - 26. * cos(a * 5.) : pick == 2. ? max(abs(o.x + o.y * .3) - 40., abs(o.y) - 95.) : pick == 3. ? length(o * vec2(1.5, .7)) - 66. - 10. * sin(a * 3.) : abs(length(o) - 50.) - 19.;
+        vec3 ink = pick == 0. ? vec3(.98, .78, .25) : pick == 1. ? vec3(.15, .48, .36) : pick == 2. ? vec3(.82, .22, .16) : pick == 3. ? vec3(.62, .55, .78) : vec3(.93, .5, .2);
+        float shade = smoothstep(9., -4., shape - 3.); down = mix(down * (1. - .35 * shade), ink, smoothstep(.8, -.8, shape + 1.5 * (noise(p * .06) - .5)));
+        if (d > 280.) { down = mix(vec3(.1, .12, .2), vec3(.82, .22, .16), step(.5, fract(s / 240.))); }
+        up *= 1. - .18 * smoothstep(12., 0., -d); up += .04 * (fine - .5); down += .06 * (fine - .5); rough = 3. * sin(s * .009); below = smoothstep(-.8, .8, d + rough);
+        break; }
+      case 20: {                                                                  // contours
+        up = vec3(.9, .9, .84) + .03 * (fine - .5); float h = fbm(q * .0042 + 2.) * 20. + d * .012, step_ = fract(h), slope = fwidth(h);
+        float thin = smoothstep(slope * 1.4, 0., min(step_, 1. - step_)), bold = smoothstep(slope * 3., slope, abs(fract(h / 5.) * 5. - 0.));
+        vec3 land = mix(vec3(.74, .83, .66), vec3(.95, .84, .6), smoothstep(4., 14., h)); if (h < 7.) land = vec3(.62, .79, .86);
+        down = mix(land, vec3(.5, .3, .16), max(thin * .65, bold)); up = mix(up, vec3(.55, .67, .75), .5 * max(line(every(p.x, 160.), 1.5), line(every(p.y, 160.), 1.5))); down = mix(down, vec3(.35, .24, .16), line(d, 5.));
+        break; }
+      case 21: {                                                                  // drafting
+        up = down = vec3(.965, .96, .94) + .02 * (fine - .5); vec2 o = vec2(p.x, p.y - apex); float in_ = step(0., d);
+        #define LINE(x, w, c) up = mix(up, c, line(x, w)); down = mix(down, c, line(x, w));
+        LINE(d, 3.5, vec3(.15)) LINE(d - 170., 2., vec3(.25))
+        float a = every(o.x + o.y * .9, 184.), b = every(o.x - o.y * .9, 184.);
+        down = mix(down, vec3(.2), line(a, 2.)); down = mix(down, vec3(.2), line(b, 2.));
+        down = mix(down, vec3(.85, .16, .14), max(line(o.x + o.y * .9, 5.), line(o.x - o.y * .9, 5.))); down = mix(down, vec3(.15, .33, .75), max(line(o.x + o.y * .9 - 368., 4.), line(o.x - o.y * .9 + 368., 4.)));
+        LINE(o.x, 2., vec3(.2)) down = mix(down, vec3(.95, .72, .1), .85 * step(length(vec2(o.x, o.y - 204.5)), 46.)); down = mix(down, vec3(.15), line(length(vec2(o.x, o.y - 204.5)) - 46., 3.));
+        break; }
+      case 22: {                                                                  // fur
+        up = vec3(.018); float hair = 0.; below = 0.;
+        for (int i = 0; i < 9; i++) {
+          float k = float(i), lean = (noise(vec2(s * .006, k)) - .5) * 1.7 + .25 * sin(time * 2. + s * .004 + k), x = (s + lean * d * (.6 + .1 * k)) / (4.5 + .8 * k) + k * 31.7, n = floor(x);
+          float tall = 46. + 116. * hash(vec2(n, k)) * (.5 + .9 * noise(vec2(s * .012, k + 4.))), root = d + tall, wide = clamp(root / 90., 0., 1.);
+          float one = smoothstep(.5 * wide + .1, .12 * wide, abs(fract(x) - .5)) * smoothstep(0., 60., root); hair = max(hair, one * (.45 + .55 * hash(vec2(n, k + 9.))));
+        }
+        up = mix(up, vec3(.97, .97, 1.), hair); up *= 1. - .35 * smoothstep(120., 520., d);
+        break; }
+      case 23: {                                                                  // gills
+        up = vec3(.02, .017, .018); rough = 12. * (noise(vec2(s * .02, 7.)) - .5); float in_ = d + rough, warp = s + 26. * noise(vec2(s * .006, d * .006)) + 7. * sin(d * .02 + s * .01);
+        float g = abs(fract(warp / 29.) - .5) * 2., lit = pow(1. - g, .7); down = mix(vec3(.13, .03, .015), vec3(.93, .43, .2), lit) * (.72 + .45 * fbm(q * vec2(.02, .09)));
+        down = mix(down, vec3(.97, .7, .5) * (.7 + .5 * fine), smoothstep(26., 12., in_)); down *= 1. - .6 * smoothstep(120., 560., d); below = smoothstep(-1.5, 1.5, in_);
+        break; }
+      }
+      vec3 c3 = mix(up, down, below);
+      c3 += grain * grainy * (.4 + sqrt(max(c3, 0.)));
+      c3 *= 1. - .16 * dot(at - .5, at - .5) * 2.;
+      colour = vec4(clamp(c3, 0., 1.), 1);
+    }`);
+
+  const [curve, line, name] = ["curve", "line", "name"].map((id) => document.getElementById(id));
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+
+  stage.draw((t) => {
+    const n = CUTS.findLastIndex(([start]) => start <= t + 1e-6), [start, kind, ink] = CUTS[n];
+    // Falls slowly at first, and lands softly where the film began.
+    const p = clamp((t - SINK[0]) / (SINK[1] - SINK[0])), eased = p < .5 ? 8 * p ** 4 : 1 - (-2 * p + 2) ** 4 / 2;
+    const sink = kind === "night" ? 455 * (1 - eased) : 0;
+    paint({ kind: KINDS.indexOf(kind), time: t, life: kind === "night" ? 0 : t - start, sink });
+
+    const said = lines.find(([, from, to]) => t >= from && t < to);
+    line.style.visibility = said ? "visible" : "hidden";
+    if (said) {
+      const [text, from, to, small, big] = said, size = small + (big - small) * (t - from) / (to - from), up = 20 + size * .1;
+      if (line.textContent.trim() !== text) line.firstElementChild.textContent = text;
+      line.style.fontSize = `${size}px`;
+      line.style.fill = ink === "dark" ? "#171310" : "#fff";
+      const r = RADIUS + up, x = 700, y = APEX + RADIUS - Math.sqrt(r * r - x * x);
+      curve.setAttribute("d", `M${960 - x} ${y} A${r} ${r} 0 0 1 ${960 + x} ${y}`);
+    }
+    // The name comes up out of the dark, and is left behind above as the camera sinks.
+    const shown = clamp((t - NAME[0]) / (NAME[1] - NAME[0]));
+    name.style.fontSize = "92px";
+    name.style.fill = `rgb(255 255 255 / ${shown})`;
+    name.setAttribute("y", 560 - eased * 900);
+  });
+</script>

@@ -1,11 +1,11 @@
 # Finished pages
 
-Twenty-five pages, each made for one clip. They are here to be read, not picked
+Thirty pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
 the clip it was made for. The footage is not in this repository, except for
-`out-of-the-sea`, which you can make yourself from its comment.
+`out-of-the-sea`, `one-horizon` and `kaleidoscope`: you can make those from their comments.
 
 | Page | Idea |
 |---|---|
@@ -34,6 +34,11 @@ the clip it was made for. The footage is not in this repository, except for
 | [guides-and-handles](guides-and-handles.html) | Letters drafted with guides and handles over a frame that is being edited |
 | [voice-weight](voice-weight.html) | Loudness and pitch set each letter's weight, height and place; upright video |
 | [out-of-the-sea](out-of-the-sea.html) | Letters rise behind the horizon and light the water; the clip is one still photo |
+| [one-horizon](one-horizon.html) | One curve holds still while the world under it changes at every cut; needs no footage |
+| [kaleidoscope](kaleidoscope.html) | Words unfold between mirrors over petals and scales; needs no footage |
+| [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
+| [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
+| [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
 
 ## Tricks to lift out
 
@@ -50,6 +55,9 @@ Small pieces that work in any design.
 - A stop that hits: drive everything from one number that is still moving fast in
   its last frame: `racing-clock`, `minutesLeft`.
 - Hard cuts a few frames apart, with words that never move: `archive-flicker`, `CUTS`.
+- A cut every quarter second that nobody tires of, because one line never moves:
+  `one-horizon`, `CUTS`.
+- One word through a dozen printed typefaces, pinned at its middle: `paper-strips`, `clip`.
 - Slices of the frame that slide in from both sides and meet on the word:
   `sliced-titles`, `pile`.
 
@@ -63,6 +71,10 @@ Small pieces that work in any design.
 - Pull back evenly from a few letters to the whole picture: `set-in-type`, `camera`.
 
 **Type**
+- Words that sit on a curve and swell slowly through the cuts: `one-horizon`, `curve`.
+- Words folded by mirrors that open until they can be read: `kaleidoscope`, `fold` and `pane`.
+- A caret that writes, a line dragged in by its frame, a word selected and typed over:
+  `cursors-at-work`, `strike`, `hand` and `slot`.
 - Fill any box using the font's width axis: `loud-tiles`, `fill`.
 - Letters that swing up into place on a spring: `room-bursts-open`, `swing`.
 - Letters driven by the sound itself, a little before and after each one is said:
@@ -99,6 +111,11 @@ Small pieces that work in any design.
 - Crop footage into a tile: `loud-tiles`, `data-view`; `quiet-pages`, `data-crop`.
 
 **Light and material**
+- Two dozen materials drawn by code alone, from lace and fur to blueprint and bone:
+  `one-horizon`, the shader's `case`s.
+- A ribbon that is only the past of one moving point, passes behind people and lights
+  their clothes: `ribbon-of-light`, `head`, `ribbon` and `lit`.
+- One frame as newspaper dots, two inks, a scan or chalk: `paper-strips`, `press`.
 - Mix ink with the room in linear light: `light-behind`, the shader.
 - Lamps that switch on and light the wall around them: `signs-in-the-room`, `lamp`
   and `shine`.

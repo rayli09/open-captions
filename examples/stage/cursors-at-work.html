@@ -1,0 +1,189 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  Nobody sets these words: named cursors do, live, on one big whiteboard. One types,
+  others drag lines in by their handles, one brings the film in and sizes it, and in
+  the last line a word is selected and typed over, because that swap is the idea.
+  Suits a product, a tool, anything made together; and talk of the form "X, but for Y".
+  Why it works: each word arrives because someone put it there, so the eye always
+  knows where to look, and the cursor gets there just before the word.
+  Change first: `typed`, `dragged` and `slot` (words by number), then `CAMERA`.
+  Craft: a dragged line leans with its own speed and is dropped upright. The hand is a
+  little ahead of the voice: a line lands as its first word is heard.
+  Layer: plate, in the window. Fonts: Charter, Helvetica Neue (both come with macOS).
+  1920x1080, shutter 180, samples 8.
+  After "Introducing Claude Whiteboards, Sheets, and Data", a film by Anthropic.
+-->
+<style>
+  :root { --clay: #d9775a; --rose: #c4578f; --teal: #1f8079; --blue: #3f6fd1; --ink: #171512; }
+  body { margin: 0; overflow: hidden; background: #faf9f5; }
+  #board { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #grid { position: absolute; left: -1200px; top: -1200px; width: 6400px; height: 5400px; background-image: linear-gradient(#e9e6dd 2px, transparent 2px), linear-gradient(90deg, #e9e6dd 2px, transparent 2px); background-size: 120px 120px; }
+  .text { position: absolute; white-space: pre; font: 700 150px/1 Charter; letter-spacing: -.035em; color: var(--ink); }
+  .text i { font-style: normal; }
+  #pill { position: absolute; padding: 12px 20px 14px; border-radius: 12px; background: #ebe8e0; font: 500 42px/1 "Helvetica Neue"; color: #45413a; translate: -50% 0; white-space: pre; }
+  .caret { position: absolute; width: 5px; height: 1.12em; font-size: 150px; }
+  .frame { position: absolute; inset: -14px -22px; border: 3px solid var(--by); }
+  .frame::before, .frame::after { content: ""; position: absolute; left: -9px; right: -9px; height: 13px; background: linear-gradient(90deg, var(--by) 0 3px, #fff 3px 10px, var(--by) 10px 13px, transparent 13px calc(100% - 13px), var(--by) calc(100% - 13px) calc(100% - 10px), #fff calc(100% - 10px) calc(100% - 3px), var(--by) calc(100% - 3px)); box-sizing: border-box; border: solid var(--by); border-width: 3px 0; }
+  .frame::before { top: -8px; } .frame::after { bottom: -8px; }
+  .cursor { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .cursor svg { display: block; width: 46px; height: 50px; filter: drop-shadow(0 3px 5px rgb(0 0 0 / .22)); }
+  .cursor b { position: absolute; left: 36px; top: 42px; padding: 8px 15px 9px; border-radius: 10px; color: #fff; font: 600 27px/1 "Helvetica Neue"; white-space: pre; }
+  #window { position: absolute; border-radius: 20px; background: #fff; box-shadow: 0 24px 70px rgb(60 45 20 / .2), 0 0 0 2px #dedace; }
+  #window header { height: 58px; display: flex; align-items: center; gap: 11px; padding-left: 24px; font: 500 25px/1 "Helvetica Neue"; color: #6d685f; }
+  #window header u { width: 15px; height: 15px; border-radius: 50%; background: #dcd7cb; } #window header span { margin-left: 14px; }
+  #window canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
+  #strip { position: relative; height: 82px; display: flex; gap: 7px; padding: 13px 16px; box-sizing: border-box; }
+  #strip div { border-radius: 9px; background: #f0cfc2; } #strip div:nth-child(2n) { background: #cfe3df; } #strip div:nth-child(3n) { background: #dfd3e6; }
+  #strip em { position: absolute; top: 5px; bottom: 5px; width: 5px; border-radius: 3px; background: var(--ink); }
+  #glow { position: absolute; background: #bcd3ea; }
+  #bits { position: absolute; left: 0; top: 0; overflow: visible; }
+</style>
+<div id="board">
+  <div id="grid"></div>
+  <div id="pill"></div>
+  <div id="window"><header><u></u><u></u><u></u><span>take_01.mov</span></header><canvas data-layer="plate"></canvas><div id="strip"></div></div>
+  <div id="glow"></div>
+  <div id="texts"></div>
+  <svg id="bits" width="10" height="10"></svg>
+  <div id="cursors"></div>
+</div>
+<script>
+  // Two words were misheard: "workflow", and a question.
+  const words = stage.words;
+  words.splice(13, 2, { text: "workflow.", start: words[13].start, end: words[14].end }); words.at(-1).text = "editing?";
+  const on = (n) => Math.round(words[n].start * stage.fps) / stage.fps, $ = (id) => document.getElementById(id);
+  const clamp = (x) => Math.min(1, Math.max(0, x)), out = (x) => 1 - (1 - clamp(x)) ** 3, both = (x) => (x = clamp(x), x < .5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2);
+  const add = (parent, name, html = "") => { const el = Object.assign(document.createElement("div"), { className: name, innerHTML: html }); parent.append(el); return el; };
+
+  const WHO = { you: ["Editor", "--clay"], kyle: ["Engineer", "--rose"], agent: ["Agent", "--teal"], view: ["Viewer", "--blue"] };
+  // Where the camera looks, and how close, from when; it takes `MOVE` seconds to go.
+  const MOVE = .5, CAMERA = [[0, 960, 560, 1.12], [on(3) + .3, 960, 1860, 1], [on(14) - .28, 2955, 1815, .98], [on(23) - .1, 2955, 1850, 1.03]];
+
+  // Written letter by letter as it is heard: from and to which word, left edge, top.
+  const typed = [
+    { from: 2, to: 3, x: 0, y: 500, size: 164, middle: 960 },
+    { from: 14, to: 16, x: 2110, y: 1520, size: 124 }, { from: 17, to: 19, x: 2110, y: 1660, size: 124 }, { from: 20, to: 22, x: 2110, y: 1800, size: 124 },
+  ];
+  // Brought in by a hand: words, who, from where, to where, and how tilted at first.
+  const dragged = [
+    { from: 4, to: 6, by: "kyle", start: [-420, 2050], end: [300, 1590], lean: -15 },
+    { from: 7, to: 7, by: "agent", start: [2150, 1300], end: [1140, 1590], lean: 17, colour: "--teal" },
+    { from: 8, to: 11, by: "kyle", start: [-900, 2050], end: [480, 1775], lean: 12 },
+    { from: 12, to: 13, by: "you", start: [1500, 2560], end: [410, 1960], lean: -11 },
+  ];
+  // The line that turns: what stands there, and the words typed over it.
+  const slot = { old: "coding", at: on(22), swap: on(23) - .04, from: 23, to: 24, x: 2110, y: 1945, size: 160 };
+
+  const texts = $("texts"), measure = document.createElement("canvas").getContext("2d");
+  const wide = (text, size) => { measure.font = `700 ${size}px Charter`; measure.letterSpacing = `${-.035 * size}px`; return measure.measureText(text).width; };
+  const spell = (el, from, to) => { // every letter knows when it is struck
+    const list = [];
+    for (let n = from; n <= to; n++) {
+      const word = document.createElement("span"), text = words[n].text, long = Math.min(words[n].end - words[n].start, .062 * text.length);
+      word.setAttribute("aria-label", text); el.append(word, n < to ? " " : "");
+      [...text].forEach((letter, i) => { const span = Object.assign(document.createElement("i"), { textContent: letter }); word.append(span); list.push({ span, at: on(n) - .03 + long * i / text.length }); });
+    }
+    return list;
+  };
+  for (const item of typed) {
+    item.el = add(texts, "text"); item.el.style.fontSize = `${item.size}px`; item.el.style.top = `${item.y}px`;
+    const text = words.slice(item.from, item.to + 1).map((w) => w.text).join(" "); if (item.middle) item.x = item.middle - wide(text, item.size) / 2;
+    item.el.style.left = `${item.x}px`; item.letters = spell(item.el, item.from, item.to); item.text = text;
+  }
+  for (const item of dragged) {
+    item.el = add(texts, "text", `<div class="frame"></div>`); item.el.style.setProperty("--by", `var(${WHO[item.by][1]})`);
+    const text = words.slice(item.from, item.to + 1).map((w) => w.text).join(" "); item.wide = wide(text, 150);
+    for (let n = item.from; n <= item.to; n++) { const word = Object.assign(document.createElement("span"), { textContent: words[n].text }); item.el.append(word, n < item.to ? " " : ""); }
+    if (item.colour) item.el.style.color = `var(${item.colour})`;
+    item.land = on(item.from) + .12; item.go = item.land - .46; item.grip = [item.wide * .56, 118];
+  }
+  const old = add(texts, "text", slot.old), fresh = add(texts, "text"); for (const el of [old, fresh]) Object.assign(el.style, { left: `${slot.x}px`, top: `${slot.y}px`, fontSize: `${slot.size}px` });
+  old.style.color = "#8d877b"; const freshLetters = spell(fresh, slot.from, slot.to);
+
+  // The film, in a window of its own.
+  const film = { go: on(15) - .1, land: on(15) + .5, grow: on(17) + .15, grown: on(17) + .6, start: [4300, 1300], end: [3180, 1510], small: 520, big: 620 };
+  const clips = [120, 80, 150, 64, 110, 92, 140]; $("strip").innerHTML = clips.map((w) => `<div style="flex:${w}"></div>`).join("") + "<em></em>";
+
+  // Hands: [when they are there, x, y]. Between two of these they move, fast and then slow.
+  const follow = (item, more = []) => [[item.go, item.start[0] + item.grip[0], item.start[1] + item.grip[1]], [item.land, item.end[0] + item.grip[0], item.end[1] + item.grip[1]], ...more];
+  const last = typed[0], tail = last.x + wide(last.text, last.size);
+  const HANDS = {
+    you: [[-1, 1500, 1250], [.35, last.x + 12, last.y + 150], [on(2) - .05, last.x + 12, last.y + 150], [on(3) + .42, tail + 30, 720], ...follow(dragged[3], [[on(13) + .25, 1270, 2130]]), [on(14) - .1, 2140, 1700], [on(22) + .02, slot.x + wide(slot.old, slot.size) + 20, 2130], [stage.duration - .35, 3110, 2210]],
+    kyle: [[-1, -700, 1700], ...follow(dragged[0]), [on(7), 700, 1500], ...follow(dragged[2]), [on(12), 330, 1880], [on(13), 250, 2050], [on(23), 1900, 2380], [on(24), 2350, 2235], [stage.duration, 2290, 2260]],
+    agent: [[-1, 2600, 1100], ...follow(dragged[1]), [on(9), 1740, 1660], [on(13), 1690, 1900], [on(23) + .1, 3300, 1750], [on(24) + .1, 2990, 1905], [stage.duration, 3050, 1890]],
+    view: [[-1, 4700, 1300], [film.go, film.start[0] + 280, film.start[1] + 30], [film.land, film.end[0] + 280, film.end[1] + 30], [film.grow, film.end[0] + film.small, film.end[1] + 432], [film.grown, film.end[0] + film.big, film.end[1] + 489], [on(22), film.end[0] + 610, 2130], [on(24), 3280, 2260]],
+  };
+  const cursors = Object.entries(WHO).map(([id, [label, colour]]) => {
+    const el = add($("cursors"), "cursor", `<svg viewBox="0 0 46 50"><path d="M5 4 L39 20 L23.500 25 L16 40 Z" fill="var(${colour})" stroke="#fff" stroke-width="3.500" stroke-linejoin="round"/></svg><b style="background:var(${colour})">${label}</b>`);
+    return { id, el, keys: HANDS[id].sort((a, b) => a[0] - b[0]) };
+  });
+  function hand(keys, t) {
+    const n = keys.findLastIndex(([at]) => at <= t), a = keys[Math.max(0, n)], b = keys[Math.min(keys.length - 1, n + 1)];
+    const long = Math.min(b[0] - a[0], .62), u = b === a ? 1 : both((t - (b[0] - long)) / long);
+    const bow = Math.sin(u * Math.PI) * .06; return [a[1] + (b[1] - a[1]) * u - (b[2] - a[2]) * bow, a[2] + (b[2] - a[2]) * u + (b[1] - a[1]) * bow];
+  }
+  const caret = add($("cursors"), "caret"); caret.style.background = "var(--clay)";
+
+  function strike(letters, t, colour) {
+    let done = -1;
+    letters.forEach(({ span, at }, i) => { const here = t >= at; if (here) done = i; span.style.visibility = here ? "visible" : "hidden"; span.style.color = t - at < .16 ? colour : ""; });
+    return done;
+  }
+  const chance = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+
+  stage.draw((t) => {
+    t += 1e-6;
+    const at = CAMERA.findLastIndex(([start]) => start <= t), now = CAMERA[at], before = CAMERA[Math.max(0, at - 1)], u = both((t - now[0]) / MOVE);
+    const [x, y, zoom] = [1, 2, 3].map((k) => before[k] + (now[k] - before[k]) * u), z = zoom * (1 + .012 * (t - now[0]));
+    $("board").style.transform = `translate(960px, 540px) scale(${z}) translate(${-x}px, ${-y}px)`;
+    $("grid").style.opacity = clamp((t - 1.6) / .6);
+
+    const pill = $("pill"); pill.replaceChildren(...[0, 1].filter((n) => t >= on(n) - .03).map((n, i) => Object.assign(document.createElement("span"), { textContent: (i ? " " : "") + words[n].text })));
+    Object.assign(pill.style, { left: "960px", top: "390px", visibility: t >= on(0) - .03 ? "visible" : "hidden" });
+
+    // Whoever types has a caret instead of an arrow, right after the last letter.
+    let typing = null;
+    const after = (el, letter) => ({ x: el.offsetLeft + (letter ? letter.offsetLeft + letter.offsetWidth : 0) + 4, y: el.offsetTop - 12, size: parseFloat(el.style.fontSize) });
+    for (const { el, letters } of typed) {
+      const done = strike(letters, t, "var(--clay)");
+      if (t >= letters[0].at - .12 && t < letters.at(-1).at + .16) typing = after(el, letters[done]?.span);
+    }
+    const swapped = t >= slot.swap, done = strike(freshLetters, t, "var(--clay)");
+    old.style.visibility = t >= slot.at && !swapped ? "visible" : "hidden"; fresh.style.visibility = swapped ? "visible" : "hidden";
+    if (swapped && t < stage.duration - .45) typing = after(fresh, freshLetters[done]?.span);
+    Object.assign($("glow").style, { left: `${slot.x - 8}px`, top: `${slot.y - 8}px`, height: `${slot.size * 1.14}px`, width: `${(wide(slot.old, slot.size) + 16) * out((t - slot.at - .06) / .2)}px`, visibility: t >= slot.at && !swapped ? "visible" : "hidden" });
+    caret.style.display = typing ? "" : "none";
+    if (typing) Object.assign(caret.style, { left: `${typing.x}px`, top: `${typing.y}px`, fontSize: `${typing.size}px` });
+
+    for (const item of dragged) {
+      const [hx, hy] = hand(HANDS[item.by], t), held = t < item.land + .02, p = both((t - (item.land - .46)) / .46);
+      const [px, py] = held ? [hx - item.grip[0], hy - item.grip[1]] : item.end;
+      const kick = held ? 0 : Math.exp(-13 * (t - item.land)) * Math.cos(24 * (t - item.land));
+      item.el.style.visibility = t >= item.go ? "visible" : "hidden";
+      item.el.style.transformOrigin = `${item.grip[0]}px ${item.grip[1]}px`;
+      item.el.style.transform = `translate(${px}px, ${py}px) rotate(${item.lean * (1 - p) + item.lean * -.08 * kick}deg)`;
+      item.el.querySelector(".frame").style.visibility = t >= item.go && t < item.land + .2 ? "visible" : "hidden";
+    }
+
+    const [fx, fy] = hand(HANDS.view, t), size = film.small + (film.big - film.small) * both((t - film.grow) / (film.grown - film.grow)), carried = t < film.land;
+    const pf = both((t - (film.land - .6)) / .6);
+    Object.assign($("window").style, { visibility: t >= film.go ? "visible" : "hidden", width: `${size}px`, left: `${carried ? fx - 280 : film.end[0]}px`, top: `${carried ? fy - 30 : film.end[1]}px`, transform: `rotate(${7 * (1 - pf)}deg)` });
+    $("strip").lastChild.style.left = `${3 + 90 * t / stage.duration}%`;
+
+    for (const { id, el, keys } of cursors) {
+      const [cx, cy] = hand(keys, t); el.style.display = id === "you" && typing ? "none" : "";
+      el.style.transform = `translate(${cx - 5 + 3 * Math.sin(t * 2.1 + cx)}px, ${cy - 4 + 3 * Math.cos(t * 1.7 + cy)}px) scale(${1 / zoom})`;
+    }
+
+    // At the end everyone throws what they have.
+    const party = t - (stage.duration - .72), shapes = ["#d9775a", "#1f8079", "#f0b93a", "#3f6fd1", "#c4578f"]; let html = "";
+    if (party > 0) for (let i = 0; i < 54; i++) {
+      const [ox, oy] = [[2350, 2215], [2990, 1895], [3280, 2240]][i % 3], a = -Math.PI / 2 + (chance(i) - .5) * 2.6, far = (90 + 230 * chance(i + 60)) * out(party / .6), late = party - .03 * (i % 3);
+      if (late < 0) continue;
+      const bx = ox + Math.cos(a) * far, by = oy + Math.sin(a) * far + 260 * late ** 2, r = 8 + 9 * chance(i + 120), turn = 400 * late * (chance(i + 7) - .5) + 360 * chance(i + 3), c = shapes[i % 5];
+      html += `<g transform="translate(${bx} ${by}) rotate(${turn}) scale(${out(late / .15)})">${i % 4 === 0 ? `<circle r="${r * .7}" fill="${c}"/>` : i % 4 === 1 ? `<path d="M${-r} 0 Q0 ${-r * 1.6} ${r} 0" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>` : `<rect x="${-r}" y="${-r * .45}" width="${2 * r}" height="${r * .9}" rx="2" fill="${c}"/>`}</g>`;
+    }
+    $("bits").innerHTML = html;
+  });
+</script>

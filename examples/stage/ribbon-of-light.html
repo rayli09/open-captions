@@ -1,0 +1,154 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  Notes about a tedious job pile up in the room, in front of the people and behind them.
+  Then a ribbon of light flies in, circles the two, puffs every note away, and writes its
+  loops through the question as they ask it.
+  Suits a before and after: a problem that is listed, then the turn.
+  Why it works: the ribbon is in the room. It passes behind heads and in front of
+  shoulders, its light falls on their clothes, and each note goes when it is touched.
+  Change first: `chores` (what is on the notes, and the word that brings them), `line`,
+  then `PATH`: when the ribbon's head is where, and how near. Nearness above 0 is in front.
+  Craft: the ribbon is a flat pen held at one angle, so it swells and thins as it turns.
+  Its tail is only its own past, so nothing has to be animated but the head.
+  Layers: plate and a "subject" cut-out. Font: Charter, Helvetica Neue (both come with
+  macOS). 1920x1080, shutter 180, samples 8.
+  After "Claude Duet: Work has a new rhythm", a film by Anthropic.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  #room, #room > * { position: absolute; inset: 0; }
+  #room { transform-origin: 50% 55%; }
+  #room > canvas { width: 100%; height: 100%; }
+  [data-layer="plate"] { filter: brightness(.42) contrast(1.12) saturate(.72); }
+  #shade { background: radial-gradient(70% 75% at 50% 48%, transparent 45%, rgb(0 6 10 / .72)), rgb(0 32 44 / .2); }
+  .note { position: absolute; display: flex; align-items: center; gap: 13px; padding: 13px 20px 13px 13px; border-radius: 19px; white-space: pre;
+    background: linear-gradient(100deg, rgb(233 238 238 / .93), rgb(206 216 217 / .86)); color: #1d2426; font: 600 23px/1.24 "Helvetica Neue"; box-shadow: 0 14px 40px rgb(0 0 0 / .3); }
+  .note b { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; font: 600 25px/1 "Helvetica Neue"; color: #fff; }
+  .note small { display: block; font-weight: 400; font-size: 19px; color: #59666a; }
+  #talk, #line { position: absolute; left: 0; right: 0; text-align: center; white-space: pre; color: #fff; }
+  #talk { bottom: 62px; font: 50px/1 Charter; letter-spacing: -.015em; text-shadow: 0 2px 22px rgb(0 0 0 / .8); }
+  #room #line { inset: 742px 0 auto; font: 132px/1 Charter; letter-spacing: -.035em; text-shadow: 0 4px 40px rgb(0 0 0 / .55); }
+  #line span { display: inline-block; }
+</style>
+<div id="room">
+  <canvas data-layer="plate"></canvas>
+  <div id="shade"></div>
+  <div id="far"></div>
+  <canvas id="behind" width="1920" height="1080"></canvas>
+  <canvas id="people" width="1920" height="1080"></canvas>
+  <div id="near"></div>
+  <canvas id="under" width="1920" height="1080"></canvas>
+  <div id="line"></div>
+  <canvas id="over" width="1920" height="1080"></canvas>
+</div>
+<div id="talk"></div>
+<script>
+  const words = stage.words, on = (n) => Math.round(words[n].start * stage.fps) / stage.fps;
+  const clamp = (x) => Math.min(1, Math.max(0, x)), out = (x) => 1 - (1 - clamp(x)) ** 4, both = (x) => (x = clamp(x), x * x * (3 - 2 * x));
+  const $ = (id) => document.getElementById(id);
+
+  // The word that brings them, then sign, colour, title and the small line under it.
+  const chores = [
+    [7, "+", "#2f7f6d", "Add a counter", "Text layer 1"], [9, "0", "#2f7f6d", "Counter", "Starts at 0"],
+    [12, "◆", "#c0563a", "Keyframe 1", "00:03.12"], [12, "◆", "#c0563a", "Keyframe 2", "00:07.40"], [13, "◆", "#c0563a", "Keyframe 3", "00:09.03"], [13, "◆", "#c0563a", "Keyframe 4", "00:11.27"], [13, "◆", "#c0563a", "Keyframe 5", "00:15.08"],
+    [15, "↻", "#3d6b9e", "Update the counter", "0 → 1"], [16, "◆", "#c0563a", "Keyframe 6", "00:18.44"], [17, "↻", "#3d6b9e", "Update the counter", "1 → 2"],
+    [19, "▸", "#444c50", "A truck went by", "00:21.19"], [19, "◆", "#c0563a", "Keyframe 7", "00:21.19"], [20, "↻", "#3d6b9e", "Update the counter", "2 → 3"], [21, "▸", "#444c50", "A truck went by", "00:24.02"],
+    [22, "◆", "#c0563a", "Keyframe 8", "00:24.02"], [23, "↻", "#3d6b9e", "Update the counter", "3 → 4"], [24, "▸", "#444c50", "Another truck", "00:26.31"], [24, "◆", "#c0563a", "Keyframe 9", "00:26.31"],
+    [25, "!", "#a8842c", "Keyframe 6 is late", "Move it 4 frames"], [25, "↻", "#3d6b9e", "Update the counter", "4 → 5"], [26, "▸", "#444c50", "Another truck", "00:29.10"], [26, "◆", "#c0563a", "Keyframe 10", "00:29.10"],
+    [26, "!", "#a8842c", "Counter skips 5", "Check layer 1"], [27, "◆", "#c0563a", "Keyframe 11", "00:33.45"], [27, "↻", "#3d6b9e", "Update the counter", "5 → 6"], [27, "▸", "#444c50", "Another truck", "00:36.20"],
+  ];
+  // Where notes hang: x, y, and how near. 1 is the plane of the people.
+  const PLACES = [
+    [610, 150, .86], [1210, 175, .9], [330, 330, 1.1], [960, 95, .8], [1560, 320, 1.1], [820, 275, .74], [1650, 130, 1], [190, 190, 1], [1085, 330, .72], [960, 480, .78],
+    [250, 800, 1.45], [1420, 480, .82], [1640, 640, 1.3], [500, 465, .8], [1730, 455, 1.15], [120, 500, 1.35], [980, 640, .84], [1250, 60, .95], [360, 60, 1.05], [1500, 860, 1.6],
+    [690, 60, .8], [90, 960, 2.3], [1830, 250, 1.5], [1840, 930, 2.5], [985, 775, 1.25], [70, 60, 1.9],
+  ];
+  // The head of the ribbon: when, where, how near.
+  const HIT = on(28), ASK = on(33);
+  const PATH = [
+    [HIT - .32, -260, 900, 2.6], [HIT - .16, 60, 560, 2.2], [HIT, 330, 190, 1.2], [HIT + .12, 760, 130, -.6], [HIT + .24, 1250, 230, -.9], [HIT + .34, 1620, 480, -.1], [HIT + .44, 1560, 780, .9], [HIT + .55, 1010, 900, 1.3],
+    [HIT + .66, 420, 760, 1], [HIT + .75, 210, 480, .1], [HIT + .83, 520, 260, -.8], [HIT + .92, 1080, 200, -.9], [ASK, 1500, 330, -.6], [ASK + .08, 1680, 600, .3], [ASK + .18, 1380, 960, 1.2],
+    [ASK + .3, 620, 985, 1.2], [ASK + .39, 130, 900, 1], [ASK + .47, 90, 800, .8], [ASK + .56, 300, 845, .8], [ASK + .68, 700, 800, .8], [ASK + .76, 800, 705, .7], [ASK + .82, 710, 665, .6], [ASK + .88, 645, 740, .5],
+    [ASK + .96, 810, 870, .6], [ASK + 1.06, 1140, 800, .7], [ASK + 1.13, 1230, 705, .7], [ASK + 1.19, 1140, 665, .6], [ASK + 1.25, 1080, 740, .5], [ASK + 1.33, 1260, 870, .6], [ASK + 1.46, 1660, 820, .8], [ASK + 1.62, 2050, 560, 1.1], [ASK + 1.8, 2500, 300, 1.4],
+  ];
+  const mix = (a, b, c, d, u) => .5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u ** 3);
+  function head(t) {
+    const n = Math.min(PATH.length - 2, Math.max(0, PATH.findLastIndex(([at]) => at <= t))), at = (i) => PATH[Math.min(PATH.length - 1, Math.max(0, i))];
+    const [a, b, c, d] = [at(n - 1), at(n), at(n + 1), at(n + 2)], u = clamp((t - b[0]) / (c[0] - b[0]));
+    return [1, 2, 3].map((k) => mix(a[k], b[k], c[k], d[k], u));
+  }
+
+  // Each note goes when the ribbon comes nearest to it.
+  const notes = chores.map(([word, sign, colour, title, sub], i) => {
+    const [x, y, near] = PLACES[i], el = Object.assign(document.createElement("div"), { className: "note" });
+    el.innerHTML = `<b style="background:${colour}">${sign}</b><div>${title}<small>${sub}</small></div>`;
+    $(near < 1.02 ? "far" : "near").append(el);
+    let gone = 0, best = Infinity;
+    for (let t = HIT - .1; t < HIT + 1; t += .01) { const [hx, hy] = head(t), far = Math.hypot(hx - x, hy - y); if (far < best) { best = far; gone = t; } }
+    const same = chores.slice(0, i).filter(([w]) => w === word).length;
+    return { el, x, y, near, from: on(word) - .06 + same * .07, gone: gone + best / 2600, blur: near > 1.2 ? (near - 1.1) * 7 : near < .8 ? 1 : 0 };
+  });
+
+  const line = [[33, 34, 35], [36, 37, 38, 39]].flat().map((n) => {
+    const span = Object.assign(document.createElement("span"), { textContent: words[n].text });
+    $("line").append(span, " "); return { span, at: on(n) };
+  });
+  // The calm line below, a few words at a time.
+  const talk = [[1, 3], [4, 9], [10, 13], [14, 16], [17, 21], [22, 27], [28, 32]].map(([a, b]) => ({ from: a, to: b, until: on(b + 1) }));
+
+  // A flat pen along the path: thin where it runs along its own edge, wide across it.
+  const past = (t) => t < ASK + .35 ? .5 : .5 + .62 * both((t - ASK - .35) / .5) - .3 * both((t - ASK - 1.35) / .3);
+  function ribbon(t) {
+    const long = past(t), count = 130, points = [];
+    for (let i = 0; i <= count; i++) { const at = t - long * i / count; if (at < PATH[0][0]) break; const [x, y, near] = head(at); points.push({ x, y, near, part: i / count }); }
+    return points.map((p, i) => {
+      const q = points[Math.min(points.length - 1, i + 1)], o = points[Math.max(0, i - 1)], dx = o.x - q.x, dy = o.y - q.y, l = Math.hypot(dx, dy) || 1;
+      const turn = Math.atan2(dy, dx), flat = .34 + .66 * Math.abs(Math.sin(turn - .55)), size = 15 * Math.max(.45, 1 + p.near * .55) * flat * Math.min(1, p.part * 16) ** .6 * (1 - p.part) ** .55;
+      return { ...p, nx: -dy / l * size, ny: dx / l * size, shine: .5 + .5 * Math.sin(turn * 2 + 1) };
+    });
+  }
+  function draw(g, points, want) {
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = points[i], b = points[i + 1]; if (!want((a.near + b.near) / 2, a.x)) continue;
+      const s = a.shine; g.fillStyle = g.strokeStyle = `rgb(${226 + 29 * s} ${98 + 84 * s} ${58 + 84 * s})`; g.lineWidth = .8;
+      g.beginPath(); g.moveTo(a.x + a.nx, a.y + a.ny); g.lineTo(b.x + b.nx, b.y + b.ny); g.lineTo(b.x - b.nx, b.y - b.ny); g.lineTo(a.x - a.nx, a.y - a.ny); g.closePath(); g.fill(); g.stroke();
+    }
+  }
+  const soft = document.createElement("canvas"); soft.width = 480; soft.height = 270; const sg = soft.getContext("2d");
+  function lit(id, points, want) {
+    const g = $(id).getContext("2d"); g.clearRect(0, 0, 1920, 1080);
+    sg.clearRect(0, 0, 480, 270); sg.save(); sg.scale(.25, .25); draw(sg, points, want); sg.restore();
+    g.globalCompositeOperation = "lighter"; g.filter = "blur(26px)"; g.globalAlpha = .75; g.drawImage(soft, 0, 0, 1920, 1080);
+    g.filter = "none"; g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; draw(g, points, want);
+  }
+
+  stage.draw((t) => {
+    t += 1e-6;
+    $("room").style.transform = `scale(${1.02 + .035 * t / stage.duration})`;
+    for (const { el, x, y, near, from, gone, blur } of notes) {
+      const come = out((t - from) / .4), go = clamp((t - gone) / .42), here = t >= from && go < 1;
+      el.style.display = here ? "" : "none"; if (!here) continue;
+      const drift = (t - from) * 5 * near;
+      el.style.transform = `translate(${x}px, ${y - drift}px) translate(-50%, -50%) scale(${near * (.8 + .2 * come) * (1 + .35 * out(go))}) translateY(${-60 * out(go)}px)`;
+      el.style.opacity = clamp((t - from) / .12) * (1 - both(go * 1.15)); el.style.filter = blur + go > 0 ? `blur(${blur / near + 26 * out(go)}px)` : "";
+    }
+
+    const points = t > PATH[0][0] ? ribbon(t) : [], writing = t > ASK + .4;
+    lit("behind", points, (near) => near < 0);
+    // Their clothes take a little of its light.
+    const p = $("people").getContext("2d"); p.globalCompositeOperation = "copy"; p.filter = "brightness(.66) contrast(1.1) saturate(.82)"; p.drawImage(stage.image("subject"), 0, 0); p.filter = "none"; p.globalCompositeOperation = "source-atop";
+    p.fillStyle = "rgb(0 24 34 / .22)"; p.fillRect(0, 0, 1920, 1080);
+    for (let i = 0; i < points.length; i += 8) { const { x, y, near, part } = points[i], r = 300, glow = p.createRadialGradient(x, y, 0, x, y, r); glow.addColorStop(0, `rgb(255 140 86 / ${.075 * (1 - part) * (near < 0 ? .5 : 1)})`); glow.addColorStop(1, "rgb(255 140 86 / 0)"); p.fillStyle = glow; p.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    // While it writes, its loops go behind the words on the way up, and in front on the way down.
+    lit("under", points, (near) => near >= 0 && writing && near >= .62);
+    lit("over", points, (near) => near >= 0 && !(writing && near >= .62));
+
+    for (const { span, at } of line) {
+      const since = t - at + .05, p = out(since / .45); span.style.opacity = clamp(since / .09); span.style.transform = `translateY(${(1 - p) * 46}px) rotate(${(1 - p) * 5}deg)`;
+      const w = both((since - .12) / .4); span.style.color = `rgb(255 ${150 + 105 * w} ${100 + 155 * w})`;
+    }
+    const now = talk.find(({ from, until }) => t >= on(from) && t < until);
+    $("talk").replaceChildren(...(now ? words.slice(now.from, now.to + 1).flatMap((w, i) => { const s = document.createElement("span"); s.textContent = w.text; s.style.opacity = clamp((t - on(now.from + i)) / .1); return [s, " "]; }) : []));
+  });
+</script>
