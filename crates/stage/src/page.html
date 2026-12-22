@@ -33,7 +33,9 @@
                                around them
   stage.ride(1.2)              after `track`: how the background moved since
                                1.2 s, as CSS matrix() numbers. data-ride="1.2"
-                               on an element does it for you
+                               on an element does it for you. For one thing in the
+                               shot, `track --on` its box, --name it, and use
+                               stage.ride(1.2, "jacket"), data-ride="1.2 jacket"
   stage.image("plate")         this frame's picture, for drawImage or a texture
   stage.shader(canvas, code)   a WebGL 2 fragment shader over a whole canvas. The code
                                gets `in vec2 at`, 0 to 1 from the top left, and sets

@@ -13,7 +13,7 @@ use crate::hear::Sound;
 use crate::look::Look;
 use crate::over::Patch;
 use crate::server::Serve;
-use crate::track::Track;
+use crate::track::Tracks;
 use crate::video::{Pixels, Planes, Quality, Writer};
 
 /// Motion blur: how long the shutter stays open and how often it looks.
@@ -50,7 +50,7 @@ pub(crate) fn script(stage: &Stage) -> Result<String, String> {
         "duration": stage.duration(),
         "layers": stage.layers(),
         "look": Look::open(stage)?,
-        "track": Track::open(stage)?,
+        "tracks": Tracks::open(stage)?,
         "sound": Sound::open(stage)?,
     });
     Ok(include_str!("stage.js").replace("__CLIP__", &clip.to_string()))

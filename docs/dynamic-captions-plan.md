@@ -47,7 +47,8 @@ Done means both:
 | `look` | Shot cuts, faces, people, writing already in the picture, and areas that stay free, with their brightness, detail and colour | Works, on a Mac |
 | `matte` | Soft cut-outs of a person or a named object, as layers, and a list of the separate pieces it caught | Works for people, on macOS 14 or later; `--pick x,y` keeps one of several. Most hands and dark cloth hold. Furniture beside a person can come and go, and a very fast hand can drop for a few frames |
 | `room` | The footage without its cut-outs, from moments when nobody stood there | Works. What was always hidden is guessed as a smooth blur, and it says how much that is. About 0.15 s per 1080p frame |
-| `track` | How the background moves, so words stay on a wall | Works for flat or distant backgrounds, within one shot |
+| `track` | How the background moves, so words stay on a wall; with `--on`, how one thing moves, so they stay on a jacket or a cup | Works for flat or distant backgrounds, and for things with some pattern that shift, turn and come closer, within one shot. When a hand hides the thing it is carried straight over the gap, and `track` says when |
+| `letters` | The curves of a font's letters, as shapes to draw, bend, cut or take apart | Works for .ttf, .otf, .ttc and variable fonts. No kerning |
 | `stage` | A page of any size with the footage, cut-outs and word times loaded and the clock wired up | Works |
 | `see` | Stills and frame strips of a page or a video, plus crops and enlargements | Works |
 | `probe` | Colours and places read off a page or a video, frame by frame | Works |
@@ -66,7 +67,7 @@ stage.layers   plate, and cut-outs by name
 stage.draw(fn) runs at every moment drawn; the same time always draws the same
 stage.look     what `look` found: shots with free areas, moments with faces
 stage.loud(t)  how loud the voice is, after `hear`
-stage.ride(t)  how the background moved since then, after `track`
+stage.ride(t)  how the background moved since then, after `track`; stage.ride(t, "jacket") for one thing
 stage.still(layer, t)  a picture from another moment
 stage.shader(canvas, code)  a fragment shader, without the setup
 ```

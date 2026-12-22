@@ -1,5 +1,8 @@
 //! How the camera moves, read from the background, so words can stay fixed to
-//! a wall or a street while the shot moves around them.
+//! a wall or a street while the shot moves around them. Or how one thing in the
+//! shot moves, so words can stay on a jacket or a cup.
+
+use std::collections::BTreeMap;
 
 use image::{imageops, GrayImage};
 use serde::{Deserialize, Serialize};
@@ -16,39 +19,66 @@ const STILL: Matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Track {
-    /// For every frame: where the background of its shot's first frame is now.
+    /// For every frame: where what is followed has gone since its shot's first frame.
     pub frames: Vec<Matrix>,
     /// The first frame of each shot. Nothing carries over a cut.
     pub shots: Vec<u32>,
     /// How far off each frame may be, in pixels. Large where the background is
     /// flat, or moves in several ways at once.
     pub error: Vec<f64>,
+    /// The frames where a thing was hidden. It is carried straight over them.
+    pub lost: Vec<u32>,
 }
 
-impl Track {
-    pub fn open(stage: &Stage) -> Result<Option<Self>, String> {
+/// The name of the background among what a stage follows.
+pub const BACKGROUND: &str = "background";
+
+/// Everything a stage follows, by name.
+#[derive(Debug, Default, Serialize, Deserialize)]
+pub struct Tracks(pub BTreeMap<String, Track>);
+
+impl Tracks {
+    pub fn open(stage: &Stage) -> Result<Self, String> {
         let path = stage.dir.join("track.json");
         if !path.exists() {
-            return Ok(None);
+            return Ok(Self::default());
         }
         let raw = std::fs::read(&path).map_err(|e| format!("reading track.json: {e}"))?;
         serde_json::from_slice(&raw)
-            .map(Some)
-            .map_err(|e| format!("reading track.json: {e}"))
+            .map_err(|e| format!("reading track.json: {e}. Run `track` on this stage again"))
+    }
+
+    pub fn save(&self, stage: &Stage) -> Result<std::path::PathBuf, String> {
+        let path = stage.dir.join("track.json");
+        let json = serde_json::to_string(self).map_err(|e| e.to_string())?;
+        std::fs::write(&path, json).map_err(|e| format!("writing {}: {e}", path.display()))?;
+        Ok(path)
     }
 }
 
-/// Follows the background of a stage. Layers named in `skip` are left out:
-/// people move on their own.
+/// What to follow.
+pub enum Target {
+    /// The background, without the layers named: people move on their own.
+    Background { skip: Vec<String> },
+    /// What fills this box in the first frame of the footage: x, y, width, height.
+    Thing([u32; 4]),
+}
+
+/// Follows the background of a stage, or one thing in it.
 pub fn track(
     stage: &Stage,
-    skip: &[String],
+    target: &Target,
     mut progress: impl FnMut(u32),
 ) -> Result<Track, String> {
     let footage = Footage::open(stage)?;
     let load = |layer: &str, frame: u32| {
         let path = frame_file(&stage.layer(layer), frame);
         image::open(&path).map_err(|e| format!("reading {}: {e}", path.display()))
+    };
+    // A thing is small in the picture, so it is looked at closer.
+    let (skip, thing, sizes) = match target {
+        Target::Background { skip } => (skip.as_slice(), None, [480, 160, 60]),
+        Target::Thing(area) => (&[][..], Some(area), [960, 320, 120]),
     };
     let mut tiny = Vec::new();
     let mut views = Vec::new();
@@ -67,7 +97,7 @@ pub fn track(
             });
             masks.push(alpha);
         }
-        views.push(View::pyramid(&imageops::grayscale(&picture), &masks));
+        views.push(View::pyramid(&imageops::grayscale(&picture), &masks, sizes));
         progress(frame + 1);
     }
     let shots = cuts(&tiny);
@@ -76,24 +106,46 @@ pub fn track(
         frames: Vec::new(),
         shots: shots.clone(),
         error: Vec::new(),
+        lost: Vec::new(),
     };
     // Every frame is matched to a key frame, not to the one before, so small
     // errors do not add up. A new key is taken when the old one leaves view.
+    // Too little to hold a small thing by for the wall's freer movement.
+    let stiff = thing.is_some();
+    let full = views[0][0].w;
+    let keep = |frame: u32, at: &Matrix| -> Vec<View> {
+        let view = views[frame as usize].iter();
+        match thing {
+            Some(area) => view.map(|v| v.within(area, at, full, scale)).collect(),
+            None => view.cloned().collect(),
+        }
+    };
+    let mut key_view = keep(0, &STILL);
     let (mut key, mut key_at) = (0, STILL);
     let (mut last, mut speed) = (STILL, STILL);
     for frame in 0..stage.frames {
         if shots.contains(&frame) {
             (key, key_at, last, speed) = (frame, STILL, STILL, STILL);
+            key_view = keep(key, &key_at);
             out.frames.push(STILL);
             out.error.push(0.0);
             continue;
         }
         let guess = times(&speed, &last);
-        let mut found = fit(&views[key as usize], &views[frame as usize], guess);
-        if found.overlap < 0.6 && key + 1 < frame {
+        let mut found = fit(&key_view, &views[frame as usize], guess, stiff);
+        if found.overlap < 0.6 && key + 1 < frame && !out.lost.contains(&(frame - 1)) {
             key = frame - 1;
             key_at = out.frames[key as usize].map_scale(1.0 / scale);
-            found = fit(&views[key as usize], &views[frame as usize], speed);
+            key_view = keep(key, &key_at);
+            found = fit(&key_view, &views[frame as usize], speed, stiff);
+        }
+        if !found.error.is_finite() || (stiff && found.alike < ALIKE) {
+            // Lost, perhaps behind a hand. Look for it again where it was last.
+            out.lost.push(frame);
+            out.frames.push(out.frames[frame as usize - 1]);
+            out.error.push(f64::from(stage.footage.0));
+            speed = STILL;
+            continue;
         }
         speed = inverse(&last).map_or(STILL, |back| times(&found.matrix, &back));
         last = found.matrix;
@@ -101,7 +153,27 @@ pub fn track(
             .push(times(&found.matrix, &key_at).map_scale(scale));
         out.error.push(found.error * scale);
     }
+    bridge(&mut out);
     Ok(out)
+}
+
+/// Below this a thing is not itself any more: something is in front of it.
+const ALIKE: f64 = 0.8;
+
+/// Carries a thing straight from where it was lost to where it was found again.
+fn bridge(track: &mut Track) {
+    let lost = &track.lost;
+    for &frame in lost {
+        let from = frame as usize - 1;
+        let Some(to) = (from + 1..track.frames.len()).find(|i| !lost.contains(&(*i as u32))) else {
+            return;
+        };
+        if !track.shots.contains(&(to as u32)) {
+            let (a, b) = (track.frames[from], track.frames[to]);
+            let step = 1.0 / (to - from) as f64;
+            track.frames[from + 1] = std::array::from_fn(|i| a[i] + (b[i] - a[i]) * step);
+        }
+    }
 }
 
 trait Scaled {
@@ -142,7 +214,8 @@ pub fn inverse([a, b, c, d, e, f]: &Matrix) -> Option<Matrix> {
     })
 }
 
-/// One frame at one size: soft brightness, and where the background shows.
+/// One frame at one size: soft brightness, and where to look at it.
+#[derive(Clone)]
 struct View {
     w: usize,
     h: usize,
@@ -152,8 +225,8 @@ struct View {
 
 impl View {
     /// The largest size first.
-    fn pyramid(grey: &GrayImage, masks: &[GrayImage]) -> Vec<Self> {
-        [480, 160, 60]
+    fn pyramid(grey: &GrayImage, masks: &[GrayImage], sizes: [u32; 3]) -> Vec<Self> {
+        sizes
             .into_iter()
             .map(|long| {
                 let side = grey.width().max(grey.height());
@@ -183,6 +256,23 @@ impl View {
             .collect()
     }
 
+    /// Only what the box holds, once it has moved by `at`. The box is in pixels
+    /// of the footage, `at` in those of the largest view, `full` wide and `scale`
+    /// times smaller.
+    fn within(&self, area: &[u32; 4], at: &Matrix, full: usize, scale: f64) -> Self {
+        let mut view = self.clone();
+        let back = inverse(at).unwrap_or(STILL);
+        let [left, top, w, h] = area.map(|v| f64::from(v) / scale);
+        let up = full as f64 / self.w as f64;
+        for (i, clear) in view.clear.iter_mut().enumerate() {
+            let (x, y) = ((i % self.w) as f64 * up, (i / self.w) as f64 * up);
+            let u = back[0] * x + back[2] * y + back[4] - left;
+            let v = back[1] * x + back[3] * y + back[5] - top;
+            *clear &= (0.0..w).contains(&u) && (0.0..h).contains(&v);
+        }
+        view
+    }
+
     /// Brightness and its slope at a point between pixels.
     fn at(&self, x: f64, y: f64) -> Option<(f64, f64, f64)> {
         if !(x >= 0.0 && y >= 0.0) {
@@ -207,16 +297,19 @@ struct Fit {
     /// How much of the key frame's background is still in view.
     overlap: f64,
     error: f64,
+    alike: f64,
 }
 
 /// The movement that best carries `key` onto `now`, from coarse to fine
-/// (Lucas-Kanade, allowing for a change in exposure).
-fn fit(key: &[View], now: &[View], guess: Matrix) -> Fit {
+/// (Lucas-Kanade, allowing for a change in exposure). Stiff: it only shifts,
+/// turns and grows.
+fn fit(key: &[View], now: &[View], guess: Matrix, stiff: bool) -> Fit {
     let full = key[0].w as f64;
     let mut done = Fit {
         matrix: guess,
         overlap: 0.0,
         error: f64::INFINITY,
+        alike: 0.0,
     };
     for (key, now) in key.iter().zip(now).rev() {
         let size = key.w as f64 / full;
@@ -251,6 +344,15 @@ fn fit(key: &[View], now: &[View], guess: Matrix) -> Fit {
                             sums[r][c] += trust * row[r] * row[c];
                         }
                     }
+                }
+            }
+            if stiff {
+                // Only shift, turn and zoom: a = d and b = -c weigh more than any pixel.
+                let firm = 1e3 * (sums[0][0] + sums[1][1] + sums[2][2] + sums[3][3]);
+                for (r, c, sign) in [(0, 3, -1.0), (1, 2, 1.0)] {
+                    sums[r][r] += firm;
+                    sums[c][c] += firm;
+                    sums[r][c] += sign * firm;
                 }
             }
             for r in 1..8 {
@@ -296,7 +398,28 @@ fn fit(key: &[View], now: &[View], guess: Matrix) -> Fit {
         }
         done.matrix = m.map_scale(1.0 / size);
     }
+    done.alike = alike(&key[0], &now[0], &done.matrix);
     done
+}
+
+/// How alike the two pictures are once moved, from 0 to 1, whatever the exposure.
+fn alike(key: &View, now: &View, m: &Matrix) -> f64 {
+    let (mut n, mut a, mut b, mut aa, mut bb, mut ab) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+    for i in (0..key.light.len()).filter(|i| key.clear[*i]) {
+        let (x, y) = ((i % key.w) as f64, (i / key.w) as f64);
+        let (u, v) = (m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
+        if let Some((p, _, _)) = now.at(u, v) {
+            let q = f64::from(key.light[i]);
+            (n, a, b) = (n + 1.0, a + p, b + q);
+            (aa, bb, ab) = (aa + p * p, bb + q * q, ab + p * q);
+        }
+    }
+    let spread = ((n * aa - a * a) * (n * bb - b * b)).max(0.0).sqrt();
+    if spread > 0.0 {
+        ((n * ab - a * b) / spread).max(0.0)
+    } else {
+        0.0
+    }
 }
 
 /// Solves eight equations; also gives the inverse of their left side.
@@ -336,6 +459,8 @@ fn solve(sums: [[f64; 9]; 8]) -> Option<([f64; 8], [[f64; 8]; 8])> {
 mod tests {
     use super::*;
 
+    const SIZES: [u32; 3] = [480, 160, 60];
+
     /// A textured wall seen through a camera at `m`.
     fn wall(m: &Matrix) -> GrayImage {
         let back = inverse(m).expect("the test moves are real");
@@ -365,9 +490,9 @@ mod tests {
                     p.0 = [20];
                 }
             }
-            View::pyramid(&picture, &[mask])
+            View::pyramid(&picture, &[mask], SIZES)
         };
-        let found = fit(&shot(&STILL, 150), &shot(&moved, 230), STILL);
+        let found = fit(&shot(&STILL, 150), &shot(&moved, 230), STILL, false);
         for (x, y) in [(0.0, 0.0), (480.0, 0.0), (0.0, 270.0), (480.0, 270.0)] {
             let at = |m: &Matrix| (m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
             let (a, b) = (at(&found.matrix), at(&moved));
@@ -378,8 +503,52 @@ mod tests {
     }
 
     #[test]
+    fn a_thing_is_followed_over_a_still_wall() {
+        let moved = [1.02, 0.05, -0.05, 1.02, 14.0, 6.0];
+        let area = [150, 80, 160, 130];
+        let shot = |m: &Matrix| {
+            let back = inverse(m).expect("the test moves are real");
+            let (still, thing) = (wall(&[1.0, 0.0, 0.0, 1.0, 7.0, 3.0]), wall(m));
+            let picture = GrayImage::from_fn(480, 270, |x, y| {
+                let (fx, fy) = (f64::from(x), f64::from(y));
+                let u = back[0] * fx + back[2] * fy + back[4];
+                let v = back[1] * fx + back[3] * fy + back[5];
+                let on = (140.0..320.0).contains(&u) && (70.0..220.0).contains(&v);
+                *if on { &thing } else { &still }.get_pixel(x, y)
+            });
+            View::pyramid(&picture, &[], SIZES)
+        };
+        let first: Vec<View> = shot(&STILL)
+            .iter()
+            .map(|v| v.within(&area, &STILL, 480, 1.0))
+            .collect();
+        let found = fit(&first, &shot(&moved), STILL, true).matrix;
+        for (x, y) in [(150.0, 80.0), (310.0, 80.0), (150.0, 210.0), (310.0, 210.0)] {
+            let at = |m: &Matrix| (m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
+            let (a, b) = (at(&found), at(&moved));
+            let off = (a.0 - b.0).hypot(a.1 - b.1);
+            assert!(off < 1.0, "corner {x},{y} is {off:.2} pixels off");
+        }
+    }
+
+    #[test]
+    fn a_hidden_thing_is_carried_straight_to_where_it_comes_out() {
+        let at = |x: f64| [1.0, 0.0, 0.0, 1.0, x, 0.0];
+        let mut track = Track {
+            frames: [0.0, 10.0, 10.0, 10.0, 40.0, 40.0].map(at).to_vec(),
+            shots: vec![0],
+            error: vec![0.0; 6],
+            lost: vec![2, 3, 5],
+        };
+        bridge(&mut track);
+        let x: Vec<f64> = track.frames.iter().map(|m| m[4]).collect();
+        assert_eq!(x, [0.0, 10.0, 20.0, 30.0, 40.0, 40.0]);
+    }
+
+    #[test]
     fn a_blank_wall_is_not_trusted() {
-        let blank = View::pyramid(&GrayImage::from_pixel(480, 270, image::Luma([90])), &[]);
-        assert!(fit(&blank, &blank, STILL).error > 100.0);
+        let grey = GrayImage::from_pixel(480, 270, image::Luma([90]));
+        let blank = View::pyramid(&grey, &[], SIZES);
+        assert!(fit(&blank, &blank, STILL, false).error > 100.0);
     }
 }

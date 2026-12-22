@@ -103,8 +103,9 @@
       return a + (b - a) * (n % 1);
     },
     // Where something drawn over the background at time `from` is now, as the
-    // six numbers of CSS matrix(). Needs `track`; within one shot.
-    ride(from) { return ride(from); },
+    // six numbers of CSS matrix(), or over a thing followed under a name.
+    // Needs `track`; within one shot.
+    ride(from, on) { return ride(from, on); },
   };
 
   function heard() {
@@ -112,9 +113,9 @@
     return clip.sound;
   }
 
-  function ride(from) {
-    const { track } = clip;
-    if (!track) throw new Error("nothing to ride: run `track` on this stage first");
+  function ride(from, on = "background") {
+    const track = clip.tracks[on];
+    if (!track) throw new Error(`nothing to ride: run \`track\`${on === "background" ? "" : ` with --name ${on}`} on this stage first`);
     const at = frameAt(from);
     const shot = (frame) => track.shots.findLast((start) => start <= frame);
     if (shot(at) !== shot(shown)) return [1, 0, 0, 1, 0, 0];
@@ -191,11 +192,13 @@ ${code}`);
     };
   }
 
-  // <div data-ride="1.2"> stays on the background as it was placed at 1.2 s.
+  // <div data-ride="1.2"> stays on the background as it was placed at 1.2 s;
+  // data-ride="1.2 jacket" stays on what was followed under that name.
   function carry() {
     for (const el of document.querySelectorAll("[data-ride]")) {
+      const [from, on] = el.dataset.ride.split(" ");
       el.style.transformOrigin = `${-el.offsetLeft}px ${-el.offsetTop}px`;
-      el.style.transform = `matrix(${ride(Number(el.dataset.ride))})`;
+      el.style.transform = `matrix(${ride(Number(from), on)})`;
     }
   }
 

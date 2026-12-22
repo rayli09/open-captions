@@ -27,7 +27,8 @@ of the ready looks, `oc stage --style NAME` and edit its page.
    done: borrow a piece, mix several, or make something none of them do.
 3. **Make the page.** Now run what the idea needs: `matte` for words behind
    people, `room` for the place without them, `track` for words that stay on a
-   wall. `shot/index.html` explains itself in its comment: any HTML, CSS, SVG,
+   wall, or with `--on` on one thing that moves, `letters` for a font's curves as
+   shapes. `shot/index.html` explains itself in its comment: any HTML, CSS, SVG,
    canvas or WebGL.
 4. **See it and fix it**, round after round. Keep `oc play` running in the background
    and give the user its link: they watch it move, with sound, as you save. Render
@@ -64,6 +65,8 @@ Findings, not rules. Break one when the idea asks for it.
 - `room` guesses what people always hid: a smooth blur, good behind them or out of
   focus, not bare in the middle of the picture.
 - CSS blend modes mix screen values. Light needs WebGL: `stage.shader`.
+- `track --on` wants a box well inside the thing, free of hands in the first frame.
+  Draw a test box with `data-ride` and `see` it before designing on it.
 - `check` sees words on a canvas only where the page draws them inside `stage.says`.
 - A font that is missing falls back silently in design, loudly in `check`.
 - Leave people's faces and bodies as they were filmed.

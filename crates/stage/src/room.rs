@@ -8,7 +8,7 @@ use image::RgbImage;
 use crate::clip::{frame_file, Stage};
 use crate::footage::Footage;
 use crate::matte::blur;
-use crate::track::{self, inverse, times, Matrix, Track};
+use crate::track::{self, inverse, times, Matrix, Target, Tracks, BACKGROUND};
 
 pub const NAME: &str = "room";
 
@@ -38,9 +38,12 @@ pub fn empty(
     if people.is_empty() {
         return Err("nobody to take away: run `matte` on this stage first".to_string());
     }
-    let track = match Track::open(stage)? {
+    let track = match Tracks::open(stage)?.0.remove(BACKGROUND) {
         Some(track) => track,
-        None => track::track(stage, people, |_| {})?,
+        None => {
+            let skip = people.to_vec();
+            track::track(stage, &Target::Background { skip }, |_| {})?
+        }
     };
     let footage = Footage::open(stage)?;
     let layer = stage.layer(NAME);

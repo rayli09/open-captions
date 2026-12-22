@@ -12,7 +12,7 @@ use open_captions_stage::live::Live;
 use open_captions_stage::look::{Area, Look, Stretch};
 use open_captions_stage::speech;
 use open_captions_stage::video::Quality;
-use open_captions_stage::{captions, matte, page, probe, room, track, Shutter, Stage};
+use open_captions_stage::{captions, letters, matte, page, probe, room, track, Shutter, Stage};
 
 #[derive(Subcommand)]
 pub enum Tools {
@@ -111,16 +111,41 @@ pub enum Tools {
         #[arg(long, value_delimiter = ',')]
         people: Option<Vec<String>>,
     },
-    /// Follow the camera, so words can stay fixed to the background
+    /// Follow the camera, or one thing, so words can stay fixed to it
     ///
     /// Writes track.json. In the page, data-ride="1.2" on an element keeps it
-    /// where it was at 1.2 s; stage.ride(1.2) gives the same as six numbers.
-    /// Noise of a pixel or more means there was too little to follow.
+    /// where it was on the background at 1.2 s; stage.ride(1.2) gives the same as
+    /// six numbers. With --on and --name jacket: data-ride="1.2 jacket" and
+    /// stage.ride(1.2, "jacket"). Noise of a pixel or more means there was too
+    /// little to follow.
     Track {
         dir: PathBuf,
+        /// Follow what fills this box in the first frame, not the background:
+        /// x,y,width,height in pixels of the footage
+        #[arg(long, value_parser = numbers::<u32, 4>, requires = "name", conflicts_with = "skip")]
+        on: Option<[u32; 4]>,
+        /// What the page calls it
+        #[arg(long, requires = "on")]
+        name: Option<String>,
         /// Layers that move on their own. Default: every cut-out
         #[arg(long, value_delimiter = ',')]
         skip: Option<Vec<String>>,
+    },
+    /// The curves of a font's letters, to draw, bend, cut or take apart in a page
+    ///
+    /// Prints JSON: each letter's place on the line and its outline as SVG path data,
+    /// for <path d> or new Path2D(). 1000 units to the em, feet at 0, down is more.
+    /// Letters are set without kerning.
+    Letters {
+        /// A .ttf, .otf or .ttc file
+        font: PathBuf,
+        text: String,
+        /// A setting of a variable font, like wght=700
+        #[arg(long, value_parser = axis)]
+        axis: Vec<(String, f32)>,
+        /// Which font of a .ttc file, from 0
+        #[arg(long, default_value_t = 0)]
+        index: u32,
     },
     /// Draw a stage's page, or a video, at chosen moments, as one PNG
     See {
@@ -396,7 +421,25 @@ pub fn run(tool: Tools) -> Result<(), String> {
             println!("{}", stage.layer(room::NAME).display());
             Ok(())
         }
-        Tools::Track { dir, skip } => follow(&dir, skip),
+        Tools::Track {
+            dir,
+            on,
+            name,
+            skip,
+        } => follow(&dir, on.zip(name), skip),
+        Tools::Letters {
+            font,
+            text,
+            axis,
+            index,
+        } => {
+            let set = letters::letters(&font, index, &axis, &text)?;
+            println!(
+                "{}",
+                serde_json::to_string(&set).map_err(|e| e.to_string())?
+            );
+            Ok(())
+        }
         Tools::Probe {
             moments,
             colour,
@@ -743,18 +786,37 @@ fn hear(source: &Path, from: f64, to: Option<f64>) -> Result<(), String> {
     Ok(())
 }
 
-fn follow(dir: &Path, skip: Option<Vec<String>>) -> Result<(), String> {
+fn axis(text: &str) -> Result<(String, f32), String> {
+    let (name, value) = text.split_once('=').ok_or("write it like wght=700")?;
+    let value = value
+        .parse()
+        .map_err(|_| format!("{value} is not a number"))?;
+    Ok((name.to_string(), value))
+}
+
+fn follow(
+    dir: &Path,
+    thing: Option<([u32; 4], String)>,
+    skip: Option<Vec<String>>,
+) -> Result<(), String> {
     let stage = Stage::open(dir)?;
-    let skip = skip.unwrap_or_else(|| stage.cutouts());
-    println!("leaving out: {}", none_or(skip.join(", ")));
-    let found = track::track(&stage, &skip, progress(stage.frames))?;
+    let (target, name) = match thing {
+        Some((area, name)) => (track::Target::Thing(area), name),
+        None => {
+            let skip = skip.unwrap_or_else(|| stage.cutouts());
+            println!("leaving out: {}", none_or(skip.join(", ")));
+            let name = track::BACKGROUND.to_string();
+            (track::Target::Background { skip }, name)
+        }
+    };
+    let found = track::track(&stage, &target, progress(stage.frames))?;
     for (n, start) in found.shots.iter().enumerate() {
         let end = found.shots.get(n + 1).copied().unwrap_or(stage.frames);
         let [a, b, .., e, f] = found.frames[end as usize - 1];
         let (w, h) = (f64::from(stage.width) / 2.0, f64::from(stage.height) / 2.0);
         let [_, _, c, d, ..] = found.frames[end as usize - 1];
-        let errors = &found.error[*start as usize..end as usize];
-        let worst = errors.iter().copied().fold(0.0, f64::max);
+        let seen = (*start..end).filter(|frame| !found.lost.contains(frame));
+        let worst = seen.map(|i| found.error[i as usize]).fold(0.0, f64::max);
         println!(
             "shot {}  {:.2}-{:.2}s  middle moves {:+.0},{:+.0}  zoom {:.3}  turn {:+.1} degrees  noise {worst:.2} pixels",
             n + 1,
@@ -766,10 +828,16 @@ fn follow(dir: &Path, skip: Option<Vec<String>>) -> Result<(), String> {
             b.atan2(a).to_degrees(),
         );
     }
-    let path = stage.dir.join("track.json");
-    let json = serde_json::to_string(&found).map_err(|e| e.to_string())?;
-    std::fs::write(&path, json).map_err(|e| format!("writing {}: {e}", path.display()))?;
-    println!("{}", path.display());
+    for hidden in found.lost.chunk_by(|a, b| a + 1 == *b) {
+        println!(
+            "hidden {:.2}-{:.2}s, carried straight over it",
+            f64::from(hidden[0]) / stage.fps(),
+            f64::from(hidden[hidden.len() - 1] + 1) / stage.fps(),
+        );
+    }
+    let mut tracks = track::Tracks::open(&stage)?;
+    tracks.0.insert(name, found);
+    println!("{}", tracks.save(&stage)?.display());
     Ok(())
 }
 
