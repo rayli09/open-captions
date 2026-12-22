@@ -1,6 +1,6 @@
 # Finished pages
 
-Eighteen pages, each made for one clip. They are here to be read, not picked
+Nineteen pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
@@ -24,6 +24,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [standing-letters](standing-letters.html) | Solid letters stand on a floor under lamps |
 | [racing-clock](racing-clock.html) | A clock as big as the room races down, and its hour lights the room |
 | [framed-on-a-wall](framed-on-a-wall.html) | Things from the story hang on a gallery wall |
+| [room-bursts-open](room-bursts-open.html) | Rings and paper burst the room away behind the people on the punchline |
 | [archive-flicker](archive-flicker.html) | Still words over old film that is swapped every few frames |
 | [two-person-chat](two-person-chat.html) | Each speaker's words fill a bubble on their own side |
 | [out-of-the-sea](out-of-the-sea.html) | Letters rise behind the horizon and light the water; the clip is one still photo |
@@ -52,6 +53,7 @@ Small pieces that work in any design.
 
 **Type**
 - Fill any box using the font's width axis: `loud-tiles`, `fill`.
+- Letters that swing up into place on a spring: `room-bursts-open`, `swing`.
 - Handwriting with no font, from centre lines and a bristle nib: `marker-notes`,
   `strokes` and `pull`.
 - Set text on a surface in perspective, from four points: `on-the-wall`, `plane`.
@@ -59,6 +61,7 @@ Small pieces that work in any design.
 **Footage**
 - Move room and people apart with the `room` layer behind: `through-the-letters`,
   `words-in-the-air`.
+- Wipe the room away and keep the people: `room-bursts-open`, `.ring`.
 - Moving hands never get a clean edge: use still prints as paper cut-outs, swapped
   on a word: `framed-on-a-wall`, `PRINTS` and `scissors`.
 - Change the light on people and room together: `words-in-the-air`, `lamp`;
@@ -82,5 +85,6 @@ Small pieces that work in any design.
   `standing-letters`, `distance` and `trace`.
 - Gilt, brass, plaster and thick paint from a height map: `framed-on-a-wall`, `relief`.
 - Old film that is not a filter, worked in density: `archive-flicker`, `STOCKS`.
+- Bent, flying paper with no 3D: `room-bursts-open`, `fly`.
 - Torn paper and scissor outlines: `paper-collage`, `tear` and `snip`.
 - Film grain that does not smear under motion blur: `one-word-lit`, `#grain`.

@@ -1,0 +1,138 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  The room bursts open behind the people. A quiet line swings up letter by letter as it
+  is said and gets a pen stroke; then, on the punchline, rings in the colours of the
+  painting behind them wipe the room away, and paper flies out. The people stay.
+  Suits: a sign-off, a win, a reveal: one short shout after a calm sentence.
+  Why it works: the calm line makes the burst feel earned, the rings open a tenth of a
+  second before the voice, and the people never leave the picture, so it stays their moment.
+  Change first: `shout`, the word that sets it off; the colours in :root and `papers`; the
+  two sizes. Then `#people`: this clip's cut-out catches a sofa, and clip paths hide it.
+  Craft: `swing` is one spring for height and tilt, with a fast fade. Letters start
+  .08 s before their word is heard, so that they can be read when it is.
+  Needs "plate" and a "subject" cut-out. Rendered with shutter 180.
+  Font: Inter (OFL, put the variable font in this folder).
+  After a ticket advert by @atlastwts on X: the swinging letters, the stroke and the rings.
+-->
+<style>
+  @font-face { font-family: Inter; src: url(InterVariable.ttf); font-weight: 100 900; }
+  :root { --blue: #2f86c8; --coral: #f07f72; --paper: #f7efe6; --ink: #1c1512; }
+  body { margin: 0; overflow: hidden; }
+  body > * { position: absolute; }
+  canvas, svg { inset: 0; width: 100%; height: 100%; }
+  .ring { border-radius: 9999px; }
+  .line { left: 0; width: 100%; text-align: center; white-space: pre; font: 700 100px/1 Inter;
+          font-variation-settings: "opsz" 32; letter-spacing: -.045em; }
+  .line span { display: inline-block; }
+  #calm { top: 868px; font-size: 138px; color: white; text-shadow: 0 4px 40px rgb(0 0 0 / .56); }
+  #loud { top: 22px; font-size: 290px; color: var(--ink); }
+  path { fill: none; stroke: var(--coral); stroke-linecap: round; }
+  /* The sofa comes into the cut-out, on the right from 1.8 to 2.2 s, where his hand is
+     before, and on the left from 1.9 to 2.5 s, where the cut follows an arm. */
+  #people { inset: 0; animation: right .4s 1.8s step-end; }
+  @keyframes right { from { clip-path: polygon(0 0, 100% 0, 100% 790px, 1640px 790px, 1608px 850px, 1592px 920px, 1602px 1000px, 1604px 1080px, 0 100%); } }
+  #people canvas { position: absolute; animation: left .59s 1.9s linear; }
+  @keyframes left {
+    0%, 34% { clip-path: polygon(0 0, 100% 0, 100% 100%, 95px 1080px, 115px 986px, 147px 907px, 222px 785px, 0 785px); }
+    56% { clip-path: polygon(0 0, 100% 0, 100% 100%, 79px 1080px, 101px 977px, 137px 884px, 198px 785px, 0 785px); }
+    97%, 100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 4px 1080px, 65px 950px, 108px 849px, 144px 785px, 0 785px); }
+  }
+</style>
+<canvas data-layer="plate"></canvas>
+<div class="ring" style="background: var(--blue)"></div>
+<div class="ring" style="background: var(--coral)"></div>
+<div class="ring" style="background: var(--paper)"></div>
+<canvas id="bits" width="1920" height="1080"></canvas>
+<div class="line" id="loud"></div>
+<div id="people"><canvas data-layer="subject"></canvas></div>
+<div class="line" id="calm"></div>
+<svg viewBox="0 0 1920 1080"><path id="there" pathLength="1" stroke-width="11" /><path id="back" pathLength="1" stroke-width="8" /></svg>
+<script>
+  const shout = stage.words.findIndex((word) => /^hell/i.test(word.text)), hit = stage.words[shout].start;
+  const [calm, loud, there, back, bits] = ["calm", "loud", "there", "back", "bits"].map((id) => document.getElementById(id));
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+
+  // Letters follow each other by .035 s, or faster if the word is said faster.
+  const letters = [];
+  function set(line, words) {
+    for (const { text, start, end } of words) {
+      const word = document.createElement("span"), step = Math.min(.035, (end - start) / text.length);
+      word.setAttribute("aria-label", text);
+      [...text].forEach((letter, i) => {
+        const span = document.createElement("span");
+        span.textContent = letter;
+        word.append(span);
+        letters.push({ span, at: start - .08 + i * step });
+      });
+      line.append(word, " ");
+    }
+  }
+  set(calm, stage.words.slice(0, shout));
+  set(loud, stage.words.slice(shout));
+
+  // Up from below, tilted, a little past its place, and back.
+  function swing({ span, at }, t) {
+    const since = t - at, off = since < 0 ? 1 : Math.exp(-9.5 * since) * Math.cos(9 * since);
+    span.style.transform = `translateY(${off * .78}em) rotate(${off * 9}deg)`;
+    span.style.opacity = clamp(since / .17);
+  }
+
+  // The pen goes under the last two words, and flicks back.
+  const [first, last] = [...calm.children].slice(-2).map((word) => word.getBoundingClientRect());
+  const left = first.left, right = last.right, pen = stage.words[shout - 1].end - .12;
+  there.setAttribute("d", `M${left} 1022 Q${(left + right) / 2} 1000 ${right} 1004`);
+  back.setAttribute("d", `M${right} 1004 Q${right - 130} 1012 ${right - 230} 1034`);
+  function ink(path, part) {
+    path.style.strokeDasharray = `${part} 2`;
+    path.style.opacity = part > 0 ? 1 : 0;
+  }
+
+  const papers = ["#f07f72", "#2f86c8", "#c93d3a", "#e3b04f"];
+  const chance = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+  const shade = (hex, by) => `rgb(${[1, 3, 5].map((n) => Math.min(255, parseInt(hex.slice(n, n + 2), 16) * by)).join()})`;
+  const g = bits.getContext("2d");
+  const sheets = 14, scraps = 130;
+  function fly(t) {
+    g.clearRect(0, 0, 1920, 1080);
+    if (t < 0) return;
+    for (let i = 0; i < sheets + scraps; i++) {
+      const sheet = i < sheets, colour = papers[(i + (i >> 1)) % papers.length];
+      // Sheets leave to the two sides only: the words are above.
+      const fan = (Math.floor(i / 2) + chance(i)) / (sheets / 2) * 1.7 - .75;
+      const turn = sheet ? (i % 2 ? Math.PI - fan : fan) : chance(i) * 2 * Math.PI;
+      const far = sheet ? 780 + chance(i + 200) * 260 : 440 + chance(i + 200) * 1100;
+      const out = far * (1 - Math.exp(-5 * t)) + 30 * t;
+      g.save();
+      g.translate(960 + Math.cos(turn) * out * 1.1, 480 + Math.sin(turn) * out * .75 + 70 * t * t);
+      g.rotate(chance(i + 400) * 6 + t * (chance(i + 500) - .5) * 5);
+      if (sheet) {
+        // Bent paper: thin slices along a wave, lit by their slope. A canvas filter here is many times slower.
+        const phase = chance(i + 600) * 6 + t * 5;
+        for (let x = 0; x < 180; x += 3) {
+          const along = x / 180 * 3.4 + phase;
+          g.fillStyle = shade(colour, 1 + .2 * Math.cos(along));
+          g.fillRect(x - 90, Math.sin(along) * 16 - 42, 3.6, 84);
+        }
+      } else {
+        g.fillStyle = colour;
+        g.fillRect(-9, -3, 8 + chance(i + 700) * 14, 6);
+      }
+      g.restore();
+    }
+  }
+
+  stage.draw((t) => {
+    for (const letter of letters) swing(letter, t);
+    // Each ring starts a little after the one outside it.
+    document.querySelectorAll(".ring").forEach((ring, i) => {
+      const p = clamp((t - hit + .1 - i * .05) / .36), high = p ** 2 * 2300, wide = high + 900 * clamp(p * 3);
+      Object.assign(ring.style, { width: `${wide}px`, height: `${high}px`, left: `${960 - wide / 2}px`, top: `${480 - high / 2}px` });
+    });
+    fly(t - hit);
+    ink(there, 1 - (1 - clamp((t - pen) / .2)) ** 2);
+    ink(back, clamp((t - pen - .2) / .1));
+    // Cut, not faded: the burst takes over.
+    for (const part of [calm, there, back]) part.style.visibility = t < hit - .02 ? "" : "hidden";
+  });
+</script>
