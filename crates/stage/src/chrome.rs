@@ -32,7 +32,7 @@ pub struct Chrome {
 
 /// The build without windows comes first: on a Mac, each full Chrome shows in the
 /// Dock as it starts.
-fn find() -> Result<PathBuf, String> {
+pub fn find() -> Result<PathBuf, String> {
     if let Some(path) = std::env::var_os("OPEN_CAPTIONS_CHROME") {
         return Ok(PathBuf::from(path));
     }

@@ -67,6 +67,9 @@ oc check shot                                 # can people read it, and is it on
 oc render shot out.mp4 --shutter 180          # finished video, with motion blur (slower)
 ```
 
+Have a second Mac? `oc render shot out.mp4 --on HOST` does the work there. It needs `ffmpeg` and
+an ssh login without a password; `oc` sends the rest, your fonts included.
+
 `matte` needs a Mac. There are more tools for finding faces and free space,
 following the camera and matching a reference: see `oc --help`.
 

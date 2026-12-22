@@ -1,6 +1,7 @@
 //! open-captions command line: subtitles from presets, and the dynamic caption
 //! tools.
 
+mod away;
 mod stage;
 
 use std::path::{Path, PathBuf};
@@ -51,6 +52,9 @@ enum Commands {
         /// Write the video slowly, a little closer to the picture
         #[arg(long)]
         best: bool,
+        /// Render on another Mac, as `render` does
+        #[arg(long, value_name = "HOST", env = "OPEN_CAPTIONS_ON")]
+        on: Option<String>,
     },
 }
 
@@ -89,8 +93,8 @@ fn run() -> Result<(), String> {
             println!("{}", out.display());
             Ok(())
         }
-        Commands::Burn { video, out, words, style, best } => {
-            stage::burn(&video, &out, &read_words(&words)?, &style, best)
+        Commands::Burn { video, out, words, style, best, on } => {
+            stage::burn(&video, &out, &read_words(&words)?, &style, best, on.as_deref())
         }
     }
 }

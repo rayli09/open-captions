@@ -47,4 +47,8 @@ oc see shot look.png --at 1.2
 oc render shot out.mp4
 ```
 
+## Render on another Mac
+
+`render` and `burn` take `--on HOST`, where `HOST` is a Mac of the same kind that `ssh HOST` reaches without a password. It needs `ffmpeg` and nothing else: `oc` sends itself, its Chrome, your fonts, the clip and the page to `~/.cache/open-captions` there, and later sends only what changed. Renders wait for each other there. Set `OPEN_CAPTIONS_ON=HOST` to always do so.
+
 See the [CLI reference](/cli/) for the options, and the [README](https://github.com/rayli09/open-captions#dynamic-captions) for dynamic captions.

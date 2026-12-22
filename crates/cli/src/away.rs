@@ -1,0 +1,180 @@
+//! Renders on another Mac, over ssh. That Mac needs ffmpeg and nothing else: this
+//! program, its Chrome, the fonts, the clip and the stage are all sent, into
+//! ~/.cache/open-captions, and only what changed is sent again.
+
+use std::collections::hash_map::DefaultHasher;
+use std::fs::File;
+use std::hash::{Hash, Hasher};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+use open_captions_stage::{chrome, Stage};
+
+const HOME: &str = ".cache/open-captions";
+const SSH: [&str; 4] = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10"];
+
+/// `options` go to `render` there as they are.
+pub fn render(host: &str, stage: &Stage, out: &Path, options: &[String]) -> Result<(), String> {
+    if host.is_empty() || host.starts_with('-') {
+        return Err(format!("{host:?} is not a host"));
+    }
+    let clip = stage
+        .source
+        .metadata()
+        .map_err(|e| format!("{}: {e}", stage.source.display()))?;
+    let clip = key((&stage.source, clip.len(), clip.modified().ok()));
+    let job = key(&stage.dir);
+    let kind = ssh(host)
+        .arg(format!(
+            "mkdir -p {HOME}/clips/{clip} {HOME}/jobs/{job}/stage {HOME}/fonts {HOME}/chrome && cd {HOME} && \
+             touch clips/{clip} jobs/{job} && \
+             find clips jobs -mindepth 1 -maxdepth 1 -mtime +14 -exec rm -rf {{}} + ; uname -sm"
+        ))
+        .stderr(Stdio::inherit())
+        .output()
+        .map_err(|e| format!("running ssh: {e}"))?;
+    if !kind.status.success() {
+        return Err(format!("{host} cannot be reached with ssh"));
+    }
+    let kind = String::from_utf8_lossy(&kind.stdout).trim().to_string();
+    let ours = match std::env::consts::ARCH {
+        "aarch64" => "Darwin arm64",
+        _ => "Darwin x86_64",
+    };
+    if !cfg!(target_os = "macos") || kind != ours {
+        return Err(format!("--on needs two Macs of one kind; {host} is {kind}"));
+    }
+
+    eprintln!("sending to {host}");
+    let program = std::env::current_exe().map_err(|e| format!("finding oc: {e}"))?;
+    // A full Chrome belongs to the Mac it is on; the one without windows is a folder.
+    let browser = chrome::find()?
+        .canonicalize()
+        .ok()
+        .filter(|path| path.ends_with("chrome-headless-shell"));
+    let mut fonts = vec![PathBuf::from("/Library/Fonts/")];
+    if let Some(home) = std::env::var_os("HOME") {
+        fonts.push(Path::new(&home).join("Library/Fonts/"));
+    }
+    fonts.retain(|dir| dir.is_dir());
+    std::thread::scope(|s| {
+        let mut sends = vec![
+            s.spawn(|| send(host, &[&program], "oc", &[])),
+            s.spawn(|| send(host, &[&stage.source], &format!("clips/{clip}/clip"), &[])),
+            s.spawn(|| {
+                let options = ["--delete", "--exclude=/stage.json"];
+                let dir = stage.dir.join("");
+                send(host, &[&dir], &format!("jobs/{job}/stage/"), &options)
+            }),
+        ];
+        if !fonts.is_empty() {
+            let fonts: Vec<&Path> = fonts.iter().map(PathBuf::as_path).collect();
+            sends.push(s.spawn(move || send(host, &fonts, "fonts/", &[])));
+        }
+        if let Some(dir) = browser.as_deref().and_then(Path::parent) {
+            sends.push(s.spawn(move || send(host, &[&dir.join("")], "chrome/", &["--delete"])));
+        }
+        sends
+            .into_iter()
+            .try_for_each(|send| send.join().map_err(|_| "sending failed".to_string())?)
+    })?;
+
+    let mut there = stage.clone();
+    there.source = PathBuf::from(format!("clips/{clip}/clip"));
+    let json = serde_json::to_string(&there).map_err(|e| e.to_string())?;
+    let browser = match browser {
+        Some(_) => "OPEN_CAPTIONS_CHROME=$PWD/chrome/chrome-headless-shell",
+        None => "",
+    };
+    let options: Vec<String> = options.iter().map(|o| quote(o)).collect();
+    // One render at a time there; the lock goes when its holder does.
+    let script = format!(
+        "cd {HOME} && read -r stage && printf '%s\\n' \"$stage\" > jobs/{job}/stage/stage.json && out=jobs/{job}/$$.mp4 && \
+         export PATH=/opt/homebrew/bin:/usr/local/bin:$PATH OPEN_CAPTIONS_FONTS=$PWD/fonts {browser} && \
+         {{ lockf -kst0 lock true || echo 'waiting: it is rendering something else' >&2; }} && \
+         {{ lockf -k lock nice ./oc render jobs/{job}/stage $out {} >/dev/null && cat $out; code=$?; \
+         rm -f $out; exit $code; }}",
+        options.join(" ")
+    );
+    let part = out.with_extension("part");
+    let file = File::create(&part).map_err(|e| format!("writing {}: {e}", part.display()))?;
+    let done = run(host, &script, &json, file)
+        .and_then(|()| std::fs::rename(&part, out).map_err(|e| format!("{}: {e}", out.display())));
+    if done.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    done
+}
+
+fn run(host: &str, script: &str, line: &str, output: File) -> Result<(), String> {
+    let mut child = ssh(host)
+        .arg(script)
+        .stdin(Stdio::piped())
+        .stdout(output)
+        .spawn()
+        .map_err(|e| format!("running ssh: {e}"))?;
+    let mut stdin = child.stdin.take().ok_or("ssh gave no input")?;
+    // Left open until the end: when it closes early, the other side stops too.
+    let sent = writeln!(stdin, "{line}");
+    let status = child.wait().map_err(|e| format!("running ssh: {e}"))?;
+    if !status.success() || sent.is_err() {
+        return Err(format!("the render on {host} failed"));
+    }
+    Ok(())
+}
+
+/// On the other Mac: stops this program when the one that sent it here is gone.
+pub fn stop_with_sender() {
+    std::thread::spawn(|| {
+        let _ = std::io::copy(&mut std::io::stdin(), &mut std::io::sink());
+        std::process::exit(1);
+    });
+}
+
+fn ssh(host: &str) -> Command {
+    let mut ssh = Command::new("ssh");
+    ssh.args(SSH).arg(host);
+    ssh
+}
+
+fn send(host: &str, from: &[&Path], to: &str, options: &[&str]) -> Result<(), String> {
+    let done = Command::new("rsync")
+        .arg("-aL")
+        .args(["-e", &format!("ssh {}", SSH.join(" "))])
+        .args(options)
+        .arg("--")
+        .args(from)
+        .arg(format!("{host}:{HOME}/{to}"))
+        .status()
+        .map_err(|e| format!("running rsync: {e}"))?;
+    if !done.success() {
+        return Err(format!("sending {} to {host} failed", from[0].display()));
+    }
+    Ok(())
+}
+
+fn key(of: impl Hash) -> String {
+    let mut hasher = DefaultHasher::new();
+    of.hash(&mut hasher);
+    format!("{:016x}", hasher.finish())
+}
+
+fn quote(word: &str) -> String {
+    format!("'{}'", word.replace('\'', r"'\''"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::quote;
+
+    #[test]
+    fn a_quoted_word_stays_one_word() {
+        let word = "it's $HOME; `x`";
+        let said = std::process::Command::new("sh")
+            .args(["-c", &format!("printf %s {}", quote(word))])
+            .output()
+            .unwrap();
+        assert_eq!(String::from_utf8_lossy(&said.stdout), word);
+    }
+}

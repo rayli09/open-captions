@@ -12,7 +12,11 @@ use open_captions_stage::live::Live;
 use open_captions_stage::look::{Area, Look, Stretch};
 use open_captions_stage::speech;
 use open_captions_stage::video::Quality;
-use open_captions_stage::{captions, letters, matte, page, probe, room, track, Shutter, Stage};
+use open_captions_stage::{
+    captions, fonts, letters, matte, page, probe, room, track, Shutter, Stage,
+};
+
+use crate::away;
 
 #[derive(Subcommand)]
 pub enum Tools {
@@ -239,6 +243,10 @@ pub enum Tools {
         /// Write the video slowly, a little closer to the picture
         #[arg(long)]
         best: bool,
+        /// Render on another Mac that ssh reaches without a password. It needs
+        /// ffmpeg; the rest is sent
+        #[arg(long, value_name = "HOST", env = "OPEN_CAPTIONS_ON")]
+        on: Option<String>,
     },
 }
 
@@ -553,7 +561,8 @@ pub fn run(tool: Tools) -> Result<(), String> {
             out,
             look,
             best,
-        } => render(&dir, &out, &look, best),
+            on,
+        } => render(&dir, &out, &look, best, on.as_deref()),
     }
 }
 
@@ -572,6 +581,7 @@ pub fn burn(
     words: &[Word],
     style: &str,
     best: bool,
+    on: Option<&str>,
 ) -> Result<(), String> {
     let dir = std::env::temp_dir().join(format!("oc-burn-{}", std::process::id()));
     let done = Stage::create(video, &dir, 0.0, None, words, None).and_then(|stage| {
@@ -585,14 +595,36 @@ pub fn burn(
                 samples: 1,
             },
             best,
+            on,
         )
     });
     let _ = std::fs::remove_dir_all(&dir);
     done
 }
 
-fn render(dir: &Path, out: &Path, look: &Drawing, best: bool) -> Result<(), String> {
+fn render(
+    dir: &Path,
+    out: &Path,
+    look: &Drawing,
+    best: bool,
+    on: Option<&str>,
+) -> Result<(), String> {
     let stage = Stage::open(dir)?;
+    if let Some(host) = on {
+        let mut options = vec![
+            format!("--page={}", look.page),
+            format!("--shutter={}", look.shutter),
+            format!("--samples={}", look.samples),
+        ];
+        options.extend(best.then(|| "--best".to_string()));
+        away::render(host, &stage, out, &options)?;
+        println!("{}", out.display());
+        return Ok(());
+    }
+    if let Some(fonts) = std::env::var_os("OPEN_CAPTIONS_FONTS") {
+        fonts::share(Path::new(&fonts));
+        away::stop_with_sender();
+    }
     for fault in page::render(
         &stage,
         &look.page,

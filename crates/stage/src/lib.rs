@@ -6,9 +6,10 @@
 
 pub mod captions;
 pub mod check;
-mod chrome;
+pub mod chrome;
 pub mod clip;
 pub mod compare;
+pub mod fonts;
 pub mod footage;
 #[cfg(target_os = "macos")]
 mod hands;
