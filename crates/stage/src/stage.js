@@ -10,6 +10,7 @@
   let shown = -1;
   let said = [];
   let muted = null;
+  let layers = clip.layers;
 
   // The clock is the stage's: code that reads it, or loops on it, draws the
   // same picture for the same moment.
@@ -43,7 +44,10 @@
     // Calls fn(time) at every moment drawn. It may return a promise.
     draw(fn) { callbacks.push(fn); },
     // This frame's picture of a layer, for drawImage or a texture.
-    image(name) { return images[name]; },
+    image(name) {
+      if (!layers.includes(name) && clip.layers.includes(name)) throw new Error(`a page with data-under cannot read "${name}"`);
+      return images[name];
+    },
     // A promise of a layer's picture at another time, to hold or repeat it.
     still(name, at) {
       const frame = frameAt(at), key = `${name}/${frame}`;
@@ -174,6 +178,7 @@ ${code}`);
   function paint() {
     for (const canvas of document.querySelectorAll("canvas[data-layer]")) {
       const image = images[canvas.dataset.layer];
+      if (canvas.dataset.layer === "plate" && layers !== clip.layers) continue;
       if (!image) throw new Error(`no layer "${canvas.dataset.layer}": this stage has ${clip.layers.join(", ")}`);
       canvas.width = clip.footage.width;
       canvas.height = clip.footage.height;
@@ -191,6 +196,14 @@ ${code}`);
 
   document.addEventListener("DOMContentLoaded", hold);
 
+  // Leaves the footage out, to be put under the page's picture afterwards.
+  window.__under = () => {
+    const plate = document.querySelector('canvas[data-layer="plate"][data-under]');
+    if (!plate || clip.width !== clip.footage.width || clip.height !== clip.footage.height) return false;
+    plate.style.visibility = "hidden";
+    layers = clip.layers.filter((name) => name !== "plate");
+    return true;
+  };
   window.__said = () => said;
   window.__mute = (which) => { muted = which; };
   window.__seek = async (to) => {
@@ -198,8 +211,8 @@ ${code}`);
     said = [];
     const frame = frameAt(to);
     if (frame !== shown) {
-      const loaded = await Promise.all(clip.layers.map((name) => load(file(name, frame))));
-      clip.layers.forEach((name, i) => { images[name] = loaded[i]; });
+      const loaded = await Promise.all(layers.map((name) => load(file(name, frame))));
+      layers.forEach((name, i) => { images[name] = loaded[i]; });
       shown = frame;
       paint();
     }

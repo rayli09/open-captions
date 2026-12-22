@@ -294,6 +294,15 @@ impl Chrome {
             .map_err(|e| format!("reading the screenshot: {e}"))
     }
 
+    /// Pictures are clear from here on where the page draws nothing.
+    pub fn see_through(&mut self) -> Result<(), String> {
+        self.call(
+            "Emulation.setDefaultBackgroundColorOverride",
+            json!({"color": {"r": 0, "g": 0, "b": 0, "a": 0}}),
+        )
+        .map(|_| ())
+    }
+
     /// The fonts Chrome really used for the text of one element, given by a
     /// script. A font the page loaded itself comes back as `None`.
     pub fn fonts(&mut self, element: &str) -> Result<Vec<Option<String>>, String> {

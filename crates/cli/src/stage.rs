@@ -3,13 +3,14 @@
 use std::path::{Path, PathBuf};
 
 use clap::{Args, Subcommand};
+use open_captions::styles::preset;
 use open_captions::words::Word;
 use open_captions_stage::check::{self, Sample};
 use open_captions_stage::compare::{self, Side, Take};
 use open_captions_stage::hear::Sound;
 use open_captions_stage::look::{Area, Look, Stretch};
 use open_captions_stage::speech;
-use open_captions_stage::{matte, page, probe, room, track, Page, Shutter, Stage};
+use open_captions_stage::{captions, matte, page, probe, room, track, Page, Shutter, Stage};
 
 #[derive(Subcommand)]
 pub enum Tools {
@@ -42,6 +43,9 @@ pub enum Tools {
         /// from the start of the clip, not from --from
         #[arg(long)]
         words: Option<PathBuf>,
+        /// Start from a finished captions page: one of those `styles` lists
+        #[arg(long)]
+        style: Option<String>,
         /// Where in the clip to start and stop, in seconds
         #[arg(long, default_value_t = 0.0)]
         from: f64,
@@ -304,19 +308,24 @@ pub fn run(tool: Tools) -> Result<(), String> {
             dir,
             size,
             words,
+            style,
             from,
             to,
         } => {
             let words: Vec<Word> = match words {
-                Some(path) => {
-                    let raw = std::fs::read_to_string(&path)
-                        .map_err(|e| format!("reading {}: {e}", path.display()))?;
-                    serde_json::from_str(&raw)
-                        .map_err(|e| format!("parsing {}: {e}", path.display()))?
-                }
+                Some(path) => crate::read_words(&path)?,
                 None => Vec::new(),
             };
+            if style.is_some() && dir.join("index.html").exists() {
+                return Err(format!(
+                    "{} has a page already: --style is for a new stage",
+                    dir.display()
+                ));
+            }
             let stage = Stage::create(&clip, &dir, from, to, &words, size)?;
+            if let Some(name) = style {
+                dress(&stage, &name)?;
+            }
             println!(
                 "{}: {}x{}, {} frames at {} fps, {} of {} words fall in it",
                 stage.dir.join("index.html").display(),
@@ -482,6 +491,33 @@ pub fn run(tool: Tools) -> Result<(), String> {
         Tools::Check { dir, page, every } => measure(&dir, &page, every),
         Tools::Render { dir, out, look } => render(&dir, &out, &look),
     }
+}
+
+/// Gives a stage the captions page of a preset, made for its size.
+fn dress(stage: &Stage, name: &str) -> Result<(), String> {
+    let style = preset(name, i64::from(stage.width), i64::from(stage.height))?;
+    let page = stage.dir.join("index.html");
+    std::fs::write(&page, captions::page(&style)?)
+        .map_err(|e| format!("writing {}: {e}", page.display()))
+}
+
+/// Captions on a video in one step, over a stage that is gone afterwards.
+pub fn burn(video: &Path, out: &Path, words: &[Word], style: &str) -> Result<(), String> {
+    let dir = std::env::temp_dir().join(format!("oc-burn-{}", std::process::id()));
+    let done = Stage::create(video, &dir, 0.0, None, words, None).and_then(|stage| {
+        dress(&stage, style)?;
+        render(
+            &dir,
+            out,
+            &Drawing {
+                page: "index.html".to_string(),
+                shutter: 0.0,
+                samples: 1,
+            },
+        )
+    });
+    let _ = std::fs::remove_dir_all(&dir);
+    done
 }
 
 fn render(dir: &Path, out: &Path, look: &Drawing) -> Result<(), String> {

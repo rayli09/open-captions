@@ -69,11 +69,7 @@ from open_captions import burn
 burn("in.mp4", "out.mp4", words, style="netflix")
 ```
 
-The captions argument to `burn()` may also be an `.ass` file path or ASS text. From the CLI, burn an existing `.ass` file:
-
-```bash
-oc burn in.mp4 out.mp4 captions.ass
-```
+The captions argument to `burn()` may also be an `.ass` file path or ASS text.
 
 ## The CLI in three commands
 
@@ -81,8 +77,8 @@ Make a subtitle file from timed words JSON, list the presets, and burn in:
 
 ```bash
 oc styles
-oc make words.json captions.ass --style netflix --width 1080 --height 1920
-oc burn in.mp4 out.mp4 captions.ass
+oc make words.json captions.srt
+oc burn in.mp4 out.mp4 words.json --style netflix
 ```
 
 Words JSON is a flat list of timed words:
@@ -91,4 +87,4 @@ Words JSON is a flat list of timed words:
 [{"text": "Hello", "start": 0.0, "end": 1.0}]
 ```
 
-The output suffix picks the writer: `.ass`, `.srt`, or `.vtt`. See the [CLI reference](/cli/) for every option, and [Styles & presets](/guide/styles/) for what each `--style` looks like.
+The output suffix picks the writer: `.srt` or `.vtt`. See the [CLI reference](/cli/) for every option, and [Styles & presets](/guide/styles/) for what each `--style` looks like.

@@ -7,10 +7,9 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use open_captions::burn::{burn_file, burn_text, size_of};
 use open_captions::styles::{preset, presets};
 use open_captions::words::Word;
-use open_captions::writers::{ass, srt, vtt};
+use open_captions::writers::{srt, vtt};
 
 #[derive(Parser)]
 #[command(name = "oc", about = "Timed-word captions for video")]
@@ -23,7 +22,7 @@ struct Cli {
 enum Commands {
     #[command(flatten)]
     Tools(stage::Tools),
-    /// Words JSON -> .ass/.srt/.vtt file
+    /// Words JSON -> .srt or .vtt file
     Make {
         /// JSON: [{"text": "...", "start": 0.0, "end": 1.0}]
         words: PathBuf,
@@ -38,19 +37,17 @@ enum Commands {
     },
     /// List the style presets
     Styles,
-    /// Burn a words JSON or an .ass file into a video with ffmpeg
+    /// Put captions on a video in one step
+    ///
+    /// To change more than the look's name, use `stage --style` and edit its page.
     Burn {
         video: PathBuf,
         out: PathBuf,
-        /// A words JSON, laid out for the video's size, or an .ass file as it is
-        captions: PathBuf,
-        /// For a words JSON: one of those `styles` lists
-        #[arg(long)]
-        style: Option<String>,
-        #[arg(long)]
-        fontsdir: Option<PathBuf>,
-        #[arg(long)]
-        fps: Option<String>,
+        /// JSON: [{"text": "...", "start": 0.0, "end": 1.0}]
+        words: PathBuf,
+        /// One of those `styles` lists
+        #[arg(long, default_value = "default")]
+        style: String,
     },
 }
 
@@ -77,26 +74,16 @@ fn run() -> Result<(), String> {
             let preset = preset(&style, width, height)?;
             let suffix = out.extension().and_then(|s| s.to_str()).unwrap_or("");
             let text = match suffix {
-                "ass" => ass(&parsed, width, height, &preset)?,
                 "srt" => srt(&parsed, &preset)?,
                 "vtt" => vtt(&parsed, &preset)?,
-                other => return Err(format!("unknown output suffix .{}: use .ass, .srt or .vtt", other)),
+                other => return Err(format!("unknown output suffix .{}: use .srt or .vtt", other)),
             };
             std::fs::write(&out, text).map_err(|e| format!("writing {:?}: {}", out, e))?;
             println!("{}", out.display());
             Ok(())
         }
-        Commands::Burn { video, out, captions, style, fontsdir, fps } => {
-            if captions.extension().is_some_and(|suffix| suffix == "json") {
-                let (width, height) = size_of(&video)?;
-                let style = preset(style.as_deref().unwrap_or("default"), width, height)?;
-                let text = ass(&read_words(&captions)?, width, height, &style)?;
-                return burn_text(&video, &out, &text, fps.as_deref(), fontsdir.as_deref());
-            }
-            if style.is_some() {
-                return Err("--style is for a words JSON; an .ass file has its own".to_string());
-            }
-            burn_file(&video, &out, &captions, fps.as_deref(), fontsdir.as_deref())
+        Commands::Burn { video, out, words, style } => {
+            stage::burn(&video, &out, &read_words(&words)?, &style)
         }
     }
 }

@@ -1,12 +1,14 @@
 //! A stage's page, open in Chrome and held at any moment.
 
 use std::path::Path;
+use std::sync::Arc;
 
-use image::RgbImage;
+use image::{RgbImage, RgbaImage};
 use serde_json::json;
 
 use crate::chrome::{Chrome, Serve};
 use crate::clip::Stage;
+use crate::footage::Footage;
 use crate::hear::Sound;
 use crate::look::Look;
 use crate::track::Track;
@@ -30,15 +32,26 @@ impl Shutter {
 pub struct Page {
     pub(crate) chrome: Chrome,
     stage: Stage,
+    /// The footage, when it goes under the page's picture afterwards.
+    under: Option<Arc<Footage>>,
 }
 
 impl Page {
     /// Opens a page, given by its file name in the stage folder.
     pub fn open(stage: &Stage, name: &str) -> Result<Self, String> {
+        Self::over(stage, name, &Arc::new(Footage::open(stage)?))
+    }
+
+    /// Opens a page on footage that other pages read too.
+    fn over(stage: &Stage, name: &str, footage: &Arc<Footage>) -> Result<Self, String> {
         if !stage.dir.join(name).is_file() {
             return Err(format!("no {name} in {}", stage.dir.display()));
         }
-        let mut chrome = Chrome::open(stage.width, stage.height, serve(&stage.dir))?;
+        let mut chrome = Chrome::open(
+            stage.width,
+            stage.height,
+            serve(&stage.dir, footage.clone()),
+        )?;
         let clip = json!({
             "words": stage.words,
             "width": stage.width,
@@ -61,6 +74,7 @@ impl Page {
         Ok(Self {
             chrome,
             stage: stage.clone(),
+            under: None,
         })
     }
 
@@ -86,7 +100,23 @@ impl Page {
 
     fn at(&mut self, time: f64) -> Result<RgbImage, String> {
         self.seek(time)?;
-        Ok(self.chrome.screenshot(None)?.to_rgb8())
+        let shot = self.chrome.screenshot(None)?;
+        match &self.under {
+            Some(footage) => {
+                let picture = footage.picture(self.stage.frame_at(time))?;
+                Ok(cover(picture, &shot.to_rgba8()))
+            }
+            None => Ok(shot.to_rgb8()),
+        }
+    }
+
+    /// Draws the page without its footage from here on, if it says it allows that.
+    fn apart(&mut self, footage: &Arc<Footage>) -> Result<(), String> {
+        if self.chrome.run("__under()")? == true {
+            self.chrome.see_through()?;
+            self.under = Some(footage.clone());
+        }
+        Ok(())
     }
 
     /// The picture of one frame, its motion blurred by the shutter.
@@ -124,6 +154,7 @@ pub fn frames(
     let hands = std::thread::available_parallelism()
         .map_or(1, |n| n.get().div_ceil(2).min(6))
         .min(frames.len());
+    let footage = &Arc::new(Footage::open(stage)?);
     std::thread::scope(|s| {
         let mut queues = Vec::new();
         let mut workers = Vec::new();
@@ -131,7 +162,11 @@ pub fn frames(
             let (sender, queue) = std::sync::mpsc::sync_channel(2);
             queues.push(queue);
             workers.push(s.spawn(move || {
-                let mut page = match Page::open(stage, name) {
+                let page = Page::over(stage, name, footage).and_then(|mut page| {
+                    page.apart(footage)?;
+                    Ok(page)
+                });
+                let mut page = match page {
                     Ok(page) => page,
                     Err(e) => {
                         let _ = sender.send(Err(e));
@@ -190,6 +225,20 @@ pub fn render(
     Ok(faults)
 }
 
+/// Lays a picture over another the way a browser does: in screen values.
+fn cover(mut under: RgbImage, over: &RgbaImage) -> RgbImage {
+    for (below, above) in under.pixels_mut().zip(over.pixels()) {
+        let alpha = u32::from(above.0[3]);
+        if alpha > 0 {
+            for (value, top) in below.0.iter_mut().zip(above.0) {
+                let sum = u32::from(top) * alpha + u32::from(*value) * (255 - alpha);
+                *value = ((sum + 127) / 255) as u8;
+            }
+        }
+    }
+    under
+}
+
 /// How much light an sRGB value stands for, both 0 to 1.
 pub(crate) fn light(value: f64) -> f64 {
     if value <= 0.04045 {
@@ -238,9 +287,19 @@ pub fn sheet(shots: &[RgbImage], columns: u32) -> Option<RgbImage> {
     Some(out)
 }
 
-fn serve(dir: &Path) -> Serve {
+fn serve(dir: &Path, footage: Arc<Footage>) -> Serve {
     let root = dir.to_path_buf();
     Box::new(move |path| {
+        if let Some(frame) = path.strip_prefix("/layers/plate/") {
+            let frame = frame.strip_suffix(".png")?.parse().ok()?;
+            return match footage.file(frame) {
+                Ok(file) => Some(("image/bmp".to_string(), file.to_vec())),
+                Err(e) => {
+                    eprintln!("{e}");
+                    None
+                }
+            };
+        }
         let file = root
             .join(path.trim_start_matches('/'))
             .canonicalize()

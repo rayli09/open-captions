@@ -1,0 +1,137 @@
+<!doctype html>
+<!-- Captions in cards. Everything here is yours to change: the settings, the
+     styling, how a card moves. index.html from a plain `oc stage` says what else
+     a page can do. -->
+<style>
+  body { margin: 0; overflow: hidden; }
+  canvas { position: absolute; }
+  .card {
+    position: absolute;
+    isolation: isolate;
+    /*place*/
+    font: /*weight*/ 100px/1 /*font*/, sans-serif;
+    letter-spacing: /*tracking*/px;
+    color: /*color*/;
+    /*box*/
+  }
+  .line { display: block; text-wrap: balance; }
+  /* The soft dark edge is a second copy of the text, blurred, underneath. */
+  .edge {
+    position: absolute; inset: 0; z-index: -1;
+    /*edge*/
+  }
+</style>
+<canvas data-layer="plate" data-under></canvas>
+<script>
+  const look = /*look*/;
+
+  // Cards: as many words as fit, ending at a pause or at punctuation.
+  const wrap = (texts, limit) => texts.reduce((lines, text) => {
+    const line = lines.at(-1);
+    if (line && [...line, text].join(" ").length <= limit) line.push(text);
+    else lines.push([text]);
+    return lines;
+  }, []);
+  const cards = [];
+  let open = [];
+  const close = () => { if (open.length) cards.push(open); open = []; };
+  for (const word of stage.words.filter((w) => /[\p{L}\p{N}]/u.test(w.text))) {
+    const last = open.at(-1);
+    const texts = [...open, word].map((w) => w.text);
+    if (last && (wrap(texts, look.maxChars).length > look.maxLines
+      || (look.maxWords && open.length >= look.maxWords)
+      || word.start - last.end > look.maxGap)) close();
+    open.push(word);
+    if (/[.!?]$/.test(word.text) || (/[,:;\u2014]$/.test(word.text) && open.length > 1)) close();
+  }
+  close();
+
+  // The narrowest lines that are still as few, so no word is left alone.
+  const balanced = (texts) => {
+    if (look.maxLines === 1) return [texts];
+    let lines = wrap(texts, look.maxChars);
+    for (let limit = look.maxChars - 1; limit >= Math.max(...texts.map((t) => t.length)); limit--) {
+      const tighter = wrap(texts, limit);
+      if (tighter.length > lines.length) break;
+      lines = tighter;
+    }
+    return lines;
+  };
+
+  const shown = cards.map((words, n) => {
+    const said = words.at(-1).end;
+    const next = cards[n + 1]?.[0].start ?? Infinity;
+    const end = Math.max(said, next - said < look.hold + look.maxGap ? next : Math.min(said + look.hold, next));
+    const texts = words.map((w) => {
+      const text = w.text.replace(/[,.;:\u2014]+$/, "");
+      return look.upper ? text.toUpperCase() : text;
+    });
+    const card = document.createElement("div");
+    card.className = "card";
+    const spans = [];
+    for (const edge of look.edge ? [true, false] : [false]) {
+      const copy = document.createElement("div");
+      if (edge) copy.className = "edge";
+      let i = 0;
+      for (const line of balanced(texts)) {
+        const row = document.createElement("span");
+        row.className = "line";
+        line.forEach((text, k) => {
+          const span = document.createElement("span");
+          span.textContent = text;
+          if (!edge) spans.push(span);
+          row.append(k ? " " : "", span);
+          i++;
+        });
+        copy.append(row);
+      }
+      card.append(copy);
+    }
+    document.body.append(card);
+    return { words, card, spans, start: words[0].start, end };
+  });
+
+  // `size` is the height of a line, the way subtitles count it.
+  const pen = document.createElement("canvas").getContext("2d");
+  document.fonts.ready.then(() => {
+    const { fontWeight, fontFamily } = getComputedStyle(shown[0]?.card ?? document.body);
+    pen.font = `${fontWeight} 100px ${fontFamily}`;
+    const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down } = pen.measureText("x");
+    for (const { card } of shown) {
+      card.style.fontSize = `${look.size * 100 / (up + down)}px`;
+      card.style.lineHeight = `${look.size}px`;
+    }
+  });
+
+  const part = (t, from, length) => length > 0 ? Math.min(1, Math.max(0, (t - from) / length)) : Number(t >= from);
+  const mix = (a, b, p) => `color-mix(in srgb, ${b} ${p * 100}%, ${a})`;
+
+  stage.draw((t) => {
+    shown.forEach(({ words, card, spans, start, end }, n) => {
+      const on = t >= start && t < end;
+      card.style.display = on ? "" : "none";
+      if (!on) return;
+      // Fade only from and into silence; cards that touch swap clean.
+      const opens = !n || shown[n - 1].end < start;
+      const closes = !shown[n + 1] || end < shown[n + 1].start;
+      card.style.opacity = Math.min(
+        opens ? part(t, start, look.ease) : 1,
+        closes && look.ease ? part(end, t, look.ease) : 1,
+      );
+      if (look.highlight === "none") return;
+      spans.forEach((span, i) => {
+        const from = words[i].start;
+        const to = words[i + 1]?.start ?? end;
+        if (look.highlight === "sweep") {
+          const p = part(t, from, to - from) * 100;
+          span.style.background = `linear-gradient(90deg, ${look.active} ${p}%, ${look.color} ${p}%) text`;
+          span.style.color = "transparent";
+        } else {
+          span.style.color = t < to
+            ? mix(look.future, look.active, i ? part(t, from, look.ease) : Number(t >= from))
+            : mix(look.active, look.color, i + 1 < words.length ? part(t, to, look.ease) : 1);
+        }
+      });
+    });
+  });
+</script>

@@ -5,6 +5,7 @@ use image::{imageops, GrayImage};
 use serde::{Deserialize, Serialize};
 
 use crate::clip::{frame_file, Stage};
+use crate::footage::Footage;
 use crate::look::cuts;
 use crate::matte::blur;
 
@@ -44,6 +45,7 @@ pub fn track(
     skip: &[String],
     mut progress: impl FnMut(u32),
 ) -> Result<Track, String> {
+    let footage = Footage::open(stage)?;
     let load = |layer: &str, frame: u32| {
         let path = frame_file(&stage.layer(layer), frame);
         image::open(&path).map_err(|e| format!("reading {}: {e}", path.display()))
@@ -51,7 +53,7 @@ pub fn track(
     let mut tiny = Vec::new();
     let mut views = Vec::new();
     for frame in 0..stage.frames {
-        let picture = load("plate", frame)?.to_rgb8();
+        let picture = footage.picture(frame)?;
         tiny.push(imageops::thumbnail(
             &picture,
             64,

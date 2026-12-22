@@ -379,7 +379,7 @@ impl Style {
     pub fn dynamic_pop(height: i64) -> Self {
         Self {
             font: "Anton".to_string(),
-            size: (0.064 * height as f64).round() as i64,
+            size: (0.056 * height as f64).round() as i64,
             active: "#E5C97E".to_string(),
             tracking: 0.01,
             bottom: (0.40 * height as f64).round() as i64,

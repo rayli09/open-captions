@@ -18,7 +18,6 @@ This page covers the three subtitle commands, which the Python package installs 
 Words JSON in, subtitle file out. The output suffix picks the writer.
 
 ```bash
-oc make words.json captions.ass --style netflix --width 1080 --height 1920
 oc make words.json captions.srt
 oc make words.json captions.vtt --style plain
 ```
@@ -26,9 +25,9 @@ oc make words.json captions.vtt --style plain
 | Argument | Default | Meaning |
 | --- | --- | --- |
 | `words` (positional) | — | JSON file: `[{"text": "Hello", "start": 0.0, "end": 1.0}]` |
-| `out` (positional) | — | Output path. Suffix must be `.ass`, `.srt`, or `.vtt` |
+| `out` (positional) | — | Output path. Suffix must be `.srt` or `.vtt` |
 | `--style` | `default` | Any name `oc styles` lists |
-| `--width` / `--height` | 1080 / 1920 | Frame size for ASS output (and for the presets sized from the frame) |
+| `--width` / `--height` | 1080 / 1920 | Frame size, for the presets sized from it |
 
 ## styles
 
@@ -42,23 +41,20 @@ Each line prints the preset name, font, size, active colour, border style, and b
 
 ## burn
 
-Burn a words JSON or an `.ass` file into a video with ffmpeg/libass:
+Put captions on a video in one step, drawn by Chrome. To change the look itself, use `oc stage --style` and edit its page:
 
 ```bash
 oc burn in.mp4 out.mp4 words.json --style hormozi
-oc burn in.mp4 out.mp4 captions.ass --fontsdir ./fonts --fps 30
 ```
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
 | `video` (positional) | — | Input video |
 | `out` (positional) | — | Output video |
-| `captions` (positional) | — | A words JSON, laid out for the video's size, or an `.ass` file as it is |
-| `--style` | `default` | For a words JSON: any name `oc styles` lists |
-| `--fontsdir` | — | Fonts folder passed to libass as `fontsdir=...` |
-| `--fps` | probed from the video | Constant frame rate for the burn filter |
+| `words` (positional) | — | JSON file: `[{"text": "Hello", "start": 0.0, "end": 1.0}]` |
+| `--style` | `default` | Any name `oc styles` lists |
 
-<Aside type="caution" title="ffmpeg with libass required">
-  `burn` needs `ffmpeg` and `ffprobe` with libass on PATH. `make` and `styles`
+<Aside type="caution" title="ffmpeg and Chrome required">
+  `burn` needs `ffmpeg` and `ffprobe` on PATH, and Chrome. `make` and `styles`
   need neither — they only write text.
 </Aside>

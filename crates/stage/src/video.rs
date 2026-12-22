@@ -31,7 +31,7 @@ pub fn probe(video: &Path) -> Result<Info, String> {
         .args(["-v", "error", "-select_streams", "v:0", "-of", "json"])
         .args([
             "-show_entries",
-            "stream=height,avg_frame_rate,color_space,color_transfer",
+            "stream=height,avg_frame_rate,color_space,color_transfer,duration",
         ])
         .args(["-show_entries", "format=duration"])
         .arg(video)
@@ -65,25 +65,30 @@ pub fn probe(video: &Path) -> Result<Info, String> {
     };
     Ok(Info {
         rate: text.to_string(),
-        duration: shown["format"]["duration"]
-            .as_str()
-            .and_then(|d| d.parse().ok())
+        // The sound may go on after the picture; some files only give the whole.
+        duration: [&stream["duration"], &shown["format"]["duration"]]
+            .iter()
+            .find_map(|d| d.as_str()?.parse().ok())
             .ok_or_else(missing)?,
         matrix,
     })
 }
 
-/// ffmpeg, set up to give every frame of a stretch of video as RGB.
-fn decode(video: &Path, info: &Info, from: f64, to: f64, size: &str) -> Command {
+/// ffmpeg, set up to give every frame of a stretch of video as RGB. The first is
+/// the one showing at `from`.
+pub(crate) fn decode(video: &Path, info: &Info, from: f64, to: Option<f64>, size: &str) -> Command {
     let mut ffmpeg = Command::new("ffmpeg");
+    ffmpeg.args(["-v", "error", "-nostdin", "-ss", &from.to_string()]);
+    if let Some(to) = to {
+        ffmpeg.args(["-t", &(to - from).to_string()]);
+    }
     ffmpeg
-        .args(["-y", "-v", "error", "-ss", &from.to_string()])
-        .args(["-t", &(to - from).to_string(), "-i"])
+        .arg("-i")
         .arg(video)
         .args(["-map", "0:v:0", "-vf"])
         .arg(format!(
             // Without the colour tags, by which Chrome would shift every shade a little.
-            "fps={},scale={size}in_color_matrix={}:flags=accurate_rnd+full_chroma_int+lanczos,format=rgb24,setparams=color_primaries=unknown:color_trc=unknown",
+            "fps={}:start_time=0,scale={size}in_color_matrix={}:flags=accurate_rnd+full_chroma_int+lanczos,format=rgb24,setparams=color_primaries=unknown:color_trc=unknown",
             info.rate, info.matrix
         ));
     ffmpeg
@@ -99,7 +104,7 @@ pub fn read(
 ) -> Result<(), String> {
     let info = probe(video)?;
     let size = format!("w='min(iw,{width})':h=-1:");
-    let mut child = decode(video, &info, from, to.min(info.duration), &size)
+    let mut child = decode(video, &info, from, Some(to.min(info.duration)), &size)
         .args(["-f", "image2pipe", "-c:v", "ppm", "-"])
         .stdout(Stdio::piped())
         .spawn()
@@ -150,19 +155,6 @@ fn picture(pipe: &mut impl BufRead) -> Result<Option<RgbImage>, String> {
     pipe.read_exact(&mut raw)
         .map_err(|e| format!("reading a frame: {e}"))?;
     Ok(RgbImage::from_raw(w, h, raw))
-}
-
-pub fn extract(video: &Path, info: &Info, from: f64, to: f64, dir: &Path) -> Result<(), String> {
-    let status = decode(video, info, from, to, "")
-        .args(["-compression_level", "1", "-start_number", "0"])
-        .arg(dir.join("%05d.png"))
-        .status()
-        .map_err(|e| format!("running ffmpeg: {e}"))?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(format!("ffmpeg could not read {}", video.display()))
-    }
 }
 
 /// Where a video's sound comes from: a file, a start and a length in seconds.

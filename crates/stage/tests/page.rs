@@ -5,10 +5,9 @@ use std::process::Command;
 
 use open_captions::words::Word;
 use open_captions_stage::check::check;
-use open_captions_stage::clip::frame_file;
 use open_captions_stage::page::render;
 use open_captions_stage::video;
-use open_captions_stage::{Page, Shutter, Stage};
+use open_captions_stage::{Footage, Page, Shutter, Stage};
 
 const BLUR: Shutter = Shutter {
     angle: 360.0,
@@ -57,9 +56,7 @@ fn stage(name: &str, page: &str) -> (Stage, Folder) {
 }
 
 fn plate(stage: &Stage, frame: u32) -> image::RgbImage {
-    image::open(frame_file(&stage.layer("plate"), frame))
-        .unwrap()
-        .to_rgb8()
+    Footage::open(stage).unwrap().picture(frame).unwrap()
 }
 
 #[test]
@@ -370,4 +367,50 @@ fn render_keeps_the_frames_in_order() {
     })
     .unwrap();
     assert_eq!(count, stage.frames);
+}
+
+#[test]
+fn a_frame_is_the_same_however_it_is_reached() {
+    let folder = Folder(
+        std::env::temp_dir().join(format!("open-captions-test-{}-jump", std::process::id())),
+    );
+    std::fs::create_dir_all(&folder.0).unwrap();
+    let clip = folder.0.join("clip.mp4");
+    let made = Command::new("ffmpeg")
+        .args(["-y", "-v", "error", "-f", "lavfi", "-i"])
+        .arg("testsrc2=s=160x90:r=30000/1001:d=6")
+        .arg(&clip)
+        .status()
+        .unwrap();
+    assert!(made.success());
+    let dir = folder.0.join("stage");
+    let stage = Stage::create(&clip, &dir, 0.51, None, &[], None).unwrap();
+    let through = Footage::open(&stage).unwrap();
+    let all: Vec<_> = (0..stage.frames)
+        .map(|n| through.picture(n).unwrap())
+        .collect();
+    let jumps = Footage::open(&stage).unwrap();
+    for n in [100, 3, 150, 101, 60, 0, stage.frames - 1, 20, 99, 61] {
+        assert_eq!(jumps.picture(n).unwrap(), all[n as usize], "frame {n}");
+    }
+    assert!(through.picture(stage.frames + 1).is_err());
+}
+
+#[test]
+fn every_look_draws_its_words() {
+    let (stage, _folder) = stage("looks", "");
+    for (name, style) in open_captions::styles::presets(320, 180) {
+        // Some looks sit at a fixed height, made for a tall video.
+        let style = open_captions::styles::Style {
+            bottom: 40,
+            ..style
+        };
+        let page = open_captions_stage::captions::page(&style).unwrap();
+        std::fs::write(stage.dir.join("index.html"), page).unwrap();
+        let mut page = Page::open(&stage, "index.html").unwrap();
+        let mut differs = |frame| page.frame(frame, Shutter::OFF).unwrap() != plate(&stage, frame);
+        assert!(!differs(0), "{name} draws before the first word");
+        assert!(differs(7), "{name} draws nothing");
+        assert_eq!(page.faults(), Vec::<String>::new(), "{name}");
+    }
 }

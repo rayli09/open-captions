@@ -6,6 +6,7 @@ use image::imageops::FilterType;
 use image::{GrayImage, RgbImage, RgbaImage};
 
 use crate::clip::{frame_file, Stage};
+use crate::footage::Footage;
 
 /// Anything that can tell the subject from the rest, frame after frame.
 /// The matte may be any size; 255 is subject.
@@ -128,7 +129,7 @@ pub fn cut(
             "{name:?} cannot name a cut-out: use letters, digits, - and _"
         ));
     }
-    let plate = stage.layer("plate");
+    let footage = Footage::open(stage)?;
     let layer = stage.layer(name);
     std::fs::create_dir_all(&layer).map_err(|e| format!("creating {}: {e}", layer.display()))?;
     let mut pieces = Vec::new();
@@ -136,10 +137,7 @@ pub fn cut(
     let mut read = 0;
     for frame in 0..stage.frames {
         while read < stage.frames.min(frame + NEAR as u32 + 1) {
-            let path = frame_file(&plate, read);
-            let picture = image::open(&path)
-                .map_err(|e| format!("reading {}: {e}", path.display()))?
-                .to_rgb8();
+            let picture = footage.picture(read)?;
             let matte = full(&matter.matte(&picture)?, picture.dimensions());
             seen.push_back(Seen::new(picture, matte));
             read += 1;

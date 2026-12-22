@@ -218,11 +218,11 @@ fn highlight_mode_serde_active_future_is_lowercase() {
 fn preset_dynamic_pop_and_calm_fields() {
     let p = Style::dynamic_pop(1920);
     assert_eq!(p.font, "Anton");
-    assert_eq!(p.size, 123);
+    assert_eq!(p.size, 108);
     assert_eq!(p.color, "#F6F1E7");
     assert_eq!(p.active, "#E5C97E");
     assert_eq!(p.outline, "#0C0A08");
-    assert_eq!(p.outline_width, 3.1);
+    assert_eq!(p.outline_width, 2.7);
     assert_eq!(p.bottom, 768);
     assert_eq!(p.max_words, 3);
     assert_eq!(p.max_chars, 18);

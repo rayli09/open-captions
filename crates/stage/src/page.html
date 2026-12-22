@@ -7,6 +7,11 @@
   <canvas data-layer="plate">  the footage. Also any other layer by name, such as
                                "subject", the cut-out made by `matte`, or "room",
                                the footage without them, made by `room`.
+  <canvas data-layer="plate" data-under>
+                               the same, several times faster to render, for a page
+                               that only lays things over the footage: it is put
+                               under the page's picture afterwards, so nothing can
+                               read it or mix with it (blend modes, backdrop-filter)
   stage.words                  [{text, start, end}], in seconds
   stage.width .height .duration .fps .frames .layers
   stage.footage                {width, height} of the layers: the page may have

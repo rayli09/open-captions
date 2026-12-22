@@ -1,11 +1,12 @@
-//! The stage folder: `stage.json`, `layers/<name>/<frame>.png`, and the page.
+//! The stage folder: `stage.json`, the page, and `layers/<name>/<frame>.png` for
+//! what was cut out of the clip. The clip itself is read where it is.
 
 use std::path::{Path, PathBuf};
 
 use open_captions::words::Word;
 use serde::{Deserialize, Serialize};
 
-use crate::video;
+use crate::{video, Footage};
 
 /// The page a new stage starts with. It is there to be replaced.
 const PAGE: &str = include_str!("page.html");
@@ -14,7 +15,7 @@ const PAGE: &str = include_str!("page.html");
 pub struct Stage {
     #[serde(skip)]
     pub dir: PathBuf,
-    /// The clip the frames came from, and where in it they start, in seconds.
+    /// The clip the frames come from, and where in it they start, in seconds.
     pub source: PathBuf,
     pub from: f64,
     /// Frames per second as ffmpeg writes it, like `30000/1001`.
@@ -56,36 +57,29 @@ impl Stage {
         for word in words {
             word.validate()?;
         }
+        std::fs::create_dir_all(dir).map_err(|e| format!("creating {}: {e}", dir.display()))?;
         let layers = dir.join("layers");
         if layers.exists() {
             std::fs::remove_dir_all(&layers).map_err(|e| format!("clearing old layers: {e}"))?;
         }
-        let plate = layers.join("plate");
-        std::fs::create_dir_all(&plate)
-            .map_err(|e| format!("creating {}: {e}", plate.display()))?;
-        video::extract(&source, &info, from, to, &plate)?;
-        let frames = (0..)
-            .take_while(|n| frame_file(&plate, *n).exists())
-            .count() as u32;
-        if frames == 0 {
-            return Err("ffmpeg gave no frames".to_string());
-        }
-        let footage = image::image_dimensions(frame_file(&plate, 0))
-            .map_err(|e| format!("reading the first frame: {e}"))?;
-        let (width, height) = size.unwrap_or(footage);
-        let stage = Self {
+        let promised = ((to - from) * info.fps()).round().max(1.0) as u32;
+        let mut stage = Self {
             dir: dir
                 .canonicalize()
                 .map_err(|e| format!("{}: {e}", dir.display()))?,
             source,
             from,
             rate: info.rate,
-            width,
-            height,
-            footage,
-            frames,
+            width: 0,
+            height: 0,
+            footage: (0, 0),
+            frames: promised,
             words: shift(words, from, to),
         };
+        let footage = Footage::open(&stage)?;
+        stage.frames = footage.count(promised)?;
+        stage.footage = footage.picture(0)?.dimensions();
+        (stage.width, stage.height) = size.unwrap_or(stage.footage);
         let json = serde_json::to_string_pretty(&stage).map_err(|e| e.to_string())?;
         std::fs::write(dir.join("stage.json"), json)
             .map_err(|e| format!("writing stage.json: {e}"))?;
@@ -128,13 +122,15 @@ impl Stage {
 
     /// The layers with a picture for every frame.
     pub fn layers(&self) -> Vec<String> {
-        let mut names: Vec<String> = std::fs::read_dir(self.dir.join("layers"))
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter(|e| frame_file(&e.path(), self.frames - 1).exists())
-            .map(|e| e.file_name().to_string_lossy().into_owned())
-            .collect();
+        let mut names = vec!["plate".to_string()];
+        names.extend(
+            std::fs::read_dir(self.dir.join("layers"))
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter(|e| frame_file(&e.path(), self.frames - 1).exists())
+                .map(|e| e.file_name().to_string_lossy().into_owned()),
+        );
         names.sort();
         names
     }

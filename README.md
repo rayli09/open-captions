@@ -17,7 +17,7 @@
 
 ## Install
 
-You need [Rust](https://rustup.rs) and `ffmpeg` with libass. On a Mac you also need Xcode 26 or later.
+You need [Rust](https://rustup.rs), Chrome and `ffmpeg`. On a Mac you also need Xcode 26 or later.
 
 ```bash
 cargo install --git https://github.com/rayli09/open-captions open-captions-cli
@@ -30,7 +30,7 @@ oc words in.mp4 words.json
 oc burn in.mp4 out.mp4 words.json --style tiktok_pop
 ```
 
-Want a subtitle file instead? `oc make words.json captions.srt` (or `.vtt`, or `.ass`).
+Want a subtitle file instead? `oc make words.json captions.srt` (or `.vtt`).
 
 `words` listens with the speech recognition in macOS 26. Anywhere else, bring word times
 from a tool such as Whisper:
@@ -43,7 +43,9 @@ from a tool such as Whisper:
 
 <img src="docs/assets/showcase.avif" width="720" alt="Every built-in caption look, each with its name, over a stormy sea">
 
-The names go after `--style`, and `oc styles` lists them too. For anything they can't do, [design your own](#dynamic-captions).
+The names go after `--style`, and `oc styles` lists them too. Each one is a web page:
+`oc stage in.mp4 shot --words words.json --style hormozi` gives you the page to change, and
+`oc render shot out.mp4` makes the video. For anything else, [design your own](#dynamic-captions).
 
 ## Dynamic captions
 
@@ -63,7 +65,7 @@ oc check shot                                 # can people read it, and is it on
 oc render shot out.mp4 --shutter 180          # finished video, with motion blur
 ```
 
-This needs Chrome, and `matte` needs a Mac. There are more tools for finding faces and free space,
+`matte` needs a Mac. There are more tools for finding faces and free space,
 following the camera and matching a reference: see `oc --help`.
 
 [Eighteen finished pages](examples/stage) show what is possible. Copy from them freely.

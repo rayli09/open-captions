@@ -6,6 +6,7 @@ use std::sync::mpsc::channel;
 use image::RgbImage;
 
 use crate::clip::{frame_file, Stage};
+use crate::footage::Footage;
 use crate::matte::blur;
 use crate::track::{self, inverse, times, Matrix, Track};
 
@@ -41,6 +42,7 @@ pub fn empty(
         Some(track) => track,
         None => track::track(stage, people, |_| {})?,
     };
+    let footage = Footage::open(stage)?;
     let layer = stage.layer(NAME);
     std::fs::create_dir_all(&layer).map_err(|e| format!("creating {}: {e}", layer.display()))?;
     let hands = std::thread::available_parallelism().map_or(1, |n| n.get().div_ceil(2));
@@ -53,16 +55,20 @@ pub fn empty(
         let looks: Vec<(View, Matrix)> = (0..looks)
             .map(|k| {
                 let frame = first + (length * (2 * k + 1) / (2 * looks)) as u32;
-                Ok((view(stage, people, frame)?, track.frames[frame as usize]))
+                Ok((
+                    view(stage, &footage, people, frame)?,
+                    track.frames[frame as usize],
+                ))
             })
             .collect::<Result<_, String>>()?;
         std::thread::scope(|s| {
             let (sender, results) = channel();
             for hand in 0..hands {
-                let (sender, looks, layer, track) = (sender.clone(), &looks, &layer, &track);
+                let (sender, looks, layer) = (sender.clone(), &looks, &layer);
+                let (track, footage) = (&track, &footage);
                 s.spawn(move || {
                     for frame in (first + hand as u32..end).step_by(hands) {
-                        let result = view(stage, people, frame).and_then(|now| {
+                        let result = view(stage, footage, people, frame).and_then(|now| {
                             let (picture, hidden) =
                                 clear(&now, &track.frames[frame as usize], looks);
                             let path = frame_file(layer, frame);
@@ -92,12 +98,12 @@ pub fn empty(
     Ok(sum)
 }
 
-fn view(stage: &Stage, people: &[String], frame: u32) -> Result<View, String> {
+fn view(stage: &Stage, footage: &Footage, people: &[String], frame: u32) -> Result<View, String> {
     let load = |layer: &str| {
         let path = frame_file(&stage.layer(layer), frame);
         image::open(&path).map_err(|e| format!("reading {}: {e}", path.display()))
     };
-    let picture = load("plate")?.to_rgb8();
+    let picture = footage.picture(frame)?;
     let mut alpha = vec![0f32; (picture.width() * picture.height()) as usize];
     for layer in people {
         for (a, p) in alpha.iter_mut().zip(load(layer)?.to_rgba8().pixels()) {
