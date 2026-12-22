@@ -1,11 +1,11 @@
 # Finished pages
 
-Thirty-three pages, each made for one clip. They are here to be read, not picked
+Thirty-four pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
 the clip it was made for. The footage is not in this repository, except for
-`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal` and `log-of-a-film`: you can make those from their comments.
+`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film` and `one-dot`: you can make those from their comments.
 
 | Page | Idea |
 |---|---|
@@ -39,6 +39,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [log-of-a-film](log-of-a-film.html) | A drawn film that holds itself is unrolled into tiles, tilted and rolled up into a spiral, as a lesson in maths; needs no footage |
 | [every-circle](every-circle.html) | Sixteen round things swap round one black pupil that never moves; needs no footage |
 | [torn-signal](torn-signal.html) | Twenty unlike pictures on one old screen, whose signal tears at every cut while small typed words stay calm; needs no footage |
+| [one-dot](one-dot.html) | One dot is the caret, the guesses for the next word, a crowd and the dot of every "i" and "?"; the page makes its own sound; needs no footage |
 | [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
@@ -67,6 +68,9 @@ Small pieces that work in any design.
 - A hit is one white frame and three that fade: `every-circle`, `HITS`.
 - Three torn frames that hide any cut: bend the picture after its scan lines are on, so the
   lines ripple too: `torn-signal`, `show`.
+- Cut nine tenths of the way in one frame, and let only the last tenth take time: `one-dot`, `land`.
+- Sound made by the page from the same times as the picture, each kind of event with a sound of
+  its own, so that both change together: `one-dot`, `score`.
 - One word through a dozen printed typefaces, pinned at its middle: `paper-strips`, `clip`.
 - Slices of the frame that slide in from both sides and meet on the word:
   `sliced-titles`, `pile`.
@@ -94,6 +98,9 @@ Small pieces that work in any design.
   `cursors-at-work`, `strike`, `hand` and `slot`.
 - Words built from small tiles, lamps or signs, burning if you like: `torn-signal`, `cells`.
 - Typed so fast that it never makes anyone wait, the newest letter half lit: `torn-signal`, `line`.
+- Letters set round a dot that keeps its place and size, so thin weights come out huge:
+  `one-dot`, `many` and `DOTS`.
+- A line that grows away from a caret which never moves: `one-dot`, `before` and `typing`.
 - Fill any box using the font's width axis: `loud-tiles`, `fill`.
 - Letters that swing up into place on a spring: `room-bursts-open`, `swing`.
 - Letters driven by the sound itself, a little before and after each one is said:
@@ -180,7 +187,10 @@ Small pieces that work in any design.
 
 **Exact detail, for flat looks**
 - Boxes and x/y tags that sit on real letters: `torn-signal`, "measured" and `tag`.
-- Every number on screen is read off the thing it labels: `cursors-at-work`.
+- Every number on screen is read off the thing it labels: `cursors-at-work`; counted as it is
+  drawn: `one-dot`, `dot`.
+- Shares shown as dots whose areas always add up to one dot: `one-dot`, `guess`.
+- A disc that falls apart into a sunflower, and spirals found in it by colour alone: `one-dot`, `crowd`.
 - Margins measured from the ink, not the box: `loud-tiles`, `side`.
 - A point's shape says what it is, square for a corner, round for a curve, and ink floods
   up the outline behind a wet edge: `guides-and-handles`, `handles` and `flood`.
