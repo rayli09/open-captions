@@ -14,7 +14,7 @@ const nimbusConfig = defineNimbusConfig({
   // CHANGE_ME: your project's name — used for <title>, the home H1, and OG.
   title: "open-captions",
   // CHANGE_ME: a one-line description of your docs — used for meta + OG.
-  description: "Timed-word captions for video: grouping, ASS/SRT/WebVTT writers, style presets, and ffmpeg/libass burn-in.",
+  description: "Captions for video, drawn by web pages: ready looks in one command, or any design of your own.",
   locale: "en",
   // CHANGE_ME: your repository — shown as the GitHub link in the header.
   github: "https://github.com/rayli09/open-captions",
@@ -27,7 +27,7 @@ const nimbusConfig = defineNimbusConfig({
         label: "Guide",
         items: ["guide/getting-started", "guide/styles", "guide/architecture"],
       },
-      { label: "Reference", items: ["api", "cli"] },
+      { label: "Reference", items: ["cli"] },
     ],
   },
 });

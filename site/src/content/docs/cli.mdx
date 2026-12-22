@@ -11,7 +11,7 @@ The engine ships as a standalone Rust binary, `oc`:
 cargo install --git https://github.com/rayli09/open-captions open-captions-cli
 ```
 
-This page covers the three subtitle commands, which the Python package installs too, also as `oc`. The binary alone has the tools for dynamic captions: `oc --help` lists them, and the [README](https://github.com/rayli09/open-captions#dynamic-captions) shows how they fit together.
+This page covers the subtitle commands. `oc --help` lists the tools for dynamic captions too, and the [README](https://github.com/rayli09/open-captions#dynamic-captions) shows how they fit together.
 
 ## make
 
@@ -37,7 +37,7 @@ List the style presets with the parameters that define each line:
 oc styles
 ```
 
-Each line prints the preset name, font, size, active colour, border style, and bottom offset — handy for checking what a preset resolves to before a long render.
+Each line prints the name, font, size, colour, how the spoken word stands out, and the box if it has one.
 
 ## burn
 

@@ -1,90 +1,49 @@
 ---
 title: Getting started
-description: Install open-captions, write your first ASS file, and burn captions into video.
+description: Install open-captions, put captions on a video, and change how they look.
 sidebar:
   order: 1
 ---
 
-## Requirements
-
-- Python 3.11+ for the Python bindings. There are no Python runtime dependencies.
-- `ffmpeg` and `ffprobe` with libass — only for burning in. Writing subtitle files needs neither.
-- The fonts your style names, installed on the machine doing the burn. Pass `fontsdir=...` to bundle a fonts folder for libass instead.
-
 ## Install
 
-<Tabs syncKey="install">
-  <TabItem label="Python">
-    ```bash
-    uv add "open-captions @ git+https://github.com/rayli09/open-captions"
-    # or: pip install git+https://github.com/rayli09/open-captions
-    ```
-  </TabItem>
-  <TabItem label="Rust CLI">
-    ```bash
-    # from a clone of the repository
-    cargo install --path crates/cli
-    ```
-  </TabItem>
-</Tabs>
-
-The same engine ships both ways: a Python package built by maturin from the Rust core, and a standalone Rust binary. PyPI publication is planned for later; install from GitHub for now.
-
-## Your first ASS file
-
-Words are timed pieces of speech — one per spoken word, with start and end times in seconds:
-
-```python
-from pathlib import Path
-
-from open_captions import Word, ass, preset
-
-words = [
-    Word(text="the", start=0.0, end=0.3),
-    Word(text="model", start=0.3, end=0.7),
-    Word(text="writes", start=0.7, end=1.1),
-    Word(text="a", start=1.1, end=1.3),
-    Word(text="click.", start=1.3, end=1.8),
-]
-
-text = ass(words, 1080, 1920, preset("netflix", 1080, 1920))
-Path("captions.ass").write_text(text, encoding="utf-8")
-```
-
-`ass(words, width, height, style)` groups the words into cards and renders an ASS file at the given frame size. For plain-text formats, call `srt(words, style)` or `vtt(words, style)` instead — no frame size needed. Timings are clamped, never dropped: zero-duration or overlapping words from an aligner still produce valid cues.
-
-## Your first burn
-
-<Aside type="caution" title="ffmpeg with libass required">
-  Burn-in shells out to `ffmpeg` (with the libass `ass` filter) and `ffprobe`.
-  Make sure both are on PATH — for example via Homebrew's `ffmpeg` build — and
-  that the fonts named by your style are installed, or pass a fonts folder.
-</Aside>
-
-Burn timed words directly, in one call — the video size and frame rate are probed automatically:
-
-```python
-from open_captions import burn
-
-burn("in.mp4", "out.mp4", words, style="netflix")
-```
-
-The captions argument to `burn()` may also be an `.ass` file path or ASS text.
-
-## The CLI in three commands
-
-Make a subtitle file from timed words JSON, list the presets, and burn in:
+You need [Rust](https://rustup.rs), Chrome, and `ffmpeg`. On a Mac you also need Xcode 26 or later.
 
 ```bash
-oc styles
-oc make words.json captions.srt
+cargo install --git https://github.com/rayli09/open-captions open-captions-cli
+```
+
+A look uses the fonts installed on your machine. `oc styles` names the font of each.
+
+## Time the words
+
+```bash
+oc words in.mp4 words.json
+```
+
+This listens with the speech recognition in macOS 26. Anywhere else, bring word times in seconds from a tool such as Whisper:
+
+```json
+[{"text": "Hello", "start": 0.0, "end": 0.4}, {"text": "there.", "start": 0.4, "end": 0.9}]
+```
+
+## Put them on the video
+
+```bash
 oc burn in.mp4 out.mp4 words.json --style netflix
 ```
 
-Words JSON is a flat list of timed words:
+For a subtitle file instead, `oc make words.json captions.srt` or `captions.vtt`.
 
-```json
-[{"text": "Hello", "start": 0.0, "end": 1.0}]
+## Change a look
+
+Every look is a web page. Get the page, change anything in it, and render:
+
+```bash
+oc stage in.mp4 shot --words words.json --style netflix
+# edit shot/index.html
+oc see shot look.png --at 1.2
+oc render shot out.mp4
 ```
 
-The output suffix picks the writer: `.srt` or `.vtt`. See the [CLI reference](/cli/) for every option, and [Styles & presets](/guide/styles/) for what each `--style` looks like.
+See the [CLI reference](/cli/) for the options, and the [README](https://github.com/rayli09/open-captions#dynamic-captions) for dynamic captions.

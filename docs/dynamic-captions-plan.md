@@ -139,7 +139,8 @@ then something none of them do, the foundation is right.
 
 | Part | Plan |
 |---|---|
-| Word timings, grouping, SRT/VTT/ASS writers, `Style` presets | Keep, for plain subtitles. |
+| Word timings, grouping, SRT/VTT writers, `Style` presets | Keep; the presets fill in a page. |
+| ASS writer and builder, libass burn, Python package, browser demo | Deleted. |
 | ASS overlay looks (`kinetic_stack`, `hero_swap`, ...) | Deleted. |
 | `skills/editorial-captions` | Rewritten: it teaches the tools and points to the examples. |
 | Research and reference sheets | Keep as an index. Sampled at 1-6 fps, so the motion notes are unreliable. |

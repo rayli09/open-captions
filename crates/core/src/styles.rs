@@ -1,149 +1,54 @@
 //! How captions look, in video pixels: one Style record plus named presets.
 
-use serde::de::Visitor;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
-use crate::builder::Alignment;
-
-/// Serde for the builder's Alignment, needed because Style is a serde
-/// record embedding it (builder.rs itself stays untouched). Serializes as
-/// the variant name ("BottomCenter"); deserialization accepts the variant
-/// name, its lowercase form, and snake_case.
-impl Serialize for Alignment {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        serializer.serialize_str(match self {
-            Alignment::BottomLeft => "BottomLeft",
-            Alignment::BottomCenter => "BottomCenter",
-            Alignment::BottomRight => "BottomRight",
-            Alignment::MiddleLeft => "MiddleLeft",
-            Alignment::MiddleCenter => "MiddleCenter",
-            Alignment::MiddleRight => "MiddleRight",
-            Alignment::TopLeft => "TopLeft",
-            Alignment::TopCenter => "TopCenter",
-            Alignment::TopRight => "TopRight",
-        })
-    }
-}
-
-impl<'de> Deserialize<'de> for Alignment {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        struct AlignVisitor;
-        impl Visitor<'_> for AlignVisitor {
-            type Value = Alignment;
-            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                write!(f, "an alignment name like \"BottomCenter\"")
-            }
-            fn visit_str<E>(self, v: &str) -> Result<Alignment, E>
-            where
-                E: serde::de::Error,
-            {
-                let key: String = v.chars().filter(|c| *c != '_').collect::<String>().to_lowercase();
-                Ok(match key.as_str() {
-                    "bottomleft" => Alignment::BottomLeft,
-                    "bottomcenter" => Alignment::BottomCenter,
-                    "bottomright" => Alignment::BottomRight,
-                    "middleleft" => Alignment::MiddleLeft,
-                    "middlecenter" => Alignment::MiddleCenter,
-                    "middleright" => Alignment::MiddleRight,
-                    "topleft" => Alignment::TopLeft,
-                    "topcenter" => Alignment::TopCenter,
-                    "topright" => Alignment::TopRight,
-                    _ => return Err(E::custom(format!("unknown alignment {v:?}"))),
-                })
-            }
-        }
-        deserializer.deserialize_str(AlignVisitor)
-    }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default, uniffi::Enum)]
-#[serde(rename_all = "lowercase")]
-pub enum HighlightMode {
-    #[default]
-    Word,
-    Karaoke,
+/// How the word being said stands out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Highlight {
     None,
-    ActiveFuture,
+    /// It takes the active colour.
+    Word,
+    /// The active colour runs across it as it is said.
+    Sweep,
+    /// As Word, with the words still to come in `future_color`.
+    Reveal,
 }
 
-impl std::fmt::Debug for HighlightMode {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let name = match self {
-            HighlightMode::Word => "Word",
-            HighlightMode::Karaoke => "Karaoke",
-            HighlightMode::None => "None",
-            HighlightMode::ActiveFuture => "ActiveFuture",
-        };
-        write!(f, "HighlightMode::{}", name)
-    }
-}
-
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Style {
-    #[uniffi(default = "Georgia")]
+    /// A family, with its weight if not regular: "Inter ExtraBold".
     pub font: String,
-    #[uniffi(default = 76)]
+    /// Height of a line.
     pub size: i64,
-    #[uniffi(default = "#F6F1E7")]
     pub color: String,
-    #[uniffi(default = "#E9D9A6")]
     pub active: String,
-    #[uniffi(default = "#0C0A08")]
-    pub outline: String,
-    /// Outline in pixels; on box styles (border_style 3), the box padding.
-    #[uniffi(default = 3.0)]
-    pub outline_width: f64,
-    #[uniffi(default = 520)]
-    pub bottom: i64,
-    #[uniffi(default = 18)]
-    pub max_chars: i64,
-    #[uniffi(default = 4)]
-    pub max_words: i64,
-    #[uniffi(default = 0.6)]
-    pub max_gap: f64,
-    #[uniffi(default = 0.35)]
-    pub hold: f64,
-    #[uniffi(default = false)]
-    pub upper: bool,
-    pub highlight: HighlightMode,
-    #[uniffi(default = false)]
-    pub active_bold: bool,
-    #[uniffi(default = 1)]
-    pub border_style: i64,
-    #[uniffi(default = "&H80080A0C")]
-    pub back_color: String,
-    /// Lines per card when wrapping (1 = single line, the historical behaviour).
-    #[uniffi(default = 1)]
-    pub max_lines: i64,
-    pub alignment: Alignment,
-    #[uniffi(default = 60)]
-    pub margin_left: i64,
-    #[uniffi(default = 60)]
-    pub margin_right: i64,
-    /// Colour of not-yet-spoken words in HighlightMode::ActiveFuture.
-    #[uniffi(default = "#A8A29A")]
+    /// Words not said yet, for Highlight::Reveal.
     pub future_color: String,
-    /// Ask for the bold cut. Leave off when `font` already names a weight
-    /// ("Inter Black", "Anton"): libass would smear a synthetic bold on top.
-    #[uniffi(default = false)]
-    pub bold: bool,
-    /// Letter spacing as a fraction of `size` (0.01 = 1%).
-    #[uniffi(default = 0.0)]
-    pub tracking: f64,
-    /// Gaussian softness of the outline and shadow, in pixels. The fill
-    /// stays crisp; the edge turns from a sticker border into a halo.
-    #[uniffi(default = 3.8)]
+    pub outline: String,
+    pub outline_width: f64,
+    /// Softness of the outline: it turns from a sticker border into a halo.
     pub blur: f64,
-    /// Motion ease in ms: cards fade in and out, and the highlight passes
-    /// from word to word over this long. 0 = hard cuts.
-    #[uniffi(default = 100)]
+    /// A box behind the card instead of the outline, as a CSS colour.
+    pub backing: Option<String>,
+    /// Space between the text and the edge of its box.
+    pub padding: f64,
+    /// From the bottom of the frame to the text.
+    pub bottom: i64,
+    /// Set from this far off the left edge, instead of in the middle.
+    pub left: Option<i64>,
+    pub max_chars: i64,
+    /// 0 for no limit.
+    pub max_words: i64,
+    /// Lines on a card.
+    pub max_lines: i64,
+    /// Seconds of silence that end a card.
+    pub max_gap: f64,
+    /// Seconds a card stays after its last word.
+    pub hold: f64,
+    pub upper: bool,
+    pub highlight: Highlight,
+    /// Letter spacing as a fraction of `size` (0.01 = 1%).
+    pub tracking: f64,
+    /// Milliseconds: cards fade in and out, and the highlight passes from word
+    /// to word, over this long. 0 for hard cuts.
     pub ease_ms: i64,
 }
 
@@ -166,16 +71,12 @@ impl Default for Style {
             max_gap: 0.6,
             hold: 0.35,
             upper: false,
-            highlight: HighlightMode::Word,
-            active_bold: false,
-            border_style: 1,
-            back_color: "&H80080A0C".to_string(),
+            highlight: Highlight::Word,
+            backing: None,
+            padding: 0.0,
             max_lines: 1,
-            alignment: Alignment::BottomCenter,
-            margin_left: 60,
-            margin_right: 60,
+            left: None,
             future_color: "#A8A29A".to_string(),
-            bold: false,
             tracking: 0.0,
             blur: 3.8,
             ease_ms: 100,
@@ -192,22 +93,6 @@ fn round1(v: f64) -> f64 {
 }
 
 impl Style {
-    pub fn validate(&self) -> Result<(), String> {
-        if self.size <= 0 || self.max_chars < 1 || self.max_words < 0 || self.max_lines < 1 {
-            return Err(
-                "size and max_chars must be positive, max_words must not be negative (0 = unlimited by words), max_lines must be at least 1"
-                    .to_string(),
-            );
-        }
-        if self.hold < 0.0 || self.max_gap < 0.0 || self.outline_width < 0.0 {
-            return Err("hold, max_gap and outline_width must not be negative".to_string());
-        }
-        if self.blur < 0.0 || self.ease_ms < 0 {
-            return Err("blur and ease_ms must not be negative".to_string());
-        }
-        Ok(())
-    }
-
     /// The house edge: a fine near-black outline dissolved by a wider blur,
     /// so text lifts off footage without a visible border. `edge` is a
     /// fraction of size: TEXT for text weights, DISPLAY for heavy faces,
@@ -217,17 +102,10 @@ impl Style {
         Self { outline_width: round1(edge * size), blur: round1(0.05 * size), ..self }
     }
 
-    /// Neutral text on a box: no highlight, no halo. `back` is &HAABBGGRR
-    /// and `outline_width` is the box padding, 0.24 of the text size.
-    fn boxed(self, back: &str) -> Self {
-        let pad = round1(0.24 * self.size as f64);
-        Self {
-            border_style: 3,
-            back_color: back.to_string(),
-            outline_width: pad,
-            blur: 0.0,
-            ..self
-        }
+    /// Text on a box instead of a halo, padded by 0.24 of the text size.
+    fn boxed(self, backing: &str) -> Self {
+        let padding = round1(0.24 * self.size as f64);
+        Self { backing: Some(backing.to_string()), padding, ..self }
     }
 
     /// Streaming subtitles for a portrait frame: Arial on 75% black.
@@ -241,26 +119,21 @@ impl Style {
             max_chars: 32,
             max_lines: 2,
             max_words: 0,
-            highlight: HighlightMode::None,
+            highlight: Highlight::None,
             ..Self::default()
         }
-        .boxed("&H40080A0C")
+        .boxed("rgb(12 10 8 / 0.75)")
     }
 
-    /// One colour, no highlight, in the caller's face and edge. Bold,
-    /// because the monospaced faces this is used with are drawn very thin.
-    pub fn plain(font: &str, color: &str, outline: &str, outline_width: f64) -> Self {
+    /// Typewriter text. Bold, because Courier is drawn very thin.
+    pub fn plain() -> Self {
         Self {
-            font: font.to_string(),
+            font: "Courier New Bold".to_string(),
             size: 54,
-            color: color.to_string(),
-            active: color.to_string(),
-            outline: outline.to_string(),
-            outline_width,
-            blur: round1(outline_width * 1.25),
+            outline_width: 2.0,
+            blur: 2.5,
             bottom: 440,
-            bold: true,
-            highlight: HighlightMode::None,
+            highlight: Highlight::None,
             ..Self::default()
         }
     }
@@ -274,10 +147,10 @@ impl Style {
             active: "#1C1917".to_string(),
             bottom: 440,
             max_chars: 22,
-            highlight: HighlightMode::None,
+            highlight: Highlight::None,
             ..Self::default()
         }
-        .boxed("&H0CE7F1F6")
+        .boxed("rgb(246 241 231 / 0.95)")
     }
 
     /// Capitals set smaller and tracked out, the way a title card is.
@@ -316,11 +189,11 @@ impl Style {
             max_words: 0,
             max_gap: 1.0,
             hold: 0.0,
-            highlight: HighlightMode::None,
+            highlight: Highlight::None,
             ease_ms: 0,
             ..Self::default()
         }
-        .boxed("&H00080A0C")
+        .boxed("rgb(12 10 8 / 1)")
     }
 
     /// YouTube player CC box (research P2): Inter on 75% black, two
@@ -337,11 +210,11 @@ impl Style {
             max_chars: if portrait { 30 } else { 42 },
             max_lines: 2,
             max_words: 0,
-            highlight: HighlightMode::None,
+            highlight: Highlight::None,
             ease_ms: 0,
             ..Self::default()
         }
-        .boxed("&H40080A0C")
+        .boxed("rgb(12 10 8 / 0.75)")
     }
 
     /// Word-pop (research P3): big, tight Inter ExtraBold, <=3 words, the
@@ -400,7 +273,7 @@ impl Style {
             tracking: -0.015,
             bottom: (0.40 * height as f64).round() as i64,
             max_words: 3,
-            highlight: HighlightMode::Karaoke,
+            highlight: Highlight::Sweep,
             ease_ms: 140,
             ..Self::default()
         }
@@ -419,7 +292,7 @@ impl Style {
             max_chars: 24,
             max_words: 3,
             hold: 0.15,
-            highlight: HighlightMode::None,
+            highlight: Highlight::None,
             ..Self::default()
         }
         .halo(TEXT)
@@ -437,17 +310,16 @@ impl Style {
             max_lines: 2,
             max_words: 0,
             hold: 0.0,
-            highlight: HighlightMode::None,
-            alignment: Alignment::BottomLeft,
-            margin_left: (0.05 * width as f64).round() as i64,
+            highlight: Highlight::None,
+            left: Some((0.05 * width as f64).round() as i64),
             ..Self::default()
         }
-        .boxed("&H26080A0C")
+        .boxed("rgb(12 10 8 / 0.85)")
     }
 
     /// VEED Glass (research V5): tiny bottom-left reveal line. Spoken
     /// words in warm paper ink, not-yet-spoken words dim
-    /// (HighlightMode::ActiveFuture). The V5 baseline y~1500/1920 is a
+    /// (Highlight::Reveal). The V5 baseline y~1500/1920 is a
     /// 420 bottom margin at margin-left 65; grouping follows the V5
     /// clause accumulation (~8 words).
     pub fn glass() -> Self {
@@ -458,9 +330,8 @@ impl Style {
             bottom: 420,
             max_chars: 42,
             max_words: 8,
-            highlight: HighlightMode::ActiveFuture,
-            alignment: Alignment::BottomLeft,
-            margin_left: 65,
+            highlight: Highlight::Reveal,
+            left: Some(65),
             ease_ms: 160,
             ..Self::default()
         }
@@ -477,7 +348,7 @@ impl Style {
             active: "#E3BC8E".to_string(),
             ..Self::default()
         }
-        .boxed("&H1F080A0C")
+        .boxed("rgb(12 10 8 / 0.88)")
     }
 }
 
@@ -493,7 +364,7 @@ pub fn presets(width: i64, height: i64) -> Vec<(&'static str, Style)> {
         ("netflix", Style::netflix()),
         ("broadcast_sdh", Style::broadcast_sdh(width, height)),
         ("youtube_player", Style::youtube_player(width, height)),
-        ("plain", Style::plain("Courier New", "#F6F1E7", "#0C0A08", 2.0)),
+        ("plain", Style::plain()),
         ("paper", Style::paper()),
         ("zackd", Style::zackd(height)),
         ("tiktok_pop", Style::tiktok_pop("#E5C97E", height)),

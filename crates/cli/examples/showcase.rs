@@ -1,137 +1,82 @@
-//! Showcase poster generator: every preset over a footage background, encoded
-//! as AVIF. Run from the repo root:
-//!   cargo run --release -p open-captions-cli --example showcase [bg.jpg] [out.avif]
-//! Every cell is a real libass burn of the shipped ASS, cropped around the
-//! caption and shown at 50%, so the poster cannot drift from the output.
-//! Shells out to ffmpeg (libsvtav1 preferred, libaom fallback).
+//! The picture of every look in the README, as AVIF. Run from the repo root:
+//!   cargo run --release -p open-captions-cli --example showcase
+//! Each look's own page draws its cell, at half size, on a stretch of the
+//! background, so the picture cannot drift from the output.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
-use image::imageops::{self, FilterType};
-use image::RgbaImage;
 use open_captions::styles::{preset, presets};
 use open_captions::words::Word;
-use open_captions::writers::ass;
+use open_captions_stage::{captions, Page, Shutter, Stage};
 
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
-const COLS: u32 = 3;
+const COLS: usize = 3;
 const CELL: (u32, u32) = (540, 200);
-/// The moment shown: the third word is being spoken and has settled.
-const AT: f64 = 1.0;
 
-/// One poster cell: ASS for a full frame, and the caption's centre line in it.
-struct Cell {
-    name: &'static str,
-    frame: (u32, u32),
-    text: String,
-    centre: i64,
+fn ffmpeg(args: &[&str]) -> Res<()> {
+    let done = Command::new("ffmpeg").args(["-y", "-v", "error"]).args(args).status()?;
+    done.success().then_some(()).ok_or_else(|| format!("ffmpeg failed: {args:?}").into())
 }
 
-fn sample_words() -> Res<Vec<Word>> {
-    let texts = ["The", "quiet", "things", "carry", "weight."];
-    let words: Result<Vec<Word>, String> = texts
-        .iter()
-        .enumerate()
-        .map(|(i, t)| Word::new(*t, i as f64 * 0.4, (i + 1) as f64 * 0.4))
-        .collect();
-    Ok(words?)
-}
-
-fn cells() -> Res<Vec<Cell>> {
-    let said = sample_words()?;
-    let (w, h) = (1080i64, 1920i64);
-    let mut out = Vec::new();
-    for (name, _) in presets(w, h) {
-        let (fw, fh) = if name == "stream_lower_third" { (h, w) } else { (w, h) };
-        let style = preset(name, fw, fh)?;
-        out.push(Cell {
-            name,
-            frame: (fw as u32, fh as u32),
-            text: ass(&said, fw, fh, &style)?,
-            centre: fh - style.bottom - style.size * 6 / 10,
-        });
-    }
-    Ok(out)
-}
-
-fn ffmpeg(dir: &Path, args: &[&str]) -> Res<()> {
-    let status = Command::new("ffmpeg").current_dir(dir).args(["-y", "-v", "error"]).args(args).status()?;
-    if status.success() { Ok(()) } else { Err(format!("ffmpeg failed: {args:?}").into()) }
-}
-
-/// Burn ASS text over an image with libass, as it looks `at` seconds in.
-fn burn(dir: &Path, img: &RgbaImage, text: &str, at: f64) -> Res<RgbaImage> {
-    img.save(dir.join("in.png"))?;
-    std::fs::write(dir.join("cell.ass"), text)?;
-    let (len, filter) = (format!("{}", at + 0.1), format!("ass=cell.ass,trim=start={at}"));
-    ffmpeg(dir, &["-loop", "1", "-framerate", "50", "-t", &len, "-i", "in.png", "-vf", &filter, "-frames:v", "1", "out.png"])?;
-    Ok(image::open(dir.join("out.png"))?.to_rgba8())
-}
-
-fn cell_origin(idx: usize) -> (u32, u32) {
-    (idx as u32 % COLS * CELL.0, idx as u32 / COLS * CELL.1)
-}
-
-/// Background scaled to cover the poster, softened and darkened so the
-/// captions carry it.
-fn backdrop(path: &Path, w: u32, h: u32) -> Res<RgbaImage> {
-    let bg = image::open(path)?.resize_to_fill(w, h, FilterType::Lanczos3).to_rgba8();
-    let mut out = imageops::blur(&bg, 2.0);
-    for px in out.pixels_mut() {
-        for c in 0..3 {
-            px[c] = (px[c] as f32 * 0.58) as u8;
-        }
-    }
-    Ok(out)
-}
-
-/// Cell names, set as ASS like everything else.
-fn labels(cells: &[Cell], w: u32, h: u32) -> Res<String> {
-    let put = |x: u32, y: u32, font: &str, size: u32, color: &str, text: &str| {
-        format!("Dialogue: 0,0:00:00.00,0:00:01.00,L,,0,0,0,,{{\\an7\\pos({x},{y})\\fn{font}\\fs{size}\\c&H{color}&}}{text}")
-    };
-    let mut events = Vec::new();
-    for (i, cell) in cells.iter().enumerate() {
-        let (x, y) = cell_origin(i);
-        events.push(put(x + 24, y + 20, "Inter Medium", 23, "D0DAE0", cell.name));
-    }
-    Ok(format!(
-        "[Script Info]\nScriptType: v4.00+\nPlayResX: {w}\nPlayResY: {h}\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, Outline, Shadow\nStyle: L,Inter,24,0,0\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n{}\n",
-        events.join("\n")
-    ))
+/// A stage of one still colour, `size` large.
+fn stage(dir: &Path, (w, h): (u32, u32), words: &[Word]) -> Res<Stage> {
+    let clip = dir.join(format!("{w}x{h}.mp4"));
+    let grey = format!("color=gray:s={w}x{h}:r=30:d=2.2");
+    ffmpeg(&["-f", "lavfi", "-i", &grey, &clip.to_string_lossy()])?;
+    Ok(Stage::create(&clip, &dir.join(format!("{w}x{h}")), 0.0, None, words, None)?)
 }
 
 fn main() -> Res<()> {
-    let args: Vec<String> = std::env::args().collect();
-    let bg_path = PathBuf::from(args.get(1).map_or("docs/assets/showcase-bg.jpg", String::as_str));
-    let out_path = std::path::absolute(args.get(2).map_or("docs/assets/showcase.avif", String::as_str))?;
+    let texts = ["The", "quiet", "things", "carry", "weight."];
+    let words = (0..).zip(texts).map(|(i, t)| Word::new(t, f64::from(i) * 0.4, f64::from(i + 1) * 0.4));
+    let words = words.collect::<Result<Vec<Word>, String>>()?;
     let dir = std::env::temp_dir().join("open-captions-showcase");
     std::fs::create_dir_all(&dir)?;
 
-    let cells = cells()?;
-    let (w, h) = (COLS * CELL.0, (cells.len() as u32).div_ceil(COLS) * CELL.1);
-    let mut poster = backdrop(&bg_path, w, h)?;
-    for (i, cell) in cells.iter().enumerate() {
-        let (x, y) = cell_origin(i);
-        let (cw, ch) = (CELL.0 * 2, CELL.1 * 2);
-        let top = (cell.centre - ch as i64 / 2).clamp(0, (cell.frame.1 - ch) as i64);
-        let under = imageops::crop_imm(&poster, x, y, CELL.0, CELL.1).to_image();
-        let mut frame = RgbaImage::new(cell.frame.0, cell.frame.1);
-        imageops::replace(&mut frame, &imageops::resize(&under, cw, ch, FilterType::CatmullRom), 0, top);
-        let shown = burn(&dir, &frame, &cell.text, AT)?;
-        let crop = imageops::crop_imm(&shown, 0, top as u32, cw, ch).to_image();
-        imageops::replace(&mut poster, &imageops::resize(&crop, CELL.0, CELL.1, FilterType::Lanczos3), x.into(), y.into());
+    let all = presets(1080, 1920);
+    let size = (COLS as u32 * CELL.0, all.len().div_ceil(COLS) as u32 * CELL.1);
+    let poster = stage(&dir, size, &[])?;
+    std::fs::copy("docs/assets/showcase-bg.jpg", poster.dir.join("bg.jpg"))?;
+    let (tall, wide) = (stage(&dir, (1080, 1920), &words)?, stage(&dir, (1920, 1080), &words)?);
+    let mut cells = String::new();
+    for (n, (name, _)) in all.iter().enumerate() {
+        let stage = if *name == "stream_lower_third" { &wide } else { &tall };
+        let style = preset(name, stage.width.into(), stage.height.into())?;
+        // The cell's part of the background, where the caption is in the frame.
+        let (x, y) = ((n % COLS) as i64 * i64::from(CELL.0), (n / COLS) as i64 * i64::from(CELL.1));
+        let middle = i64::from(stage.height) - style.bottom - style.size * 6 / 10;
+        let top = (middle - i64::from(CELL.1)).clamp(0, i64::from(stage.height - CELL.1 * 2));
+        let place = format!(
+            "position: absolute; left: {}px; top: {}px; width: {}px; height: {}px; filter: blur(4px) brightness(.58); object-fit: cover",
+            -x * 2, top - y * 2, size.0 * 2, size.1 * 2
+        );
+        std::fs::copy("docs/assets/showcase-bg.jpg", stage.dir.join("bg.jpg"))?;
+        let page = captions::page(&style)?.replace(
+            r#"<canvas data-layer="plate" data-under></canvas>"#,
+            &format!(r#"<img src="bg.jpg" style="{place}">"#),
+        );
+        std::fs::write(stage.dir.join("index.html"), page)?;
+        // The third word is being said, and has settled.
+        let shot = Page::open(stage, "index.html")?.frame(30, Shutter::OFF)?;
+        let cell = image::imageops::crop_imm(&shot, 0, top as u32, CELL.0 * 2, CELL.1 * 2).to_image();
+        cell.save(poster.dir.join(format!("{name}.png")))?;
+        cells += &format!(r#"<div><img src="{name}.png"><p>{name}</p></div>"#);
     }
-    let poster = burn(&dir, &poster, &labels(&cells, w, h)?, 0.0)?;
-    poster.save(dir.join("poster.png"))?;
-
-    let out = out_path.to_string_lossy();
-    let encode = |encoder: &[&str]| {
-        ffmpeg(&dir, &[&["-i", "poster.png", "-frames:v", "1", "-pix_fmt", "yuv420p", "-c:v"], encoder, &[&*out]].concat())
-    };
-    encode(&["libsvtav1", "-preset", "4", "-crf", "30"]).or_else(|_| encode(&["libaom-av1", "-crf", "30"]))?;
-    println!("{out} ({w}x{h}, {} bytes)", std::fs::metadata(&out_path)?.len());
+    let page = format!(
+        "<style>body {{ margin: 0; display: grid; grid-template-columns: repeat({COLS}, {}px); background: url(bg.jpg) }}
+         div {{ position: relative; height: {}px }} img {{ width: 100% }}
+         p {{ position: absolute; left: 24px; top: 20px; margin: 0; font: 500 19px Inter, sans-serif; color: #e0dad0 }}
+         body::before {{ content: ''; position: fixed; inset: -8px; background: url(bg.jpg) center / cover; filter: blur(2px) brightness(.58) }}</style>{cells}",
+        CELL.0, CELL.1
+    );
+    std::fs::write(poster.dir.join("index.html"), page)?;
+    let png = dir.join("poster.png");
+    Page::open(&poster, "index.html")?.frame(0, Shutter::OFF)?.save(&png)?;
+    let out = "docs/assets/showcase.avif";
+    let still = ["-frames:v", "1", "-pix_fmt", "yuv420p", "-c:v", "libsvtav1", "-preset", "4", "-crf", "30", out];
+    ffmpeg(&[&["-i", &*png.to_string_lossy()], &still[..]].concat())?;
+    println!("{out}");
     Ok(())
 }

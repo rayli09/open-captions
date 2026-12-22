@@ -70,24 +70,6 @@ following the camera and matching a reference: see `oc --help`.
 
 [Eighteen finished pages](examples/stage) show what is possible. Copy from them freely.
 
-## Use it from Python
-
-```bash
-uv add "open-captions @ git+https://github.com/rayli09/open-captions"
-```
-
-```python
-from open_captions import Word, burn
-
-words = [
-    Word(text="Hello", start=0.0, end=0.4),
-    Word(text="there.", start=0.4, end=0.9),
-]
-burn("in.mp4", "out.mp4", words, style="hormozi")
-```
-
-Python 3.11 or later, with no other packages. It covers subtitles; dynamic captions are in the command line tool.
-
 ## Learn more
 
 [Documentation](https://open-captions-docs.rdotli.workers.dev) ·

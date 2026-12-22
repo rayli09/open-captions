@@ -66,8 +66,12 @@ fn run() -> Result<(), String> {
         Commands::Styles => {
             for (name, style) in presets(1080, 1920) {
                 println!(
-                    "{:<18} {} {} active={} border={} bottom={}",
-                    name, style.font, style.size, style.active, style.border_style, style.bottom
+                    "{name:<18} {} {}, {}, {:?}, {}",
+                    style.font,
+                    style.size,
+                    style.color,
+                    style.highlight,
+                    style.backing.as_deref().unwrap_or("no box")
                 );
             }
             Ok(())

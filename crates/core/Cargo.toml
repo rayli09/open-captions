@@ -2,16 +2,11 @@
 name = "open-captions-core"
 version = "0.2.0"
 edition = "2021"
-description = "Timed-word captions core: grouping, ASS/SRT/VTT writers, style presets, raw ASS builder, ffmpeg burn-in"
+description = "Timed words, the cards they are grouped into, caption looks, and SRT and VTT files"
 license = "MIT"
 
 [lib]
 name = "open_captions"
-crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
-uniffi = "0.28"
-
-[dev-dependencies]
-serde_json = "1"

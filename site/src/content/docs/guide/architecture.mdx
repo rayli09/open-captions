@@ -1,44 +1,26 @@
 ---
 title: Architecture
-description: Three layers — presets, building blocks, and the raw typed ASS builder — over a Rust core with generated Python bindings.
+description: How timed words and a web page become a finished video.
 sidebar:
   order: 3
 ---
 
-open-captions is built in three layers. Start at the top and drop down only when a preset or a block does not fit:
-
 ```text
-Word[] ──► grouping.cards/spans ──► writers.ass/srt/vtt ──► .ass / .srt / .vtt
-                  ▲
-Style presets ────┘
-
-burn(words) ──► ASS text ──► ffmpeg (fps filter, ass filter) ──► burned video
+words.json ──► the page (HTML) ──► Chrome draws it ──► laid over the footage ──► ffmpeg writes the video
 ```
 
-## Layer 1: presets
+## The parts
 
-Out of the box: `Style()` and the named presets — `netflix_style()`, `plain_style(...)`, `dialogue_style()`, and the rest. They live in `crates/core/src/styles.rs` as one `Style` record plus constructors. Pick one and go. See [Styles & presets](/guide/styles/).
+- **`crates/core`** — timed words, how they are grouped into cards, the looks as plain settings, and the SRT and VTT writers.
+- **`crates/stage`** — a clip laid out as a folder with a web page in it, and everything that draws, measures and renders that page.
+- **`crates/cli`** — the `oc` command.
 
-## Layer 2: building blocks
+## A look is a page
 
-Progressive disclosure — compose these to build your own styles:
+The 17 looks are settings: a font, a size, colours, how many words fit a card. They fill in one page, `captions.html`. `oc burn --style` draws it and throws it away; `oc stage --style` leaves it in the folder for you to change.
 
-- **Grouping** (`crates/core/src/grouping.rs`) — `cards()` breaks timed words into readable cards on punctuation, length, word count, and pauses; `spans()` returns each card with its display end time, validation included.
-- **Writers** (`crates/core/src/writers.rs`) — `ass()`, `srt()`, and `vtt()` render cards (or whole word lists) into subtitle files.
-- **Burn-in** (`crates/core/src/burn.rs`) — one call from video + captions to burned video.
+## Why it is fast
 
-## Layer 3: the raw ASS builder
+Most captions stand still most of the time. A page whose footage canvas says `data-under` is drawn without the footage, and only when it has changed. Its picture is then laid over the video's own frames, which never pass through Chrome. On Apple Silicon the video chip writes the file; `--best` uses a slower encoder that stays closer to the picture.
 
-`crates/core/src/builder.rs` — a fully typed builder: `AssFile`, `AssStyle`, `AssEvent`, `AssColor`, `Alignment`, and override `Tag`s as records that render to ASS text. Nothing here knows about words, cards, or presets. The writers are built on it, and you can drop to it directly when no preset or block fits. Everything in this layer is exported to Python — see the [API reference](/api/).
-
-## Rust core, generated bindings
-
-The whole engine is Rust (word model, grouping, writers, presets, builder, burn). Python bindings are generated from it with UniFFI — `uniffi::setup_scaffolding!()` in `crates/core/src/ffi.rs`, built by maturin in UniFFI mode from `crates/core`. There is no hand-written glue: the generated module lands in `python/open_captions/open_captions/` at build time, and the Python layer is a thin facade over it (re-exports in `open_captions/__init__.py`, the burn dispatcher in `burn.py`). No Python runtime dependencies. The standalone CLI binary (`crates/cli`) drives the same core.
-
-## Dynamic captions
-
-A second path for words that move with the shot. `crates/stage` lays a clip out as a folder with a web page in it, headless Chrome draws the page once per frame, and ffmpeg joins the frames and the sound into a video. The page is open: HTML, CSS, SVG, canvas or WebGL. It shares only the word times with the layers above. See the [README](https://github.com/rayli09/open-captions#dynamic-captions).
-
-## Burn-in
-
-Burning probes the video with `ffprobe` (frame rate, and size when burning words), then runs ffmpeg with the libass filter, preceded by the constant-rate `fps` step that keeps libass frame-accurate: the filter chain is `fps=<rate>,ass=<file>`. Output is H.264 (`libx264`, crf 18, `yuv420p`, faststart) with audio copied. A fonts folder is passed through to libass as `fontsdir=...`.
+A page that moves, blends with or reads the footage leaves `data-under` off, and Chrome draws every frame whole. That is slower, and nothing is off limits.

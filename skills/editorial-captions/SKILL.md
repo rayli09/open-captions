@@ -1,6 +1,6 @@
 ---
 name: editorial-captions
-description: Design captions and moving type on real footage with the open-captions CLI (`oc`). Use when a video needs dynamic captions, kinetic type, words behind or stuck to things in the shot, or a caption style matched to a reference; also for plain subtitles (SRT, VTT, ASS, burn-in).
+description: Design captions and moving type on real footage with the open-captions CLI (`oc`). Use when a video needs dynamic captions, kinetic type, words behind or stuck to things in the shot, or a caption style matched to a reference; also for plain subtitles (SRT, VTT, or on the video).
 ---
 
 # Captions on real footage
@@ -8,7 +8,8 @@ description: Design captions and moving type on real footage with the open-capti
 You are the designer. The tools show you the shot, keep time and render; the look
 is yours. Start from this video and what is being said in it.
 
-Plain subtitles need none of this: `oc words`, `styles`, `make`, `burn`.
+Plain subtitles need none of this: `oc words`, `styles`, `make`, `burn`. To change one
+of the ready looks, `oc stage --style NAME` and edit its page.
 
 ## Work
 
@@ -56,6 +57,8 @@ Findings, not rules. Break one when the idea asks for it.
 - The cut-out drops fast hands and can catch furniture. See it over a flat colour
   first. If it fails, put the words where no edge is needed, or hide it as
   `marker-notes` does. A darkened room shows every bad edge.
+- Keep `data-under` on the footage canvas while nothing moves, changes or reads the
+  footage: the render is several times faster.
 - `room` guesses what people always hid: a smooth blur, good behind them or out of
   focus, not bare in the middle of the picture.
 - CSS blend modes mix screen values. Light needs WebGL: `stage.shader`.

@@ -1,5 +1,8 @@
 # Caption and subtitle styles research
 
+The looks are web pages now. What this says of ASS, libass and the Python package is
+history; what it says of the looks themselves still holds.
+
 **Date:** 21 December 2026 · **Scope:** what popular caption styles look like, how they
 are grouped and timed, how they map to ASS/SRT/WebVTT/TTML, what the accessibility
 standards require, and what `open-captions` should add next.

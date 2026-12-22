@@ -1,73 +1,38 @@
 ---
-title: Styles & presets
-description: The style presets, their parameters, and the word, karaoke, and none highlight modes.
+title: Styles
+description: The 17 built-in looks, and how to change one.
 sidebar:
   order: 2
 ---
 
-A preset is a `Style` record: font, size, colours, card limits, and how the speaking word is highlighted. Sizes are in target-frame pixels and scale with PlayRes, so a style written for a 1080×1920 Short holds its proportions on any frame.
+Give any of these to `--style`. Sizes follow the video's own size where the look needs it.
 
-| Preset | Python / CLI name | Look | Key parameters |
-| --- | --- | --- | --- |
-| default | `Style()` / `default` | Serif card low in a portrait frame, speaking word highlighted | Georgia, 76px, warm paper white, active `#E9D9A6` (pale butter), bottom 520, ≤18 chars / 4 words |
-| netflix | `netflix_style()` / `netflix` | Neutral white on a 75%-black box, no highlight | Arial, 54px, bottom 240, ≤32 chars × 2 lines, border_style 3, back `&H40080A0C`, highlight none |
-| plain | `plain_style(font, color, outline, width)` / `plain` | Monospace cards, every word the same colour | 54px bold, bottom 440, highlight none. The CLI preset is Courier New, `#F6F1E7` on `#0C0A08`, outline 2.0 |
-| paper | `paper_style()` / `paper` | Dark mono ink on a strip of paper, no highlight | OpenMono, 48px, `#1C1917` ink, border_style 3, back `&H0CE7F1F6`, bottom 440, ≤22 chars |
-| uppercase | `uppercase_style()` / `upper` | The default as tracked-out capitals, like a title card | `upper=true`, 58px, tracking 0.08. The CLI name is `upper` |
-| blender | `blender_style(width, height)` / `blender` | Sized from the frame — 81px on a 1080×1920 portrait frame — amber speaking word | size = min(7.5% of width, 6.7% of height); bottom 27% of height in portrait, 6.5% otherwise; active `#E3BC8E` |
-| retrieval | `retrieval_style()` / `retrieval` | Small serif on a dark strip, amber word | 50px, bottom 246, ≤23 chars / 5 words, border_style 3, back `&H1F080A0C`, active `#E3BC8E` |
-| dialogue | `dialogue_style()` / `dialogue` | Larger cards for multi-speaker scenes (prefix the speaker name yourself) | 68px, ≤20 chars, everything else default; highlight word |
-| dynamic_pop | `dynamic_pop_style(height)` / `dynamic_pop` | Huge word cards, centre-frame, speaking word in muted gold | Anton, size 6.4% of height (123px @1920), active `#E5C97E`, bottom 40% of height, ≤18 chars / 3 words |
-| dynamic_calm | `dynamic_calm_style(height)` / `dynamic_calm` | The pop look, calmer: a pale butter karaoke sweep | Inter SemiBold, size 4.4% of height (84px @1920), active `#E9D9A6` (sweep colour), bottom 40% of height, ≤18 chars / 3 words, highlight karaoke |
-| tiktok_pop | `tiktok_pop_style(accent, height)` / `tiktok_pop` | Big, tight sans; the highlight eases from word to word | Inter ExtraBold |
-| hormozi | `hormozi_style(height)` / `hormozi` | The same, in capitals with a soft green word | Inter ExtraBold |
-| zackd | `zackd_style(height)` / `zackd` | Calm narration with a soft halo, no highlight | Verdana |
-| glass | `glass_style()` / `glass` | Small text; words not said yet are dimmer | highlight active_future |
-| broadcast_sdh | `broadcast_sdh_style(width, height)` / `broadcast_sdh` | Broadcast subtitles: near-black box, two lines, timed for reading speed | 42 chars a line, 30 in portrait |
-| youtube_player | `youtube_player_style(width, height)` / `youtube_player` | The player's 75% black box, two lines | Inter, 42 chars a line, 30 in portrait |
-| stream_lower_third | `stream_lower_third_style(width, height)` / `stream_lower_third` | A box low on the left, for landscape video | highlight none |
+| Name | Look | Word being said |
+| --- | --- | --- |
+| `default` | Georgia, low in a portrait frame | pale butter |
+| `dialogue` | The same, a little smaller, for longer lines | pale butter |
+| `upper` | Tracked-out capitals, like a title card | pale butter |
+| `blender` | Georgia, sized from the frame | amber |
+| `retrieval` | Small serif on a dark strip | amber |
+| `glass` | Small sans on the left | words to come are dimmer |
+| `netflix` | Arial on a 75% black box, two lines | — |
+| `broadcast_sdh` | Arial on solid black, two lines | — |
+| `youtube_player` | Inter on a 75% black box, two lines | — |
+| `plain` | Bold Courier | — |
+| `paper` | Dark mono ink on a strip of paper | — |
+| `zackd` | Calm Verdana, three words at a time | — |
+| `tiktok_pop` | Big, tight Inter ExtraBold | gold |
+| `hormozi` | The same in capitals | soft green |
+| `dynamic_pop` | Big condensed Anton, mid-frame | gold |
+| `dynamic_calm` | Inter SemiBold, mid-frame | a sweep of pale butter |
+| `stream_lower_third` | A box low on the left, for landscape | — |
 
-## Finish
+`default`, `dialogue`, `upper`, `retrieval`, `glass`, `netflix`, `plain` and `paper` have fixed sizes made for a 1080×1920 video.
 
-Four fields decide how a caption sits on footage:
+## Change one
 
-| Field | What it does |
-| --- | --- |
-| `blur` | Softens the outline and shadow into a halo; the letters stay crisp. Presets use about 5% of size over an outline of 2.5–4% |
-| `tracking` | Letter spacing as a fraction of size: slightly negative for heavy sans, positive for capitals |
-| `ease_ms` | Cards fade in from and out to silence, and the highlight passes from word to word, over this long. Back-to-back cards swap without a blink. 0 = hard cuts |
-| `bold` | Asks for the bold cut. Leave it off when the font name already carries a weight (`Inter ExtraBold`, `Anton`), or libass fakes a second bold on top |
-
-On box styles (`border_style=3`) `back_color` is the box colour and opacity, and `outline_width` is its padding. The box uses a libass extension (BorderStyle 4), so it shows in a burn and in libass players such as mpv, not in every ASS renderer.
-
-Cards with more than one line are balanced, so no line strands a single word.
-
-## Highlight modes
-
-Highlighting is a mode on the style, not a fork. `Style.highlight` takes one of three values:
-
-| Mode | Behaviour |
-| --- | --- |
-| `word` | One ASS event per word; the speaking word recolours live. The default for most presets |
-| `karaoke` | One event per card, with a `\kf` sweep filling each word as it is spoken |
-| `none` | Plain cards, no per-word events. Used by the netflix, plain, and paper presets |
-
-In `word` mode, `active_bold` additionally bolds the speaking word; no preset uses it, because the changing width nudges the rest of the line. The inactive words use `color`; the speaking word uses `active`.
-
-## Customising a preset
-
-Every field is overridable — start from a preset (or the default) and change what you need:
-
-```python
-from open_captions import Style
-
-style = Style(size=64, active="#E3BC8E")
+```bash
+oc stage in.mp4 shot --words words.json --style tiktok_pop
 ```
 
-The `Style` fields are `font`, `size`, `color`, `active`, `outline`, `outline_width`, `bottom`, `max_chars`, `max_words`, `max_gap`, `hold`, `upper`, `highlight`, `active_bold`, `border_style`, `back_color`, `max_lines`, `alignment`, `margin_left`, `margin_right`, `future_color`, `bold`, `tracking`, `blur`, and `ease_ms`. Card grouping is driven by `max_chars`, `max_words`, `max_gap`, and `hold` — see [Architecture](/guide/architecture/).
-
-<Aside type="tip" title="See every preset at once">
-  The showcase burns every preset with libass into one poster:
-  `cargo run --release -p open-captions-cli --example showcase` (from the
-  repository root). Use it to compare looks before burning a whole video.
-</Aside>
+`shot/index.html` is the whole look: the CSS of a card at the top, then its settings (words per card, lines, pauses, colours), then how a card appears. Change any of it, check with `oc see`, and finish with `oc render`.

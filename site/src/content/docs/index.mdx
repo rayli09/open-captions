@@ -1,86 +1,39 @@
 ---
 title: open-captions
-description: Timed-word captions for video — grouping, ASS/SRT/WebVTT writers, style presets, and ffmpeg/libass burn-in.
+description: Captions for video, from clean subtitles to words that live inside the shot. Drawn by web pages, made for agents.
 sidebar:
   order: 0
 ---
 
-Timed-word captions for video: group spoken words into readable cards, write ASS/SRT/WebVTT, pick a look from presets, and burn it in with ffmpeg/libass — first-party, one call.
+Captions for video, from clean subtitles to words that live inside the shot. One command listens and times every word, one puts them on the video, and every look is a web page you can open and change.
 
-The engine is Rust, exposed to Python through UniFFI-generated bindings. Distilled from production Shorts tooling, the value is not parsing subtitle files — it is the parts above the file format:
-
-- **Grouping rules** — cards break on punctuation, length, word count and pauses, and hold the way viewers expect.
-- **Speaking-word highlight** — ASS events per word, so the word being said lights up live (or doesn't, if the style says so).
-- **Style presets** — default, Netflix-style translucent box, plain mono cards, dialogue, and more. Sizes are in target-frame pixels and scale with PlayRes.
-- **Burn-in included** — ffmpeg + libass with the constant-rate step that keeps libass frame-accurate.
-
-## Install
-
-<Tabs syncKey="install">
-  <TabItem label="Python">
-    ```bash
-    uv add "open-captions @ git+https://github.com/rayli09/open-captions"
-    # or: pip install git+https://github.com/rayli09/open-captions
-    ```
-  </TabItem>
-  <TabItem label="Rust CLI">
-    ```bash
-    # from a clone of the repository
-    cargo install --path crates/cli
-    ```
-  </TabItem>
-</Tabs>
+- **17 looks built in**, from quiet serif to big social-video captions.
+- **Cards that read well** — they break on punctuation, length, word count and pauses, and hold the way viewers expect.
+- **Dynamic captions** — anything HTML, CSS, SVG, canvas or WebGL can draw, placed on real footage.
+- **Fast** — a minute of 1080×1920 takes 8 to 14 seconds on an M2 Max.
+- **On your machine** — no account, no upload, no watermark.
 
 ## Quickstart
 
-<Tabs syncKey="quickstart">
-  <TabItem label="Python">
-    ```python
-    from open_captions import Word, ass, burn, preset
-
-    words = [
-        Word(text="the", start=0.0, end=0.3),
-        Word(text="model", start=0.3, end=0.7),
-        Word(text="writes", start=0.7, end=1.1),
-        Word(text="a", start=1.1, end=1.3),
-        Word(text="click.", start=1.3, end=1.8),
-    ]
-
-    text = ass(words, 1080, 1920, preset("netflix", 1080, 1920))   # ASS subtitle file
-    # or: srt(words) / vtt(words) for plain-text formats
-
-    burn("in.mp4", "out.mp4", words, style="netflix")
-    ```
-  </TabItem>
-  <TabItem label="CLI">
-    ```bash
-    oc burn in.mp4 out.mp4 words.json --style netflix
-    ```
-  </TabItem>
-</Tabs>
-
-<Aside type="note" title="Burning needs ffmpeg">
-  Writing ASS/SRT/VTT needs nothing extra. Burning in needs `ffmpeg` and
-  `ffprobe` with libass on PATH, plus the fonts your style names. See
-  [Getting started](/guide/getting-started/).
-</Aside>
+```bash
+cargo install --git https://github.com/rayli09/open-captions open-captions-cli
+oc words in.mp4 words.json
+oc burn in.mp4 out.mp4 words.json --style hormozi
+```
 
 ## Where to next
 
 <CardGrid>
   <Card title="Getting started" icon="ph:rocket-launch" href="/guide/getting-started/">
-    Install, your first ASS file, and your first burn-in.
+    Install, your first captions, and changing a look.
   </Card>
-  <Card title="Styles & presets" icon="ph:palette" href="/guide/styles/">
-    Every preset, its parameters, and the three highlight modes.
+  <Card title="Styles" icon="ph:palette" href="/guide/styles/">
+    Every look by name.
   </Card>
   <Card title="Architecture" icon="ph:stack" href="/guide/architecture/">
-    The three layers: presets, building blocks, and the raw ASS builder.
-  </Card>
-  <Card title="API reference" icon="ph:code" href="/api/">
-    The Python bindings surface: Word, Style, writers, builder.
+    How a page becomes a video.
   </Card>
   <Card title="CLI reference" icon="ph:terminal" href="/cli/">
-    The standalone `oc` binary: make, styles, burn.
+    The `oc` command: make, styles, burn.
   </Card>
 </CardGrid>

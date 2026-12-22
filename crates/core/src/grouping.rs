@@ -83,7 +83,7 @@ pub fn cards(said: &[Word], style: &Style) -> Vec<Vec<Word>> {
     out
 }
 
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Shown {
     pub words: Vec<Word>,
     pub end: f64,
@@ -120,8 +120,7 @@ pub fn spans(said: &[Word], style: &Style) -> Result<Vec<Shown>, String> {
     Ok(out)
 }
 
-/// A word as it prints on a card: trailing punctuation dropped, capitals
-/// if asked. ASS escaping is the writer's job (builder Run escapes once).
+/// A word as it prints on a card: trailing punctuation dropped, capitals if asked.
 pub fn word_text(text: &str, style: &Style) -> String {
     let trimmed = text.trim_end_matches(|c: char| ",.;:\u{2014}".contains(c));
     if style.upper {
@@ -129,49 +128,4 @@ pub fn word_text(text: &str, style: &Style) -> String {
     } else {
         trimmed.to_string()
     }
-}
-
-/// Reading-speed and shape warnings for the cards `style` produces from
-/// `said` (never errors: an over-fast or over-long card still renders).
-/// Warns when a card exceeds 20 CPS or 180 WPM, lasts less than
-/// max(0.83s, chars/20), or wraps to more lines than `style.max_lines`.
-/// Invalid word timing is reported as a single warning string.
-pub fn validate_captions(said: &[Word], style: &Style) -> Vec<String> {
-    let shown = match spans(said, style) {
-        Ok(shown) => shown,
-        Err(e) => return vec![e],
-    };
-    let mut warnings: Vec<String> = Vec::new();
-    for (n, entry) in shown.iter().enumerate() {
-        let card = &entry.words;
-        let texts: Vec<String> = card.iter().map(|w| word_text(&w.text, style)).collect();
-        let chars = texts.join(" ").chars().count() as f64;
-        let duration = entry.end - card[0].start;
-        let label = format!("card {} ({:?})", n + 1, texts.join(" "));
-        if duration > 0.0 {
-            let cps = chars / duration;
-            if cps > 20.0 {
-                warnings.push(format!("{label}: {cps:.1} CPS exceeds the 20 CPS limit"));
-            }
-            let wpm = card.len() as f64 / duration * 60.0;
-            if wpm > 180.0 {
-                warnings.push(format!("{label}: {wpm:.0} WPM exceeds the 180 WPM limit"));
-            }
-        }
-        let min_duration = (chars / 20.0).max(0.83);
-        if duration < min_duration {
-            warnings.push(format!(
-                "{label}: duration {duration:.2}s is below the minimum {min_duration:.2}s for {chars:.0} chars"
-            ));
-        }
-        let lengths: Vec<i64> = texts.iter().map(|t| t.chars().count() as i64).collect();
-        let lines = if style.max_lines <= 1 { 1 } else { wrap_indices(&lengths, style.max_chars).len() };
-        if lines as i64 > style.max_lines {
-            warnings.push(format!(
-                "{label}: wraps to {lines} lines, over the {}-line limit",
-                style.max_lines
-            ));
-        }
-    }
-    warnings
 }

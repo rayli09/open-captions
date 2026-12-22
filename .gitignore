@@ -1,10 +1,6 @@
 !examples/*.mp4
-*.egg-info/
 *.mp4
-*.so
-.venv/
-__pycache__/
+.DS_Store
 dist/
 media/
-python/open_captions/open_captions/
 target/
