@@ -62,7 +62,7 @@ oc matte shot                                 # cut the people out, so words can
 # edit shot/index.html: HTML, CSS, SVG, canvas or WebGL
 oc see shot look.png --at 0.5,1.2             # look at any moment
 oc check shot                                 # can people read it, and is it on time?
-oc render shot out.mp4 --shutter 180          # finished video, with motion blur
+oc render shot out.mp4 --shutter 180          # finished video, with motion blur (slower)
 ```
 
 `matte` needs a Mac. There are more tools for finding faces and free space,

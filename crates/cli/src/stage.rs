@@ -10,7 +10,8 @@ use open_captions_stage::compare::{self, Side, Take};
 use open_captions_stage::hear::Sound;
 use open_captions_stage::look::{Area, Look, Stretch};
 use open_captions_stage::speech;
-use open_captions_stage::{captions, matte, page, probe, room, track, Page, Shutter, Stage};
+use open_captions_stage::video::Quality;
+use open_captions_stage::{captions, matte, page, probe, room, track, Shutter, Stage};
 
 #[derive(Subcommand)]
 pub enum Tools {
@@ -199,6 +200,9 @@ pub enum Tools {
         out: PathBuf,
         #[command(flatten)]
         look: Drawing,
+        /// Write the video slowly, a little closer to the picture
+        #[arg(long)]
+        best: bool,
     },
 }
 
@@ -489,7 +493,12 @@ pub fn run(tool: Tools) -> Result<(), String> {
             Ok(())
         }
         Tools::Check { dir, page, every } => measure(&dir, &page, every),
-        Tools::Render { dir, out, look } => render(&dir, &out, &look),
+        Tools::Render {
+            dir,
+            out,
+            look,
+            best,
+        } => render(&dir, &out, &look, best),
     }
 }
 
@@ -502,7 +511,13 @@ fn dress(stage: &Stage, name: &str) -> Result<(), String> {
 }
 
 /// Captions on a video in one step, over a stage that is gone afterwards.
-pub fn burn(video: &Path, out: &Path, words: &[Word], style: &str) -> Result<(), String> {
+pub fn burn(
+    video: &Path,
+    out: &Path,
+    words: &[Word],
+    style: &str,
+    best: bool,
+) -> Result<(), String> {
     let dir = std::env::temp_dir().join(format!("oc-burn-{}", std::process::id()));
     let done = Stage::create(video, &dir, 0.0, None, words, None).and_then(|stage| {
         dress(&stage, style)?;
@@ -514,26 +529,21 @@ pub fn burn(video: &Path, out: &Path, words: &[Word], style: &str) -> Result<(),
                 shutter: 0.0,
                 samples: 1,
             },
+            best,
         )
     });
     let _ = std::fs::remove_dir_all(&dir);
     done
 }
 
-fn render(dir: &Path, out: &Path, look: &Drawing) -> Result<(), String> {
+fn render(dir: &Path, out: &Path, look: &Drawing, best: bool) -> Result<(), String> {
     let stage = Stage::open(dir)?;
-    let mut page = Page::open(&stage, &look.page)?;
-    page.frame(0, Shutter::OFF)?;
-    let faults = page.faults();
-    if !faults.is_empty() {
-        return Err(format!("the page is broken:\n  {}", faults.join("\n  ")));
-    }
-    drop(page);
     for fault in page::render(
         &stage,
         &look.page,
         out,
         look.shutter(),
+        if best { Quality::Best } else { Quality::Fast },
         progress(stage.frames),
     )? {
         eprintln!("page: {fault}");

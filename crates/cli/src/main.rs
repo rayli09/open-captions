@@ -48,6 +48,9 @@ enum Commands {
         /// One of those `styles` lists
         #[arg(long, default_value = "default")]
         style: String,
+        /// Write the video slowly, a little closer to the picture
+        #[arg(long)]
+        best: bool,
     },
 }
 
@@ -82,8 +85,8 @@ fn run() -> Result<(), String> {
             println!("{}", out.display());
             Ok(())
         }
-        Commands::Burn { video, out, words, style } => {
-            stage::burn(&video, &out, &read_words(&words)?, &style)
+        Commands::Burn { video, out, words, style, best } => {
+            stage::burn(&video, &out, &read_words(&words)?, &style, best)
         }
     }
 }

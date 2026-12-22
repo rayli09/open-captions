@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use image::{RgbImage, RgbaImage};
+use image::RgbImage;
 use serde_json::json;
 
 use crate::chrome::{Chrome, Serve};
@@ -11,8 +11,9 @@ use crate::clip::Stage;
 use crate::footage::Footage;
 use crate::hear::Sound;
 use crate::look::Look;
+use crate::over::Patch;
 use crate::track::Track;
-use crate::video::Writer;
+use crate::video::{Pixels, Planes, Quality, Writer};
 
 /// Motion blur: how long the shutter stays open and how often it looks.
 #[derive(Debug, Clone, Copy)]
@@ -32,18 +33,18 @@ impl Shutter {
 pub struct Page {
     pub(crate) chrome: Chrome,
     stage: Stage,
-    /// The footage, when it goes under the page's picture afterwards.
-    under: Option<Arc<Footage>>,
+    /// What was drawn last over footage that is not in the page.
+    patch: Arc<Option<Patch>>,
 }
 
 impl Page {
     /// Opens a page, given by its file name in the stage folder.
     pub fn open(stage: &Stage, name: &str) -> Result<Self, String> {
-        Self::over(stage, name, &Arc::new(Footage::open(stage)?))
+        Self::on(stage, name, &Arc::new(Footage::open(stage)?))
     }
 
     /// Opens a page on footage that other pages read too.
-    fn over(stage: &Stage, name: &str, footage: &Arc<Footage>) -> Result<Self, String> {
+    fn on(stage: &Stage, name: &str, footage: &Arc<Footage>) -> Result<Self, String> {
         if !stage.dir.join(name).is_file() {
             return Err(format!("no {name} in {}", stage.dir.display()));
         }
@@ -74,7 +75,7 @@ impl Page {
         Ok(Self {
             chrome,
             stage: stage.clone(),
-            under: None,
+            patch: Arc::default(),
         })
     }
 
@@ -91,32 +92,35 @@ impl Page {
     }
 
     /// Moves the page to a moment without taking its picture.
-    pub(crate) fn seek(&mut self, time: f64) -> Result<(), String> {
+    /// Gives whether the page may look different now.
+    pub(crate) fn seek(&mut self, time: f64) -> Result<bool, String> {
         self.chrome
             .run(&format!("__seek({time})"))
-            .map(|_| ())
+            .map(|changed| changed != false)
             .map_err(|e| format!("at {time:.3}s: {e}"))
     }
 
     fn at(&mut self, time: f64) -> Result<RgbImage, String> {
         self.seek(time)?;
-        let shot = self.chrome.screenshot(None)?;
-        match &self.under {
-            Some(footage) => {
-                let picture = footage.picture(self.stage.frame_at(time))?;
-                Ok(cover(picture, &shot.to_rgba8()))
-            }
-            None => Ok(shot.to_rgb8()),
-        }
+        Ok(self.chrome.screenshot(None)?.to_rgb8())
     }
 
-    /// Draws the page without its footage from here on, if it says it allows that.
-    fn apart(&mut self, footage: &Arc<Footage>) -> Result<(), String> {
-        if self.chrome.run("__under()")? == true {
-            self.chrome.see_through()?;
-            self.under = Some(footage.clone());
+    /// Leaves the footage out of the page from here on, if the page allows that.
+    fn lift(&mut self) -> Result<bool, String> {
+        if self.chrome.run("__under()")? != true {
+            return Ok(false);
         }
-        Ok(())
+        self.chrome.see_through()?;
+        Ok(true)
+    }
+
+    /// What a lifted page draws over a frame. The picture is only taken again when
+    /// the page has changed.
+    fn over(&mut self, frame: u32) -> Result<Arc<Option<Patch>>, String> {
+        if self.seek(f64::from(frame) / self.stage.fps())? {
+            self.patch = Arc::new(Patch::new(&self.chrome.screenshot(None)?.to_rgba8()));
+        }
+        Ok(self.patch.clone())
     }
 
     /// The picture of one frame, its motion blurred by the shutter.
@@ -149,32 +153,51 @@ pub fn frames(
     name: &str,
     frames: &[u32],
     shutter: Shutter,
-    mut each: impl FnMut(u32, RgbImage) -> Result<(), String>,
-) -> Result<(Vec<String>, Vec<String>), String> {
+    each: impl FnMut(u32, RgbImage) -> Result<(), String>,
+) -> Result<Told, String> {
+    share(
+        stage,
+        frames,
+        1,
+        |footage| Page::on(stage, name, footage),
+        |page, frame| page.frame(frame, shutter),
+        each,
+    )
+}
+
+/// A page's faults, and what it wrote to the console.
+pub type Told = (Vec<String>, Vec<String>);
+
+/// Several Chromes drawing frames, each a run of neighbours at a time.
+fn share<T: Send>(
+    stage: &Stage,
+    frames: &[u32],
+    run: usize,
+    open: impl Fn(&Arc<Footage>) -> Result<Page, String> + Sync,
+    draw: impl Fn(&mut Page, u32) -> Result<T, String> + Sync,
+    mut each: impl FnMut(u32, T) -> Result<(), String>,
+) -> Result<Told, String> {
     let hands = std::thread::available_parallelism()
         .map_or(1, |n| n.get().div_ceil(2).min(6))
-        .min(frames.len());
+        .min(frames.len().div_ceil(run));
     let footage = &Arc::new(Footage::open(stage)?);
+    let (open, draw) = (&open, &draw);
     std::thread::scope(|s| {
         let mut queues = Vec::new();
         let mut workers = Vec::new();
         for hand in 0..hands {
-            let (sender, queue) = std::sync::mpsc::sync_channel(2);
+            let (sender, queue) = std::sync::mpsc::sync_channel(run + 1);
             queues.push(queue);
             workers.push(s.spawn(move || {
-                let page = Page::over(stage, name, footage).and_then(|mut page| {
-                    page.apart(footage)?;
-                    Ok(page)
-                });
-                let mut page = match page {
+                let mut page = match open(footage) {
                     Ok(page) => page,
                     Err(e) => {
                         let _ = sender.send(Err(e));
                         return Default::default();
                     }
                 };
-                for frame in frames.iter().skip(hand).step_by(hands) {
-                    let shot = page.frame(*frame, shutter);
+                for frame in frames.chunks(run).skip(hand).step_by(hands).flatten() {
+                    let shot = draw(&mut page, *frame);
                     let failed = shot.is_err();
                     if sender.send(shot).is_err() || failed {
                         break;
@@ -184,7 +207,7 @@ pub fn frames(
             }));
         }
         for (n, frame) in frames.iter().enumerate() {
-            let shot = queues[n % hands]
+            let shot = queues[n / run % hands]
                 .recv()
                 .map_err(|_| "a page stopped early".to_string())??;
             each(*frame, shot)?;
@@ -204,40 +227,83 @@ pub fn frames(
 }
 
 /// Renders the whole stage. Tells `progress` each finished frame and returns
-/// the page's faults.
+/// the page's faults. A page that is broken from the start is not rendered.
 pub fn render(
     stage: &Stage,
     name: &str,
     out: &Path,
     shutter: Shutter,
+    quality: Quality,
     mut progress: impl FnMut(u32),
 ) -> Result<Vec<String>, String> {
-    let size = (stage.width, stage.height);
-    let sound = (stage.source.as_path(), stage.from, stage.duration());
-    let mut writer = Writer::open(size, &stage.rate, Some(sound), out)?;
+    let mut page = Page::open(stage, name)?;
+    page.seek(0.0)?;
+    let faults = page.faults();
+    if !faults.is_empty() {
+        return Err(format!("the page is broken:\n  {}", faults.join("\n  ")));
+    }
+    // Motion blur mixes light, footage and all.
+    let lifted = shutter.angle <= 0.0 && page.lift()?;
+    drop(page);
+
+    let sound = Some((stage.source.as_path(), stage.from, stage.duration()));
     let all: Vec<u32> = (0..stage.frames).collect();
-    let (faults, _) = frames(stage, name, &all, shutter, |frame, shot| {
-        writer.frame(shot.as_raw())?;
-        progress(frame + 1);
-        Ok(())
-    })?;
-    writer.finish()?;
-    Ok(faults)
+    let size = (stage.width, stage.height);
+    if !lifted {
+        let mut writer = Writer::open(size, &stage.rate, Pixels::Rgb, sound, quality, out)?;
+        let (faults, _) = frames(stage, name, &all, shutter, |frame, shot| {
+            writer.frame(shot.as_raw())?;
+            progress(frame + 1);
+            Ok(())
+        })?;
+        writer.finish()?;
+        return Ok(faults);
+    }
+
+    let size = (size.0 & !1, size.1 & !1);
+    let mut writer = Writer::open(size, &stage.rate, Pixels::Planes, sound, quality, out)?;
+    let size = (size.0 as usize, size.1 as usize);
+    let mut plates = Planes::open(&stage.source, stage.from, stage.frames, size)?;
+    std::thread::scope(|s| {
+        let (sender, plates_read) = std::sync::mpsc::sync_channel(8);
+        s.spawn(move || {
+            for _ in 0..stage.frames {
+                let plate = plates.read();
+                let failed = plate.is_err();
+                if sender.send(plate).is_err() || failed {
+                    return;
+                }
+            }
+        });
+        let (faults, _) = share(
+            stage,
+            &all,
+            RUN,
+            |footage| {
+                let mut page = Page::on(stage, name, footage)?;
+                page.lift()?;
+                Ok(page)
+            },
+            Page::over,
+            |frame, patch| {
+                let mut plate = plates_read
+                    .recv()
+                    .map_err(|_| "the footage stopped early".to_string())??;
+                if let Some(patch) = &*patch {
+                    patch.lay(&mut plate, size);
+                }
+                writer.frame(&plate)?;
+                progress(frame + 1);
+                Ok(())
+            },
+        )?;
+        writer.finish()?;
+        Ok(faults)
+    })
 }
 
-/// Lays a picture over another the way a browser does: in screen values.
-fn cover(mut under: RgbImage, over: &RgbaImage) -> RgbImage {
-    for (below, above) in under.pixels_mut().zip(over.pixels()) {
-        let alpha = u32::from(above.0[3]);
-        if alpha > 0 {
-            for (value, top) in below.0.iter_mut().zip(above.0) {
-                let sum = u32::from(top) * alpha + u32::from(*value) * (255 - alpha);
-                *value = ((sum + 127) / 255) as u8;
-            }
-        }
-    }
-    under
-}
+/// Neighbouring frames one Chrome draws: long enough that most can be repeated.
+const RUN: usize = 24;
 
 /// How much light an sRGB value stands for, both 0 to 1.
 pub(crate) fn light(value: f64) -> f64 {

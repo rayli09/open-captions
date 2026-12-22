@@ -45,7 +45,7 @@
     draw(fn) { callbacks.push(fn); },
     // This frame's picture of a layer, for drawImage or a texture.
     image(name) {
-      if (!layers.includes(name) && clip.layers.includes(name)) throw new Error(`a page with data-under cannot read "${name}"`);
+      if (name === "plate" && under()) throw new Error("this page reads the footage: take data-under off its canvas");
       return images[name];
     },
     // A promise of a layer's picture at another time, to hold or repeat it.
@@ -196,11 +196,39 @@ ${code}`);
 
   document.addEventListener("DOMContentLoaded", hold);
 
+  const under = () => document.querySelector('canvas[data-layer="plate"][data-under]');
+
+  // Footage that goes under the page must be where the video has it, as it is.
+  function lies(plate) {
+    const box = plate.getBoundingClientRect(), style = getComputedStyle(plate);
+    return !box.x && !box.y && box.width === clip.width && box.height === clip.height
+      && style.opacity === "1" && style.filter === "none" && style.clipPath === "none" && style.maskImage === "none";
+  }
+
+  // The page as text: the same text is the same picture. Null when that cannot be told.
+  let known = true, last = null;
+  function text() {
+    if (!known || document.querySelector("canvas:not([data-under]), video, animate, animateMotion, animateTransform, set")) return null;
+    const root = document.documentElement;
+    const own = root.getAttribute("style").replace(/--time:[^;]*;?/, "");
+    const moves = document.getAnimations().map((a) => a.effect.getComputedTiming().progress);
+    return [root.className, own, document.head.innerHTML, document.body.outerHTML, moves].join("\n");
+  }
+
   // Leaves the footage out, to be put under the page's picture afterwards.
   window.__under = () => {
-    const plate = document.querySelector('canvas[data-layer="plate"][data-under]');
+    const plate = under();
     if (!plate || clip.width !== clip.footage.width || clip.height !== clip.footage.height) return false;
+    const rules = (sheet) => { try { return [...sheet.cssRules].map((r) => r.cssText); } catch { return ["?"]; } };
+    const code = [...document.scripts].map((s) => (s.src ? "import" : s.textContent));
+    const all = [...[...document.styleSheets].flatMap(rules), ...code, document.body.innerHTML].join("\n");
+    // The browser has to mix what mixes with the footage.
+    if (/mix-blend-mode|mixBlendMode|backdrop-?filter/i.test(all.replace(/<!--[^]*?-->/g, ""))) return false;
+    known = !/--time|insertRule|cssRules|adoptedStyleSheets|attachShadow|\bimport\b|scroll/i.test(all);
+    plate.width = clip.width;
+    plate.height = clip.height;
     plate.style.visibility = "hidden";
+    document.documentElement.style.background = document.body.style.background = "none";
     layers = clip.layers.filter((name) => name !== "plate");
     return true;
   };
@@ -226,6 +254,13 @@ ${code}`);
     for (const fn of callbacks) await fn(to);
     carry();
     hold();
+    const plate = under();
+    if (plate && !lies(plate)) throw new Error("this page moves or changes the footage: take data-under off its canvas");
+    if (layers !== clip.layers) {
+      const now = text();
+      if (now !== null && now === last) return false;
+      last = now;
+    }
     await document.fonts.ready;
     await new Promise((done) => nativeFrame(() => nativeFrame(done)));
   };

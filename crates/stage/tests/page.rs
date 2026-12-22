@@ -6,7 +6,7 @@ use std::process::Command;
 use open_captions::words::Word;
 use open_captions_stage::check::check;
 use open_captions_stage::page::render;
-use open_captions_stage::video;
+use open_captions_stage::video::{self, Quality};
 use open_captions_stage::{Footage, Page, Shutter, Stage};
 
 const BLUR: Shutter = Shutter {
@@ -351,7 +351,15 @@ fn render_keeps_the_frames_in_order() {
     );
     let out = folder.0.join("out.mp4");
     let mut told = Vec::new();
-    render(&stage, "index.html", &out, Shutter::OFF, |n| told.push(n)).unwrap();
+    render(
+        &stage,
+        "index.html",
+        &out,
+        Shutter::OFF,
+        Quality::Best,
+        |n| told.push(n),
+    )
+    .unwrap();
     assert_eq!(told, (1..=stage.frames).collect::<Vec<_>>());
     let mut count = 0;
     video::read(&out, 0.0, 9.0, u32::MAX, |n, shot| {
@@ -412,5 +420,71 @@ fn every_look_draws_its_words() {
         assert!(!differs(0), "{name} draws before the first word");
         assert!(differs(7), "{name} draws nothing");
         assert_eq!(page.faults(), Vec::<String>::new(), "{name}");
+    }
+}
+
+#[test]
+fn footage_under_the_page_looks_the_same() {
+    let pages = [
+        // Moves by CSS, then rests, then is gone.
+        "<style>i { position: absolute; left: 21px; top: 33px; width: 90px; height: 41px; background: #e33a;
+           animation: go .2s .1s both } @keyframes go { to { translate: 80px 9px } }</style><i></i>
+         <script>stage.draw(t => document.querySelector('i').style.display = t < .4 ? '' : 'none')</script>",
+        "<style>i { position: absolute; width: 40px; height: 40px; background: #3c5;
+           left: calc(var(--time) * 400px) }</style><i></i>",
+        "<canvas id=c width=320 height=180 style='position:absolute; left:0; top:0'></canvas>
+         <script>stage.draw(t => { const d = c.getContext('2d'); d.clearRect(0, 0, 320, 180);
+           d.fillStyle = '#fff8'; d.fillRect(t * 300, 50, 60, 60) })</script>",
+    ];
+    for (n, page) in pages.iter().enumerate() {
+        let (stage, folder) = stage(&format!("under-{n}"), "");
+        let films = ["", "data-under"].map(|under| {
+            let page = format!(
+                "<body style='margin:0; background: black'>
+                 <canvas data-layer=plate {under} style='position:absolute'></canvas>{page}"
+            );
+            std::fs::write(stage.dir.join("index.html"), page).unwrap();
+            let out = folder.0.join("out.mp4");
+            let faults = render(
+                &stage,
+                "index.html",
+                &out,
+                Shutter::OFF,
+                Quality::Best,
+                |_| (),
+            );
+            assert_eq!(faults.unwrap(), Vec::<String>::new());
+            let mut shots = Vec::new();
+            video::read(&out, 0.0, 9.0, u32::MAX, |_, shot| {
+                shots.push(shot);
+                Ok(())
+            })
+            .unwrap();
+            shots
+        });
+        assert_eq!(films[0].len(), films[1].len());
+        for (frame, (a, b)) in films[0].iter().zip(&films[1]).enumerate() {
+            let pairs = a.as_raw().iter().zip(b.as_raw());
+            let off: u64 = pairs.map(|(a, b)| u64::from(a.abs_diff(*b))).sum();
+            let mean = off as f64 / a.len() as f64;
+            // Footage that went through the browser lost a little colour detail.
+            assert!(mean < 2.5, "page {n}, frame {frame}: {mean}");
+        }
+    }
+}
+
+#[test]
+fn footage_under_the_page_must_stay_as_it_is() {
+    for (n, page) in [
+        "<canvas data-layer=plate data-under style='scale: 1.1'></canvas>",
+        "<canvas data-layer=plate data-under></canvas><script>stage.draw(() => stage.image('plate'))</script>",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let (stage, _folder) = stage(&format!("stay-{n}"), &format!("<body style='margin:0'>{page}"));
+        let mut page = Page::open(&stage, "index.html").unwrap();
+        let error = page.frame(0, Shutter::OFF).unwrap_err();
+        assert!(error.contains("take data-under off"), "{error}");
     }
 }

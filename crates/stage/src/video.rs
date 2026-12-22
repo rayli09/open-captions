@@ -1,6 +1,6 @@
 //! ffmpeg in, ffmpeg out.
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
@@ -94,6 +94,56 @@ pub(crate) fn decode(video: &Path, info: &Info, from: f64, to: Option<f64>, size
     ffmpeg
 }
 
+/// Reads the frames as they are kept in a video, one after another: a plane of
+/// brightness and two of colour, each a quarter of its size, in BT.709.
+pub(crate) struct Planes {
+    child: Child,
+    size: usize,
+}
+
+impl Planes {
+    /// `width` and `height` are those of the picture, cut to even numbers.
+    pub fn open(
+        video: &Path,
+        from: f64,
+        frames: u32,
+        (width, height): (usize, usize),
+    ) -> Result<Self, String> {
+        let info = probe(video)?;
+        let child = Command::new("ffmpeg")
+            .args(["-v", "error", "-nostdin", "-ss", &from.to_string(), "-i"])
+            .arg(video)
+            .args(["-map", "0:v:0", "-frames:v", &frames.to_string(), "-vf"])
+            .arg(format!(
+                "fps={}:start_time=0,scale=in_color_matrix={}:out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+lanczos,format=yuv420p,crop={width}:{height}:0:0",
+                info.rate, info.matrix
+            ))
+            .args(["-f", "rawvideo", "-"])
+            .stdout(Stdio::piped())
+            .spawn()
+            .map_err(|e| format!("running ffmpeg: {e}"))?;
+        Ok(Self {
+            child,
+            size: width * height * 3 / 2,
+        })
+    }
+
+    pub fn read(&mut self) -> Result<Vec<u8>, String> {
+        let mut frame = vec![0; self.size];
+        let pipe = self.child.stdout.as_mut().ok_or("ffmpeg gave no pipe")?;
+        pipe.read_exact(&mut frame)
+            .map_err(|e| format!("reading the footage: {e}"))?;
+        Ok(frame)
+    }
+}
+
+impl Drop for Planes {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
 /// Reads a stretch of video frame by frame, at most `width` wide.
 pub fn read(
     video: &Path,
@@ -160,7 +210,36 @@ fn picture(pipe: &mut impl BufRead) -> Result<Option<RgbImage>, String> {
 /// Where a video's sound comes from: a file, a start and a length in seconds.
 pub type Sound<'a> = (&'a Path, f64, f64);
 
-/// Takes finished frames as RGB bytes and writes them to an MP4.
+/// How a video is written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Quality {
+    /// By the video chip where there is one.
+    Fast,
+    /// Slowly, and closer to the picture.
+    Best,
+}
+
+impl Quality {
+    fn encoder(self) -> &'static [&'static str] {
+        match self {
+            Self::Best => &["-c:v", "libx264", "-preset", "slow", "-crf", "15"],
+            Self::Fast if cfg!(all(target_os = "macos", target_arch = "aarch64")) => {
+                &["-c:v", "h264_videotoolbox", "-q:v", "70", "-allow_sw", "1"]
+            }
+            Self::Fast => &["-c:v", "libx264", "-preset", "veryfast", "-crf", "16"],
+        }
+    }
+}
+
+/// How the bytes of a frame are laid out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pixels {
+    Rgb,
+    /// As `Planes` gives them.
+    Planes,
+}
+
+/// Takes finished frames and writes them to an MP4.
 pub struct Writer {
     child: Child,
 }
@@ -169,12 +248,25 @@ impl Writer {
     pub fn open(
         (width, height): (u32, u32),
         rate: &str,
+        pixels: Pixels,
         sound: Option<Sound>,
+        quality: Quality,
         out: &Path,
     ) -> Result<Self, String> {
         let mut ffmpeg = Command::new("ffmpeg");
+        ffmpeg.args(["-y", "-v", "error", "-f", "rawvideo"]);
+        match pixels {
+            Pixels::Rgb => ffmpeg.args(["-pix_fmt", "rgb24"]),
+            Pixels::Planes => ffmpeg.args([
+                "-pix_fmt",
+                "yuv420p",
+                "-color_range",
+                "tv",
+                "-colorspace",
+                "bt709",
+            ]),
+        };
         ffmpeg
-            .args(["-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24"])
             .args(["-s", &format!("{width}x{height}")])
             .args(["-r", rate, "-i", "-"]);
         if let Some((file, from, length)) = sound {
@@ -186,7 +278,7 @@ impl Writer {
         let child = ffmpeg
             .args(["-map", "0:v", "-vf"])
             .arg("crop=trunc(iw/2)*2:trunc(ih/2)*2,scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+lanczos,format=yuv420p")
-            .args(["-c:v", "libx264", "-preset", "slow", "-crf", "15"])
+            .args(quality.encoder())
             .args(["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"])
             .args(["-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"])
             .arg(out)
@@ -196,10 +288,10 @@ impl Writer {
         Ok(Self { child })
     }
 
-    pub fn frame(&mut self, rgb: &[u8]) -> Result<(), String> {
+    pub fn frame(&mut self, bytes: &[u8]) -> Result<(), String> {
         let stdin = self.child.stdin.as_mut().ok_or("ffmpeg is closed")?;
         stdin
-            .write_all(rgb)
+            .write_all(bytes)
             .map_err(|e| format!("ffmpeg stopped: {e}"))
     }
 

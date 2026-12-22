@@ -161,7 +161,14 @@ pub fn film(
     let fps = a.fps.max(b.fps);
     let (left, height) = a.frames[0].dimensions();
     let size = (left + b.frames[0].width(), height);
-    let mut writer = Writer::open(size, &fps.to_string(), sound, out)?;
+    let mut writer = Writer::open(
+        size,
+        &fps.to_string(),
+        video::Pixels::Rgb,
+        sound,
+        video::Quality::Fast,
+        out,
+    )?;
     for n in 0..(length / speed * fps).round().max(1.0) as u32 {
         let time = f64::from(n) / fps * speed;
         let mut both = RgbImage::new(size.0, size.1);

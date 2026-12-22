@@ -15,6 +15,7 @@ mod hands;
 pub mod hear;
 pub mod look;
 pub mod matte;
+pub(crate) mod over;
 pub mod page;
 pub mod probe;
 pub mod room;
