@@ -146,6 +146,8 @@ Small pieces that work in any design.
   the shadows: `one-horizon`, `photo`.
 - Shoot the whole frame, words too, on film: shallow focus, red glow round the
   lights, grain that is strongest in the mid-tones: `one-horizon`, `film`.
+- A planet under heaped clouds, from one height map that is searched along the ground from
+  the tops down: `torn-signal`, `heap` and `planet`.
 - A ribbon that is only the past of one moving point, passes behind people and lights
   their clothes: `ribbon-of-light`, `head`, `ribbon` and `lit`.
 - Light a room by multiplying the footage with the glow and adding it back: each surface

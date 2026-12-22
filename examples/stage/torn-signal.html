@@ -120,43 +120,53 @@
 
     vec3 iris(vec2 p) {
       vec2 q = (p - vec2(960, 536)) * vec2(1, 1.32); float r = length(q), a = atan(q.y, q.x), big = mix(430., 640., smoothstep(-2., 14., f)), z = r / (1. + f * .012);
-      vec2 way = vec2(cos(a), sin(a)); float fibre = 0., k = 1.; for (int i = 0; i < 4; i++) { float n = 5.5 * exp2(float(i)); fibre += k * (1. - abs(2. * noise(vec2(way * n + 30.) + vec2(z * .0021 * k, 0)) - 1.)); k *= .62; }
-      fibre /= 2.25; float fine = noise(vec2(way * 90. + 200.) + z * .004), folds = noise(way * 3.2 + z * .0032 + 5.);
+      vec2 way = vec2(cos(a), sin(a)); float fibre = 0., k = 1.; for (int i = 0; i < 4; i++) { float n = 5.5 * exp2(float(i)); fibre += k * (1. - abs(2. * noise(vec2(way * n + 30.) + vec2(z * .0021 * k, 0)) - 1.)); k *= .5; }
+      fibre /= 1.875; float fine = noise(vec2(way * 90. + 200.) + z * .004), folds = noise(way * 3.2 + z * .0032 + 5.);
       float ragged = r - big - 90. * (noise(way * 9. + 60.) - .5) - 46. * (fine - .5) - 60. * (folds - .5);
-      vec3 c = mix(vec3(.2, .045, .025), vec3(.78, .33, .15), smoothstep(.25, .85, fibre * .8 + .3 * folds)); c = mix(c, vec3(.95, .62, .3), .55 * smoothstep(.62, .95, fibre) * smoothstep(700., 80., ragged));
-      c *= .72 + .5 * fine; c *= mix(1., .55, smoothstep(500., 1100., r)); float collar = smoothstep(150., 210., ragged) * smoothstep(300., 220., ragged); c *= 1. - .22 * collar;
+      vec3 c = mix(vec3(.3, .06, .03), vec3(.82, .29, .13), smoothstep(.25, .85, fibre * .8 + .3 * folds)); c = mix(c, vec3(.95, .62, .3), .55 * smoothstep(.62, .95, fibre) * smoothstep(700., 80., ragged));
+      c *= .86 + .28 * fine; c *= mix(1., .55, smoothstep(500., 1100., r)); float collar = smoothstep(150., 210., ragged) * smoothstep(300., 220., ragged); c *= 1. - .22 * collar;
       c *= smoothstep(-20., 150., ragged); c += vec3(.35, .1, .05) * exp(-pow((ragged - 60.) / 50., 2.)) * .35 * fibre;
       return c * (.35 + .65 * lamp(p));
     }
 
     // A struck string of light, and the shock of it.
-    float bolt(vec2 p, float n) { float x = 1322. + 26. * sin(p.y * .0052 + f * .23) + 12. * sin(p.y * .012 - f * .31), y = p.y / 90.; return abs(p.x - x - 150. * (fbm(vec2(y + n * 31., floor(f * .5) * 3.7 + n)) - .48) * (.7 + .5 * n)); }
+    float bolt(vec2 p, float n) { float x = 1322. + 26. * sin(p.y * .0052 + f * .23) + 12. * sin(p.y * .012 - f * .31), y = p.y / 90.; return abs(p.x - x - (n - 1.) * 14. - 230. * (fbm(vec2(y + n * 31., floor(f * .5) * 3.7 + n)) - .48)); }
     vec3 beam(vec2 p) {
       vec2 hub = vec2(1322, 540); float x = 1322. + 26. * sin(p.y * .0052 + f * .23) + 12. * sin(p.y * .012 - f * .31), d = abs(p.x - x), grown = smoothstep(0., 7., f) * 700., on = smoothstep(grown + 40., grown - 60., abs(p.y - 540.));
-      vec3 c = vec3(.008, .005, .035) * lamp(p) + on * (vec3(.3, .14, .72) * .62 * exp(-d / 105.) + vec3(.5, .3, 1.) * .75 * exp(-d / 30.) + vec3(1.) * smoothstep(23., 13., d));
-      c += on * vec3(.55, .1, .4) * exp(-max(x - p.x - 14., 0.) / 14.) * step(p.x, x) * .3;
+      vec3 c = vec3(.008, .005, .035) * lamp(p) + on * (vec3(.3, .14, .72) * .62 * exp(-d / 105.) + vec3(.42, .3, 1.) * .7 * exp(-d / 26.) + vec3(.2, .1, .5) * .5 * exp(-d / 300.));
+      float side = clamp((p.x - x) / 16., -1., 1.); c = mix(c, side < 0. ? vec3(.42, .72, 1.) : vec3(1., .5, .92), on * smoothstep(27., 15., d) * .9); c = mix(c, vec3(1.), on * smoothstep(19., 9., d));
       for (int i = 0; i < 3; i++) { float n = float(i), t = bolt(p, n), live = smoothstep(.28, .5, noise(vec2(p.y * .008 + n * 9., floor(f * .5) + n))); c += on * live * vec3(.32, .5, 1.) * (1.25 * exp(-t / 1.7) + .3 * exp(-t / 9.)); }
-      float shock = 40. + 1080. * (1. - exp(-f * .125)), s = length(p - hub) - shock, fade = exp(-f * .115); c += vec3(.55, .36, .98) * fade * 1.25 * (exp(-pow(s / 24., 2.)) + .35 * exp(-abs(s) / 60.));
+      float shock = 40. + 1080. * (1. - exp(-f * .125)), s = length(p - hub) - shock, fade = exp(-f * .115); c += vec3(.55, .36, .98) * fade * 1.5 * (exp(-pow(s / 34., 2.)) + .35 * exp(-abs(s) / 60.));
       float flash = exp(-f * 1.1); c += flash * (vec3(1) * exp(-pow(length((p - hub) * vec2(1, 1.25)) / 95., 4.)) * 1.6 + vec3(.55, .5, .75) * (.7 * exp(-length(p - hub) / 420.) + .7 * exp(-abs(p.y - 540.) / 8. - abs(p.x - hub.x) / 260.)));
-      for (int i = 0; i < 60; i++) { float n = float(i); vec2 o = vec2(1322. + (hash(vec2(n, 1.)) - .5) * (300. + 34. * f) * 1.7, 1080. * fract(hash(vec2(n, 2.)) - f * .004 * (hash(vec2(n, 3.)) - .3))); float l = length(p - o); c += vec3(.75, .7, 1.) * (.25 + .75 * hash(vec2(n, 4.))) * smoothstep(2.6, 1., l) * smoothstep(1., 5., f); }
+      for (int i = 0; i < 60; i++) { float n = float(i); vec2 o = vec2(1322. + (hash(vec2(n, 1.)) - .5) * (300. + 34. * f) * 1.7, 1080. * fract(hash(vec2(n, 2.)) - f * .004 * (hash(vec2(n, 3.)) - .3))); float l = length(p - o); c += vec3(.75, .7, 1.) * (.25 + .75 * hash(vec2(n, 4.))) * smoothstep(4.2, 1.2, l) * smoothstep(1., 5., f); }
       return c;
     }
 
     // The edge of a planet, from low orbit, and something coming down through its air.
-    float weather(vec2 g) { vec2 w = vec2(fbm(g * .8 + 3.), fbm(g * .8 + 19.)); return fbm(g * vec2(1., 1.) + 1.9 * w); }
+    // Heaped clouds are a height map: creases below, round tops. Far away the small ones melt into their mean.
+    float heap(vec2 g, float foot) {
+      float cover = .55 * noise(g * .16 + 3.) + .3 * noise(g * .43 + 8.) + .15 * noise(g * 1.1 + 2.), v = 0., a = .5; vec2 q = g + 1.2 * vec2(noise(g * .5), noise(g * .5 + 9.));
+      for (int i = 0; i < 6; i++) { v += a * mix(.33, abs(2. * noise(q) - 1.), smoothstep(1.1, .4, foot * exp2(float(i)))); q = mat2(1.6, 1.2, -1.2, 1.6) * q + 5.3; a *= .5; }
+      return clamp((v - mix(.44, .02, smoothstep(.34, .6, cover))) * 1.55, 0., 1.);
+    }
+    vec2 ground(vec2 p, float d) { float w = 1. / (d + 64.); return vec2((p.x - 700.) * w * 9., 11000. * w - f * .025); }
     vec3 planet(vec2 p) {
-      const float R = 6400.; vec2 hub = vec2(560, 318. + R), q = p - hub; float r = length(q), d = R - r; vec3 c = vec3(.012, .014, .022) + .03 * fbm(p * .003) * smoothstep(-320., -60., d);
-      if (d < 0.) { c += vec3(.8) * step(.9992, hash(floor(p / 2.))) * hash(floor(p / 2.) + 9.) * smoothstep(-40., -200., d); c += vec3(.16, .36, .85) * exp(d / 26.) * .9 + vec3(.05, .13, .4) * exp(d / 90.) * .5; }
-      else {
-        float v = R * (1.570796 - asin(min(r / R, 1.))), u = atan(q.x, -q.y) * R, near = smoothstep(0., 600., d); vec2 g = vec2(u, v * .8 + f * 1.4) / 520.; float e = .035;
-        float h = weather(g), hs = weather(g + vec2(-e, e * .8)), h2 = fbm(g * 7.), thick = smoothstep(.4, .64, h + .16 * (h2 - .5)), lit = clamp(.62 + 6.5 * (h - hs) + .9 * (h2 - .5) * near, 0., 1.35);
-        vec3 water = mix(vec3(.035, .09, .2), vec3(.09, .2, .36), fbm(g * 2.) ), cloud = mix(vec3(.33, .39, .5), vec3(.97, .95, .92), lit); c = mix(water, cloud, thick * .95); c *= 1. - .25 * smoothstep(.5, .3, hs) * thick;
-        c = mix(c, vec3(.62, .75, .93), .85 * exp(-d / 34.) + .35 * exp(-d / 150.)); c = mix(vec3(.2, .48, 1.), c, smoothstep(0., 2.5, d)); c *= mix(1.02, .72, smoothstep(300., 900., d)) * mix(1.08, .8, p.x / 1920.);
+      const float R = 6400.; vec2 hub = vec2(560, 318. + R), q = p - hub; float d = R - length(q); vec3 c = vec3(.012, .014, .022) + .03 * fbm(p * .003) * smoothstep(-320., -60., d);
+      c += vec3(.8) * step(.9992, hash(floor(p / 2.))) * hash(floor(p / 2.) + 9.) * smoothstep(-40., -200., d); float air = min(d, 0.); c += vec3(.42, .62, .9) * .62 * exp(air / 7.) + vec3(.12, .27, .54) * .6 * exp(air / 24.) + vec3(.03, .07, .2) * exp(air / 90.);
+      if (d > -2.) {
+        float e = max(d, 0.), w = 1. / (e + 64.), foot = 11000. * w * w, tall = .042 * (e + 64.), h = 0., t = 0.; vec2 g = ground(p, e);
+        // Look along the ground, from the highest tops down, for the first cloud in the way.
+        for (int i = 0; i < 22; i++) { t = 1. - float(i) / 22.; vec2 at_ = ground(p, e + t * tall); h = heap(at_, foot); if (h > t) { g = at_; break; } }
+        float thin = fbm(g * vec2(.5, .8) + 1.5 * fbm(g * .4) + 20.), body = max(smoothstep(.0, .3, h), .62 * smoothstep(.42, .72, thin)), shade = 0.; vec2 sun = vec2(-.115, -.07); for (int i = 1; i < 5; i++) shade += clamp(heap(g + sun * float(i), foot) - h - .035 * float(i), 0., .5);
+        float slope = h - heap(g + sun * .6, foot), lit = clamp(.5 + 1.5 * slope + .42 * h - .8 * shade + .3 * (thin - .5), 0., 1.1);
+        vec3 water = mix(vec3(.03, .075, .16), vec3(.07, .16, .29), fbm(g * .6)) * (1. - .5 * clamp(shade * 2., 0., 1.)), cloud = mix(vec3(.3, .37, .49), vec3(.95, .93, .9), lit);
+        vec3 land_ = mix(water, cloud, body * .97); land_ = mix(land_, vec3(.8, .86, .93), .9 * exp(-e / 26.) + .42 * exp(-e / 170.)); land_ *= mix(1.03, .8, smoothstep(350., 900., e)) * mix(1.05, .84, p.x / 1920.);
+        c = mix(c, land_, smoothstep(-2., 2., d));
       }
       // The trail bends with the wind; it is old and wide at the top, young and burning at its end.
       float come = 1. - exp(-(f + 7.) * .085), tip = mix(-40., 700., come), y = p.y, k = (tip - y) / 760.; float line = 905. - .25 * (y + 40.) - 26. * sin(y * .006 + .6);
       if (y < tip + 40.) {
-        float older = clamp(k, 0., 1.), wide = 3. + 30. * pow(older, .62), puff = fbm(vec2(p.x * .022, y * .017 + 4.)) - .5, fine = fbm(p * .07 + 30.) - .5, x = p.x - line - 34. * older * puff, s = abs(x) / wide + 1.5 * fine + .9 * puff;
+        float older = clamp(k, 0., 1.), wide = 3.5 + 42. * pow(older, .7), puff = fbm(vec2(p.x * .022, y * .017 + 4.)) - .5, fine = fbm(p * .07 + 30.) - .5, x = p.x - line - 34. * older * puff, s = abs(x) / wide + 1.5 * fine + .9 * puff;
         float body = smoothstep(1.05, .55, s) * smoothstep(0., .02, k), side = clamp(.6 - .42 * x / wide + 1.3 * fine, .15, 1.15); vec3 smoke = mix(vec3(.4, .4, .45), vec3(.98, .95, .9), side);
         float hot = exp(-k * 6.); smoke = mix(smoke, mix(vec3(1., .42, .08), vec3(1., .86, .5), smoothstep(.7, .1, s + fine)), clamp(hot * 1.35, 0., 1.)); c = mix(c, smoke, body * mix(.95, .8, older));
       }
@@ -175,7 +185,7 @@
       float floor_ = q.y + .34; float d = min(me, min(other, floor_)); if (d == other) which = 1.; if (d == floor_) which = 2.; return d;
     }
     vec3 button(vec2 p) {
-      vec3 sum = vec3(0); vec3 eye = vec3(-2.6, 2.75, 2.9), aim = vec3(-.42, .12, .12); vec3 w = normalize(aim - eye), u = normalize(cross(w, vec3(.12, 1, 0))), v = cross(u, w); float focus = length(vec3(-.55, .3, .25) - eye); const int N = 14;
+      vec3 sum = vec3(0); vec3 eye = vec3(-2.6, 2.75, 2.9), aim = vec3(-.42, .12, .12); vec3 w = normalize(aim - eye), u = normalize(cross(w, vec3(.12, 1, 0))), v = cross(u, w); float focus = length(vec3(-.55, .3, .25) - eye); const int N = 36;
       for (int i = 0; i < N; i++) {
         float k = float(i) + hash(p + float(i) * 7.), a = k * 2.39996; vec2 lens = .15 * sqrt(k / float(N)) * vec2(cos(a), sin(a)); vec2 s = (p + vec2(hash(p + k), hash(p - k)) - SIZE * .5) / 1080.;
         vec3 dir = normalize(w * 2.05 + u * s.x - v * s.y), at_ = eye + dir * focus / dot(dir, w), from = eye + u * lens.x + v * lens.y; dir = normalize(at_ - from); float t = 1.6, which, d;
@@ -213,10 +223,10 @@
   // The machine's own characters, one to a cell of 24 px. Red: the lines, green: the signs, blue: a number for the cell.
   const grid = sheet();
   {
-    grid.fillStyle = "#000"; grid.fillRect(0, 0, W * 1.4, H * 1.4); grid.font = `600 21px ${MONO}`; grid.textAlign = "center"; grid.globalCompositeOperation = "lighter";
+    grid.fillStyle = "#000"; grid.fillRect(0, 0, W * 1.4, H * 1.4); grid.font = `400 24px ${MONO}`; grid.textAlign = "center"; grid.globalCompositeOperation = "lighter";
     for (let y = 0; y < H / 24; y++) for (let x = 0; x < W / 24; x++) {
       const n = y * 80 + x; grid.fillStyle = `rgb(0 0 ${Math.floor(dice(n, 5) * 255)})`; grid.fillRect(x * 24, y * 24, 24, 24);
-      grid.fillStyle = "#0f0"; grid.fillText("._=<>/<>=/"[Math.floor(dice(n, 6) * 10)], x * 24 + 12, y * 24 + 19);
+      grid.save(); grid.beginPath(); grid.rect(x * 24, y * 24, 24, 24); grid.clip(); grid.fillStyle = "#0f0"; grid.fillText("._=<>/<>=/"[Math.floor(dice(n, 6) * 10)], x * 24 + 12, y * 24 + 17); grid.restore();
     }
     grid.fillStyle = "#f00"; for (let x = 0; x < W; x += 24) grid.fillRect(x, 0, 1.6, H); for (let y = 0; y < H; y += 24) grid.fillRect(0, y, W, 1.6);
   }
@@ -246,8 +256,8 @@
       }
       vec4 g = textureLod(grid, p / SIZE, 0.); float cell = texelFetch(grid, ivec2(floor(p / 24.) * 24. + 4.), 0).b;
       float cloud = mix(cell * .8 + .1, noise(floor(p / 24.) * .13 + 7.) * .5 + .5 * cell, wires);
-      if (storm > 0.) c = vec3(.066, .064, .072) * wires + vec3(.4) * g.r * wires + vec3(.9) * g.g * step(1. - storm, cloud);
-      float dim = smoothstep(.16, .0, dot(c, vec3(.33))); c += under * dim * (.016 * g.r + .042 * g.g * step(.55, cell));
+      if (storm > 0.) c = vec3(.066, .064, .072) * wires + vec3(.46) * g.r * wires + vec3(.86) * g.g * step(1. - storm, cloud);
+      float dim = smoothstep(.16, .0, dot(c, vec3(.33))); vec2 low = p * 24. / 28.; vec4 b = textureLod(grid, low / SIZE, 0.); c += under * dim * (.018 * b.r + .046 * b.g * step(.55, texelFetch(grid, ivec2(floor(low / 24.) * 24. + 4.), 0).b));
       if (stark > 0.) c = vec3(.88) * lamp(p) * (1. - smoothstep(.2, .24, dot(c, vec3(.3, .55, .15)))) ;
       return c * (1. + scan * (mod(floor(p.y), 4.) < 2. ? -1. : 1.));
     }
@@ -282,7 +292,7 @@
   }
   const fit = (text, wide, weight, space = -.022) => { face(ink, 100, weight, SANS, space); return 100 * wide / ink.measureText(text).width; };
   const tag = (g, x, y, tx = x, ty = y - 20) => { g.font = `400 21.5px ${MONO}`; g.letterSpacing = "0px"; g.textAlign = "left"; g.fillStyle = "#e9e9ea"; g.fillText(`x: ${Math.round(x)}  y: ${Math.round(y)}`, tx, ty); };
-  function dashes(g, x, y, rx, ry, tilt, from, much, colour = "#c9c9cb", wide = 2.2) { g.save(); g.setLineDash([15, 9]); g.strokeStyle = colour; g.lineWidth = wide; g.beginPath(); g.ellipse(x, y, rx, ry, tilt, from, from + TAU * clamp(much, 0, .9999)); g.stroke(); g.restore(); }
+  function dashes(g, x, y, rx, ry, tilt, from, much, colour = "#c9c9cb", wide = 2.2) { g.save(); g.translate(x, y); g.rotate(tilt); g.scale(rx / ry, 1); g.setLineDash([12, 8]); g.strokeStyle = colour; g.lineWidth = wide; g.beginPath(); g.arc(0, 0, ry, from, from + TAU * clamp(much, 0, .9999)); g.stroke(); g.restore(); }      // a circle pressed flat: long thin dashes on top, short thick ones at the sides
   // Which cells of a grid a word fills.
   function cells(text, size, weight, family, middle, foot, space = 0) {
     small.reset(); face(small, size, weight, family, space); small.textAlign = "center"; small.fillStyle = "#fff"; small.fillText(text, middle, foot); const data = small.getImageData(0, 0, 96, 54).data, list = [];
@@ -466,7 +476,7 @@
     ["eye", 6, (f) => { pic(0, { paper: [.1, .1, .1] }); const S = 20, grow = 27 + f * .7, list = cells("eye", grow, 800, SANS, 48, 33 + f * .15, -.01); stage.says("eye", () => { for (const [x, y] of list) { const px = x * S, py = y * S, n = dice(x * 54 + y, 2); g.fillStyle = "#e4e4e4"; g.fillRect(px + 1.4, py + 1.4, S - 2.8, S - 2.8); g.fillStyle = g.strokeStyle = "#111"; g.lineWidth = 1.5; g.beginPath(); if (n < .1) { g.moveTo(px, py); g.lineTo(px + S, py + S); g.moveTo(px + S, py); g.lineTo(px, py + S); g.stroke(); } else if (n < .24) { g.moveTo(px, py); g.lineTo(px + S, py + S); g.stroke(); } else { g.arc(px + 10, py + 10, 1.8, 0, TAU); g.fill(); } } }); }],
     ["rain", 6, (f) => { pic(0, { paper: [0, 0, 0] }); on({ storm: .2 - f * .008, wires: 0 }); if (f < 2) now.tear = [.9, .4][f]; }],
     ["beam", 26, (f) => { pic(8); on({ scan: .034 }); line(g, "Words", 470, 584, { size: 128, weight: 700 }); }],
-    ["land", 26, (f) => { pic(9); line(g, "land", 1200, 246, { size: 132, weight: 700, colour: "#e9e9ea" }); if (f === 9 || f === 17) now.tear = .85; }],
+    ["land", 26, (f) => { pic(9); line(g, "land", 1200, 246, { size: 132, weight: 700, colour: "#e9e9ea", typed: f + 1, order: [3, 0, 4, 1] }); if (f === 9 || f === 17) now.tear = .85; }],
     ["dark", 7, () => { pic(0, { paper: [0, 0, 0] }); on({ scan: 0 }); }],
     ["halo", 39, (f) => {
       const k = f / 39; pic(12, { ring: [640 + 175 * k, 330 + 66 * k, 960 + 190 * k, 512 + 70 * k], dither: f < 9 ? .32 + f * .08 : 2 }); on({ under: f < 9 ? 0 : .8, scan: .04, stark: f >= 13 && f < 18 ? 1 : 0 });
