@@ -1,11 +1,11 @@
 # Finished pages
 
-Forty-two pages, each made for one clip. They are here to be read, not picked
+Forty-three pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
 the clip it was made for. The footage is not in this repository, except for
-`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table`, `two-inks`, `drawn-to-scale`, `open-secret`, `fade-by-hand` and `downhill`: you can make those from their comments.
+`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table`, `two-inks`, `drawn-to-scale`, `open-secret`, `fade-by-hand`, `downhill` and `the-next-word`: you can make those from their comments.
 
 | Page | Idea |
 |---|---|
@@ -42,6 +42,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [every-circle](every-circle.html) | Sixteen round things swap round one black pupil that never moves; needs no footage |
 | [torn-signal](torn-signal.html) | Twenty unlike pictures on one old screen, whose signal tears at every cut while small typed words stay calm; needs no footage |
 | [one-dot](one-dot.html) | One dot is the caret, the guesses for the next word, a crowd and the dot of every "i" and "?"; the page makes its own sound; needs no footage |
+| [the-next-word](the-next-word.html) | Film titles scratched by hand over close-ups of paper, blade, pins, pencil and rule, all drawn by code; the last word of the title is a scrap of paper; the page makes its own sound; needs no footage |
 | [one-table](one-table.html) | Twelve facts on twelve tiles: the camera flies from one to the next while each acts itself out, and pulls back to a finished poster; needs no footage |
 | [fade-by-hand](fade-by-hand.html) | A macro lens over an invented lighting desk: one fade is drawn, checked and sent, and then the sun comes up on exactly that curve; needs no footage |
 | [two-inks](two-inks.html) | One line as seven Swiss posters in red and blue ink, each made out of the one before, every move ending on the beat; the page makes its own sound; needs no footage |
@@ -119,6 +120,9 @@ Small pieces that work in any design.
 - Bend a whole picture into another shape with one formula, not a cross-fade: `log-of-a-film`, `frame`.
 
 **Type**
+- An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
+  a pencil in the picture can write too: `the-next-word`, `HAND`, `write` and `scratch`.
+- Capitals printed twice and slipped, with scratches through them: `the-next-word`, `caps`.
 - Captions that break themselves where a sentence breathes, from the words alone, hardly ever after
   "the" and with two even lines: `footnotes`, `cut` and `lines`.
 - Words that sit on a curve and swell slowly through the cuts: `one-horizon`, `curved`.
@@ -181,6 +185,10 @@ Small pieces that work in any design.
 - Crop footage into a tile: `loud-tiles`, `data-view`; `quiet-pages`, `data-crop`.
 
 **Light and material**
+- A small ray tracer with a real lens: paper with height and holes, a blade, a needle, a pencil,
+  thin focus and soft shadows from 22 rays a point: `the-next-word`, `shoot`.
+- A film negative after the drawing: tone, words burnt in, the picture printed darker around
+  them, scratches that drag a word upwards: `the-next-word`, `develop`.
 - Two dozen materials drawn by code alone, from lace and fur to blueprint and bone:
   `one-horizon`, `WORLDS`.
 - Make a flat drawing look photographed: give it bumps, then let one low lamp cast
