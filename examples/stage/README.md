@@ -1,11 +1,11 @@
 # Finished pages
 
-Forty-one pages, each made for one clip. They are here to be read, not picked
+Forty-two pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
 the clip it was made for. The footage is not in this repository, except for
-`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table`, `two-inks`, `drawn-to-scale`, `open-secret` and `fade-by-hand`: you can make those from their comments.
+`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table`, `two-inks`, `drawn-to-scale`, `open-secret`, `fade-by-hand` and `downhill`: you can make those from their comments.
 
 | Page | Idea |
 |---|---|
@@ -47,6 +47,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [two-inks](two-inks.html) | One line as seven Swiss posters in red and blue ink, each made out of the one before, every move ending on the beat; the page makes its own sound; needs no footage |
 | [open-secret](open-secret.html) | A film title in cut paper: a keyhole turns out to be somebody and tells everyone; two words, no font; the page makes its own sound; needs no footage |
 | [drawn-to-scale](drawn-to-scale.html) | An argument in things one can count: one machine becomes 2,000, two files are marked and joined, and the difference is run along a ruler; needs no footage |
+| [downhill](downhill.html) | How a model learns, as one drawing that only grows: misses become squares, a column, a valley, a bowl, and it all folds up again; captions wear the colour of the error; needs no footage |
 | [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
@@ -67,6 +68,9 @@ Small pieces that work in any design.
   the HTML: `footnotes`, `data-on` and `data-till`.
 - A number that runs while the thing it counts grows, from one to thousands in even doublings:
   `drawn-to-scale`, `chipsAt`.
+- Pour shapes into one another without losing any area, so that the sum is true: `downhill`, `things`,
+  `TANK`.
+- A sound that is the number on screen, higher when it is higher: `downhill`, `score`.
 - One spring that each new word pushes further: `two-person-chat`, `push` and
   `follow`.
 - A stop that hits: drive everything from one number that is still moving fast in
@@ -109,6 +113,8 @@ Small pieces that work in any design.
   and `STOPS`.
 - A race along a ruler in true millimetres, from 1 mm to 46 m, with everything smeared by as much
   as the camera moves: `drawn-to-scale`, `head`, `view` and `matAt`.
+- From a flat chart to a solid one with no cut: the camera steps aside, and an axis that was seen from
+  its end comes into view: `downhill`, `view` and `placer`.
 - Zoom into a drawing for ever, sharp at every depth, from two sizes of it: `log-of-a-film`, `film`.
 - Bend a whole picture into another shape with one formula, not a cross-fade: `log-of-a-film`, `frame`.
 
@@ -131,6 +137,7 @@ Small pieces that work in any design.
   `word`.
 - Fill any box using the font's width axis: `loud-tiles`, `fill`.
 - Letters that swing up into place on a spring: `room-bursts-open`, `swing`.
+- Words of the caption that wear the live colour of the thing they name: `downhill`, `captions`.
 - Letters driven by the sound itself, a little before and after each one is said:
   `voice-weight`, `level`, `melody` and `swell`.
 - A line that takes most of the room while it is said, and gives it up after:
@@ -227,6 +234,8 @@ Small pieces that work in any design.
 - Thousands of small drawings that never run to grey: a printed one up close gives way to one of
   flat paper: `drawn-to-scale`, `near` and `far`.
 - Photocopied paper baked once and shared by every sheet: `drawn-to-scale`, `dust`.
+- A curved glass surface, rings and rim sharp at any size, from one equation for each pixel; drawings can
+  go under it: `downhill`, `room` and `below`.
 - Letters reflected in moving water: `out-of-the-sea`, `mirror`.
 - Solid letters from any font, with soft shadows and reflections:
   `standing-letters`, `distance` and `trace`.
