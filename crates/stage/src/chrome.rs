@@ -1,5 +1,5 @@
 //! Headless Chrome over its debugging pipe: calls go in, replies and events
-//! come out, and every request the page makes is ours to answer.
+//! come out. The only place it can reach is the stage's own server.
 
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -11,11 +11,10 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use image::DynamicImage;
 use serde_json::{json, Value};
 
+use crate::server::{Serve, Server, KEY};
+
 const ORIGIN: &str = "http://stage.localhost";
 const PATIENCE: Duration = Duration::from_secs(60);
-
-/// Answers a path on the stage's origin with a content type and a body.
-pub type Serve = Box<dyn Fn(&str) -> Option<(String, Vec<u8>)>>;
 
 pub struct Chrome {
     child: Child,
@@ -23,11 +22,10 @@ pub struct Chrome {
     messages: Receiver<Value>,
     session: Option<String>,
     next: u64,
-    serve: Serve,
+    pub server: Server,
     loaded: bool,
     profile: PathBuf,
-    /// What went wrong on the page: script errors, blocked and missing files.
-    pub faults: Vec<String>,
+    faults: Vec<String>,
     /// What the page wrote with console.log and the like.
     pub console: Vec<String>,
 }
@@ -61,6 +59,7 @@ impl Chrome {
             std::process::id(),
             COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ));
+        let server = Server::open(serve)?;
         // Chrome reads its pipe from descriptor 3 and writes to 4.
         let mut child = Command::new("sh")
             .args([
@@ -87,10 +86,14 @@ impl Chrome {
                 "--disable-gpu-vsync",
                 "--disable-frame-rate-limit",
                 // Pages are agent-written code: they get the stage and nothing else.
-                "--host-resolver-rules=MAP * ~NOTFOUND",
+                "--no-proxy-server",
                 "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
-                "about:blank",
             ])
+            .arg(format!(
+                "--host-resolver-rules=MAP stage.localhost {}, MAP * ~NOTFOUND",
+                server.address
+            ))
+            .arg("about:blank")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -118,7 +121,7 @@ impl Chrome {
             messages,
             session: None,
             next: 0,
-            serve,
+            server,
             loaded: false,
             profile,
             faults: Vec::new(),
@@ -132,7 +135,12 @@ impl Chrome {
         chrome.session = attached["sessionId"].as_str().map(str::to_string);
         chrome.call("Page.enable", json!({}))?;
         chrome.call("Runtime.enable", json!({}))?;
-        chrome.call("Fetch.enable", json!({"patterns": [{"urlPattern": "*"}]}))?;
+        chrome.call(
+            "Network.enable",
+            json!({"maxTotalBufferSize": 0, "maxResourceBufferSize": 0, "maxPostDataSize": 0}),
+        )?;
+        let key = json!({KEY: chrome.server.key});
+        chrome.call("Network.setExtraHTTPHeaders", json!({"headers": key}))?;
         chrome.call(
             "Emulation.setDeviceMetricsOverride",
             json!({"width": width, "height": height, "deviceScaleFactor": 1, "mobile": false}),
@@ -186,7 +194,17 @@ impl Chrome {
     fn handle(&mut self, message: Value) -> Result<(), String> {
         let params = &message["params"];
         match message["method"].as_str() {
-            Some("Fetch.requestPaused") => return self.answer(params),
+            Some("Network.requestWillBeSent") => {
+                let url = params["request"]["url"].as_str().unwrap_or("");
+                if ![ORIGIN, "data:", "blob:"]
+                    .iter()
+                    .any(|own| url.starts_with(own))
+                {
+                    self.faults.push(format!(
+                        "blocked {url}: the page may only use files in its folder"
+                    ));
+                }
+            }
             Some("Runtime.exceptionThrown") => {
                 let details = &params["exceptionDetails"];
                 self.faults.push(error_text(details));
@@ -216,42 +234,11 @@ impl Chrome {
         Ok(())
     }
 
-    fn answer(&mut self, params: &Value) -> Result<(), String> {
-        let url = params["request"]["url"].as_str().unwrap_or("").to_string();
-        let id = params["requestId"].clone();
-        let Some(path) = url.strip_prefix(ORIGIN) else {
-            self.faults.push(format!(
-                "blocked {url}: the page may only use files in its folder"
-            ));
-            self.send(
-                "Fetch.failRequest",
-                json!({"requestId": id, "errorReason": "BlockedByClient"}),
-            )?;
-            return Ok(());
-        };
-        let path = decode(path.split(['?', '#']).next().unwrap_or(""));
-        let (code, kind, body) = match (self.serve)(&path) {
-            Some((kind, body)) => (200, kind, body),
-            None => {
-                if path != "/favicon.ico" {
-                    self.faults.push(format!("missing file: {path}"));
-                }
-                (404, "text/plain".to_string(), Vec::new())
-            }
-        };
-        self.send(
-            "Fetch.fulfillRequest",
-            json!({
-                "requestId": id,
-                "responseCode": code,
-                "responseHeaders": [
-                    {"name": "Content-Type", "value": kind},
-                    {"name": "Cache-Control", "value": "no-store"},
-                ],
-                "body": STANDARD.encode(body),
-            }),
-        )?;
-        Ok(())
+    /// What went wrong on the page since the last call: script errors, blocked
+    /// and missing files.
+    pub fn faults(&mut self) -> Vec<String> {
+        self.faults.extend(self.server.missing());
+        std::mem::take(&mut self.faults)
     }
 
     pub fn goto(&mut self, path: &str) -> Result<(), String> {
@@ -343,29 +330,4 @@ fn error_text(details: &Value) -> String {
         .or(details["text"].as_str())
         .unwrap_or("script error");
     text.to_string()
-}
-
-fn decode(path: &str) -> String {
-    let raw = path.as_bytes();
-    let mut out = Vec::with_capacity(raw.len());
-    let mut i = 0;
-    while i < raw.len() {
-        let hex = (raw[i] == b'%')
-            .then(|| path.get(i + 1..i + 3))
-            .flatten()
-            .and_then(|h| u8::from_str_radix(h, 16).ok());
-        out.push(hex.unwrap_or(raw[i]));
-        i += if hex.is_some() { 3 } else { 1 };
-    }
-    String::from_utf8_lossy(&out).into_owned()
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn paths_are_decoded() {
-        assert_eq!(super::decode("/my%20font.ttf"), "/my font.ttf");
-        assert_eq!(super::decode("/100%"), "/100%");
-        assert_eq!(super::decode("/%é"), "/%é");
-    }
 }

@@ -6,12 +6,13 @@ use std::sync::Arc;
 use image::RgbImage;
 use serde_json::json;
 
-use crate::chrome::{Chrome, Serve};
+use crate::chrome::Chrome;
 use crate::clip::Stage;
 use crate::footage::Footage;
 use crate::hear::Sound;
 use crate::look::Look;
 use crate::over::Patch;
+use crate::server::Serve;
 use crate::track::Track;
 use crate::video::{Pixels, Planes, Quality, Writer};
 
@@ -81,7 +82,7 @@ impl Page {
 
     /// Script errors and missing or blocked files since the last call.
     pub fn faults(&mut self) -> Vec<String> {
-        let mut faults = std::mem::take(&mut self.chrome.faults);
+        let mut faults = self.chrome.faults();
         faults.dedup();
         faults
     }
@@ -359,7 +360,7 @@ fn serve(dir: &Path, footage: Arc<Footage>) -> Serve {
         if let Some(frame) = path.strip_prefix("/layers/plate/") {
             let frame = frame.strip_suffix(".png")?.parse().ok()?;
             return match footage.file(frame) {
-                Ok(file) => Some(("image/bmp".to_string(), file.to_vec())),
+                Ok(file) => Some(("image/bmp".to_string(), file)),
                 Err(e) => {
                     eprintln!("{e}");
                     None
@@ -390,7 +391,7 @@ fn serve(dir: &Path, footage: Arc<Footage>) -> Serve {
             "woff2" => "font/woff2",
             _ => "application/octet-stream",
         };
-        Some((kind.to_string(), std::fs::read(file).ok()?))
+        Some((kind.to_string(), Arc::new(std::fs::read(file).ok()?)))
     })
 }
 
