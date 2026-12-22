@@ -30,25 +30,51 @@ pub struct Chrome {
     pub console: Vec<String>,
 }
 
+/// The build without windows comes first: on a Mac, each full Chrome shows in the
+/// Dock as it starts.
 fn find() -> Result<PathBuf, String> {
     if let Some(path) = std::env::var_os("OPEN_CAPTIONS_CHROME") {
         return Ok(PathBuf::from(path));
     }
-    let app = Path::new("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-    if app.exists() {
-        return Ok(app.to_path_buf());
-    }
     let path = std::env::var_os("PATH").unwrap_or_default();
-    [
-        "google-chrome",
-        "google-chrome-stable",
-        "chromium",
-        "chromium-browser",
-    ]
-    .iter()
-    .flat_map(|name| std::env::split_paths(&path).map(move |dir| dir.join(name)))
-    .find(|p| p.exists())
-    .ok_or_else(|| "Chrome not found: install it or set OPEN_CAPTIONS_CHROME".to_string())
+    let known = |name: &str| {
+        std::env::split_paths(&path)
+            .map(|dir| dir.join(name))
+            .find(|p| p.exists())
+    };
+    let app = Path::new("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
+    known("chrome-headless-shell")
+        .or_else(playwright)
+        .or_else(|| app.exists().then(|| app.to_path_buf()))
+        .or_else(|| known("google-chrome"))
+        .or_else(|| known("google-chrome-stable"))
+        .or_else(|| known("chromium"))
+        .or_else(|| known("chromium-browser"))
+        .ok_or_else(|| "Chrome not found: install it or set OPEN_CAPTIONS_CHROME".to_string())
+}
+
+/// The newest build without windows that Playwright has fetched, if any.
+fn playwright() -> Option<PathBuf> {
+    let home = PathBuf::from(std::env::var_os("HOME")?);
+    let folder = ["Library/Caches/ms-playwright", ".cache/ms-playwright"]
+        .iter()
+        .find_map(|dir| std::fs::read_dir(home.join(dir)).ok())?;
+    let version = |dir: &Path| -> Option<u32> {
+        let name = dir.file_name()?.to_str()?;
+        name.strip_prefix("chromium_headless_shell-")?.parse().ok()
+    };
+    folder
+        .flatten()
+        .filter_map(|build| {
+            let inside = std::fs::read_dir(build.path()).ok()?;
+            let shell = inside
+                .flatten()
+                .map(|dir| dir.path().join("chrome-headless-shell"))
+                .find(|p| p.is_file())?;
+            Some((version(&build.path())?, shell))
+        })
+        .max()
+        .map(|(_, shell)| shell)
 }
 
 impl Chrome {
@@ -82,6 +108,8 @@ impl Chrome {
                 "--force-color-profile=srgb",
                 "--hide-scrollbars",
                 "--mute-audio",
+                // The build without windows leaves the graphics card alone unless told.
+                "--enable-gpu",
                 // Pictures are asked for, not timed: no waiting for a screen.
                 "--disable-gpu-vsync",
                 "--disable-frame-rate-limit",
