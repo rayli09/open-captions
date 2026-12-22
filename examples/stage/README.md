@@ -1,11 +1,11 @@
 # Finished pages
 
-Thirty-five pages, each made for one clip. They are here to be read, not picked
+Thirty-six pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
 the clip it was made for. The footage is not in this repository, except for
-`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film` and `one-dot`: you can make those from their comments.
+`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot` and `one-table`: you can make those from their comments.
 
 | Page | Idea |
 |---|---|
@@ -41,6 +41,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [every-circle](every-circle.html) | Sixteen round things swap round one black pupil that never moves; needs no footage |
 | [torn-signal](torn-signal.html) | Twenty unlike pictures on one old screen, whose signal tears at every cut while small typed words stay calm; needs no footage |
 | [one-dot](one-dot.html) | One dot is the caret, the guesses for the next word, a crowd and the dot of every "i" and "?"; the page makes its own sound; needs no footage |
+| [one-table](one-table.html) | Twelve facts on twelve tiles: the camera flies from one to the next while each acts itself out, and pulls back to a finished poster; needs no footage |
 | [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
@@ -91,6 +92,8 @@ Small pieces that work in any design.
 - A whole camera as one list of times and views, cuts included, with `stage.keys`:
   `marked-transcript`, `CAMERA`.
 - Pull back evenly from a few letters to the whole picture: `set-in-type`, `camera`.
+- Fly from one view to the next at one even speed, rising a little on the way: `one-table`, `fly`
+  and `STOPS`.
 - Zoom into a drawing for ever, sharp at every depth, from two sizes of it: `log-of-a-film`, `film`.
 - Bend a whole picture into another shape with one formula, not a cross-fade: `log-of-a-film`, `frame`.
 
@@ -178,6 +181,8 @@ Small pieces that work in any design.
 - Mirrors that dim, slip and ghost at every turn: `kaleidoscope`, `through` and `seen`.
 - One frame as newspaper dots, two inks, a scan or chalk: `paper-strips`, `press`.
 - Mix ink with the room in linear light: `light-behind`, the shader.
+- A word that stands among the clouds of a photo and is cleared bit by bit: `one-table`, `weather`.
+- Brushed steel from one conic gradient and a few hundred rings: `one-table`, `film`.
 - Lamps that switch on and light the wall around them: `signs-in-the-room`, `lamp`
   and `shine`.
 - Ink on cloth, with the folds and the lamp on it: `worn-words`, the shader. One
@@ -201,6 +206,9 @@ Small pieces that work in any design.
   drawn: `one-dot`, `dot`.
 - Shares shown as dots whose areas always add up to one dot: `one-dot`, `guess`.
 - A disc that falls apart into a sunflower, and spirals found in it by colour alone: `one-dot`, `crowd`.
+- Corners whose bend begins gently, not quarter circles: `one-table`, `tile`.
+- A contrast ratio worked out from the two colours on screen while one of them changes:
+  `one-table`, `check`.
 - Margins measured from the ink, not the box: `loud-tiles`, `side`.
 - A point's shape says what it is, square for a corner, round for a curve, and ink floods
   up the outline behind a wet edge: `guides-and-handles`, `handles` and `flood`.
