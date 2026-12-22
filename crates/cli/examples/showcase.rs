@@ -1,5 +1,5 @@
-//! Showcase poster generator: every preset and overlay look over a footage
-//! background, encoded as AVIF. Run from the repo root:
+//! Showcase poster generator: every preset over a footage background, encoded
+//! as AVIF. Run from the repo root:
 //!   cargo run --release -p open-captions-cli --example showcase [bg.jpg] [out.avif]
 //! Every cell is a real libass burn of the shipped ASS, cropped around the
 //! caption and shown at 50%, so the poster cannot drift from the output.
@@ -10,9 +10,7 @@ use std::process::Command;
 
 use image::imageops::{self, FilterType};
 use image::RgbaImage;
-use open_captions::overlay::core::{ass as overlay_ass, line, Event, Fonts, ACCENT, INK, RED};
-use open_captions::overlay::{caption, credit, hook, karaoke, kinetic_stack, nametag, wordpop};
-use open_captions::styles::Style;
+use open_captions::styles::{preset, presets};
 use open_captions::words::Word;
 use open_captions::writers::ass;
 
@@ -44,49 +42,16 @@ fn sample_words() -> Res<Vec<Word>> {
 fn cells() -> Res<Vec<Cell>> {
     let said = sample_words()?;
     let (w, h) = (1080i64, 1920i64);
-    let presets = vec![
-        ("default", Style::default()),
-        ("dialogue", Style::dialogue()),
-        ("upper", Style::uppercase()),
-        ("blender", Style::blender(w, h)),
-        ("retrieval", Style::retrieval()),
-        ("glass", Style::glass()),
-        ("netflix", Style::netflix()),
-        ("broadcast_sdh", Style::broadcast_sdh(w, h)),
-        ("youtube_player", Style::youtube_player(w, h)),
-        ("plain", Style::plain("Courier New", "#F6F1E7", "#0C0A08", 2.0)),
-        ("paper", Style::paper()),
-        ("zackd", Style::zackd(h)),
-        ("tiktok_pop", Style::tiktok_pop(ACCENT, h)),
-        ("hormozi", Style::hormozi(h)),
-        ("dynamic_pop", Style::dynamic_pop(h)),
-        ("dynamic_calm", Style::dynamic_calm(h)),
-        ("stream_lower_third", Style::stream_lower_third(h, w)),
-    ];
     let mut out = Vec::new();
-    for (name, style) in presets {
+    for (name, _) in presets(w, h) {
         let (fw, fh) = if name == "stream_lower_third" { (h, w) } else { (w, h) };
+        let style = preset(name, fw, fh)?;
         out.push(Cell {
             name,
             frame: (fw as u32, fh as u32),
             text: ass(&said, fw, fh, &style)?,
             centre: fh - style.bottom - style.size * 6 / 10,
         });
-    }
-    let fonts = Fonts::default();
-    let key = vec!["things".to_string()];
-    let mut signed = credit("Source: NASA - CC BY-SA", 0.0, 2.0, &fonts, (1020, 1100), INK)?;
-    signed.extend(nametag("Ray", "Host", 0.0, 2.0, &fonts, (80, 920), RED)?);
-    let overlays: Vec<(&'static str, Vec<Event>)> = vec![
-        ("caption", caption(&said, &fonts, &key, 960.0, 104, RED, false)?),
-        ("karaoke", karaoke(&said, &fonts, &key, 960.0, 68, RED, 18)?),
-        ("wordpop", wordpop(&said, &fonts, &[ACCENT.to_string()], 960.0, 104, false)?),
-        ("hook", hook(&said, &fonts, &key, 960.0, 104, ACCENT)?),
-        ("kinetic_stack", kinetic_stack(&said, &fonts, ACCENT, 960.0, 180, false, false)?),
-        ("credit + nametag", signed),
-    ];
-    for (name, events) in overlays {
-        out.push(Cell { name, frame: (1080, 1920), text: overlay_ass(&events, &fonts)?, centre: 960 });
     }
     Ok(out)
 }
@@ -125,7 +90,7 @@ fn backdrop(path: &Path, w: u32, h: u32) -> Res<RgbaImage> {
 /// Cell names, set as ASS like everything else.
 fn labels(cells: &[Cell], w: u32, h: u32) -> Res<String> {
     let put = |x: u32, y: u32, font: &str, size: u32, color: &str, text: &str| {
-        line(0, 0.0, 1.0, "L", &format!("{{\\an7\\pos({x},{y})\\fn{font}\\fs{size}\\c&H{color}&}}{text}"))
+        format!("Dialogue: 0,0:00:00.00,0:00:01.00,L,,0,0,0,,{{\\an7\\pos({x},{y})\\fn{font}\\fs{size}\\c&H{color}&}}{text}")
     };
     let mut events = Vec::new();
     for (i, cell) in cells.iter().enumerate() {

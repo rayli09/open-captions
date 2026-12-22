@@ -66,9 +66,7 @@ writers, ASS builder). Native-only pieces are excluded on wasm32:
 
 - ffmpeg burn-in (`burn_file`/`burn_text`/`burn_words`, ffprobe) —
   returns a clear error string instead of spawning processes.
-- Font discovery/measuring from disk (`fc-match`, font files) in the
-  overlay module — text measuring falls back to its estimate.
-- File I/O helpers (reading anchor JSON, writing `.ass` files) —
+- File I/O helpers (writing `.ass` files) —
   they error gracefully; pass strings in/out instead.
 
 UniFFI-generated bindings are not used on wasm; `wasm-bindgen` is the

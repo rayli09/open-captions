@@ -8,7 +8,6 @@ pub mod builder;
 pub mod ffi;
 pub mod burn;
 pub mod grouping;
-pub mod overlay;
 pub mod styles;
 pub mod words;
 pub mod writers;

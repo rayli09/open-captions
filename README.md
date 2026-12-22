@@ -43,8 +43,7 @@ from a tool such as Whisper:
 
 <img src="docs/assets/showcase.avif" width="720" alt="Every built-in caption look, each with its name, over a stormy sea">
 
-`oc styles` lists the presets. The last few looks here, from `caption` on, are
-[Python overlays](https://open-captions-docs.rdotli.workers.dev/api/).
+The names go after `--style`, and `oc styles` lists them too. For anything they can't do, [design your own](#dynamic-captions).
 
 ## Dynamic captions
 

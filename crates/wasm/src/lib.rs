@@ -3,45 +3,13 @@
 //! The JavaScript API is deliberately small, string-in/string-out:
 //! timed words arrive as a JSON string, a named style preset picks the
 //! look, and ASS/SRT/VTT text comes back. Process/file burning
-//! (ffmpeg/ffprobe, fc-match font lookup) stays native-only; see
+//! (ffmpeg/ffprobe) stays native-only; see
 //! `examples/wasm/README.md`.
 
-use open_captions::styles::Style;
+use open_captions::styles::{preset, presets};
 use open_captions::words::Word;
 use open_captions::writers::{ass, srt, vtt};
 use wasm_bindgen::prelude::*;
-
-/// The same preset names the CLI accepts (its `preset` fn), resolved
-/// against the core `Style` constructors.
-fn preset(name: &str, width: i64, height: i64) -> Result<Style, String> {
-    Ok(match name {
-        "default" => Style::default(),
-        "netflix" => Style::netflix(),
-        "plain" => Style::plain("Courier New", "#F6F1E7", "#0C0A08", 2.0),
-        "dialogue" => Style::dialogue(),
-        "blender" => Style::blender(width, height),
-        "retrieval" => Style::retrieval(),
-        "upper" => Style::uppercase(),
-        "paper" => Style::paper(),
-        other => return Err(format!("unknown style {other:?}: use default, netflix, plain, dialogue, blender, retrieval, upper or paper")),
-    })
-}
-
-fn preset_names(width: i64, height: i64) -> Vec<(&'static str, Style)> {
-    vec![
-        ("default", Style::default()),
-        ("netflix", Style::netflix()),
-        (
-            "plain",
-            Style::plain("Courier New", "#F6F1E7", "#0C0A08", 2.0),
-        ),
-        ("dialogue", Style::dialogue()),
-        ("blender", Style::blender(width, height)),
-        ("retrieval", Style::retrieval()),
-        ("upper", Style::uppercase()),
-        ("paper", Style::paper()),
-    ]
-}
 
 /// Pure core of the JS `generate` export, so it is testable natively.
 ///
@@ -80,7 +48,7 @@ pub fn generate_inner(
 /// `{"name": ..., "style": {...}}` entries at the CLI's 1080x1920
 /// reference size.
 pub fn list_styles_inner() -> Result<String, String> {
-    let entries: Vec<serde_json::Value> = preset_names(1080, 1920)
+    let entries: Vec<serde_json::Value> = presets(1080, 1920)
         .into_iter()
         .map(|(name, style)| serde_json::json!({ "name": name, "style": style }))
         .collect();
@@ -154,19 +122,7 @@ mod tests {
     #[test]
     fn lists_all_presets() {
         let json = list_styles_inner().unwrap();
-        for name in [
-            "default",
-            "netflix",
-            "plain",
-            "dialogue",
-            "blender",
-            "retrieval",
-            "upper",
-            "paper",
-        ] {
-            assert!(json.contains(name), "{json}");
-        }
         let parsed: Vec<serde_json::Value> = serde_json::from_str(&json).unwrap();
-        assert_eq!(parsed.len(), 8);
+        assert_eq!(parsed.len(), presets(1080, 1920).len());
     }
 }

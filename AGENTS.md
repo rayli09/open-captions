@@ -16,7 +16,6 @@ Python bindings (`python/open_captions`); zero Python runtime deps.
   rest, see `--help`)
 - `python/open_captions` — thin Python facade over the generated bindings:
   - `__init__.py` re-exports
-  - `overlay.py` defaults shim
   - `burn.py` dispatcher
   - `cli.py`
   - generated bindings + lib land in `open_captions/open_captions/` at
@@ -37,8 +36,8 @@ Python bindings (`python/open_captions`); zero Python runtime deps.
 Strictly typed like the mono it came from: every `ty` rule is an error,
 every function annotated.
 
-Three layers: presets (`Style`) -> building blocks (grouping / writers /
-overlay) -> raw builder (`crates/core/src/builder.rs`). New capability
+Three layers: presets (`Style`) -> building blocks (grouping / writers)
+-> raw builder (`crates/core/src/builder.rs`). New capability
 lands in the builder first, then a block, then a preset if it earns one.
 
 This is a toolchain for agents. Dynamic captions stay an open canvas: tools

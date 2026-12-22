@@ -1,5 +1,8 @@
 # 1:1 verification bar for distilled styles
 
+The ASS overlay looks named here (`kinetic_stack`, `hero_swap`, `word_plate`, ...) have been
+deleted; dynamic captions are made with `oc stage`. Their rows are history.
+
 Why this exists: tag-string unit tests prove events exist, not that the
 render looks like the reference. A style counts as done only when a human
 (or agent) can put our frame next to the frozen reference frame and tick
@@ -85,7 +88,7 @@ vanished on bright footage. Not re-sheeted against the vendor references.
 
 ## Gate going forward
 
-Any change to styles.rs, overlay/*, writers.rs, or builder.rs that alters
+Any change to styles.rs, writers.rs, or builder.rs that alters
 rendering must re-run the sheet harness for affected styles and update
 this table before commit. CI (when added) should at minimum fail if a
 style's sheet is older than the last primitive change touching it.

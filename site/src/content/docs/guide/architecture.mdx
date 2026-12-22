@@ -10,7 +10,7 @@ open-captions is built in three layers. Start at the top and drop down only when
 ```text
 Word[] ──► grouping.cards/spans ──► writers.ass/srt/vtt ──► .ass / .srt / .vtt
                   ▲
-Style presets ────┘        overlay looks ──► overlay.ass(events)
+Style presets ────┘
 
 burn(words) ──► ASS text ──► ffmpeg (fps filter, ass filter) ──► burned video
 ```
@@ -25,16 +25,19 @@ Progressive disclosure — compose these to build your own styles:
 
 - **Grouping** (`crates/core/src/grouping.rs`) — `cards()` breaks timed words into readable cards on punctuation, length, word count, and pauses; `spans()` returns each card with its display end time, validation included.
 - **Writers** (`crates/core/src/writers.rs`) — `ass()`, `srt()`, and `vtt()` render cards (or whole word lists) into subtitle files.
-- **Overlay looks** (`crates/core/src/overlay/`) — ASS events drawn on the render rather than the card style, in the presets' soft halo: `caption`, `emphasis`, `karaoke`, `hook`, `credit`, `nametag`, `label`, `callout`, `counter`, `chip`. Each returns ASS Dialogue event strings; assemble them with `overlay.ass(events)` and burn the result with any ASS burner.
 - **Burn-in** (`crates/core/src/burn.rs`) — one call from video + captions to burned video.
 
 ## Layer 3: the raw ASS builder
 
-`crates/core/src/builder.rs` — a fully typed builder: `AssFile`, `AssStyle`, `AssEvent`, `AssColor`, `Alignment`, and override `Tag`s as records that render to ASS text. Nothing here knows about words, cards, or presets. The writers and the overlay looks are built on it, and you can drop to it directly when no preset or block fits. Everything in this layer is exported to Python — see the [API reference](/api/).
+`crates/core/src/builder.rs` — a fully typed builder: `AssFile`, `AssStyle`, `AssEvent`, `AssColor`, `Alignment`, and override `Tag`s as records that render to ASS text. Nothing here knows about words, cards, or presets. The writers are built on it, and you can drop to it directly when no preset or block fits. Everything in this layer is exported to Python — see the [API reference](/api/).
 
 ## Rust core, generated bindings
 
-The whole engine is Rust (word model, grouping, writers, presets, builder, overlay, burn). Python bindings are generated from it with UniFFI — `uniffi::setup_scaffolding!()` in `crates/core/src/ffi.rs`, built by maturin in UniFFI mode from `crates/core`. There is no hand-written glue: the generated module lands in `python/open_captions/open_captions/` at build time, and the Python layer is a thin facade over it (re-exports in `open_captions/__init__.py`, defaults and anchor conversion in `overlay.py`, the burn dispatcher in `burn.py`). No Python runtime dependencies. The standalone CLI binary (`crates/cli`) drives the same core.
+The whole engine is Rust (word model, grouping, writers, presets, builder, burn). Python bindings are generated from it with UniFFI — `uniffi::setup_scaffolding!()` in `crates/core/src/ffi.rs`, built by maturin in UniFFI mode from `crates/core`. There is no hand-written glue: the generated module lands in `python/open_captions/open_captions/` at build time, and the Python layer is a thin facade over it (re-exports in `open_captions/__init__.py`, the burn dispatcher in `burn.py`). No Python runtime dependencies. The standalone CLI binary (`crates/cli`) drives the same core.
+
+## Dynamic captions
+
+A second path for words that move with the shot. `crates/stage` lays a clip out as a folder with a web page in it, headless Chrome draws the page once per frame, and ffmpeg joins the frames and the sound into a video. The page is open: HTML, CSS, SVG, canvas or WebGL. It shares only the word times with the layers above. See the [README](https://github.com/rayli09/open-captions#dynamic-captions).
 
 ## Burn-in
 

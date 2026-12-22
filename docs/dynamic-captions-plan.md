@@ -140,7 +140,7 @@ then something none of them do, the foundation is right.
 | Part | Plan |
 |---|---|
 | Word timings, grouping, SRT/VTT/ASS writers, `Style` presets | Keep, for plain subtitles. |
-| ASS overlay looks (`kinetic_stack`, `hero_swap`, ...) | Delete once phase 2 passes. |
+| ASS overlay looks (`kinetic_stack`, `hero_swap`, ...) | Deleted. |
 | `skills/editorial-captions` | Rewritten: it teaches the tools and points to the examples. |
 | Research and reference sheets | Keep as an index. Sampled at 1-6 fps, so the motion notes are unreliable. |
 

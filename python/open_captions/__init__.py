@@ -3,8 +3,7 @@ and first-party ffmpeg/libass burn-in.
 
 The whole engine is Rust (crates/core); Python bindings are generated from
 it with UniFFI (open_captions.open_captions). The Python layer is a thin
-facade: re-exports here, defaults/anchor conversion in overlay.py, and the
-burn dispatcher in burn.py."""
+facade: re-exports here and the burn dispatcher in burn.py."""
 
 from open_captions.burn import burn
 from open_captions.open_captions import (
@@ -73,19 +72,6 @@ from open_captions.open_captions import (
 )
 from open_captions.open_captions import Style as _Style
 from open_captions.open_captions import override_tags as override
-from open_captions.overlay import (
-    callout,
-    caption,
-    chip,
-    counter,
-    credit,
-    emphasis,
-    hook,
-    karaoke,
-    label,
-    nametag,
-    wordpop,
-)
 
 
 class Style(_Style):
@@ -187,25 +173,15 @@ __all__ = [
     "broadcast_sdh_style",
     "burn",
     "burn_command",
-    "callout",
-    "caption",
     "cards",
-    "chip",
     "color",
-    "counter",
-    "credit",
     "default_style",
     "dialogue_style",
     "dynamic_calm_style",
     "dynamic_pop_style",
-    "emphasis",
     "escape_text",
     "glass_style",
-    "hook",
     "hormozi_style",
-    "karaoke",
-    "label",
-    "nametag",
     "netflix_style",
     "override",
     "override_tags",
@@ -226,7 +202,6 @@ __all__ = [
     "uppercase_style",
     "validate_captions",
     "vtt",
-    "wordpop",
     "youtube_player_style",
     "zackd_style",
 ]

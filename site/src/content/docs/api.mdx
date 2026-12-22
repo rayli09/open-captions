@@ -1,6 +1,6 @@
 ---
 title: API reference
-description: The Python bindings surface — Word and Style, grouping, writers, burn, the raw builder classes, and overlay looks.
+description: The Python bindings surface — Word and Style, grouping, writers, burn, and the raw builder classes.
 sidebar:
   order: 1
 ---
@@ -32,15 +32,11 @@ Presets: `preset(name, width, height)` for any name in `preset_names()`, or a fu
 
 ## Burn-in
 
-`burn(video, out, captions, *, style=None, width=None, height=None, fps=None, fontsdir=None)` — paint captions over a video and write the result. The captions argument may be a `list[Word]` (rendered with the given style at the video's own size unless width and height are given), an `.ass` path, or ASS text. Requires ffmpeg and ffprobe with libass. `burn_command(...)` exposes the exact ffmpeg argv for the low-level path.
+`burn(video, out, captions, *, style=None, width=None, height=None, fps=None, fontsdir=None)` — paint captions over a video and write the result. The captions argument may be a `list[Word]` (rendered with the given style, a preset's name or a `Style`, at the video's own size unless width and height are given), an `.ass` path, or ASS text. Requires ffmpeg and ffprobe with libass. `burn_command(...)` exposes the exact ffmpeg argv for the low-level path.
 
 ## Raw ASS builder
 
 Layer 3, fully typed. Classes: `AssFile` (alias `AssFileData`), `AssStyle`, `AssEvent`, `AssColor`, `Alignment`, `Tag`, `Run`, `EventText`, `RunList`, `TagList`, `PlayRes`. Helpers include `ass_file_render` / `ass_file_write` / `ass_file_with_style` / `ass_file_with_event` / `ass_file_with_events`, `ass_style_to_line`, `ass_event_to_line` / `ass_event_from_line` / `ass_event_render_text`, `ass_color_from_hex` / `ass_color_parse_ass` / `ass_color_to_ass`, `render_tags`, `override_tags` (also `override`), `escape_text`, `run_render`, and `tag_render`. Full signatures live in the generated module.
-
-## Overlay looks
-
-Heavy looks that draw ASS events on the render, from `open_captions.overlay`: `caption`, `emphasis`, `karaoke`, `hook`, `credit`, `nametag`, `label`, `callout`, `counter`, `chip`, and `arrow`. Every function returns ASS Dialogue event strings; assemble a file with `overlay.ass(events)` and burn it with any ASS burner. Coordinates are a 1080×1920 frame's pixels.
 
 ## CLI
 

@@ -496,7 +496,7 @@ pub fn presets(width: i64, height: i64) -> Vec<(&'static str, Style)> {
         ("plain", Style::plain("Courier New", "#F6F1E7", "#0C0A08", 2.0)),
         ("paper", Style::paper()),
         ("zackd", Style::zackd(height)),
-        ("tiktok_pop", Style::tiktok_pop(crate::overlay::core::ACCENT, height)),
+        ("tiktok_pop", Style::tiktok_pop("#E5C97E", height)),
         ("hormozi", Style::hormozi(height)),
         ("dynamic_pop", Style::dynamic_pop(height)),
         ("dynamic_calm", Style::dynamic_calm(height)),

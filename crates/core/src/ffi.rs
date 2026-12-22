@@ -4,7 +4,6 @@
 //! Python bindings. Core logic lives in the sibling modules; this file
 //! only adapts signatures (Result<T, OcError>) and preset constructors.
 
-use std::collections::HashMap;
 use std::path::PathBuf;
 
 use crate::builder::{
@@ -277,26 +276,6 @@ pub fn escape_text(text: String) -> String {
     escape_text_core(&text)
 }
 
-pub type AnchorsMap = HashMap<String, crate::overlay::core::Track>;
-
-#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
-pub struct FfiPoint {
-    pub x: f64,
-    pub y: f64,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
-pub struct IntPoint {
-    pub x: i64,
-    pub y: i64,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
-pub struct TimeValue {
-    pub t: f64,
-    pub value: f64,
-}
-
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct PlayRes {
     pub width: i64,
@@ -360,116 +339,6 @@ pub fn ass_file_with_events(mut file: AssFileData, events: Vec<crate::builder::A
     file
 }
 
-#[derive(Debug, Clone, uniffi::Enum)]
-pub enum FfiAnchor {
-    Point { x: f64, y: f64 },
-    Track { track: std::sync::Arc<crate::overlay::core::Track> },
-}
-
-fn core_anchor(anchor: FfiAnchor) -> crate::overlay::core::Anchor {
-    match anchor {
-        FfiAnchor::Point { x, y } => crate::overlay::core::Anchor::Point(x, y),
-        FfiAnchor::Track { track } => crate::overlay::core::Anchor::Track((*track).clone()),
-    }
-}
-
-fn fonts_or(fonts: Option<crate::overlay::core::Fonts>) -> crate::overlay::core::Fonts {
-    fonts.unwrap_or_default()
-}
-
-#[uniffi::export]
-pub fn width(text: String, font: String, size: f64, fonts: Option<crate::overlay::core::Fonts>, spacing: f64) -> f64 {
-    crate::overlay::core::width(&text, &font, size, &fonts_or(fonts), spacing)
-}
-
-#[uniffi::export]
-pub fn line(layer: i64, t0: f64, t1: f64, style: String, body: String) -> String {
-    crate::overlay::core::line(layer, t0, t1, &style, &body)
-}
-
-#[uniffi::export]
-pub fn anchors(path: String, at: f64) -> Result<std::collections::HashMap<String, std::sync::Arc<crate::overlay::core::Track>>, OcError> {
-    conv(crate::overlay::core::anchors(std::path::Path::new(&path), at))
-        .map(|map| map.into_iter().map(|(k, v)| (k, std::sync::Arc::new(v))).collect())
-}
-
-#[uniffi::export]
-pub fn projected(entry: crate::overlay::core::Projection) -> crate::overlay::core::Point {
-    crate::overlay::core::projected(&entry)
-}
-
-#[uniffi::export]
-pub fn projection_from_bench_json(text: String) -> Result<crate::overlay::core::Projection, OcError> {
-    let value: serde_json::Value = serde_json::from_str(&text).map_err(|e| OcError::Message { msg: e.to_string() })?;
-    conv(crate::overlay::core::Projection::from_bench(&value))
-}
-
-#[uniffi::export]
-pub fn overlay_ass(events: Vec<String>, fonts: Option<crate::overlay::core::Fonts>) -> Result<String, OcError> {
-    conv(crate::overlay::core::ass(&events, &fonts_or(fonts)))
-}
-
-#[uniffi::export]
-pub fn caption(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, keywords: Vec<String>, y: f64, size: i64, accent: String, upper: bool) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::text::caption(&said, &fonts_or(fonts), &keywords, y, size, &accent, upper))
-}
-
-#[uniffi::export]
-pub fn hook(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, keywords: Vec<String>, y: f64, size: i64, accent: String) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::text::hook(&said, &fonts_or(fonts), &keywords, y, size, &accent))
-}
-
-#[uniffi::export]
-pub fn emphasis(said: Vec<Word>, words: Vec<String>, fonts: Option<crate::overlay::core::Fonts>, y: f64, size: i64, accent: String, upper: bool, scale: f64) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::text::emphasis(&said, &words, &fonts_or(fonts), y, size, &accent, upper, scale))
-}
-
-#[uniffi::export]
-pub fn karaoke(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, keywords: Vec<String>, y: f64, size: i64, accent: String, wrap: i64) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::text::karaoke(&said, &fonts_or(fonts), &keywords, y, size, &accent, wrap.max(0) as usize))
-}
-
-#[uniffi::export]
-pub fn chip(tag: String, title: String, t0: f64, t1: f64, fonts: Option<crate::overlay::core::Fonts>, at: IntPoint, color: String) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::text::chip(&tag, &title, t0, t1, &fonts_or(fonts), (at.x, at.y), &color))
-}
-
-#[uniffi::export]
-pub fn label(text: String, anchor: FfiAnchor, t0: f64, t1: f64, fonts: Option<crate::overlay::core::Fonts>, offset: FfiPoint, color: String, fps: f64) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::labels::label(&text, &core_anchor(anchor), t0, t1, &fonts_or(fonts), (offset.x, offset.y), &color, fps))
-}
-
-#[uniffi::export]
-pub fn arrow(a: FfiPoint, b: FfiPoint, t0: f64, t1: f64, color: String, thick: f64, bend: f64, grow: f64, fps: f64) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::labels::arrow((a.x, a.y), (b.x, b.y), t0, t1, &color, thick, bend, grow, fps))
-}
-
-#[uniffi::export]
-pub fn count_to(t0: f64, t1: f64, start: f64, end: f64, fps: f64) -> Vec<TimeValue> {
-    crate::overlay::labels::count_to(t0, t1, start, end, fps).into_iter().map(|(t, v)| TimeValue { t, value: v }).collect()
-}
-
-#[uniffi::export]
-pub fn counter(series: Vec<TimeValue>, t_end: f64, fonts: Option<crate::overlay::core::Fonts>, at: IntPoint, fmt: String, unit: String, size: i64, color: String) -> Result<Vec<String>, OcError> {
-    let series: Vec<(f64, f64)> = series.iter().map(|p| (p.t, p.value)).collect();
-    conv(crate::overlay::labels::counter(&series, t_end, &fonts_or(fonts), (at.x, at.y), &fmt, &unit, size, &color))
-}
-
-#[uniffi::export]
-pub fn callout(title: String, anchor: FfiAnchor, t0: f64, t1: f64, fonts: Option<crate::overlay::core::Fonts>, offset: FfiPoint, color: String, fps: f64) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::labels::callout(&title, &core_anchor(anchor), t0, t1, &fonts_or(fonts), (offset.x, offset.y), &color, fps))
-}
-
-#[uniffi::export]
-pub fn credit(text: String, t0: f64, t1: f64, fonts: Option<crate::overlay::core::Fonts>, at: IntPoint, color: String) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::labels::credit(&text, t0, t1, &fonts_or(fonts), (at.x, at.y), &color))
-}
-
-#[uniffi::export]
-pub fn nametag(name: String, role: String, t0: f64, t1: f64, fonts: Option<crate::overlay::core::Fonts>, at: IntPoint, accent: String) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::labels::nametag(&name, &role, t0, t1, &fonts_or(fonts), (at.x, at.y), &accent))
-}
-
 #[uniffi::export]
 pub fn burn_command(video: String, out: String, ass_name: String, fps: String, fontsdir: Option<String>) -> Vec<String> {
     crate::burn::burn_command(
@@ -515,39 +384,3 @@ pub fn ass_event_from_line(line: String) -> Result<crate::builder::AssEvent, OcE
 pub fn word_text(text: String, style: Style) -> String {
     crate::grouping::word_text(&text, &style)
 }
-
-#[uniffi::export]
-pub fn wordpop(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, accents: Vec<String>, y: f64, size: i64, upper: bool) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::text::wordpop(&said, &fonts_or(fonts), &accents, y, size, upper))
-}
-
-#[uniffi::export]
-pub fn kinetic_stack(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, accent: String, y: f64, size: i64, upper: bool, serif: bool) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::text::kinetic_stack(&said, &fonts_or(fonts), &accent, y, size, upper, serif))
-}
-
-#[uniffi::export]
-pub fn hero_swap(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, accent: String, y: f64, size: i64, upper: bool) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::text::hero_swap(&said, &fonts_or(fonts), &accent, y, size, upper))
-}
-
-#[uniffi::export]
-pub fn word_plate(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, y: f64, size: i64, plate: String, wrap: u32) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::text::word_plate(&said, &fonts_or(fonts), y, size, &plate, wrap as usize))
-}
-
-#[uniffi::export]
-pub fn accumulate_stack(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, accent: String, x: f64, y: f64, size: i64, upper: bool) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::text::accumulate_stack(&said, &fonts_or(fonts), &accent, x, y, size, upper))
-}
-
-#[uniffi::export]
-pub fn scatter(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, accent: String, size: i64, upper: bool) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::text::scatter(&said, &fonts_or(fonts), &accent, size, upper))
-}
-
-#[uniffi::export]
-pub fn glide_card(said: Vec<Word>, fonts: Option<crate::overlay::core::Fonts>, accent: String, x: f64, y: f64, size: i64, upper: bool) -> Result<Vec<String>, OcError> {
-    conv(crate::overlay::text::glide_card(&said, &fonts_or(fonts), &accent, x, y, size, upper))
-}
-
