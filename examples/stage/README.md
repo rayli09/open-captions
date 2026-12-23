@@ -104,6 +104,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [your-turn](your-turn.html) | A dull book about the edges of lawns; when its leaves run, a letter i drawn in the corners hops, loses its dot, writes that it was here, and leaves the rest to you; needs no footage; the page makes its own sound |
 | [one-lamp](one-lamp.html) | Opening titles made from one key and one lamp: the cast are the people through whose hands the key went; needs no footage |
 | [one-breath](one-breath.html) | Three times "it's fine." with one brush, one breath to each: lightly, then so hard that it spits, then until nothing is left; and once, quietly, "it's not."; needs no footage; the page makes its own sound |
+| [mind-the-gap](mind-the-gap.html) | A family as a metro map in enamel: lines are people, stations are what happened, the captions are the loudspeaker's, and the child's line turns out to be the stitch between two parted parents; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -157,6 +158,7 @@ Small pieces that work in any design.
 - Sound made by the page from the same times as the picture, each kind of event with a sound of
   its own, so that both change together: `one-dot`, `stage.score`.
 - Strings plucked and bowed, tuned to a few cents, out of a loop of noise: `one-thread`, `pluck` and `bow`.
+- Every line hums its own note for as long as it moves, so lines that travel together are a chord: `mind-the-gap`, `HARMONY`.
 - Moves that end on the beat instead of starting there, so that every rest is a finished poster:
   `two-inks`, `lands`.
 - Pieces pushed in at one speed that stop dead and lie still, and hard cuts closer: `open-secret`,
@@ -495,6 +497,8 @@ Small pieces that work in any design.
   holes: `open-secret`, `cut`, `lay` and `hole`.
 - Film grain that does not smear under motion blur: `one-word-lit`, `#grain`.
 - The blur of a swinging string worked out in one go instead of sampled: `one-thread`, `pile`.
+- Thick glossy lines that grow along any route: straight pieces and round corners with a running length, cut off where
+  the end has got to, with colour, edge, shadow and mirrored lamps all from one distance: `mind-the-gap`, `pieces` and `enamel`.
 - Two grains, the negative's held with its picture and the print's new in every frame: `after-midnight`,
   the end of the shader.
 - Clay: a ball, a cake and a letter are one shape at three points of its way, with finger marks laid on from
