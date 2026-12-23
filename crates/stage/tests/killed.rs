@@ -24,11 +24,11 @@ fn command(id: u32) -> String {
     String::from_utf8(told.unwrap().stdout).unwrap()
 }
 
-/// The page never answers until `go.txt` says yes: so does a call whose graphics process died.
+/// Half way, the page never answers until `go.txt` says yes: so does a call whose graphics process died.
 const WAITS: &str = r#"<body style="margin:0;background:#fff">Hello<script>
     stage.draw(async (t) => {
       const go = await (await fetch("go.txt")).text();
-      if (go !== "yes") await new Promise(() => {});
+      if (t > .09 && go !== "yes") await new Promise(() => {});
     });
     </script>"#;
 
@@ -100,9 +100,12 @@ fn a_call_does_not_wait_for_a_process_that_was_killed() {
     };
     killed(&dir, true, draw);
     killed(&dir, false, draw);
-    killed(&dir, true, |stage| {
+    // The text goes on as one, though the page was opened again in the middle of it.
+    let look = |stage: &Stage| {
         let found = check(stage, "index.html", 0.1, |_| {})?;
         assert_eq!(found.text.len(), 1);
         Ok(())
-    });
+    };
+    killed(&dir, true, look);
+    killed(&dir, false, look);
 }

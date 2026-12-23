@@ -142,7 +142,7 @@ impl Page {
             .map_err(|e| format!("at {time:.3}s: {e}"))
     }
 
-    fn at(&mut self, time: f64) -> Result<RgbImage, String> {
+    pub(crate) fn shot(&mut self, time: f64) -> Result<RgbImage, String> {
         self.seek(time)?;
         Ok(self.chrome.screenshot(None)?.to_rgb8())
     }
@@ -169,20 +169,20 @@ impl Page {
     pub fn frame(&mut self, frame: u32, shutter: Shutter) -> Result<RgbImage, String> {
         let step = 1.0 / self.stage.fps();
         let start = f64::from(frame) * step;
-        let first = self.at(start)?;
+        let first = self.shot(start)?;
         if shutter.angle <= 0.0 || shutter.samples < 2 {
             return Ok(first);
         }
         let open = step * (shutter.angle / 360.0).min(1.0);
         let gap = open / f64::from(shutter.samples);
-        let last = self.at(start + gap * f64::from(shutter.samples - 1))?;
+        let last = self.shot(start + gap * f64::from(shutter.samples - 1))?;
         // Nothing moved while the shutter was open.
         if last == first {
             return Ok(first);
         }
         let mut shots = vec![first, last];
         for k in 1..shutter.samples - 1 {
-            shots.push(self.at(start + gap * f64::from(k))?);
+            shots.push(self.shot(start + gap * f64::from(k))?);
         }
         Ok(blend(&shots))
     }
@@ -209,6 +209,25 @@ pub fn frames(
 
 /// A page's faults, and what it wrote to the console.
 pub type Told = (Vec<String>, Vec<String>);
+
+/// What a page draws. If it lost the graphics card it is opened anew, once: any page can
+/// start at any frame.
+pub(crate) fn surely<T>(
+    page: &mut Page,
+    open: impl FnOnce() -> Result<Page, String>,
+    mut draw: impl FnMut(&mut Page) -> Result<T, String>,
+) -> Result<T, String> {
+    let shot = draw(page);
+    if !page.chrome.lost() {
+        return shot;
+    }
+    *page = open()?;
+    let shot = draw(page)?;
+    match page.chrome.lost() {
+        false => Ok(shot),
+        true => Err(LOST.to_string()),
+    }
+}
 
 /// Several Chromes drawing frames, each a run of neighbours at a time.
 pub(crate) fn share<T: Send>(
@@ -239,19 +258,11 @@ pub(crate) fn share<T: Send>(
                     }
                 };
                 for frame in frames.chunks(run).skip(hand).step_by(hands).flatten() {
-                    let mut shot = draw(&mut page, *frame);
-                    // A page that lost the graphics card is opened anew: any page can
-                    // start at any frame.
-                    if page.chrome.lost() {
-                        shot = open(footage).and_then(|fresh| {
-                            page = fresh;
-                            let shot = draw(&mut page, *frame)?;
-                            match page.chrome.lost() {
-                                false => Ok(shot),
-                                true => Err(format!("frame {frame}: {LOST}")),
-                            }
+                    let shot = surely(&mut page, || open(footage), |page| draw(page, *frame))
+                        .map_err(|e| match e.as_str() {
+                            LOST => format!("frame {frame}: {LOST}"),
+                            _ => e,
                         });
-                    }
                     let failed = shot.is_err();
                     if sender.send(shot).is_err() || failed {
                         break;
@@ -287,7 +298,7 @@ pub fn score(stage: &Stage, name: &str) -> Result<Option<(Scratch, Option<String
 }
 
 /// Work on one page of its own is done a second time if the graphics card went away.
-pub(crate) fn again<T>(mut work: impl FnMut() -> Result<T, String>) -> Result<T, String> {
+fn again<T>(mut work: impl FnMut() -> Result<T, String>) -> Result<T, String> {
     match work() {
         Err(e) if e.contains(GONE) => work(),
         done => done,

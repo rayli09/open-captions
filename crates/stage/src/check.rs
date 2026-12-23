@@ -2,19 +2,21 @@
 //! piece of text can be seen, how it stands out, and when words appear beside
 //! when they are said. It judges nothing.
 
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
+use std::sync::Arc;
 
 use image::{RgbImage, RgbaImage};
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::chrome::GONE;
 use crate::clip::Stage;
 use crate::flash::{Counter, Flashes};
+use crate::footage::Footage;
 use crate::look::{faces, Area};
 use crate::matte::blur;
-use crate::page::{again, share, Page};
+use crate::page::{share, surely, Page};
 
 pub struct Check {
     pub text: Vec<Text>,
@@ -106,17 +108,19 @@ pub fn check(
     every: f64,
     mut progress: impl FnMut(u32),
 ) -> Result<Check, String> {
-    again(|| through(stage, name, every, &mut progress))
-}
-
-fn through(
-    stage: &Stage,
-    name: &str,
-    every: f64,
-    progress: &mut impl FnMut(u32),
-) -> Result<Check, String> {
-    let mut page = Page::open(stage, name)?;
-    page.chrome.run(include_str!("check.js"))?;
+    let footage = Arc::new(Footage::open(stage)?);
+    let open = |footage: &Arc<Footage>| {
+        let mut page = Page::on(stage, name, footage)?;
+        page.chrome.run(include_str!("check.js"))?;
+        Ok(page)
+    };
+    let mut page = open(&footage)?;
+    // Each page counts its blocks from nought.
+    let opened = Cell::new(0);
+    let anew = || {
+        opened.set(opened.get() + 1);
+        open(&footage)
+    };
     let step = ((every * stage.fps()).round() as u32).max(1);
     let mut text: Vec<Text> = Vec::new();
     let mut known: HashMap<u32, usize> = HashMap::new();
@@ -135,13 +139,18 @@ fn through(
     let mut before = Vec::new();
     for frame in 0..stage.frames {
         let time = f64::from(frame) / stage.fps();
-        page.seek(time)?;
-        let blocks: Vec<Block> = read(&mut page, "__blocks()")?;
-        let words: Vec<Drawn> = read(&mut page, "__said()")?;
+        let (blocks, words, shot) = surely(&mut page, anew, |page| {
+            page.seek(time)?;
+            let mut blocks: Vec<Block> = read(page, "__blocks()")?;
+            blocks
+                .iter_mut()
+                .for_each(|b| b.id += opened.get() * 1_000_000);
+            let words: Vec<Drawn> = read(page, "__said()")?;
+            let shot = again.contains(&frame).then(|| page.chrome.screenshot(None));
+            Ok((blocks, words, shot.transpose()?))
+        })?;
         told |= !words.is_empty();
-        if again.contains(&frame) {
-            before.push((frame, page.chrome.screenshot(None)?.to_rgb8()));
-        }
+        before.extend(shot.map(|shot| (frame, shot.to_rgb8())));
 
         let mut keys: Vec<Key> = Vec::new();
         for block in &blocks {
@@ -264,9 +273,6 @@ fn through(
         asked.push(due);
         progress(frame + 1);
     }
-    if page.chrome.lost() {
-        return Err(GONE.to_string());
-    }
     notes.extend(page.faults());
     let spoken = spoken(stage, &lives);
 
@@ -277,11 +283,7 @@ fn through(
         &(0..stage.frames).collect::<Vec<_>>(),
         // So that each Chrome gets its share of the frames in which much is measured.
         step.min(24) as usize,
-        |footage| {
-            let mut page = Page::on(stage, name, footage)?;
-            page.chrome.run(include_str!("check.js"))?;
-            Ok(page)
-        },
+        open,
         |page, frame| {
             page.seek(f64::from(frame) / stage.fps())?;
             let small = page.chrome.small(size, SMALL)?.to_rgb8();
@@ -311,13 +313,9 @@ fn through(
 
     for (frame, first) in before.iter().rev() {
         let time = f64::from(*frame) / stage.fps();
-        page.seek(time)?;
-        let second = page.chrome.screenshot(None)?.to_rgb8();
+        let second = surely(&mut page, anew, |page| page.shot(time))?;
         let pairs = first.as_raw().iter().zip(second.as_raw());
         let off = pairs.filter(|(a, b)| a.abs_diff(**b) > 8).count();
-        if off > 0 && page.chrome.lost() {
-            return Err(GONE.to_string());
-        }
         if off * 10_000 > first.as_raw().len() {
             notes.push(format!(
                 "{time:.2}s looks different when drawn again after later moments: `render` draws \
