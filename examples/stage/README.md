@@ -439,6 +439,9 @@ Small pieces that work in any design.
   alike, and window light over all of it: `framed-on-a-wall`, `relief` and `#light`.
 - A house that cannot be, lit for real: what hides what is a list by hand, and shadows see only the possible half
   of it on either side: `the-day-goes-down`, `ORDER` and `trace`.
+- Soft shadows without dots: the rays of a pixel spread evenly instead of thrown like dice: `the-day-goes-down`, `even`.
+- Plaster that low sun finds, with chipped edges, dust in the corners and paint that misses, and windows with a sill and
+  a depth that shade themselves: `the-day-goes-down`, `height`, `edges` and `shut`.
 - Hundreds of small things on a grid in real light and shadow, where a ray asks only about the point it is over:
   `if-in-life`, `trace`.
 - Wood whose lines on top and curves at the end belong to the same tree: `if-in-life`, `wood`.
