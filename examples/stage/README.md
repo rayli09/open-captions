@@ -88,6 +88,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [only-the-code-knew](only-the-code-knew.html) | Three lines of code read aloud, and one number followed through them: each word of the code lights up as it is said, 32 lamps under every line hold the bits it has just made, and a counter says what the code takes them for; a 4 goes in, for one line it is a senseless billion, and it comes out as very nearly a half; needs no footage |
 | [eleven-millimetres](eleven-millimetres.html) | A chip as a city at night: a captain talks us down over downtown, which is eight cores, a dark district that is switched off to keep the place cool, and suburbs where every house is one light, on or off; we land on the bus, a lamp goes on, and the whole city is eleven millimetres wide; needs no footage |
 | [leaving-out-leaving](leaving-out-leaving.html) | Every um, restart and slip kept: a sentence is written along its own tape, an editor cuts the slips out and plays what was meant, and then the pieces from the bench are joined and played as well; needs no footage; the page makes its own sound |
+| [since-this-morning](since-this-morning.html) | A page of comics that is one house in twelve panels: an old man looks for his glasses from morning till night, everybody can see where they are, and a cat walks back through the gutters to the first panel; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -229,6 +230,8 @@ Small pieces that work in any design.
   `one-more-try`, `ZOOM`.
 - Two hundred thousand lights thrown through the camera one by one and added to a grid of plain numbers, in a
   few milliseconds; far ones are smaller than a pixel and add up to a horizon: `eleven-millimetres`, `fly`.
+- Over a page full of contrast a glide flickers however slow it is; a jump of five frames with heavy blur does
+  not: `since-this-morning`, `look`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -480,6 +483,8 @@ Small pieces that work in any design.
   is carried on from paper to paper: `when-you-have-said-it`.
 - Small lamps with a filament that warms in .05 s and cools in .16, each a real source over grained metal:
   `only-the-code-knew`, `panel`.
+- One function that prints a shape a little beside its black line with dots for shade, or as ink alone, or as blue
+  pencil, so that a panel can be drawn, inked and printed from the same code: `since-this-morning`, `S`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
