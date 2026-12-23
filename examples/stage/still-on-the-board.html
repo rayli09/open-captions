@@ -1,0 +1,236 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  One question on a blackboard, and three hundred years of answers. Each is written over the last, which was
+  wiped but not washed: 5,653 years, 75,000, 400 million, 1.6 billion. The fifth is 4,550,000,000. The wiper
+  comes for it too, stops, and is put down. "Nobody has wiped it yet."
+  Suits any story in which people changed their minds and were right to: prices, records, forecasts,
+  diagnoses, versions of a plan. The old answers have to stay in the picture; that is the point.
+  Change first: `QUESTION`, `ANSWERS`, which says what is written, where, how large and from when to when, and
+  when the felt comes; `STOPS`; the camera, `shot`. A sign that `HAND` does not have yet is a few points
+  of the chalk's way. Give each answer a place of its own, partly over the last, or the traces turn to mud.
+  How it is made: every stroke is drawn once, before the film, as a picture of time: how near it is, and when
+  the chalk came by (`stroke`). So is every wiping: when the felt came by, and which way (`felt`). The board
+  then only compares the clock with them, spot by spot (`board`): fresh chalk catches on the grain of the
+  stone; after the felt a trace is left, some of it dragged along, and a film of dust in streaks. Any frame
+  can be drawn alone. The chalk, the crumbs and the sound of each stroke follow the same points. 20 passes a
+  frame give blur, focus and soft shadow together: render without --shutter.
+  True, with sources: James Ussher, "Annales Veteris Testamenti" (1650), creation in October 4004 BC, which
+  was 5,653 years before October 1650. Buffon, "Les époques de la nature" (1778), at least 75,000. William
+  Thomson, later Lord Kelvin, "On the Secular Cooling of the Earth" (1862), 20 to 400 million; only his upper
+  bound is on the board. Arthur Holmes, "The Age of the Earth" (1913), 1,600 million for the oldest rocks he
+  had, so the Earth is no younger. Clair Patterson, "Age of meteorites and the earth" (1956), 4,550 million
+  give or take 70 million; the figure used today, 4.54 billion give or take 1 in 100, is inside that.
+  Layers: the page alone, no footage and no font: the hand is drawn here. 1920x1080, 24 a second. The clip
+  only gives the length; the page makes the sound:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 768 silent.mp4
+  After Alejandro Guijarro's "Momentum" (from 2010 on), blackboards of quantum physicists photographed as they
+  were left, wiped and written over in layers. His are flat, still and full of signs in several colours; ours
+  has one question, one white chalk, and moves.
+-->
+
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script>
+  // ---- The lesson: who said it, when it is written, when it is wiped. One unit is the height of a big number; the board is 12 wide. ----
+  // [what, x, y, size, from second, to second]: written by hand, in this order. A line of its own in WIPES takes one off again.
+  const QUESTION = [["How old is the Earth?", -5.3, 1.72, .84, .35, 3.6]];
+  const ANSWERS = [
+    { write: [["1650. Ussher:", -5.05, .72, .36, 4.0, 4.9], ["5,653", -5.0, -.72, 1.12, 5.0, 6.1]], wipe: [7.0, 7.9, -5.3, -1.2, .32] },
+    { write: [["1778. Buffon: at least", -3.3, .42, .36, 8.1, 9.2], ["75,000", -3.2, -1.06, 1.16, 9.3, 10.5]], wipe: [11.3, 12.2, -3.5, 1.4, -.02] },
+    { write: [["1862. Kelvin: at most", -1.7, .86, .36, 12.4, 13.4], ["400,000,000", -1.9, -.56, 1.06, 13.5, 15.2]], wipe: [16.0, 17.0, -2.2, 5.3, .46] },
+    { write: [["1913. Holmes: at least", -4.6, .30, .36, 17.2, 18.2], ["1,600,000,000", -4.7, -1.24, 1.12, 18.3, 20.2]], wipe: [20.9, 22.0, -5.0, 3.6, -.16] },
+    { write: [["1956. Patterson:", -4.35, .88, .38, 22.3, 23.2], ["4,550,000,000", -4.4, -.62, 1.22, 23.3, 25.5], ["± 70,000,000", .55, -1.56, .56, 25.8, 27.0], ["Nobody has wiped it yet.", -5.1, -2.42, .33, 29.6, 31.0]] },
+  ];
+  const STOPS = [27.2, 27.95, 28.7, 29.1];                                          // the wiper comes, stops short, thinks better of it, is put down
+
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, x) => a + (b - a) * x, { keys, fps } = stage;
+  let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+  // ---- One hand: every sign as the way the chalk goes. The line is 0, a capital 1; a point given twice is a corner. ----
+  const HAND = {
+    H: [.72, [.08,1, .05,.5, .06,0], [.58,1.02, .56,.5, .57,-.02], [.05,.52, .3,.53, .58,.55]], E: [.64, [.52,.98, .28,1, .08,.97, .08,.97, .06,.5, .05,.02, .05,.02, .3,0, .54,.04], [.07,.52, .28,.54, .44,.55]],
+    U: [.74, [.06,1, .05,.5, .1,.1, .3,-.02, .5,.1, .57,.5, .58,1]], B: [.64, [.08,1, .06,.5, .06,0], [.02,.97, .28,1.02, .47,.86, .4,.62, .1,.53, .1,.53, .42,.47, .54,.24, .4,.03, .2,-.02, .02,.03]],
+    K: [.64, [.08,1, .06,.5, .07,0], [.55,1, .32,.72, .1,.48, .1,.48, .34,.28, .6,-.02]], P: [.56, [.08,.98, .07,.5, .05,-.02], [.02,.95, .26,1.03, .5,.9, .48,.62, .28,.46, .08,.45]], N: [.72, [.06,0, .07,.5, .08,1, .08,1, .3,.52, .54,0, .54,0, .56,.5, .58,1.02]],
+    a: [.54, [.4,.44, .26,.52, .08,.38, .05,.16, .18,-.01, .34,.12, .42,.46, .42,.46, .4,.2, .44,.02, .52,.03]], b: [.5, [.08,1, .06,.5, .06,.05, .06,.05, .08,.34, .24,.5, .4,.4, .4,.14, .25,-.02, .07,.06]], d: [.56, [.38,.42, .24,.5, .07,.36, .06,.12, .19,-.01, .34,.1, .42,.4, .44,1.02, .44,1.02, .41,.4, .45,0]],
+    e: [.48, [.07,.24, .24,.27, .38,.34, .32,.49, .18,.48, .07,.3, .09,.08, .24,-.02, .42,.08]], f: [.36, [.42,.92, .3,1.03, .19,.88, .17,.5, .14,-.02], [.02,.5, .2,.52, .36,.54]], h: [.5, [.08,1, .06,.5, .05,0, .05,0, .09,.32, .24,.49, .36,.4, .37,.15, .4,0]],
+    i: [.22, [.07,.48, .06,.2, .09,0], [.1,.70, .115,.68]], l: [.24, [.08,1.02, .06,.5, .07,.06, .15,.01]], m: [.68, [.06,.48, .06,.2, .05,0, .05,0, .1,.34, .2,.48, .29,.38, .28,.02, .28,.02, .34,.34, .46,.48, .55,.36, .54,.12, .58,0]], n: [.5, [.06,.48, .06,.2, .05,0, .05,0, .1,.32, .24,.49, .35,.38, .36,.14, .4,0]],
+    o: [.5, [.28,.49, .12,.43, .05,.22, .14,.01, .3,0, .42,.2, .38,.42, .24,.5]], p: [.5, [.07,.48, .05,.05, .04,-.4], [.06,.3, .22,.5, .4,.4, .4,.14, .24,-.01, .07,.08]], r: [.36, [.06,.48, .06,.2, .05,0, .05,0, .1,.32, .22,.47, .34,.44]], s: [.42, [.34,.43, .2,.5, .08,.4, .16,.27, .32,.18, .3,.03, .15,-.02, .03,.06]],
+    t: [.4, [.16,.85, .14,.4, .17,.05, .28,-.01, .36,.05], [.01,.52, .16,.54, .33,.55]], u: [.52, [.06,.48, .06,.18, .15,0, .3,.08, .39,.48, .39,.48, .38,.2, .43,0]], v: [.46, [.04,.48, .12,.22, .2,0, .2,0, .3,.26, .4,.5]], w: [.68, [.04,.48, .1,.2, .17,0, .17,0, .25,.2, .31,.4, .31,.4, .37,.18, .45,0, .45,0, .55,.26, .62,.5]], y: [.48, [.05,.48, .12,.24, .22,.06], [.42,.49, .28,.12, .14,-.24, .02,-.4]],
+    0: [.62, [.34,1, .12,.86, .05,.48, .14,.08, .3,0, .48,.14, .54,.54, .46,.9, .28,1.01]], 1: [.42, [.08,.76, .2,.88, .28,1, .28,1, .27,.5, .26,0]], 2: [.6, [.08,.78, .2,.98, .4,.96, .46,.74, .3,.4, .05,.02, .05,.02, .3,.03, .54,.02]], 3: [.58, [.08,.9, .26,1, .44,.86, .38,.62, .2,.54, .2,.54, .42,.46, .5,.22, .34,0, .14,0, .03,.12]], 4: [.64, [.36,1, .2,.66, .04,.34, .04,.34, .3,.34, .58,.37], [.42,.66, .41,.3, .4,-.04]],
+    5: [.58, [.14,.97, .11,.74, .09,.54, .09,.54, .28,.62, .47,.46, .48,.2, .32,0, .14,-.01, .02,.1], [.14,.97, .3,.97, .48,1]], 6: [.56, [.42,.99, .22,.78, .08,.42, .1,.1, .27,-.01, .46,.12, .46,.36, .3,.48, .1,.32]], 7: [.56, [.04,.95, .26,.96, .5,.99, .5,.99, .34,.54, .2,0]], 8: [.58, [.42,.86, .28,1, .11,.88, .14,.66, .36,.46, .47,.2, .3,-.01, .08,.12, .14,.38, .36,.58, .45,.8, .38,.92]], 9: [.56, [.44,.8, .3,1, .1,.86, .1,.62, .26,.52, .42,.68, .46,.86, .46,.86, .42,.44, .34,0]],
+    ",": [.27, [.1,.06, .11,-.04, .04,-.2]], ".": [.24, [.08,.03, .095,.015]], ":": [.28, [.1,.42, .115,.405], [.1,.05, .115,.035]], "?": [.5, [.06,.82, .18,1, .38,.96, .42,.74, .26,.52, .22,.28], [.21,.03, .225,.015]], "±": [.6, [.25,.82, .25,.56, .25,.3], [.04,.55, .25,.56, .46,.58], [.05,.1, .25,.1, .46,.12]], " ": [.34],
+  };
+  const curve = (p, k, u) => { const q = (i) => p[clamp(i, 0, p.length - 1)], [a, b, c, d] = [q(k - 1), q(k), q(k + 1), q(k + 2)], same = (s, r) => s[0] === r[0] && s[1] === r[1], A = same(a, b) ? [2 * b[0] - c[0], 2 * b[1] - c[1]] : a, E = same(c, d) ? [2 * c[0] - b[0], 2 * c[1] - b[1]] : d; return [0, 1].map((i) => .5 * (2 * b[i] + (c[i] - A[i]) * u + (2 * A[i] - 5 * b[i] + 4 * c[i] - E[i]) * u * u + (3 * b[i] - A[i] - 3 * c[i] + E[i]) * u ** 3)); };
+  // A line of writing: small bits of stroke [ax, ay, bx, by, ta, tb, how hard, 0], and all of the way the chalk goes, in the air as well.
+  const way = [], strokes = [];
+  function written([text, x0, y0, size, from, to]) {
+    const bits = [], all = []; let x = x0; const drift = rnd() * 6;
+    for (const sign of text) { const [wide, ...lines] = HAND[sign], sx = size * (.94 + .12 * rnd()), sy = size * (.95 + .10 * rnd()), up = y0 + size * (.03 * Math.sin(x * .9 + drift) + .035 * (rnd() - .5)), lean = .10 + .05 * rnd(), n = rnd() * 9; 
+      for (const line of lines) { const p = []; for (let i = 0; i < line.length; i += 2) p.push([line[i], line[i + 1]]); const c = []; for (let k = 0; k + 1 < p.length; k++) { if (p[k][0] === p[k + 1][0] && p[k][1] === p[k + 1][1]) continue; for (let j = c.length ? 1 : 0; j <= 10; j++) { const [a, b] = curve(p, k, j / 10); c.push([x + sx * (a + lean * b + .012 * Math.sin(b * 7 + n)), up + sy * (b + .012 * Math.sin(a * 8 + n))]); } } all.push(c); }
+      x += wide * size * (.97 + .08 * rnd()); }
+    const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]); let sum = 0; const marks = all.map((c, i) => { const lift = i ? .10 * size + .45 * far(all[i - 1].at(-1), c[0]) : 0; sum += lift; const s = sum; let d = 0; const at = c.map((p, j) => (d += j ? far(c[j - 1], p) + .0022 * size : 0)); sum += d + .05 * size; return { s, at }; });
+    const T = (d) => from + (to - from) * d / sum;
+    all.forEach((c, i) => { const { s, at } = marks[i], hard = .82 + .3 * rnd(); strokes.push([T(s), T(s + at.at(-1) + .05 * size), c, size]); c.forEach((p, j) => { way.push([T(s + at[j]), ...p, 1]); if (j) { const u = j / (c.length - 1); bits.push([...c[j - 1], ...p, T(s + at[j - 1]), T(s + at[j]), hard * (1.12 - .3 * u), Math.min(1, .55 + .5 * size)]); } }); way.push([T(s + at.at(-1) + .04 * size), ...c.at(-1), 0]); });
+    return bits; }
+  const LAYERS = [QUESTION.flatMap(written)]; ANSWERS.forEach((a, i) => { const bits = a.write.flatMap(written); if (i < 4) LAYERS.push(bits); else LAYERS[0].push(...bits); });
+  const TEXTS = [...QUESTION, ...ANSWERS.flatMap((a) => a.write.map((w) => [...w, a.wipe?.[0]]))];
+  // Where the chalk is: on the board, or lifted on its way to the next stroke, or away.
+  function chalkAt(t) { let a = 0, b = way.length - 1; if (t <= way[0][0]) { const k = clamp((way[0][0] - t) / .35); return [way[0][1] + .3 * k, way[0][2] - .2 * k, .5 * k]; } if (t >= way[b][0]) { const k = Math.max(0, t - way[b][0]); return [way[b][1] + k * 1.2, way[b][2] - k * k * 6, .1 + k * 2]; } while (b - a > 1) { const m = (a + b) >> 1; way[m][0] <= t ? a = m : b = m; }
+    const A = way[a], B = way[b], gap = B[0] - A[0], u = (t - A[0]) / Math.max(1e-5, gap); if (A[3] && B[3] && gap < .2) return [mix(A[1], B[1], u), mix(A[2], B[2], u), 0]; const s = u * u * (3 - 2 * u), far = Math.hypot(B[1] - A[1], B[2] - A[2]), off = Math.sin(Math.PI * u) * Math.min(.35, .05 + .25 * far); if (gap < .6) return [mix(A[1], B[1], s), mix(A[2], B[2], s), off]; const out = Math.min(clamp((t - A[0]) / .4), clamp((B[0] - t) / .4)), o = out * out * (3 - 2 * out), first = t - A[0] < B[0] - t; return [(first ? A[1] : B[1]) + 1.2 * o, (first ? A[2] : B[2]) - 4.6 * o, .05 + 1.6 * o]; }
+  // Where the wiper is: over the words there and back, and on the ledge otherwise.
+  const REST = [3.9, -2.52, .22, 0], WIPES = ANSWERS.filter((a) => a.wipe).map((a) => a.wipe), wiping = ([a, b, x0, x1, y], t) => { const u = (t - a) / (b - a), v = u < .5 ? u * 2 : 2 - u * 2, e = v * v * (3 - 2 * v), lower = clamp((u - .42) / .16); return [mix(x0, x1, e), y + .42 - .98 * lower * lower * (3 - 2 * lower) + .10 * Math.sin(v * 7 + a), 0, 1.45 + .16 * Math.sin(u * 9 + a)]; };
+  function wiperAt(t) { const go = (from, to, k) => { const s = k * k * (3 - 2 * k); return from.map((x, i) => mix(x, to[i], s) + (i === 2 ? .5 * Math.sin(Math.PI * k) : 0)); }; for (const w of WIPES) { const a = wiping(w, w[0]), b = wiping(w, w[1]); if (t < w[0] - .55) return REST; if (t < w[0]) return go(REST, a, (t - w[0] + .55) / .55); if (t < w[1]) return wiping(w, t); if (t < w[1] + .5) return go(b, REST, (t - w[1]) / .5); }
+    const [a, b, c, d] = STOPS, there = [-4.75, -.1, .30, 1.5]; if (t < a) return REST; if (t < b) return go(REST, there, (t - a) / (b - a)); if (t < c) return [there[0] + .02 * Math.sin(t * 5), there[1], .30 - .10 * Math.sin((t - b) / (c - b) * 3.14), 1.5]; if (t < d) return go(there, REST, (t - c) / (d - c)); return REST; }
+
+  // ---- WebGL with float pictures, so that light can be added up before it is developed. ----
+  const gl = document.getElementById("film").getContext("webgl2", { preserveDrawingBuffer: true });
+  gl.getExtension("EXT_color_buffer_float"); gl.getExtension("OES_texture_float_linear"); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+  const picture = (w, h, inside, format, type, data = null) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, inside, w, h, 0, format, type, data); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
+  const target = (w, h) => { const t = picture(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { w, h, f, t }; };
+  const drawn = (ctx) => { const t = picture(1, 1, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE); return () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ctx.canvas); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); return t; }; };
+  function pass(code) {
+    const p = gl.createProgram(); for (const [kind, text] of [[gl.VERTEX_SHADER, `#version 300 es
+      out vec2 at; void main() { vec2 p = vec2(gl_VertexID == 1 ? 2 : 0, gl_VertexID == 2 ? 2 : 0); at = p; gl_Position = vec4(p * 2. - 1., 0, 1); }`], [gl.FRAGMENT_SHADER, `#version 300 es
+      precision highp float; precision highp int; in vec2 at; out vec4 colour;\n#line 1\n` + code]]) { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const all = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const { name, type } = gl.getActiveUniform(p, i); all[name.replace("[0]", "")] = [gl.getUniformLocation(p, name), { [gl.FLOAT]: "1f", [gl.FLOAT_VEC2]: "2f", [gl.FLOAT_VEC3]: "3f", [gl.FLOAT_VEC4]: "4f", [gl.INT]: "1i" }[type]]; }
+    return (to, values, add = 0) => { gl.useProgram(p); let unit = 0; for (const [name, v] of Object.entries(values)) { const u = all[name]; if (!u) continue; if (v instanceof WebGLTexture) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, v); gl.uniform1i(u[0], unit++); } else gl[`uniform${u[1]}v`](u[0], [v].flat(2).map(Number)); }
+      gl.activeTexture(gl.TEXTURE0); gl.bindFramebuffer(gl.FRAMEBUFFER, to?.f ?? null); gl.viewport(0, 0, to?.w ?? 1920, to?.h ?? 1080); if (add) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, add); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE); } else gl.disable(gl.BLEND); gl.drawArrays(gl.TRIANGLES, 0, 3); if (!to && gl.isContextLost()) throw new Error("the graphics card gave up on this frame"); };
+  }
+
+
+  // ---- Solid things: drawn once from the lamp for the shadows and once through the lens, many times a frame. ----
+  const LENS = `
+    uniform vec3 eye, right, up_, ahead, lampX, lampY, lampZ, lampAt; uniform vec4 lens; uniform vec2 jitter, model; uniform float zoom, reach; uniform int fromLamp;
+    vec3 turned(vec3 p) { return vec3(p.x * model.x + p.z * model.y, p.y, p.z * model.x - p.x * model.y); }
+    vec4 seen(vec3 p) { if (fromLamp == 1) { vec3 q = p - lampAt; return vec4(dot(q, lampX) / reach, dot(q, lampY) / reach, -dot(q, lampZ) / 24., 1); }
+      vec3 q = p - eye; float z = dot(q, ahead); return vec4(2. * zoom * (dot(q, right) - lens.x + lens.x * z / lens.z) / 1.77778 + jitter.x * z, 2. * zoom * (dot(q, up_) - lens.y + lens.y * z / lens.z) + jitter.y * z, z * 1.004 - .1002, z); }`;
+  const SHADE = `
+    uniform vec3 eye, lampX, lampY, lampZ, lampAt; uniform float reach, seed; uniform highp sampler2D shadow;
+    float lit(vec3 p, vec3 n) { p += n * .010; vec3 q = p - lampAt; vec2 s = vec2(dot(q, lampX), dot(q, lampY)) / reach * .5 + .5; float d = -dot(q, lampZ) / 24. * .5 + .5; if (s.x < 0. || s.y < 0. || s.x > 1. || s.y > 1.) return 1.; float a = 0.; for (int i = 0; i < 4; i++) a += texture(shadow, s + (vec2(i & 1, i >> 1) - .5) / 3000.).r > d - .00035 ? .25 : 0.; return a; }`;
+  const solid = (vertex, fragment) => { const p = gl.createProgram(); for (const [kind, text] of [[gl.VERTEX_SHADER, `#version 300 es\nprecision highp float;\n#line 1\n` + LENS + vertex], [gl.FRAGMENT_SHADER, `#version 300 es\nprecision highp float; precision highp int; out vec4 colour;\n#line 1\n` + SHADE + fragment]]) { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const all = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const { name, type } = gl.getActiveUniform(p, i); all[name.replace("[0]", "")] = [gl.getUniformLocation(p, name), { [gl.FLOAT]: "1f", [gl.FLOAT_VEC2]: "2f", [gl.FLOAT_VEC3]: "3f", [gl.FLOAT_VEC4]: "4f", [gl.INT]: "1i" }[type]]; }
+    return { p, set(values) { gl.useProgram(p); let unit = 0; for (const [name, v] of Object.entries(values)) { const u = all[name]; if (!u) continue; if (v instanceof WebGLTexture) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, v); gl.uniform1i(u[0], unit++); } else gl[`uniform${u[1]}v`](u[0], [v].flat(2).map(Number)); } gl.activeTexture(gl.TEXTURE0); } }; };
+  // A list of things, `size` numbers each, read four by four as in0, in1, ...
+  const list = (program, size) => { const vao = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b); for (let i = 0; i * 4 < size; i++) { const at = gl.getAttribLocation(program.p, "in" + i); if (at < 0) continue; gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 4, gl.FLOAT, false, size * 4, i * 16); gl.vertexAttribDivisor(at, 1); } gl.bindVertexArray(null); let n = 0; return { fill(rows) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, rows instanceof Float32Array ? rows : new Float32Array(rows.flat()), gl.DYNAMIC_DRAW); n = (rows instanceof Float32Array ? rows.length / size : rows.length); }, draw(points) { if (!n) return; gl.bindVertexArray(vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, points, n); gl.bindVertexArray(null); } }; };
+  const DARKNESS = (() => { const n = 3072, t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT32F, n, n, 0, gl.DEPTH_COMPONENT, gl.FLOAT, null); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); return { w: n, h: n, f, t }; })();
+  const ONE = target(1920, 1080); { const d = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT32F, 1920, 1080); gl.bindFramebuffer(gl.FRAMEBUFFER, ONE.f); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); }
+  const V = { add: (a, b, k = 1) => a.map((x, i) => x + b[i] * k), dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit: (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); }, mix: (a, b, k) => a.map((x, i) => x + (b[i] - x) * k) };
+  // Where the camera and the lamp are, for one pass out of many: each has its own place on the lens and on the lamp.
+  const placed = ({ eye, look, zoom = 1.5, lens = .05, focus, sun, soft = .06, about = look, reach = 6, roll = 0 }, i, n, seed) => { const a = i * 2.39996 + seed, r = Math.sqrt((i + .5) / n), ahead = V.unit(V.add(look, eye, -1)), up0 = [Math.sin(roll), Math.cos(roll), 0], right = V.unit(V.cross(ahead, up0)), up_ = V.cross(right, ahead), z = V.unit(sun), X0 = V.unit(V.cross([0, 1, .01], z)), Y0 = V.cross(z, X0), b = i * 2.39996 * 1.7 + seed * 2, lampZ = V.unit(V.add(V.add(z, X0, Math.cos(b) * r * soft), Y0, Math.sin(b) * r * soft)), lampX = V.unit(V.cross([0, 1, .01], lampZ)), lampY = V.cross(lampZ, lampX), j = (k) => ((i * k + .5 + seed * .13) % 1 - .5) * 1.5;
+    return { eye, right, up_, ahead, zoom, lens: [Math.cos(a) * r * lens, Math.sin(a) * r * lens, focus ?? Math.hypot(...V.add(look, eye, -1)), 0], jitter: [j(.75488) / 960, j(.56984) / 540], lampX, lampY, lampZ, lampAt: about, reach, shadow: DARKNESS.t, seed: i + seed * 31 }; };
+  const under = (draw, uniforms) => { gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, DARKNESS.f); gl.viewport(0, 0, DARKNESS.w, DARKNESS.h); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); draw({ ...uniforms, shadow: NOTHING, fromLamp: 1 }); };
+  const NOTHING = picture(1, 1, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  const through = (draw, uniforms, behind) => { gl.disable(gl.DEPTH_TEST); behind(ONE); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, ONE.f); gl.viewport(0, 0, 1920, 1080); gl.clear(gl.DEPTH_BUFFER_BIT); draw({ ...uniforms, fromLamp: 0 }); gl.disable(gl.DEPTH_TEST); };
+  const copy = pass(`uniform sampler2D from; void main() { colour = min(texture(from, at), vec4(40)); }`);
+
+  const NOISE = `
+    float h1(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 43.7); }
+    float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
+    float fbm(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * n2(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; } return s; }`;
+  // ---- The writing and the wiping as pictures of time: for each spot of the board, how near the stroke is and when it came by; when the felt came over it, and which way it went. ----
+  const exact = (w, h) => { const t = picture(w, h, gl.RGBA32F, gl.RGBA, gl.FLOAT), f = gl.createFramebuffer(), d = gl.createRenderbuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT32F, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); return { w, h, f, t }; };
+  const HALF_BOARD = [6.2, 3.1], NEAR = .15;
+  const stroke = solid(`in vec4 in0, in1; out vec2 p; flat out vec4 seg, how; void main() { int k = gl_VertexID; vec2 q = k == 0 ? vec2(-1, -1) : k == 1 || k == 3 ? vec2(1, -1) : k == 4 ? vec2(1, 1) : vec2(-1, 1); vec2 lo = min(in0.xy, in0.zw) - ${NEAR}, hi = max(in0.xy, in0.zw) + ${NEAR}; p = mix(lo, hi, q * .5 + .5); seg = in0; how = in1; gl_Position = vec4(p / vec2(${HALF_BOARD}), 0, 1); }`,
+    `in vec2 p; flat in vec4 seg, how; void main() { vec2 d = seg.zw - seg.xy; float u = clamp(dot(p - seg.xy, d) / max(dot(d, d), 1e-9), 0., 1.), r = length(p - seg.xy - d * u) / ${NEAR}; if (r > 1.) discard; gl_FragDepth = r; colour = vec4(r, mix(how.x, how.y, u), how.z, how.w); }`);
+  const felt = solid(`in vec4 in0, in1; out vec2 q; flat out vec4 v; void main() { int k = gl_VertexID; q = k == 0 ? vec2(-1, -1) : k == 1 || k == 3 ? vec2(1, -1) : k == 4 ? vec2(1, 1) : vec2(-1, 1); vec2 r = q * vec2(.62, .26); float c = cos(in1.y), s = sin(in1.y); v = vec4(in1.x, in0.zw, 0); gl_Position = vec4((in0.xy + vec2(r.x * c - r.y * s, r.x * s + r.y * c)) / vec2(${HALF_BOARD}), in1.x / 40. * 2. - 1., 1); }`,
+    NOISE + `in vec2 q; flat in vec4 v; void main() { if (abs(q.x) > .95 + .05 * n2(vec2(q.y * 3., v.x * 9.))) discard; colour = vec4(v.xyz, q.x); }`);
+  const paint = (program, rows, w, h, clear) => { const to = exact(w, h), l = list(program, 8); l.fill(new Float32Array(rows.flat())); gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.viewport(0, 0, w, h); gl.clearColor(...clear); gl.clearDepth(1); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); program.set({}); l.draw(6); gl.disable(gl.DEPTH_TEST); return to.t; };
+  const lines = LAYERS.map((bits) => paint(stroke, bits, 4096, 2048, [1, 99, 0, 0]));
+  const wiped = WIPES.map((w) => paint(felt, Array.from({ length: 900 }, (_, i) => { const t = mix(w[0], w[1], i / 899), [x, y, , a] = wiping(w, t), [x2, y2] = wiping(w, Math.min(w[1], t + .002)), l = Math.hypot(x2 - x, y2 - y) || 1; return [x, y, (x2 - x) / l, (y2 - y) / l, t, a, 0, 0]; }), 2048, 1024, [99, 1, 0, 0]));
+
+  // ---- The board. ----
+  const board = solid(`out vec3 place; void main() { int k = gl_VertexID; vec2 q = k == 0 ? vec2(-1, -1) : k == 1 || k == 3 ? vec2(1, -1) : k == 4 ? vec2(1, 1) : vec2(-1, 1); place = vec3(q * vec2(${HALF_BOARD}), 0); gl_Position = seen(place); }`, NOISE + `
+    in vec3 place; uniform float now; uniform sampler2D line0, line1, line2, line3, line4, wipe0, wipe1, wipe2, wipe3;
+    float stone(vec2 p) { return .22 * n2(p * vec2(17., 21.)) + .34 * n2(p * 58.) + .28 * n2(p * 131. + 3.) + .16 * n2(p * 290. + 9.); }                    // the grain the chalk catches on
+    float fresh(sampler2D line, vec2 at, float grain) { vec4 v = texture(line, at); if (v.y > now) return 0.; float r = v.x * ${NEAR} / (.043 * v.w), body = clamp(1.28 * v.z - r * r * .92, 0., 1.4); return smoothstep(grain - .13, grain + .10, body * .58 + .06) * (.80 + .35 * grain) * step(v.x, .99) + .10 * exp(-r * r * .35) * v.z * grain; }
+    float soft(sampler2D line, vec2 at, float t) { vec4 v = texture(line, at); return v.y > t ? 0. : exp(-pow(v.x * ${NEAR} / .036, 2.)) * v.z; }
+    // One answer: fresh until the felt has come over it; then its trace, what was dragged along, and a film of dust in streaks.
+    float answer(sampler2D line, sampler2D wipe, vec2 at, vec2 p, float grain) { vec4 w = texture(wipe, at); if (now < w.x || w.x > 50.) return fresh(line, at, grain); vec2 dir = normalize(w.yz + 1e-5) / vec2(${HALF_BOARD}) * .5; float side = dot(p, vec2(-w.z, w.y)), streak = n2(vec2(side * 34., dot(p, w.yz) * .7)) * .6 + n2(vec2(side * 90., dot(p, w.yz) * 1.1)) * .4;
+      float drag = 0.; for (int j = 1; j < 11; j++) drag += soft(line, at - dir * (float(j) + streak) * .085, w.x) * (1. - float(j) / 11.); return soft(line, at, w.x) * (.11 + .16 * grain) + drag * .040 * smoothstep(.2, .8, streak) + .030 * streak * (.4 + grain) + .02 * smoothstep(.86, 1., abs(w.w)); }
+    void main() { vec2 p = place.xy, at = p / vec2(${HALF_BOARD}) * .5 + .5; float grain = stone(p), far = length(fwidth(p)); grain = mix(grain, .5, .75 * smoothstep(.008, .03, far));
+      float c = max(fresh(line0, at, grain), 0.), old = 0.; old += answer(line1, wipe0, at, p, grain); old += answer(line2, wipe1, at, p, grain); old += answer(line3, wipe2, at, p, grain); old += answer(line4, wipe3, at, p, grain);
+      // Lessons of other days: wide arcs of a cloth, in clouds.
+      vec2 q = p + vec2(fbm(p * .5), fbm(p * .5 + 9.)) * 1.6; float arc = fbm(vec2(length(q - vec2(-2., -7.)) * 5., q.x * .35)) * .6 + fbm(vec2(length(q - vec2(5., 6.)) * 7., q.y * .3 + 4.)) * .4, cloud = smoothstep(.30, .75, fbm(p * .42 + 3.)), film = .010 + .055 * cloud * smoothstep(.25, .8, arc) + .012 * smoothstep(.55, .8, n2(vec2(p.x * 2., p.y * 60.) + arc * 3.));
+      c = clamp(max(c, old * (1. - .6 * min(1., c))) + film * (.55 + .9 * grain), 0., 1.05); vec3 l = lampZ, v = normalize(eye - place), h = normalize(l + v); vec2 e = vec2(.004, 0); vec3 n = normalize(vec3((stone(p) - stone(p + e.xy)) * .35, (stone(p) - stone(p + e.yx)) * .35, 1)); n = normalize(mix(n, vec3(0, 0, 1), smoothstep(.003, .015, far)));
+      float s = lit(place, vec3(0, 0, 1)); vec3 base = mix(vec3(.0125, .0145, .0140), vec3(.80, .79, .75), c); vec3 pool = vec3(1., .94, .84) * 2.5 * exp(-dot(p - vec2(-1.6, .9), p - vec2(-1.6, .9)) * .020);
+      colour = vec4(base * (pool * max(0., dot(n, l)) * s + vec3(.16, .19, .24)) + pow(max(0., dot(n, h)), 18.) * .018 * s * (1. - c), 1); }`);
+
+  // ---- Things with corners (the frame, the ledge, the wiper, crumbs) and round ones (chalk). ----
+  const box = solid(`in vec4 in0, in1, in2; out vec3 place, normal, own; flat out vec4 what; void main() { int f = gl_VertexID / 6, k = gl_VertexID % 6; vec2 q = k == 0 ? vec2(-1, -1) : k == 1 || k == 3 ? vec2(1, -1) : k == 4 ? vec2(1, 1) : vec2(-1, 1); float s = f % 2 == 0 ? 1. : -1.; vec3 n = f < 2 ? vec3(0, 0, s) : f < 4 ? vec3(s, 0, 0) : vec3(0, s, 0), a = f < 2 ? vec3(1, 0, 0) : vec3(0, 0, 1), b = cross(n, a); own = (n + a * q.x + b * q.y) * in1.xyz; float c = cos(in2.x), z = sin(in2.x); mat3 R = mat3(c, z, 0, -z, c, 0, 0, 0, 1); place = in0.xyz + R * own; normal = R * n; what = vec4(in0.w, in1.w, in2.yz); gl_Position = seen(place); }`, NOISE + `
+    in vec3 place, normal, own; flat in vec4 what; void main() { vec3 n = normalize(normal), v = normalize(eye - place), l = lampZ, h = normalize(l + v); float s = lit(place, n); vec3 base; float gloss = .05; vec2 g = abs(n.z) > .5 ? own.xy : abs(n.y) > .5 ? own.xz : own.yz;
+      if (what.x < .5) { vec2 w = what.y > .5 ? g.yx : g; float r = fbm(vec2(w.x * .9 + 3., w.y * 26.)); base = mix(vec3(.040, .024, .014), vec3(.115, .070, .040), r) * (.75 + .5 * n2(vec2(w.x * 3., w.y * 140.))); base = mix(base, vec3(.6, .58, .54), what.z * smoothstep(.45, .8, fbm(place.xy * 5.)) * step(.5, n.y) ); gloss = .16; }
+      else if (what.x < 1.5) { float layer = abs(fract(own.x * 7.) - .5) * 2.; base = mix(vec3(.055, .05, .055), vec3(.13, .115, .12), n2(own.xy * 90.)) * (.35 + .65 * smoothstep(.0, .3, layer)); base = mix(base, vec3(.72, .71, .68), smoothstep(-.02, -.15, own.z) * (.45 + .4 * n2(own.xy * 14.))); }
+      else base = vec3(.80, .79, .75);
+      colour = vec4(base * (vec3(1., .94, .84) * 2.5 * max(0., dot(n, l)) * s + vec3(.16, .19, .24)) + pow(max(0., dot(n, h)), 30.) * gloss * s, 1); }`);
+  // The chalk sits in a holder of dark metal, as a careful teacher has it; the pieces on the ledge (in0.w = 1) do without.
+  const stick = solid(`in vec4 in0, in1; out vec3 place, normal; out vec2 own; void main() { vec3 x = normalize(in1.xyz), y = normalize(cross(x, vec3(.1, .2, 1))), z = cross(x, y); int k = gl_VertexID % 6, f = gl_VertexID / 6, ring = f / 32; vec2 q = k == 0 ? vec2(0, 0) : k == 1 || k == 3 ? vec2(1, 0) : k == 4 ? vec2(1, 1) : vec2(0, 1); float a = (float(f % 32) + q.x) / 32. * 6.28318, bare = in0.w > .5 ? 1. : .30, R = .046, W = in0.w > .5 ? 1. : 1.28; vec3 r = y * cos(a) + z * sin(a);
+      vec2 A, B; if (ring == 0) { A = vec2(0, 0); B = vec2(0, .72); } else if (ring == 1) { A = vec2(0, .72); B = vec2(bare, 1); } else if (ring == 2) { A = vec2(bare, 1); B = vec2(bare, W); } else if (ring == 3) { A = vec2(bare, W); B = vec2(1, W); } else { A = vec2(1, W); B = vec2(1, 0); }
+      vec2 c = mix(A, B, q.y); place = in0.xyz + x * c.x * in1.w + r * R * c.y; normal = ring == 0 || ring == 2 ? -x : ring == 4 ? x : r; own = vec2(c.x, ring > 1 && in0.w < .5 ? 1. : 0.); gl_Position = seen(place); }`, NOISE + `
+    in vec3 place, normal; in vec2 own; void main() { vec3 n = normalize(normal), h = normalize(lampZ + normalize(eye - place)); float s = lit(place, n), metal = step(.5, own.y), knurl = metal * step(own.x, .62) * step(.5, fract(own.x * 60.)); vec3 base = mix(vec3(.80, .79, .75) * (.86 + .2 * n2(place.xy * 60.)), vec3(.045, .047, .050) * (1. - .5 * knurl), metal); colour = vec4(base * (vec3(1., .94, .84) * 2.5 * max(0., dot(n, lampZ)) * s + vec3(.16, .19, .24) * 1.2) + metal * pow(max(0., dot(n, h)), 40.) * .5 * s, 1); }`);
+  const BOARD = list(board, 4), BOXES = list(box, 12), STICKS = list(stick, 8); BOARD.fill([[0, 0, 0, 0]]);
+  const FRAME = [[0, 3.30, .06, 0, 6.6, .2, .16, 0, 0, 0, 0, 0], [0, -3.02, .16, 0, 6.6, .12, .30, 0, 0, 1, 0, 0], [0, -2.90, .43, 0, 6.6, .06, .03, 0, 0, 0, 0, 0], [-6.42, 0, .06, 0, .22, 3.5, .16, 1, 0, 0, 0, 0], [6.42, 0, .06, 0, .22, 3.5, .16, 1, 0, 0, 0, 0]];
+  const LYING = [[-3.6, -2.856, .2, 1, 1, 0, .12, .5], [-2.9, -2.856, .28, 1, 1, 0, -.3, .27], [1.3, -2.856, .22, 1, .96, 0, .3, .4]];
+  // Dust that falls from the stroke, and from the felt.
+  const CRUMBS = Array.from({ length: 900 }, () => { const drag = rnd() < .45, w = WIPES[Math.floor(rnd() * WIPES.length)], s = strokes[Math.floor(rnd() * strokes.length)]; return drag ? { t: mix(w[0], w[1], rnd()), felt: 1, r: rnd(), q: rnd(), k: rnd() } : { t: mix(s[0], s[1], rnd()), r: rnd(), q: rnd(), k: rnd() }; });
+
+  // ---- The camera. ----
+  const S = "cubic-bezier(.45, 0, .2, 1)";
+  function shot(t) { const sun = { sun: [-.62, .56, .55], soft: .06, zoom: 1.7, reach: 6.4, about: [0, 0, 0] };
+    if (t < 3.8) { const k = keys(t, [[0, 0], [3.8, 1, "cubic-bezier(.35, 0, .65, 1)"]]), x = mix(-3.7, -2.4, k), z = mix(4.5, 7.4, k); return { ...sun, eye: [x - .4 - .5 * (1 - k), mix(1.35, .3, k), z], look: [x, mix(1.95, 1.0, k), 0], lens: .04, reach: mix(3.6, 6, k), about: [x, 1.2, 0] }; }
+    const wide = (k) => ({ ...sun, eye: [mix(-.4, .1, k), -.2, mix(11.5, 11.0, k)], look: [0, .12, 0], lens: .06 });
+    if (t < 7.95) return wide(keys(t, [[3.8, 0], [7.95, 1]]));
+    if (t < 12.3) { const k = keys(t, [[7.95, 0], [12.3, 1, "ease-in-out"]]); return { ...sun, eye: [mix(-3.4, -1.2, k), -1.1, mix(5.6, 6.2, k)], look: [mix(-1.6, -.9, k), -.25, 0], lens: .05, reach: 5 }; }
+    if (t < 17.1) { const k = keys(t, [[12.3, 0], [16.8, 1, "ease-in-out"]]); return { ...sun, eye: [mix(1.6, 3.5, k), mix(-.9, -.6, k), mix(6.6, 7.6, k)], look: [mix(.2, 1.35, k), .2, 0], lens: .05 }; }
+    if (t < 22.1) { const k = keys(t, [[17.1, 0], [22.1, 1, "ease-in-out"]]); return { ...sun, eye: [mix(-3.6, -.3, k), mix(-.5, -.3, k), mix(6.7, 8.4, k)], look: [mix(-2.4, -.4, k), -.2, 0], lens: .05 }; }
+    const k = keys(t, [[22.1, 0], [27, 1, "ease-in-out"]]), e = keys(t, [[27, 0], [32, 1, "ease-in-out"]]); return { ...sun, eye: [mix(mix(-1.3, 0, k), 0, e), mix(-.3, -.1, k), mix(mix(8.0, 11.3, k), 10.9, e)], look: [mix(-1.1, 0, k), mix(-.1, .10, k), 0], lens: .05 }; }
+
+  const small = pass(`uniform sampler2D from; uniform vec2 dir; void main() { vec3 c = vec3(0); float w = 0.; for (int i = -8; i <= 8; i++) { float g = exp(-float(i * i) / 24.); c += min(texture(from, at + dir * float(i)).rgb, vec3(6)) * g; w += g; } colour = vec4(c / w, 1); }`);
+  const develop = pass(NOISE + `uniform sampler2D light, glow; uniform float frame; void main() { vec2 px = gl_FragCoord.xy; vec3 c = texture(light, at).rgb * .94 + texture(glow, at).rgb * .06; c *= 1. - .38 * pow(length((at - .5) * vec2(1.2, 1.)) * 1.25, 2.6); c *= 1.15; c = c * (1. + c * .10) / (1. + c * .55); c = pow(clamp(c, 0., 1.), vec3(1. / 2.2)); c = mix(c, c * c * (3. - 2. * c), .40); float l = dot(c, vec3(.3, .59, .11)); c += (n2(px * .8 + frame * 31.) + n2(px * 1.1 + frame * 17.) - 1.) * (.014 + .05 * l * (1. - l)); colour = vec4(clamp(c, 0., 1.), 1); }`);
+  const LIGHT = target(1920, 1080), HALF = target(480, 270), GLOW = target(480, 270), wall = pass(`void main() { colour = vec4(.10, .095, .085, 1); }`);
+
+  const PASSES = 20;
+  stage.draw((time) => {
+    const frame = Math.floor(time * fps + .01), t0 = frame / fps;
+    for (const [text, , , , a, b, gone] of TEXTS) if (t0 >= a - 1e-6 && t0 < (gone ?? 99)) stage.says(text);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, LIGHT.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    for (let i = 0; i < PASSES; i++) { const t = t0 + (i + .5) / PASSES * .5 / fps, u = { ...placed(shot(t), i, PASSES, frame % 7), now: t }; lines.forEach((l, k) => u["line" + k] = l); wiped.forEach((w, k) => u["wipe" + k] = w);
+      const [cx, cy, cz] = chalkAt(t), tilt = [.50 + .08 * Math.sin(t * 5), -.52 + .08 * Math.sin(t * 6.3), .72], [wx, wy, wz, wa] = wiperAt(t), flat = wa < .7 ? 1 : 0;
+      const wiper = [[wx, wy, wz + .15, 1, .62, .26, .15, 0, wa, 0, 0, 0], [wx, wy, wz + .37, 0, .62, .235, .075, 0, wa, 0, 0, 0]];
+      const crumbs = CRUMBS.flatMap((c) => { const age = t - c.t; if (age < 0 || age > .75) return []; const [x, y] = c.felt ? wiperAt(c.t) : chalkAt(c.t), z = .02 + age * (.05 + .35 * c.r), r = (.0035 + .006 * c.k) * (c.felt ? 1.2 : 1); return [[x + (c.felt ? (c.q - .5) * .8 : 0) + (c.q - .5) * age * .5, y - (c.felt ? .4 : 0) - 4.6 * age * age * (.5 + .5 * c.r), z, 2, r, r, r, 0, c.q * 6, 0, 0, 0]]; });
+      BOXES.fill([...FRAME, ...wiper, ...crumbs]); STICKS.fill([[cx, cy, cz + .002, 0, ...tilt, .95], ...LYING]);
+      const draw = (u) => { board.set(u); BOARD.draw(6); box.set(u); BOXES.draw(36); stick.set(u); STICKS.draw(160 * 6); }; under(draw, u); through(draw, u, (to) => wall(to, {})); copy(LIGHT, { from: ONE.t }, 1 / PASSES); gl.finish(); }
+    small(HALF, { from: LIGHT.t, dir: [1 / 480, 0] }); small(GLOW, { from: HALF.t, dir: [0, 1 / 270] }); develop(null, { light: LIGHT.t, glow: GLOW.t, frame: frame % 997 });
+  });
+  stage.score((audio) => {
+    const RATE = audio.sampleRate, all = audio.createDynamicsCompressor(), full = audio.createGain(); all.threshold.value = -20; all.ratio.value = 3.5; all.attack.value = .0005; full.gain.value = 1.08; all.connect(full).connect(audio.destination);
+    let last = 11; const rnd = () => (last = last * 16807 % 2147483647) / 2147483647, buffer = (n, ch, f) => { const b = audio.createBuffer(ch, RATE * n, RATE); for (let c = 0; c < ch; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = f(i / RATE); } return b; };
+    const hiss = buffer(3, 1, () => rnd() * 2 - 1), hall = audio.createConvolver(), wet = audio.createGain(); hall.buffer = buffer(1.6, 2, (t) => (rnd() * 2 - 1) * Math.exp(-t * 4.2) * (t < .012 ? t / .012 : 1)); wet.gain.value = .16; hall.connect(wet).connect(all);
+    const out = (pan = 0, send = 1) => { const p = audio.createStereoPanner(), s = audio.createGain(); p.pan.value = pan; s.gain.value = send; p.connect(all); p.connect(s).connect(hall); return p; };
+    const env = (points) => { const g = audio.createGain(); g.gain.setValueAtTime(0, 0); points.forEach(([t, v], i) => i ? g.gain.linearRampToValueAtTime(v, t) : g.gain.setValueAtTime(v, t)); return g; };
+    const air = (t, long, loud, f, q = 1, { to = f, type = "bandpass", pan = 0, rise = .01, send = .6 } = {}) => { const n = audio.createBufferSource(), b = audio.createBiquadFilter(); n.buffer = hiss; n.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + long); n.connect(b).connect(env([[t, 0], [t + rise, loud], [t + long, 0]])).connect(out(pan, send)); n.start(t, rnd() * 2); n.stop(t + long + .02); };
+    const ring = (t, f, long, loud, pan = 0, send = 1, type = "sine") => { const o = audio.createOscillator(), g = audio.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .0015); g.gain.setTargetAtTime(0, t + .0015, long / 4); o.connect(g).connect(out(pan, send)); o.start(t); o.stop(t + long * 1.6); };
+    const thud = (t, loud, f = 62) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.setValueAtTime(f * 2.4, t); o.frequency.exponentialRampToValueAtTime(f, t + .05); g.gain.setValueAtTime(loud, t); g.gain.setTargetAtTime(0, t + .01, .07); o.connect(g).connect(out(0, .5)); o.start(t); o.stop(t + .6); air(t, .05, loud * .5, 700, .7); };
+    const hz = (n) => 440 * 2 ** ((n - 69) / 12);
+    // Chalk: a knock where each stroke begins, then a dry scrape that is louder the faster the hand goes, and now and then a squeak.
+    { const b = audio.createBuffer(2, RATE * 32, RATE), [L, R] = [b.getChannelData(0), b.getChannelData(1)]; let low = 0, band = 0, slow = 0;
+      for (const [from, to, line, size] of strokes) { const d = line.map((p, i) => i ? Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]) : 0), long = d.reduce((a, x) => a + x, 0), pace = long / Math.max(.02, to - from), loud = Math.min(1, .30 + pace * .075) * (.55 + .4 * Math.min(1, size)), n = Math.floor((to - from) * RATE), at = Math.floor(from * RATE), pan = .5 + line[0][0] * .06, pitch = .20 + .10 * rnd(); let k = 0, walked = 0, next = d[1] ?? 0;
+        for (let i = 0; i < n; i++) { const u = i / n; while (u * long > walked + next && k < line.length - 2) { walked += next; k++; next = d[k + 1]; } const turn = k > 0 ? Math.abs(Math.sin(k * 1.7)) : 1, edge = Math.min(1, i / 90, (n - i) / 500), x = rnd() * 2 - 1; low += (x - low) * .55; slow += (low - slow) * pitch; band = low - slow; const slowly = .62 + .38 * Math.sin(u * long * 210 + 3 * Math.sin(u * long * 71)); const v = band * loud * .34 * edge * slowly * (.7 + .3 * turn); L[at + i] += v * (1 - pan) * 1.6; R[at + i] += v * pan * 1.6; }
+        const p = line[0][0] / 9; air(from, .018, .55 * loud, 1900 + 700 * rnd(), 1.4, { rise: .0008, pan: p, send: .7 }); ring(from, 420 + 90 * rnd(), .05, .16 * loud, p, .8); thud(from, .16 * loud, 105); }
+      const s = audio.createBufferSource(); s.buffer = b; s.connect(all); const g = audio.createGain(); g.gain.value = .5; s.connect(g).connect(hall); s.start(0); }
+    for (const [t, f] of [[3.38, 2350], [15.02, 2700], [25.36, 2500]]) { const o = audio.createOscillator(); o.type = "triangle"; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 1.12, t + .09); o.connect(env([[t, 0], [t + .02, .018], [t + .07, .014], [t + .1, 0]])).connect(out(.2, .9)); o.start(t); o.stop(t + .12); }
+    // The felt: there and back, soft and wide, set down with a clap of wood.
+    for (const [a, b] of WIPES) { const m = (a + b) / 2; thud(a - .02, .5, 84); air(a - .02, .06, .30, 900, .8, { rise: .001 }); for (const [t, l, x, y] of [[a, m - a, -.4, .4], [m, b - m, .4, -.4]]) { air(t, l + .05, .62, 520, .7, { to: 900, rise: l * .45, pan: x }); air(t, l + .05, .26, 2300, .6, { to: 3300, rise: l * .5, pan: y }); } thud(b + .47, .34, 150); ring(b + .47, 340, .09, .16, .5); air(b + .47, .04, .3, 1300, 1, { rise: .001, pan: .5 }); }
+    // The last time it comes, and thinks better of it: the room holds its breath.
+    air(STOPS[0], .75, .20, 480, .8, { to: 800, rise: .5, pan: -.4 }); air(STOPS[2], .4, .10, 420, .8, { rise: .2 }); thud(STOPS[3], .6, 140); ring(STOPS[3], 330, .12, .24, .5); air(STOPS[3], .05, .4, 1300, 1, { rise: .001, pan: .5 });
+    // A clock on the wall: it has been going all the time.
+    for (let t = 0; t < 32; t++) { const quiet = t > 26 ? 1.8 : 1; air(t + .001, .012, .085 * quiet, t % 2 ? 2600 : 3100, 3, { rise: .0006, pan: .65, send: 1.6 }); ring(t + .001, t % 2 ? 1240 : 1420, .03, .022 * quiet, .65, 1.6); }
+    air(0, 32, .010, 190, .6, { rise: 1 });
+  });
+
+</script>

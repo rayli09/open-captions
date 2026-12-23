@@ -80,6 +80,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [sunday-outlook](sunday-outlook.html) | The weather forecast for a Sunday dinner: the map is the plan of a house, the symbols are magnets, and there is fog in Grandfather's chair until somebody aged six walks over; the page makes its own sound; needs no footage |
 | [turn-it-over](turn-it-over.html) | Iron filings on a red card show what two magnets do: ME pushes YOU away; turned over, ME is WE, and YOU comes; needs no footage; the page makes its own sound |
 | [not-in-the-script](not-in-the-script.html) | A talk printed as a stage play, pauses, laughs and slips included: a lamp with shutters finds each line in the dark, and the one honest sentence stands beside the book, on the boards; needs no footage; the page makes its own sound |
+| [still-on-the-board](still-on-the-board.html) | How old is the Earth? Five answers from 1650 to 1956 on one blackboard, each wiped away with a dry felt, each still there to read under the next; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -169,6 +170,8 @@ Small pieces that work in any design.
   and the words, so that nothing can get out of step: `candle-clock`, `level`.
 - Things thrown on from where a presenter would stand, which land, slide to their place and are pulled off again:
   `sunday-outlook`, `pose`.
+- Writing and wiping as pictures of time: every point of the board knows when chalk came and when felt went
+  over it, so any moment can be drawn at once: `still-on-the-board`, `stroke`, `felt` and `board`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -277,6 +280,8 @@ Small pieces that work in any design.
   `word`, `inside` and `cut`.
 - A word that is another word when it is turned over, ME and WE, as a magnet with two poles: `turn-it-over`,
   `magnets`.
+- A hand of its own: each sign a few points, joined softly and never twice the same; the scrape of the chalk
+  is made from the same points: `still-on-the-board`, `HAND`, `written` and `stage.score`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
