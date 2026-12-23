@@ -1,0 +1,165 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  A long talk is printed on one big sheet, between letters that have been pulled as long as the talk. Then the sheet is
+  folded, everything that did not need saying goes into the fold, the letters shut, and what is left is the one sentence of the evening,
+  as a poster: WHEN YOU HAVE SAID IT, STOP. Somebody tapes it to the wall. "And another th".
+  Suits a talk, an interview or a podcast that has one line worth keeping: the fold is the edit, done where everybody can see it.
+  It needs the long version to be there and to be readable, so that something is felt to go.
+  Change first: `POSTER` (the sentence, a row for each line; every row must cross x = 100 in a letter that is level there, such as H, E,
+  O, T, A, U, D, or a stem), `SPOKEN` and `TALK` (the small type; its size finds itself), then `READ`, `FOLD`, `HANG`, `TAPE`, `LAST`.
+  Craft: the letters are built from stems and bars (`letter`), so `pull` can move their right halves away and only the bars grow.
+  Small type is laid over them, dark on light and light on dark (`abs(ink - t)`). `where` is a map of which word stands at which
+  millimetre: the shader leaves out words that are not said yet, and no picture has to be drawn again. The sheet is four boards
+  and a wall, met by hand-written rays, with the light of one window carried on three times from paper to paper: that is
+  why the fold glows yellow before it shuts.
+  To make it from nothing: find the sentence, fold a real sheet of paper, write across the fold, open it, and fill the gap.
+  Layers: the page alone, no footage. Font: Avenir Next for the small type; the large letters need none.
+  1920x1080, 30 a second, no motion blur. The talk is invented; the voice is the Mac's own, and a person is better:
+    say -v Samantha -r 172 -o t1.aiff "If you remember one thing from tonight, and I know I said that about the last thing, it is this."
+  After Al Jaffee's Fold-Ins on the last inside page of "Mad" (from 1964): a picture and its caption fold into another picture that
+  was there all along. Here nothing new appears; there is only less.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #2b3a47; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script>
+  // ---------------------------------------------------------------- the one sentence, and the talk around it
+
+  const END = 30.5;
+  // Every line of the poster crosses the fold in a letter that can be pulled long: [letter, from, to], in millimetres on a poster 200 wide.
+  // The fold is at 100, and there the letter must be nothing but level bars, or one solid stem.
+  const POSTER = [
+    [["W", 9, 67], ["H", 71, 131], ["E", 135, 162], ["N", 166, 191]],
+    [["Y", 9, 58], ["O", 62, 138], ["U", 142, 191]],
+    [["H", 9, 53], ["A", 57, 122], ["V", 126, 163], ["E", 167, 191]],
+    [["S", 9, 53], ["A", 57, 130], ["I", 134, 151], ["D", 155, 191]],
+    [["I", 9, 27], ["T", 31, 161, 58], [",", 166, 191]],
+    [["S", 9, 47], ["T", 51, 79], ["O", 82, 137], ["P", 141, 172], [".", 175, 191]]];
+  const SPOKEN = "If you remember one thing from tonight, and I know I said that about the last thing, it is this. But I will come to it in a minute.";      // the opening, printed as it is said
+  const TALK = `First, a very short story. When I was asked to speak here this evening I said yes, and then I asked how long, and they said ten minutes, and I said that ten minutes is hardly time to say hello. So, hello. It is lovely to be back. I say back, I have not been here before, but I have been to places like it, and I remember them warmly. Which reminds me of my dentist. I will not go into that now. Can everybody read this at the back? No? Then I will read it out. This slide is mostly for me, so please ignore it, although the third point is important, and the fourth point is really the third point again. As I said before, and I want to be very clear about this, there are two kinds of speakers. There are those who prepare, and there are those who have so much to give that preparing would only get in the way. I will be quick. I had a colleague, I will call him Martin, because that was his name, and Martin used to say something about this that I have never forgotten. It will come to me. In the meantime, let me go back two slides. No, forward. There. You can see that the line goes up, and then it goes on. That is the point I am making. To come back to my point: we live in a time in which nobody has any time. I looked it up. I could not find the number again this morning, but it was a surprising one, and I would like you to be surprised. Now, some of you are looking at the clock. I like clocks. My grandfather had one that was always eleven minutes slow, and he was never once late, because he told everybody else that they were early. Think about that. I often do. Are there any questions so far? We will take them at the end. I see that we are a little over time, but I was told that the room is ours until somebody needs it. Two more slides. This one is a photograph of a bridge. You will ask what a bridge has to do with it, and that is an excellent question. Let me answer it with another bridge. What I would like you to take away, apart from the bridge, is that a talk is a gift, and that a gift is not better because it is heavier, although I once was given a very good pan. Just one last thing. And then one more, which is not a thing so much as a feeling. Somebody waved at me just now, and I am waving back. Where was I? Yes. In conclusion, and I use the word loosely, there are five conclusions. The first is that it is hard to know where to begin. The second I have covered. The third follows from the fourth. The fourth is Martin, who I now remember said nothing at all, and sat down, and everybody clapped. I think about that evening more than I can say. So, to sum up what I have said, and to say it again in other words, and to leave you with something short that you could put on a wall:`;
+  const LAST = [["And", 29.7], ["another", 29.95], ["th", 30.32]];     // on the wall itself, until the video ends
+  const READ = [9.0, 17.7];                    // the rest of the talk goes by between these moments, faster and faster
+  const FOLD = [19.9, 22.86];                  // the long letters close, and are shut on "stop."
+  const HANG = [24.4, 26.3], TAPE = [26.75, 27.35];
+  const INK = [.020, .019, .021], PAPER = [.95, .565, .030], WALL = [.115, .185, .245];
+
+  // ---------------------------------------------------------------- small helpers
+
+  const W = 1920, H = 1080, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, x) => a + (b - a) * x, soft = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, ease = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); }, ramp = (t, a, b) => clamp((t - a) / (b - a));
+  const dice = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return ((seed ^ (seed >>> 15)) >>> 0) / 4294967296; };
+  const wander = (t, k) => Math.sin(t * .73 + k * 2.1) * .5 + Math.sin(t * 1.31 + k * 5.3) * .3 + Math.sin(t * 2.17 + k * 1.7) * .2;
+
+  // ---------------------------------------------------------------- the letters: built from stems and bars, so that they can be pulled long without being bent
+
+  const MID = 200, HIGH = 280, SHEET = 200 + MID, ROW = 40.6, GAP = 4.1, TOP = 7.4, S = 17.4, B = 10.2;
+  const pull = (x) => x <= 100 ? x : x + MID;
+  function round(x, y, w, h, r = [0, 0, 0, 0]) { const p = [], arc = (cx, cy, q, a) => { for (let i = 0; i <= 10; i++) { const b = a + i / 10 * Math.PI / 2; p.push([cx + Math.cos(b) * q, cy + Math.sin(b) * q]); } }; arc(x + r[0], y + r[0], r[0], Math.PI); arc(x + w - r[1], y + r[1], r[1], -Math.PI / 2); arc(x + w - r[2], y + h - r[2], r[2], 0); arc(x + r[3], y + h - r[3], r[3], Math.PI / 2); return p; }
+  function letter(c, a, b, y, stem) { const w = b - a, h = ROW, s = Math.min(S, w * .37), R = 9, q = 2.2, box = (x, yy, ww, hh, r) => round(x, yy, ww, hh, r); switch (c) {
+    case "H": return [[[a, y], [a + s, y], [a + s, y + (h - B) / 2], [b - s, y + (h - B) / 2], [b - s, y], [b, y], [b, y + h], [b - s, y + h], [b - s, y + (h + B) / 2], [a + s, y + (h + B) / 2], [a + s, y + h], [a, y + h]]];
+    case "E": { const t = 8.6, g = (h - 3 * t) / 2; return [[[a, y], [b, y], [b, y + t], [a + s, y + t], [a + s, y + t + g], [b - 1.5, y + t + g], [b - 1.5, y + 2 * t + g], [a + s, y + 2 * t + g], [a + s, y + h - t], [b, y + h - t], [b, y + h], [a, y + h]]]; }
+    case "N": return [box(a, y, w, h, [0, R, 0, 0]), box(a + s * .82, y + B, w - 1.64 * s, h - B + .01, [0, q, 0, 0])];
+    case "U": return [box(a, y, w, h, [0, 0, R, R]), box(a + s, y - .01, w - 2 * s, h - B, [0, 0, q, q])];
+    case "W": { const g = (w - 3 * 13.6) / 2; return [box(a, y, w, h, [0, 0, R, R]), box(a + 13.6, y - .01, g, h - B, [0, 0, q, q]), box(b - 13.6 - g, y - .01, g, h - B, [0, 0, q, q])]; }
+    case "V": return [[[a, y], [a + s, y], [(a + b) / 2, y + h - 13], [b - s, y], [b, y], [(a + b) / 2 + s * .62, y + h], [(a + b) / 2 - s * .62, y + h]]];
+    case "Y": { const m = (a + b) / 2, d = h * .60; return [[...box(a, y, w, d, [0, 0, R, R]).slice(0, 33), [m + s / 2, y + d], [m + s / 2, y + h], [m - s / 2, y + h], [m - s / 2, y + d], ...box(a, y, w, d, [0, 0, R, R]).slice(33)], box(a + s, y - .01, w - 2 * s, d - B, [0, 0, q, q])]; }
+    case "O": return [box(a, y, w, h, [R, R, R, R]), box(a + s, y + B, w - 2 * s, h - 2 * B, [q, q, q, q])];
+    case "D": return [box(a, y, w, h, [0, R, R, 0]), box(a + s * .9, y + B, w - 1.8 * s, h - 2 * B, [0, q, q, 0])];
+    case "A": return [box(a, y, w, h, [R, R, 0, 0]), box(a + s, y + B, w - 2 * s, 7.4, [q, q, 0, 0]), box(a + s, y + B + 7.4 + 9, w - 2 * s, h, [0, 0, 0, 0]).map(([x, v]) => [x, Math.min(v, y + h + .01)])];
+    case "S": { const t = 8.8, g = (h - 3 * t) / 2; return [[...box(a, y, w, 2 * t + g, [R, 0, 0, R * .8]).slice(0, 11), [b, y], [b, y + t], [a + s, y + t], [a + s, y + t + g], ...box(a, y + t + g, w, 2 * t + g, [0, R * .8, R, 0]).slice(11, 33), [a, y + h], [a, y + h - t], [b - s, y + h - t], [b - s, y + 2 * t + g], ...box(a, y, w, 2 * t + g, [R, 0, 0, R * .8]).slice(33)]]; }
+    case "I": return [box(a, y, w, h)];
+    case "T": { const m = stem ?? (a + b - s) / 2, u = stem ? S + 2 : s; return [[[a, y], [b, y], [b, y + B], [m + u, y + B], [m + u, y + h], [m, y + h], [m, y + B], [a, y + B]]]; }
+    case "P": return [[...box(a, y, w, h * .66, [0, R, R, 0]).slice(0, 33), [a + s * .9, y + h * .66], [a + s * .9, y + h], [a, y + h]], box(a + s * .9, y + B * .9, w - 1.75 * s, h * .66 - 1.8 * B, [0, q, q, 0])];
+    case ",": return [[[a, y + h - 24], [a + 17, y + h - 24], [a + 17, y + h - 9], [a + 9, y + h], [a + 1, y + h], [a + 6.5, y + h - 8.5], [a, y + h - 8.5]]];
+    case ".": return [box(a, y + h - 16, w, 16)]; } }
+  // `far` is how far the two halves are apart: the whole sheet for the picture of it.
+  const DOT = 10, sheet = document.createElement("canvas"); sheet.width = SHEET * DOT; sheet.height = HIGH * DOT; { const g = sheet.getContext("2d"); g.scale(DOT, DOT); g.fillStyle = "#000"; g.fillRect(0, 0, SHEET, HIGH); g.fillStyle = "#fff"; POSTER.forEach((row, i) => { const y = TOP + i * (ROW + GAP) - .2; for (const [c, a, b, stem] of row) { g.beginPath(); for (const p of letter(c, a, b, y, stem)) { p.forEach(([x, v], k) => k ? g.lineTo(pull(x), v) : g.moveTo(pull(x), v)); g.closePath(); } g.fill("evenodd"); } }); }
+
+  // ---------------------------------------------------------------- the small type fills the middle of the sheet, in two columns, one for each half of the fold
+
+  const FINE = 25, small = document.createElement("canvas"), FACE = "'Avenir Next', sans-serif"; small.width = MID * FINE; small.height = HIGH * FINE; const words = []; let size = 0;
+  { const g = small.getContext("2d"); g.scale(FINE, FINE); const text = `${SPOKEN} ${TALK}`.split(/\s+/), COLS = [[5, 95], [105, 195]], y0 = 12.5, y1 = HIGH - 7;
+    const set = (z, draw) => { g.font = `500 ${z}px ${FACE}`; const lead = z * 1.36, gap = g.measureText(" ").width; let col = 0, y = y0, line = [], wide = 0, full = true; const out = [], flush = (last) => { const [a, b] = COLS[col], extra = last ? 0 : (b - a - wide) / Math.max(1, line.length - 1); let x = a; for (const [w, m] of line) { out.push({ w, x, y, m }); x += m + gap + extra; } line = []; wide = 0; y += lead; if (y > y1) { col++; y = y0; } };
+      for (const w of text) { const m = g.measureText(w).width, more = line.length ? gap + m : m; if (wide + more > COLS[Math.min(1, col)][1] - COLS[Math.min(1, col)][0]) { flush(false); if (col > 1) return null; wide = m; line.push([w, m]); } else { wide += more; line.push([w, m]); } } flush(true); return { out, col, y }; };
+    let lo = 2, hi = 9; for (let i = 0; i < 22; i++) { const z = (lo + hi) / 2; if (set(z)) lo = z; else hi = z; } size = lo; words.push(...set(size).out); g.fillStyle = "#000"; g.fillRect(0, 0, MID, HIGH); g.fillStyle = "#fff"; g.font = `500 ${size}px ${FACE}`; for (const w of words) g.fillText(w.w, w.x, w.y); }
+  // When each word is printed: with the voice at first, and then as fast as an evening goes.
+  { const n = SPOKEN.split(/\s+/).length; let at = .6; words.forEach((w, i) => { if (i < n) { w.at = stage.cue(w.w.replace(/[.,]/g, ""), at); at = w.at + .02; } else { const u = (i - n) / (words.length - 1 - n); w.at = READ[0] + (READ[1] - READ[0]) * (1 - (1 - u) ** 2.4) ** (1 / 1.9) * .0 + (READ[1] - READ[0]) * u ** .42; } }); }
+  // A small map of the sheet that says which word stands where.
+  const MAP = 4, where = new Uint16Array(MID * MAP * HIGH * MAP).fill(65535); words.forEach((w, i) => { for (let y = Math.floor((w.y - size * 1.02) * MAP); y < (w.y + size * .33) * MAP; y++) for (let x = Math.floor((w.x - .5) * MAP); x < (w.x + w.m + .5) * MAP; x++) if (y >= 0 && y < HIGH * MAP && x >= 0 && x < MID * MAP) where[y * MID * MAP + x] = i; });
+
+  // ---------------------------------------------------------------- how far it is shut, and where one looks from
+
+  const shut = (t) => { const u = ramp(t, ...FOLD), a = u < .72 ? .80 * soft(u / .72) ** 1.15 : mix(.80, 1, ((u - .72) / .28) ** 2.2); return a * Math.PI / 2; };
+  const hung = (t) => ease(ramp(t, ...HANG));
+  function look(t) { // first beside the voice, then further and further away
+    const i = Math.max(0, words.findLastIndex((w) => w.at <= t)), near = (s) => { let x = 0, y = 0, k = 0; for (let d = -7; d <= 7; d++) { const u = s + d * .06, j = words.findIndex((w) => w.at > u), a = words[Math.max(0, (j < 0 ? words.length : j) - 1)], b = words[Math.min(words.length - 1, j < 0 ? words.length - 1 : j)], q = b.at > a.at ? ramp(u, a.at, b.at) : 1, g = 1 - Math.abs(d) / 8; const line = b.y === a.y; x += g * (line ? mix(a.x, b.x, q) : mix(a.x, b.x, soft(q))); y += g * mix(a.y, b.y, line ? 1 : soft(q)); k += g; } return [x / k, y / k]; };
+    const [wx, wy] = near(Math.min(t, 11)), out = ease(ramp(t, 7.6, 18.2)), a = [-100 + mix(48, wx + 6, .32), HIGH / 2 - wy - 3, 92], b = [0, 0, 548], c = [0, 0, 536], d = [0, -10, 588], w1 = Math.exp(mix(Math.log(a[2]), Math.log(b[2]), out)), k = clamp((w1 - a[2]) / (b[2] - a[2])); let v = [mix(a[0], b[0], k), mix(a[1], b[1], k), w1]; v = v.map((x, i) => mix(x, c[i], ease(ramp(t, FOLD[0], FOLD[1] + .3)))); v = v.map((x, i) => mix(x, d[i], ease(ramp(t, HANG[0] - .2, 29.5)))); return { x: v[0], y: v[1], w: v[2] }; }
+
+  // ---------------------------------------------------------------- the light of a room, followed from paper to paper to wall
+
+  const gl = document.querySelector("#film").getContext("webgl2", { antialias: false, preserveDrawingBuffer: true }); gl.getExtension("EXT_color_buffer_float"); const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
+  const build = (fs) => { const p = gl.createProgram(); for (const [type, text] of [[gl.VERTEX_SHADER, `void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0, 1); }`], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(type); gl.shaderSource(s, `#version 300 es\nprecision highp float; precision highp int; precision highp usampler2D;\n${text}`); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); } gl.linkProgram(p); const known = {}; return { p, at: (n) => known[n] ??= gl.getUniformLocation(p, n) }; };
+  const NOISE = `float h1(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + 1.), f.x), f.y); }
+    float fbm(vec2 p) { float v = 0., a = .5; for (int i = 0; i < 4; i++) { v += a * n2(p); p = mat2(.8, .6, -.6, .8) * p * 2.03 + 13.1; a *= .5; } return v; }`;
+  const scene = build(`${NOISE} out vec4 ink; uniform sampler2D big, small, more; uniform usampler2D where; uniform vec3 eye; uniform vec2 at, rot; uniform float wide, dist, angle, back, wall, fine, tape, flat_, late; uniform int seed, many, printed, whole;
+    uint state; float rnd() { state = state * 747796405u + 2891336453u; uint w = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u; return float((w >> 22u) ^ w) / 4294967296.; }
+    const vec3 INK = vec3(${INK}), PAPER = vec3(${PAPER}), WALL = vec3(${WALL}); const float PI = 3.14159265;
+    // The lamp is a tall window, up and to the left, in front of the sheet.
+    const vec3 LC = vec3(-620., 330., 760.), LU = vec3(150., 0., 130.), LV = vec3(0., 250., 0.); 
+    struct Hit { float t; vec3 n; vec2 uv; int what; };
+    vec3 turn(vec3 p, float s) { float cy = cos(rot.x), sy = sin(rot.x) * s; p.xz = vec2(cy * p.x + sy * p.z, -sy * p.x + cy * p.z); return p; }
+    // Four boards: left, two walls of the fold, right. In the sheet's own room, z towards us.
+    void board(vec3 o, vec3 d, vec2 a, vec2 b, float u0, inout Hit h) { vec2 e = b - a; vec3 n = normalize(vec3(-e.y, 0., e.x)); float dn = dot(d, n); if (abs(dn) < 1e-6) return; float t = dot(vec3(a.x, 0., a.y) - o, n) / dn; if (t < 1e-3 || t > h.t) return; vec3 p = o + d * t; float s = dot(p.xz - a, e) / dot(e, e); if (s < 0. || s > 1. || abs(p.y) > 140.) return; h = Hit(t, dn < 0. ? n : -n, vec2(u0 + s * 100., 140. - p.y), dn < 0. ? 1 : 2); }
+    Hit meet(vec3 o, vec3 d) { Hit h = Hit(1e9, vec3(0), vec2(0), 0); if (d.z < 0.) { float t = (wall - o.z) / d.z; if (t > 1e-3) { vec3 p = o + d * t; h = Hit(t, vec3(0, 0, 1), p.xy, 3); } }
+      vec3 oo = turn(o - vec3(0, 0, back), 1.), dd = turn(d, 1.); float c = cos(angle) * 100., s = sin(angle) * 100.; Hit g = Hit(h.t, h.n, h.uv, 0); board(oo, dd, vec2(-c - 100., 0.), vec2(-c, 0.), 0., g); board(oo, dd, vec2(c, 0.), vec2(c + 100., 0.), 300., g); if (flat_ < .5) { board(oo, dd, vec2(-c, 0.), vec2(0., -s), 100., g); board(oo, dd, vec2(0., -s), vec2(c, 0.), 200., g); } if (g.what > 0) { g.n = turn(g.n, -1.); h = g; }
+      if (tape > 0.) for (int i = 0; i < 2; i++) { float sd = i == 0 ? -1. : 1.; vec2 q0 = vec2(sd * 84., 139.); float a = i == 0 ? .55 : -.48; float t = (wall + 1.6 - o.z) / d.z; if (d.z < 0. && t > 1e-3 && t < h.t + 1.) { vec2 q = (o + d * t).xy - q0; q = mat2(cos(a), sin(a), -sin(a), cos(a)) * q; float on = i == 0 ? clamp(tape * 2., 0., 1.) : clamp(tape * 2. - 1., 0., 1.); float jag = 1.1 * abs(fract(q.y * .42) - .5); if (abs(q.y) < 8.5 && q.x > -24. + jag && q.x < -24. + 48. * on - jag) h = Hit(t, vec3(0, 0, 1), q, 4); } }
+      return h; }
+    vec3 skin(Hit h, out vec3 shine) { shine = vec3(0); if (h.what == 3) { float v = fbm(h.uv * .09), f = fbm(h.uv * .55); vec3 c = WALL * (.90 + .20 * v) * (.94 + .12 * f); vec2 m = (h.uv - vec2(-100., -150.)) / vec2(100., -12.); if (late > 0. && m.x > 0. && m.x < 1. && m.y > 0. && m.y < 1.) c = mix(c, vec3(1.25, 1.2, 1.08), textureLod(more, m, max(0., fine - 1.3)).r); return c; } if (h.what == 4) { return mix(vec3(.80, .77, .68), vec3(.88, .85, .76), n2(h.uv * vec2(.5, 3.))) * .92; }
+      float tooth = fbm(h.uv * 1.3); vec3 paper = PAPER * (.965 + .07 * tooth); if (h.what == 2) return paper * .92;
+      float ink = textureLod(big, h.uv / vec2(${SHEET}., ${HIGH}.), max(0., fine - 1.32)).r, t = 0.; vec2 m = h.uv - vec2(100., 0.); if (m.x > 0. && m.x < ${MID}.) { uint w = printed >= whole ? 0u : texelFetch(where, ivec2(m * ${MAP}.), 0).r; if (int(w) < printed) t = textureLod(small, m / vec2(${MID}., ${HIGH}.), max(0., fine)).r; }
+      ink = smoothstep(.25, .75, ink); t = smoothstep(.18, .78, t); float dark = abs(ink - t); dark *= .985 + .03 * smoothstep(.30, .62, tooth) - .05 * smoothstep(.80, .92, n2(h.uv * 11.)) * n2(h.uv * .8); float crease = min(min(abs(h.uv.x - 100.), abs(h.uv.x - 200.)), abs(h.uv.x - 300.)); dark *= 1. - .4 * smoothstep(.0, .25, angle) * smoothstep(.55, .0, crease) * n2(h.uv * vec2(1., 2.2)); shine = vec3(.030) * dark; return mix(paper, INK, clamp(dark, 0., 1.)); }
+    vec3 lamp(vec3 p, vec3 n) { vec3 q = LC + LU * (rnd() * 2. - 1.) + LV * (rnd() * 2. - 1.), l = q - p; float r2 = dot(l, l), r = sqrt(r2); l /= r; vec3 ln = normalize(cross(LV, LU)); ln *= sign(dot(ln, -LC)); float c = dot(n, l), k = dot(ln, -l); if (c <= 0. || k <= 0.) return vec3(0); Hit h = meet(p + n * .02, l); if (h.t < r) return vec3(0); return vec3(1., .955, .88) * c * k * 4. * length(LU) * length(LV) / r2 * 3.05; }
+    vec3 sky(vec3 d) { return mix(vec3(.20, .22, .25), vec3(.34, .37, .42), d.y * .5 + .5) * (.8 + .4 * max(0., -d.x)); }
+    void main() { state = uint(gl_FragCoord.x) * 1973u + uint(gl_FragCoord.y) * 9277u + uint(seed) * 26699u; rnd(); rnd(); vec3 sum = vec3(0);
+      for (int i = 0; i < many; i++) { vec2 s = ((gl_FragCoord.xy + vec2(rnd(), rnd()) - .5) / vec2(${W}., ${H}.) - .5) * vec2(1., ${H / W}) * wide; float a = rnd() * 6.2832, q = sqrt(rnd()) * wide * .010; vec3 from = eye + vec3(cos(a) * q, sin(a) * q, 0.), to = eye + (vec3(at + s, 0.) - eye) * (eye.z - back) / eye.z; vec3 d = normalize(to - from), o = from, k = vec3(1);
+        for (int b = 0; b < 4; b++) { Hit h = meet(o, d); if (h.what == 0) { sum += k * (b == 0 ? vec3(0) : sky(d)); break; } vec3 p = o + d * h.t, shine, n = h.n, c = skin(h, shine); vec3 l = lamp(p, n); sum += k * c / PI * l; if (b == 0 && shine.x > 0.) { vec3 r = reflect(d, n); sum += shine * pow(max(dot(r, normalize(LC - p)), 0.), 8.) * 1.2; } k *= c; float u = rnd(), v = rnd() * 6.2832, r = sqrt(u); vec3 t1 = normalize(cross(n, abs(n.x) > .5 ? vec3(0, 1, 0) : vec3(1, 0, 0))), t2 = cross(n, t1); d = normalize(t1 * r * cos(v) + t2 * r * sin(v) + n * sqrt(1. - u)); o = p + n * .02; } }
+      ink = vec4(sum, float(many)); }`);
+  const finish = build(`${NOISE} out vec4 ink; uniform sampler2D sum; uniform float frame, gain; void main() { vec2 px = gl_FragCoord.xy, q = px / vec2(${W}., ${H}.) - .5; vec4 a = texelFetch(sum, ivec2(px), 0); vec3 c = a.rgb / a.a * gain; c *= 1. - .30 * dot(q, q); c = c * (1. + c * .22) / (1. + c * .52); c = pow(max(c, 0.), vec3(1. / 2.2)); c = mix(c, c * c * (3. - 2. * c), .22); float n = h1(px + fract(frame * .618) * 911.) + h1(px * 1.31 + fract(frame * .377) * 577.) - 1.; ink = vec4(c + n * .016, 1); }`);
+  const picture = (unit, c, mips) => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const k of ["S", "T"]) gl.texParameteri(gl.TEXTURE_2D, gl[`TEXTURE_WRAP_${k}`], gl.CLAMP_TO_EDGE); }; picture(1, sheet); picture(2, small);
+  { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16UI, MID * MAP, HIGH * MAP, 0, gl.RED_INTEGER, gl.UNSIGNED_SHORT, where); for (const k of ["MIN", "MAG"]) gl.texParameteri(gl.TEXTURE_2D, gl[`TEXTURE_${k}_FILTER`], gl.NEAREST); }
+  const more = document.createElement("canvas"); more.width = 1000; more.height = 120; const mg = more.getContext("2d"), after = gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, after); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, more); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const k of ["S", "T"]) gl.texParameteri(gl.TEXTURE_2D, gl[`TEXTURE_WRAP_${k}`], gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE0); const sum = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, sum); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, W, H); for (const k of ["MIN", "MAG"]) gl.texParameteri(gl.TEXTURE_2D, gl[`TEXTURE_${k}_FILTER`], gl.NEAREST); const into = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, into); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sum, 0); gl.getExtension("EXT_float_blend");
+
+  // ---------------------------------------------------------------- the sound: a hall, type, paper, tape
+
+  stage.score((audio, voice) => {
+    const PER = audio.sampleRate, r = dice(9), all = audio.createGain(); all.gain.value = 1.5; const hold = audio.createDynamicsCompressor(); hold.threshold.value = -9; hold.ratio.value = 8; hold.attack.value = .002; hold.release.value = .15; all.connect(hold).connect(audio.destination);
+    const gain = (v = 0) => { const g = audio.createGain(); g.gain.value = v; return g; }, filter = (type, f, q = .7) => { const b = audio.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }, side = (x, ...to) => { const p = audio.createStereoPanner(); p.pan.value = x; to.forEach((n) => p.connect(n)); return p; };
+    const hiss = audio.createBuffer(1, PER * 5, PER), d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1; const noise = (a, b) => { const n = audio.createBufferSource(); n.buffer = hiss; n.loop = true; n.start(a, r() * 4); n.stop(b); return n; };
+    const hit = (t, peak, fall, to) => { const g = gain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + .002); g.gain.setTargetAtTime(0, t + .002, fall); g.connect(to); return g; }, knock = (t, f, peak, fall, to) => { const o = audio.createOscillator(); o.frequency.value = f; o.start(t); o.stop(t + .5); o.connect(hit(t, peak, fall, to)); };
+    const hall = (() => { const long = 1.3, b = audio.createBuffer(2, PER * long, PER); for (let c = 0; c < 2; c++) { const q = b.getChannelData(c); let low = 0; for (let i = 0; i < q.length; i++) { low += ((r() * 2 - 1) - low) * .35; q[i] = low * Math.exp(-i / PER / long * 6.4); } } const v = audio.createConvolver(); v.buffer = b; v.connect(gain(.5)).connect(all); return v; })();
+    // She speaks into the hall; the evening that goes by is only heard from further back; the last line is close.
+    const near = gain(), far = gain(); voice.connect(near).connect(all); voice.connect(gain(.22)).connect(hall); voice.connect(far).connect(filter("bandpass", 1200, .6)).connect(side(.2, all, hall)); for (const [t, a, b] of [[0, .82, 0], [8.8, .10, .55], [17.5, .95, 0], [29.5, .7, .0]]) { near.gain.setValueAtTime(a, t); far.gain.setValueAtTime(b, t); }
+    words.forEach((w, i) => { noise(w.at, w.at + .03).connect(filter("bandpass", 2300 + 1800 * r(), 1.6)).connect(hit(w.at, (i < 27 ? .055 : .085) * (.6 + .4 * r()), .004, side((w.x - 100) / 130, all))); if (i < 27) knock(w.at, 180, .03, .01, all); });
+    // The fold: it creaks while it closes, and shuts on the word.
+    { const g = gain(), f = filter("bandpass", 900, .6); for (let t = FOLD[0]; t < FOLD[1]; t += .03) { const v = (shut(t + .03) - shut(t)) / .03; g.gain.linearRampToValueAtTime(.05 * v ** .8 * (.5 + .9 * r()), t); f.frequency.linearRampToValueAtTime(700 + 900 * r() + 500 * v, t); } g.gain.linearRampToValueAtTime(0, FOLD[1] + .03); noise(FOLD[0], FOLD[1] + .1).connect(f).connect(g); g.connect(all); g.connect(hall); for (let i = 0; i < 34; i++) { const t = mix(FOLD[0] + .1, FOLD[1] - .1, r()); noise(t, t + .04).connect(filter("bandpass", 1800 + 3600 * r(), 3)).connect(hit(t, .10 * r(), .004, side(r() - .5, all))); }
+      const t = FOLD[1] - .02; noise(t, t + .2).connect(filter("bandpass", 1300, .5)).connect(hit(t, .42, .02, side(0, all, hall))); knock(t, 112, .5, .045, side(0, all, hall)); }
+    // It goes to the wall, and the tape goes on.
+    { const g = gain(); g.gain.setValueAtTime(0, HANG[0]); g.gain.linearRampToValueAtTime(.035, HANG[0] + .8); g.gain.linearRampToValueAtTime(0, HANG[1]); noise(HANG[0], HANG[1] + .1).connect(filter("bandpass", 1000, .5)).connect(g).connect(all); knock(HANG[1] - .22, 140, .16, .03, all); noise(HANG[1] - .22, HANG[1]).connect(filter("bandpass", 1500, .7)).connect(hit(HANG[1] - .22, .10, .014, all)); }
+    for (let i = 0; i < 2; i++) { const a = mix(...TAPE, i / 2), b = mix(...TAPE, (i + 1) / 2) - .03, g = gain(), p = side(i ? .4 : -.4, all, hall); g.gain.setValueAtTime(0, a); for (let t = a; t < b; t += .008) g.gain.linearRampToValueAtTime(.20 * (.35 + .65 * r()), t); g.gain.linearRampToValueAtTime(0, b + .01); noise(a, b + .05).connect(filter("bandpass", 3100, .9)).connect(g).connect(p); knock(b + .03, 160, .2, .02, p); }
+    { const g = gain(); g.gain.linearRampToValueAtTime(.05, .3); g.gain.setValueAtTime(.05, 19); g.gain.linearRampToValueAtTime(.02, 23); g.gain.setValueAtTime(.02, END); noise(0, END).connect(filter("lowpass", 280)).connect(g).connect(all); }
+  });
+
+  const ROUNDS = 12, EACH = 12; gl.viewport(0, 0, W, H);
+  stage.draw((t) => {
+    const cam = look(t), printed = words.filter((w) => w.at <= t).length, a = shut(t), h = hung(t), far = 1.55; for (const w of words.slice(0, 27)) if (w.at <= t && t < 9.6) stage.says(w.w); for (const w of words.slice(27, printed)) if (t < 15 && t - w.at < 1.5) stage.says(w.w); if (t > 17.9) for (const w of ["When", "you", "have", "said", "it,", "stop."]) stage.says(w);
+    if (t >= LAST[0][1]) { const said = LAST.filter(([, at]) => at <= t); mg.fillStyle = "#000"; mg.fillRect(0, 0, 1000, 120); mg.fillStyle = "#fff"; mg.font = `500 ${size * 22}px ${FACE}`; stage.says(said.map(([w]) => w).join(" "), () => mg.fillText(said.map(([w]) => w).join(" "), 6, 86)); gl.activeTexture(gl.TEXTURE4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, more); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0); }
+    gl.useProgram(scene.p); [["big", 1], ["small", 2], ["where", 3], ["more", 4]].forEach(([n, u]) => gl.uniform1i(scene.at(n), u)); const jig = 1 - h, back = mix(0, -148.6, h);
+    gl.uniform3f(scene.at("eye"), cam.x, cam.y, cam.w * far); gl.uniform2f(scene.at("at"), cam.x, cam.y); gl.uniform2f(scene.at("rot"), jig * (.012 * wander(t, 2) + .05 * Math.sin(Math.PI * ramp(t, 24.3, 25.6))), 0); gl.uniform1f(scene.at("wide"), cam.w); gl.uniform1f(scene.at("angle"), a); gl.uniform1f(scene.at("back"), back); gl.uniform1f(scene.at("wall"), -150); gl.uniform1f(scene.at("fine"), Math.log2(Math.max(1, FINE * cam.w / W * .72))); gl.uniform1f(scene.at("tape"), ramp(t, ...TAPE)); gl.uniform1f(scene.at("flat_"), t > HANG[0] ? 1 : 0); gl.uniform1f(scene.at("late"), t >= LAST[0][1] ? 1 : 0); gl.uniform1i(scene.at("printed"), printed); gl.uniform1i(scene.at("whole"), words.length); gl.uniform1i(scene.at("many"), EACH);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, into); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = 0; i < ROUNDS; i++) { gl.uniform1i(scene.at("seed"), Math.round(t * stage.fps) * 64 + i); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(finish.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sum); gl.uniform1i(finish.at("sum"), 0); gl.uniform1f(finish.at("frame"), Math.round(t * stage.fps)); gl.uniform1f(finish.at("gain"), 2.75); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  });
+</script>
