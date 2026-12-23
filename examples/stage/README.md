@@ -72,6 +72,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [five-more-minutes](five-more-minutes.html) | Question and answer: a child on a swing asks why, and every WHY is pasted on a sunny brick wall as a wood-type bill, over the last one; the answers are small and calm, sunlight inside the parent's shadow; at dusk the child is the one who is asked; needs no footage; the page makes its own sound |
 | [one-thread](one-thread.html) | A lyric video: letters of thread wound round brass pins, each swinging for as long as its note is held; words, tune, spacing and camera from one table of syllables; the page plays the song; needs no footage |
 | [moths-of-the-page](moths-of-the-page.html) | At night the punctuation gets up and flies out of the book to the lamp; a field guide shows each kind, scale by scale; in the morning one comma sits down in the wrong place, and "no more soup!" becomes "no, more soup!"; the page makes its own sound; needs no footage |
+| [home-is-delayed](home-is-delayed.html) | A whole life as one day on a split-flap departures board: school, the sea, the city, you; the remarks come back meaning something else, HOME is always delayed, and the last leaf left is a lit window; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -152,6 +153,9 @@ Small pieces that work in any design.
 - The one who listens is there too, and draws what is being said, by the word it hangs on:
   `spinning-a-yarn`, `PICTURES`.
 - A laugh is no word: loops, as big as it is loud: `spinning-a-yarn`, `LAUGH`.
+- Wheels that turn through every letter between, so a long way in the alphabet takes longer, and a picture that goes by in
+  every change long before it stays: `home-is-delayed`, `screens`, `wheels` and `DRUM`.
+- Thousands of small sounds, one for each thing that lands, written straight into one buffer: `home-is-delayed`, `CLACKS`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -405,6 +409,7 @@ Small pieces that work in any design.
   colour of their own: `five-more-minutes`, `answers`.
 - A surface covered from the edge inwards in rows of its own sign, like tiles, and a first shot close enough to see it:
   `moths-of-the-page`, `wing`.
+- A day that goes across one flat object, as window light with a colour for each hour: `home-is-delayed`, `LIGHT`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
