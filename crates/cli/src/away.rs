@@ -8,6 +8,7 @@ use std::hash::{Hash, Hasher};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::time::Duration;
 
 use open_captions_stage::{chrome, Stage};
 
@@ -20,11 +21,15 @@ const SSH: &str = "-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=
 /// What ssh ends with when the fault is the connection's, not the command's.
 const LOST: i32 = 255;
 
+/// How many renders at a time there: one keeps a third of twelve cores busy.
+const PLACES: usize = 3;
+
 /// `options` go to `render` there as they are.
 pub fn render(host: &str, stage: &Stage, out: &Path, options: &[String]) -> Result<(), String> {
     if host.starts_with('-') {
         return Err(format!("{host:?} is not a host"));
     }
+    let _place = wait(host)?;
     let clip = stage
         .source
         .metadata()
@@ -96,8 +101,8 @@ pub fn render(host: &str, stage: &Stage, out: &Path, options: &[String]) -> Resu
         None => "",
     };
     let options: Vec<String> = options.iter().map(|o| quote(o)).collect();
-    // Three renders at a time there, which is what keeps twelve cores busy; the rest
-    // wait. A lock goes when its holder does, and 75 is what lockf says of a taken one.
+    // Other Macs may send renders there too, so the places are kept there as well. A
+    // lock goes when its holder does, and 75 is what lockf says of a taken one.
     let script = format!(
         "cd {HOME} && read -r stage && printf '%s\\n' \"$stage\" > jobs/{job}/stage/stage.json && out=jobs/{job}/$$.mp4 && \
          export PATH=/opt/homebrew/bin:/usr/local/bin:$PATH OPEN_CAPTIONS_FONTS=$PWD/fonts {browser} || exit 1; \
@@ -117,6 +122,33 @@ pub fn render(host: &str, stage: &Stage, out: &Path, options: &[String]) -> Resu
         let _ = std::fs::remove_file(&part);
     }
     done
+}
+
+/// Waits for one of this Mac's places over there, without holding a connection: macOS
+/// answers 42 at once, and a long line of them shut everyone out.
+fn wait(host: &str) -> Result<File, String> {
+    let home = std::env::var_os("HOME").ok_or("HOME is not set")?;
+    let dir = Path::new(&home).join(HOME);
+    let places = std::fs::create_dir_all(&dir)
+        .and_then(|()| {
+            (1..=PLACES)
+                .map(|n| File::create(dir.join(format!("{host}.{n}"))))
+                .collect::<Result<Vec<_>, _>>()
+        })
+        .map_err(|e| format!("keeping a place in {}: {e}", dir.display()))?;
+    let mut said = false;
+    loop {
+        for place in &places {
+            if place.try_lock().is_ok() {
+                return place.try_clone().map_err(|e| e.to_string());
+            }
+        }
+        if !said {
+            eprintln!("waiting: {host} is rendering {PLACES} others");
+            said = true;
+        }
+        std::thread::sleep(Duration::from_secs(1));
+    }
 }
 
 fn run(host: &str, script: &str, line: &str, output: File) -> Result<(), String> {
