@@ -50,6 +50,8 @@ pub struct Sample {
     /// Contrast of letters with what is right around them, 1 to 21: typical,
     /// and in the weakest tenth. `None` when nothing can be seen.
     pub contrast: Option<(f64, f64)>,
+    /// What it says then is not said until later.
+    pub waiting: bool,
 }
 
 /// Parts from 0 to 1. Letters behind something, or cut off, are not visible.
@@ -113,6 +115,9 @@ pub fn check(
     let mut said: Vec<Said> = Vec::new();
     let mut told = false;
     let mut notes = Vec::new();
+    // What each text says, and for how long.
+    let mut lives: Vec<Life> = Vec::new();
+    let mut alive: Vec<usize> = Vec::new();
     // What is to be measured in which frame.
     let mut asked: Vec<Vec<Due>> = Vec::new();
     // Moments to come back to once the whole page has been through.
@@ -153,6 +158,7 @@ pub fn check(
 
         let mut due: Vec<Due> = Vec::new();
         let mut drew: Vec<Drew> = Vec::new();
+        let mut living = Vec::new();
         for (n, key) in keys.iter().enumerate() {
             let block = blocks.get(n);
             let word = n.checked_sub(blocks.len()).map(|n| &words[n]);
@@ -222,19 +228,34 @@ pub fn check(
                 it.text.clone_from(&block.text);
                 it.area = [l, t, r - l, b - t];
             }
+            let says = block.map_or_else(|| &words[n - blocks.len()].text, |b| &b.text);
+            let on = |life: &&usize| lives[**life].entry == entry && lives[**life].says == *says;
+            let life = alive.iter().find(on).copied().unwrap_or(lives.len());
+            if life == lives.len() {
+                lives.push(Life {
+                    entry,
+                    says: says.clone(),
+                    from: time,
+                    to: time,
+                });
+            }
+            lives[life].to = time;
+            living.push(life);
             if new || frame % step == 0 {
                 let nth = match word {
                     Some(_) => Nth::Word(n - blocks.len()),
                     None => Nth::Block(n),
                 };
-                due.push((nth, entry));
+                due.push((nth, life));
             }
         }
         running = drew;
+        alive = living;
         asked.push(due);
         progress(frame + 1);
     }
     notes.extend(page.faults());
+    let spoken = spoken(stage, &lives);
 
     let size = (stage.width, stage.height);
     let mut flashes = Counter::new(stage.fps(), size);
@@ -258,11 +279,13 @@ pub fn check(
         |frame, (small, found)| {
             flashes.see(&small);
             let (samples, blind) = found.unwrap_or_default();
-            for ((_, entry), found) in asked[frame as usize].iter().zip(samples) {
-                let Some((sample, area)) = found else {
+            for ((_, life), found) in asked[frame as usize].iter().zip(samples) {
+                let Some((mut sample, area)) = found else {
                     continue;
                 };
-                let it = &mut text[*entry];
+                let next = sample.time + 0.5 / stage.fps();
+                sample.waiting = spoken[*life].is_some_and(|said| next < said);
+                let it = &mut text[lives[*life].entry];
                 if it.drawn && area[2] * area[3] >= it.area[2] * it.area[3] {
                     it.area = area;
                 }
@@ -318,8 +341,58 @@ enum Nth {
     Word(usize),
 }
 
-/// Something to be measured, and which text it is.
+/// Something to be measured, and which life it is in.
 type Due = (Nth, usize);
+
+/// A text for as long as it says the same.
+struct Life {
+    entry: usize,
+    says: String,
+    from: f64,
+    to: f64,
+}
+
+/// When each begins to be said, where most of its words are said one after another.
+fn spoken(stage: &Stage, lives: &[Life]) -> Vec<Option<f64>> {
+    let split = |text: &str| -> Vec<String> {
+        let words = text.split_whitespace().map(bare);
+        words.filter(|w| !w.is_empty()).collect()
+    };
+    let said = stage.words.iter();
+    let said: Vec<(String, f64)> = said
+        .flat_map(|w| split(&w.text).into_iter().map(|part| (part, w.start)))
+        .collect();
+    // Whose each spoken word is: of lines that say the same, the first has the first.
+    let mut whose: Vec<Option<usize>> = vec![None; said.len()];
+    let place = |life: &Life| {
+        let words = split(&life.says);
+        let mut best: Option<(usize, f64, Vec<usize>)> = None;
+        for start in 0..said.len() {
+            let here = (start..said.len()).zip(&words);
+            let same: Vec<usize> = here
+                .filter(|(n, word)| {
+                    said[*n].0 == **word && whose[*n].is_none_or(|entry| entry == life.entry)
+                })
+                .map(|(n, _)| n)
+                .collect();
+            if same.len() * 2 <= words.len() || said[same[0]].1 > life.to + 1.0 {
+                continue;
+            }
+            let off = (said[same[0]].1 - life.from).abs();
+            if best.as_ref().is_none_or(|(most, least, _)| {
+                same.len() > *most || same.len() == *most && off < *least
+            }) {
+                best = Some((same.len(), off, same));
+            }
+        }
+        let (.., same) = best?;
+        for n in &same {
+            whose[*n] = Some(life.entry);
+        }
+        Some(said[same[0]].1)
+    };
+    lives.iter().map(place).collect()
+}
 
 /// What was measured, and where it is.
 type Measured = Option<(Sample, [i32; 4])>;
@@ -365,6 +438,7 @@ fn samples(
                     letters: None,
                     face: ink.covers(ink.corner, &found),
                     contrast: ink.contrast(&whole),
+                    waiting: false,
                 };
                 (sample, ink.area())
             }),
@@ -569,6 +643,7 @@ fn measure(
         }),
         face: 0.0,
         contrast: None,
+        waiting: false,
     };
     if x1 <= x0 || y1 <= y0 {
         return Ok(sample);

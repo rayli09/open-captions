@@ -219,7 +219,8 @@ pub enum Tools {
     ///
     /// Text the page holds is found by itself. Words on a canvas are measured when they
     /// are drawn inside stage.says(words, draw); a number that runs is one text. Faces are
-    /// looked for in the finished picture, on a Mac.
+    /// looked for in the finished picture, on a Mac. Text that waits to be said has
+    /// that contrast told apart.
     ///
     /// Flashes are counted in every frame, footage and all, as WCAG 2.3.1 has it: light that
     /// comes and goes, or a strong red, over more than a quarter of what the eye takes in at
@@ -1016,18 +1017,29 @@ fn measure(dir: &Path, page: &str, every: f64) -> Result<(), String> {
             }
         }
         let ratio = |v: f64| format!("{v:.1}");
-        facts.push(format!(
-            "contrast {}, weakest part {}",
-            span(text, |s| s.contrast.map(|c| c.0), ratio),
-            span(text, |s| s.contrast.map(|c| c.1), ratio)
-        ));
-        let gone = text.samples.iter().filter(|s| s.contrast.is_none());
-        let gone: Vec<String> = gone.map(|s| format!("{:.2}s", s.time)).collect();
-        if text.drawn && !gone.is_empty() {
+        // A line that waits to be said may well be grey: that is told apart.
+        for (waiting, when) in [(false, ""), (true, "before it is said ")] {
+            let samples = || text.samples.iter().filter(|s| s.waiting == waiting);
+            if samples().next().is_none() {
+                continue;
+            }
+            let contrast = |part: fn((f64, f64)) -> f64| {
+                let some = |s: &Sample| s.contrast.filter(|_| s.waiting == waiting);
+                span(text, |s| some(s).map(part), ratio)
+            };
             facts.push(format!(
-                "too faint or small to measure at {}",
-                gone.join(" ")
+                "{when}contrast {}, weakest part {}",
+                contrast(|c| c.0),
+                contrast(|c| c.1)
             ));
+            let gone = samples().filter(|s| s.contrast.is_none());
+            let gone: Vec<String> = gone.map(|s| format!("{:.2}s", s.time)).collect();
+            if text.drawn && !gone.is_empty() {
+                facts.push(format!(
+                    "too faint or small to measure at {}",
+                    gone.join(" ")
+                ));
+            }
         }
         if text.numbers > 1 {
             facts.push(format!("ran through {} numbers", text.numbers));

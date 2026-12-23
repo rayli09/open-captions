@@ -12,7 +12,20 @@ use std::process::{Command, Stdio};
 use open_captions_stage::{chrome, Stage};
 
 const HOME: &str = ".cache/open-captions";
-const SSH: [&str; 4] = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10"];
+/// A connection that says nothing for a minute, though ssh asks, is dead. The other side
+/// answers for itself, however slow the render or long the wait.
+const SSH: [&str; 8] = [
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=10",
+    "-o",
+    "ServerAliveInterval=15",
+    "-o",
+    "ServerAliveCountMax=3",
+];
+/// What ssh ends with when the fault is the connection's, not the command's.
+const LOST: i32 = 255;
 
 /// `options` go to `render` there as they are.
 pub fn render(host: &str, stage: &Stage, out: &Path, options: &[String]) -> Result<(), String> {
@@ -120,6 +133,11 @@ fn run(host: &str, script: &str, line: &str, output: File) -> Result<(), String>
     // Left open until the end: when it closes early, the other side stops too.
     let sent = writeln!(stdin, "{line}");
     let status = child.wait().map_err(|e| format!("running ssh: {e}"))?;
+    if status.code() == Some(LOST) {
+        return Err(format!(
+            "lost the connection to {host}, so there is no video; run it again, or --on '' renders here"
+        ));
+    }
     if !status.success() || sent.is_err() {
         return Err(format!("the render on {host} failed"));
     }

@@ -203,6 +203,48 @@ fn check_tells_many_drawn_words_apart() {
 }
 
 #[test]
+fn check_knows_what_waits_to_be_said() {
+    let (mut stage, _folder) = stage(
+        "waiting",
+        "<style>body { margin: 0; background: #000; font: 700 30px sans-serif; } p { margin: 0; }</style>
+         <p id=a>one more</p><p id=b>the other one</p><p>Unsaid title</p><p id=c></p>
+         <script>stage.draw((t) => {
+           a.style.color = t >= .1 ? '#fff' : '#333';
+           b.style.color = t >= .3 ? '#fff' : '#333';
+           c.textContent = t < .3 ? 'one' : 'one the';
+         })</script>",
+    );
+    let said = [
+        (0.1, "One"),
+        (0.2, "more,"),
+        (0.3, "the"),
+        (0.35, "other"),
+        (0.4, "one."),
+    ];
+    stage.words = said
+        .map(|(start, text)| Word {
+            text: text.into(),
+            start,
+            end: start + 0.05,
+        })
+        .into();
+    let found = check(&stage, "index.html", 0.05, |_| {}).unwrap();
+    let of = |says: &str| found.text.iter().find(|t| t.text == says).unwrap();
+    for (says, said) in [
+        ("one more", 0.1),
+        ("the other one", 0.3),
+        ("Unsaid title", 0.0),
+    ] {
+        for sample in &of(says).samples {
+            assert_eq!(sample.waiting, sample.time < said, "{says} {}", sample.time);
+            if says != "Unsaid title" {
+                assert_eq!(sample.contrast.unwrap().0 < 3.0, sample.waiting, "{says}");
+            }
+        }
+    }
+}
+
+#[test]
 fn check_measures_text_built_anew_in_every_frame() {
     let page = |draw: &str| {
         format!(
