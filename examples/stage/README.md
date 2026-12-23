@@ -556,6 +556,8 @@ Small pieces that work in any design.
   clean edges: `not-in-the-script`, `sheet`.
 - A folded sheet as four boards met by hand-written rays, whose fold glows in its own colour because the light
   is carried on from paper to paper: `when-you-have-said-it`.
+- Old things from one shader: each material is painted once, as colour and gloss and as the way it leans, with its own
+  history (milling, cuts beside the slot, rust where the tape never rubbed): `leaving-out-leaving`, `STUFF` and `OLD`.
 - Small lamps with a filament that warms in .05 s and cools in .16, each a real source over grained metal:
   `only-the-code-knew`, `panel`.
 - One function that prints a shape a little beside its black line with dots for shade, or as ink alone, or as blue
