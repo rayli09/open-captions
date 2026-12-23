@@ -79,6 +79,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [candle-clock](candle-clock.html) | A table of contents that is the timeline: the whole talk is printed round a candle, which burns as fast as the talk goes; a nail falls into the dish at the head of every chapter, and when it is over it is morning; needs no footage; the page makes its own sound |
 | [sunday-outlook](sunday-outlook.html) | The weather forecast for a Sunday dinner: the map is the plan of a house, the symbols are magnets, and there is fog in Grandfather's chair until somebody aged six walks over; the page makes its own sound; needs no footage |
 | [turn-it-over](turn-it-over.html) | Iron filings on a red card show what two magnets do: ME pushes YOU away; turned over, ME is WE, and YOU comes; needs no footage; the page makes its own sound |
+| [not-in-the-script](not-in-the-script.html) | A talk printed as a stage play, pauses, laughs and slips included: a lamp with shutters finds each line in the dark, and the one honest sentence stands beside the book, on the boards; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -441,6 +442,10 @@ Small pieces that work in any design.
 - A colour television camera of the 1980s, its colour much coarser than its light, its edges too hard: `sunday-outlook`, `film`.
 - Iron filings: the field of 150 poles along the letters, and noise smeared along that field, gives the
   threads and where each filing lies: `turn-it-over`, `field` and `lines`.
+- A theatre lamp whose four shutters close round a line of print, with its coloured edge and the light it throws
+  back from the paper: `not-in-the-script`, `compose` and `frames`.
+- A leaf of a book that bends as it turns, and forty plain drawings of it added up to soft shadows, depth and
+  clean edges: `not-in-the-script`, `sheet`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
