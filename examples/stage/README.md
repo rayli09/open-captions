@@ -1,6 +1,6 @@
 # Finished pages
 
-Forty-five pages, each made for one clip. They are here to be read, not picked
+Forty-six pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
@@ -54,6 +54,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
+| [one-valley](one-valley.html) | A map you fly into: from the countries that make chips to the one town whose quartz they need, on paper with real mountains under a low lamp; needs free map data, listed in its comment |
 
 ## Tricks to lift out
 
@@ -127,6 +128,8 @@ Small pieces that work in any design.
 - Look along parallel lines, so that every rest is a drawing one could measure, and turn only by
   quarters, on the beat: `dead-straight`, `shot` and `look`.
 - Zoom into a drawing for ever, sharp at every depth, from two sizes of it: `log-of-a-film`, `film`.
+- Fly from the whole world into one valley in a single move, the middle going as fast as the scale
+  allows, and never quite stopping: `one-valley`, `STOPS` and `camera`.
 - Bend a whole picture into another shape with one formula, not a cross-fade: `log-of-a-film`, `frame`.
 
 **Type**
@@ -138,6 +141,8 @@ Small pieces that work in any design.
 - Words that sit on a curve and swell slowly through the cuts: `one-horizon`, `curved`.
 - Words folded by mirrors that open until they can be read: `kaleidoscope`, `fold` and `pane`.
 - Text and formulas written letter by letter, outline first and then ink: `log-of-a-film`, `write`.
+- Letters that lie on the land while the camera moves, or float just above it with a shadow so that they
+  stay readable: `one-valley`, `write` and `cut`; the ground under them gets quieter by itself, `calm`.
 - A caret that writes, a line dragged in by its frame, a word selected and typed over:
   `cursors-at-work`, `strike`, `hand` and `slot`.
 - Words built from small tiles, lamps or signs, burning if you like: `torn-signal`, `cells`.
@@ -257,6 +262,10 @@ Small pieces that work in any design.
 - Thousands of small drawings that never run to grey: a printed one up close gives way to one of
   flat paper: `drawn-to-scale`, `near` and `far`.
 - Photocopied paper baked once and shared by every sheet: `drawn-to-scale`, `dust`.
+- Real mountains from free elevation files, read in the page, seen through a lens and lit low:
+  `one-valley`, `heights`, `high` and `seen`.
+- Ink that sits in the tooth of the paper, folds in the sheet, contours and lines that follow a coast:
+  `one-valley`, `SHADER`.
 - A product drawn by code, from solids with bevels, holes, print and true soft shadows:
   `dead-straight`, `map` and `look`. The same solids, pulled apart by one distance: `PULLED`.
 - A curved glass surface, rings and rim sharp at any size, from one equation for each pixel; drawings can
