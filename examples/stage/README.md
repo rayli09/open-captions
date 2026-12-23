@@ -101,6 +101,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [same-five-stars](same-five-stars.html) | A planetarium show: five real stars are an M at six in the evening and a W at six in the morning, and then the lights go up and the sky was a ceiling; needs no footage |
 | [late-for-lunch](late-for-lunch.html) | A nature film in one drop of rain: a water bear is after her lunch, the sea dries up, nine years go by, and it rains; needs no footage |
 | [only-the-cards](only-the-cards.html) | A silent shadow film shown twice: the pictures are the same, but strips are pasted over the title cards, and the romance is a robbery; needs no footage |
+| [your-turn](your-turn.html) | A dull book about the edges of lawns; when its leaves run, a letter i drawn in the corners hops, loses its dot, writes that it was here, and leaves the rest to you; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -216,6 +217,8 @@ Small pieces that work in any design.
   of the tune: `late-for-lunch`, `WAY` and `TUNE`.
 - Find pictures that can be read two ways, and change only the words between them: `only-the-cards`,
   `CARDS`.
+- A flip book that is one: every leaf has its own drawing, made anew by a hand that shakes, and one sees
+  whichever leaf lies on top: `your-turn`, `GO`, `drawing` and `curve`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -352,6 +355,8 @@ Small pieces that work in any design.
   `edges`.
 - A printed card changed by hand: strips of other paper, a little crooked, over the words that had
   to go: `only-the-cards`, `board`.
+- A letter as a character, with hops, squeezes and a dot that can be lost: `your-turn`, `letter`, `hop` and
+  `HOPS`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
