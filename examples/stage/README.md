@@ -56,6 +56,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [plain-characters](plain-characters.html) | Everything is a character in a cell, 128 by 36: log lines become a sea at night, a lighthouse finds the one that matters, and a bell rings in the day; one function puts any drawing or footage into the grid; the page makes its own sound; needs no footage |
 | [the-day-goes-down](the-day-goes-down.html) | A loop with no seam: a sentence without an end on stairs that only go down and come back to the top, with one ball, one day and one scale that falls for ever; the page makes its own sound; needs no footage |
 | [if-in-life](if-in-life.html) | A game of go played by the rules, in which white's stones say LIFE and black's last moves take it letter by letter; the two lines are inked on the front of the board; the page makes its own sound; needs no footage |
+| [cut-open](cut-open.html) | A machine sawn open: from the Enter key through cable, glass, hall and cupboard into the chip and back with the first word, as one drawing to one scale, seventy metres to a millimetre; every part is sawn open in front of you, a red thread carries the question and the edge of the sheet is a ruler; colour only where the camera rests; the page makes its own sound; needs no footage |
 | [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
@@ -138,6 +139,7 @@ Small pieces that work in any design.
   the screen is its pitch: `dead-straight`, `NOES` and `no` in `stage.score`.
 - Data one can hear: a doubling is always three semitones, so that a straight line on a log chart is an even
   scale: `seconds-minutes-hours`, `note` in `stage.score`.
+- A zoom one can hear: a harp string for every 1.6 times nearer, so in climbs and out runs down: `cut-open`, `string`.
 - Steps that are alike sound alike: every pair is the same interval, eleven times over:
   `in-the-right-light`, `NOTE` in `stage.score`.
 - One spring that each new word pushes further: `two-person-chat`, `push` and
@@ -253,6 +255,10 @@ Small pieces that work in any design.
   quarters, on the beat: `dead-straight`, `shot` and `look`.
 - A scale that changes in plain sight: a dot leaves the frame first, then the axis runs after it, and one
   formula goes from linear to logarithmic without a jump: `seconds-minutes-hours`, `chart` and `BEND`.
+- One drawing for every distance: a parallel view in metres, parts that leave themselves out while small, line,
+  grain and hatching that keep their size, and a camera that only slides and zooms: `cut-open`, "The drawing kit" and `fly`.
+- In a fast flight the washes go and pale lines stay, and flow back on arrival; that also keeps a dark and light
+  drawing under three flashes a second: `cut-open`, `bare`.
 - Zoom into a drawing for ever, sharp at every depth, from two sizes of it: `log-of-a-film`, `film`.
 - Fly from the whole world into one valley in a single move, the middle going as fast as the scale
   allows, and never quite stopping: `one-valley`, `STOPS` and `camera`.
@@ -489,6 +495,8 @@ Small pieces that work in any design.
   `in-the-right-light`, `toward` and `LAMP`.
 - Shadows of thin things on a wall, softer the further they hang from it: `in-the-right-light`, `shadows`.
 - A page of a paper that shows one sentence and leaves the rest as grey bars: `in-the-right-light`, `print`.
+- Things that arrive closed and are sawn open, cut faces yellow with slanting lines: `cut-open`, `shut` and `box`.
+- Watercolour and an unsteady pen over any flat drawing, fixed to the sheet through a deep zoom: `cut-open`, "On paper".
 - Letters reflected in moving water: `out-of-the-sea`, `mirror`.
 - Solid letters from any font, with soft shadows and reflections:
   `standing-letters`, `distance` and `trace`.
@@ -591,6 +599,8 @@ Small pieces that work in any design.
   drawn: `one-dot`, `dot`.
 - Lines and labels on an axis that come and go by the room they have, whatever the scale:
   `seconds-minutes-hours`, `lines` and `STEPS`.
+- Labels tied to points of a drawing by a line, which stay on the sheet and keep their size: `cut-open`, `LABELS`.
+- A ruler along the edge that measures whatever is above it, from metres to microns: `cut-open`, `ruler`.
 - Shares shown as dots whose areas always add up to one dot: `one-dot`, `guess`.
 - A disc that falls apart into a sunflower, and spirals found in it by colour alone: `one-dot`, `crowd`.
 - An eye that is only two discs crossing, opened, shut and blinked by one number: `two-inks`, `eye`.
