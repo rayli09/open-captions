@@ -90,6 +90,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [leaving-out-leaving](leaving-out-leaving.html) | Every um, restart and slip kept: a sentence is written along its own tape, an editor cuts the slips out and plays what was meant, and then the pieces from the bench are joined and played as well; needs no footage; the page makes its own sound |
 | [since-this-morning](since-this-morning.html) | A page of comics that is one house in twelve panels: an old man looks for his glasses from morning till night, everybody can see where they are, and a cat walks back through the gutters to the first panel; needs no footage; the page makes its own sound |
 | [last-two-here](last-two-here.html) | The end credits of a film are about the last two people still in the cinema, and the gap between the two columns is the number of seats between them; needs no footage |
+| [one-cat](one-cat.html) | A wall of statements about a missing cat, whom every house calls by another name; the red thread between them is read one pin at a time, until the lamps go down and it has drawn him; then somebody pulls it out; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -235,6 +236,7 @@ Small pieces that work in any design.
   few milliseconds; far ones are smaller than a pixel and add up to a horizon: `eleven-millimetres`, `fly`.
 - Over a page full of contrast a glide flickers however slow it is; a jump of five frames with heavy blur does
   not: `since-this-morning`, `look`.
+- Something drawn in close-ups where nobody can see it is a drawing, then one step back: `one-cat`, `DAY`, `CALLS` and `VIEW`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -491,6 +493,9 @@ Small pieces that work in any design.
 - One function that prints a shape a little beside its black line with dots for shade, or as ink alone, or as blue
   pencil, so that a panel can be drawn, inked and printed from the same code: `since-this-morning`, `S`.
 - The text on the screen is the only lamp of a room: `last-two-here`, `lit` and `lampAt`.
+- The lamps go down for a big camera move, so that one lit thing is seen first and a hundred white sheets do not flicker
+  past: `one-cat`, `lit`.
+- Wool with two strands, hairs and a shadow beside it, and what it does when it is pulled off its pins: `one-cat`, `knit` and `path`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
