@@ -60,6 +60,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [one-valley](one-valley.html) | A map you fly into: from the countries that make chips to the one town whose quartz they need, on paper with real mountains under a low lamp; needs free map data, listed in its comment |
 | [to-do](to-do.html) | A trailer whose title cards are a to-do list: a felt pen crosses out the picture, the sound and the music, each gone when the pen lifts, and then ten seconds of silence; cut with `to-do.cut.json`; the page makes its own sound |
 | [words-gone-by](words-gone-by.html) | An upright cut for the phone, 77 s down to 35: the words are painted on a road that rolls under the picture, and a lit sign counts them as they go by; clear of the buttons phone apps lay on top; cut with `words-gone-by.cut.json`; the page makes its own sound |
+| [where-they-cross](where-they-cross.html) | Two languages at once, neither under the other: English runs across, Chinese runs down, and they cross at the word both have, which each puts at another place in the sentence; the two lines are the bars of a window onto the picture; for Chinese, Japanese or Korean with any language written across; cut with `where-they-cross.cut.json` |
 | [after-midnight](after-midnight.html) | A night of neon: pictures held and smeared like long exposures, coloured light on people and room, flat cards with letters too big for them, a small white subtitle |
 | [same-clay](same-clay.html) | One lump of clay, in two colours, is pressed into BAD, NOT BAD, ALMOST and at last GOOD; nothing is added, and how far the colours have run together shows how often it was tried; needs no footage; the page makes its own sound |
 | [now-here](now-here.html) | Real type, set backwards, prints WE ARE NOWHERE; one blank piece of metal is dropped in and it prints WE ARE NOW HERE, and that piece is the only one that leaves no mark; needs no footage; the page makes its own sound |
@@ -381,3 +382,7 @@ Small pieces that work in any design.
 - Turn one person's lamp down instead of laying a veil over them: `documentary-names`, the shader.
 - One outline whose corner turns into a tail, handed on to the last bubble: `two-person-chat`, `shape`.
 - A letter that slants from the loudness at its start to that at its end: `voice-weight`, `cut`.
+- Find where a word stands in a set line and hang a second line on it, both as large as the
+  frame allows: `where-they-cross`, `measure`.
+- One picture seen between bars of type, so no word needs a shadow or a box and no face is
+  covered: `where-they-cross`, `open` and `view`.
