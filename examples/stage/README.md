@@ -75,6 +75,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [home-is-delayed](home-is-delayed.html) | A whole life as one day on a split-flap departures board: school, the sea, the city, you; the remarks come back meaning something else, HOME is always delayed, and the last leaf left is a lit window; the page makes its own sound; needs no footage |
 | [one-sheet](one-sheet.html) | One strip of paper says I WILL NOT FORGET YOU; folding parts of it away makes it say the whole story first, from YOU to I WILL FORGET YOU, and the last fold that opens is NOT; needs no footage; the page makes its own sound |
 | [one-thing-leads](one-thing-leads.html) | A small board that says hi. falls against a larger one, and so on, each 1.7 times as large, up to marry me. and yes.; behind that a very small one is standing already; needs no footage; the page makes its own sound |
+| [pop-up-book](pop-up-book.html) | A pop-up book called A FIELD GUIDE: a field, in it a house, around it a street, around that a city; then the leaves go back, and there is a field; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -264,6 +265,8 @@ Small pieces that work in any design.
   the body is the letter: `moths-of-the-page`, `flight` and `moth`.
 - One sentence that holds others: each letter folds down its middle, and a phrase is only a list of the
   letters left open: `one-sheet`, `PHRASES`, `angle` and `stands`.
+- Letters that are buildings, drawn on a flat sheet and cut out where nothing is drawn: `pop-up-book`,
+  `word`, `inside` and `cut`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -420,6 +423,8 @@ Small pieces that work in any design.
 - A surface covered from the edge inwards in rows of its own sign, like tiles, and a first shot close enough to see it:
   `moths-of-the-page`, `wing`.
 - A day that goes across one flat object, as window light with a colour for each hour: `home-is-delayed`, `LIGHT`.
+- A pop-up that folds as paper does: one angle for each leaf, and what is glued between two leaves stays
+  parallel to both: `pop-up-book`, `leaf` and `sheets`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
