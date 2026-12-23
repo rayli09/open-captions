@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 use crate::server::{Serve, Server, KEY};
 
 const ORIGIN: &str = "http://stage.localhost";
-const PATIENCE: Duration = Duration::from_secs(60);
+const PATIENCE: Duration = Duration::from_secs(300);
 
 pub struct Chrome {
     child: Child,

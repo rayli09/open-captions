@@ -738,7 +738,6 @@ fn render(
     }
     if let Some(fonts) = std::env::var_os("OPEN_CAPTIONS_FONTS") {
         fonts::share(Path::new(&fonts));
-        away::stop_with_sender();
     }
     for fault in page::render(
         &stage,

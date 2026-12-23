@@ -102,16 +102,18 @@ pub fn render(host: &str, stage: &Stage, out: &Path, options: &[String]) -> Resu
     };
     let options: Vec<String> = options.iter().map(|o| quote(o)).collect();
     // Other Macs may send renders there too, so the places are kept there as well. A
-    // lock goes when its holder does, and 75 is what lockf says of a taken one.
+    // lock goes when its holder does, and 75 is what lockf says of a taken one. The input
+    // ends when the sender is gone: then everything started here stops, waiting or not.
     let script = format!(
         "cd {HOME} && read -r stage && printf '%s\\n' \"$stage\" > jobs/{job}/stage/stage.json && out=jobs/{job}/$$.mp4 && \
          export PATH=/opt/homebrew/bin:/usr/local/bin:$PATH OPEN_CAPTIONS_FONTS=$PWD/fonts {browser} || exit 1; \
+         exec 3<&0; trap 'rm -f $out; exit 1' TERM; {{ cat <&3; kill -- -$$; }} >/dev/null 2>&1 & sender=$!; \
          code=75; until \
          for lock in lock lock2 lock3; do \
          lockf -kst0 $lock nice ./oc render jobs/{job}/stage $out {} >/dev/null; code=$?; [ $code = 75 ] || break; done; \
          [ $code != 75 ]; do \
          [ $said ] || echo 'waiting: it is rendering three others' >&2; said=1; sleep 2; done; \
-         [ $code = 0 ] && cat $out; rm -f $out; exit $code",
+         [ $code = 0 ] && cat $out; rm -f $out; kill $sender; exit $code",
         options.join(" ")
     );
     let part = out.with_extension("part");
@@ -167,7 +169,7 @@ fn run(host: &str, script: &str, line: &str, output: File) -> Result<(), String>
         .spawn()
         .map_err(|e| format!("running ssh: {e}"))?;
     let mut stdin = child.stdin.take().ok_or("ssh gave no input")?;
-    // Left open until the end: when it closes early, the other side stops too.
+    // Left open until the end: when it closes, the other side stops.
     let sent = writeln!(stdin, "{line}");
     let status = child.wait().map_err(|e| format!("running ssh: {e}"))?;
     if status.code() == Some(LOST) {
@@ -179,14 +181,6 @@ fn run(host: &str, script: &str, line: &str, output: File) -> Result<(), String>
         return Err(format!("the render on {host} failed"));
     }
     Ok(())
-}
-
-/// On the other Mac: stops this program when the one that sent it here is gone.
-pub fn stop_with_sender() {
-    std::thread::spawn(|| {
-        let _ = std::io::copy(&mut std::io::stdin(), &mut std::io::sink());
-        std::process::exit(1);
-    });
 }
 
 fn ssh(host: &str) -> Command {
