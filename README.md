@@ -77,7 +77,7 @@ an ssh login without a password; `oc` sends the rest, your fonts included.
 `matte` needs a Mac. There are more tools for finding faces and free space,
 following the camera and matching a reference: see `oc --help`.
 
-[Fifty-one finished pages](examples/stage) show what is possible. Copy from them freely.
+[More than fifty finished pages](examples/stage) show what is possible. Copy from them freely.
 
 ## Learn more
 

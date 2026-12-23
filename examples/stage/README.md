@@ -1,11 +1,11 @@
 # Finished pages
 
-Fifty-one pages, each made for one clip. They are here to be read, not picked
+Pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
-the clip it was made for. The footage is not in this repository, except for
-`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table`, `two-inks`, `drawn-to-scale`, `open-secret`, `fade-by-hand`, `downhill`, `the-next-word`, `dead-straight`, `second-draft`, `seconds-minutes-hours` and `in-the-right-light`: you can make those from their comments.
+the clip it was made for. The footage is not in this repository; a page that
+"needs no footage" can be made from its comment alone.
 
 | Page | Idea |
 |---|---|

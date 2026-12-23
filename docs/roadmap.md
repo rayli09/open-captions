@@ -10,7 +10,7 @@ Plan: [dynamic-captions-plan.md](dynamic-captions-plan.md).
 
 - [x] Phase 1: one accepted shot on real footage
 - [ ] Phase 2: give the agent eyes; InVideo, Submagic and Motion rebuilt, the three VEED references are missing
-- [x] Library: fifty-one finished pages to learn from, and a skill that teaches the tools
+- [x] Library: more than fifty finished pages to learn from, and a skill that teaches the tools
 - [ ] Phase 3: range test ran, five different results with no code change; waiting for the verdict
 - [x] Phase 4: examples published; every look is a page, and the ASS engine, Python package and browser demo are deleted
 - [ ] `words` off the Mac, and before macOS 26: times must still be supplied
