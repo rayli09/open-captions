@@ -96,6 +96,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [effortless](effortless.html) | EFFORTLESS is embroidered in gold; the back shows the tangle that made it; then LESS is unpicked, and the holes stay; needs no footage; the page makes its own sound |
 | [worse-and-better](worse-and-better.html) | A very polite no is copied, larger each time, until nothing but no is left, huge and broken, on every colour of paper; needs no footage; the page makes its own sound |
 | [hardly](hardly.html) | A film for a perfume in which every word stays as long as the smell it names, and in the end there is an empty bottle's worth of light on a wall; needs no footage |
+| [are-you-up](are-you-up.html) | A voice message at a quarter past two: every version that is deleted slides off the phone and lies on the bed as light, still to be read; what is sent is "You up?"; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -203,6 +204,8 @@ Small pieces that work in any design.
   `SHOWINGS`.
 - A word that gets louder and more broken in sound as it does in print: `worse-and-better`, `word`.
 - A chord that loses a note with every word that goes: `hardly`, `stage.score`.
+- What is deleted does not go: each version slides off the screen and stays beside it, so that the viewer sees all
+  of them and the one it is for sees none: `are-you-up`, `TAKES` and `lay`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -523,6 +526,9 @@ Small pieces that work in any design.
   `every-cut-closer`, `stock`, `burnt` and `rotten`.
 - Inks that darken each other on plaster, and window light that goes from evening to a passing car
   to morning: `hardly`, `WORDS` and `window`.
+- Bedclothes with real folds, from threads a little too long for the bed: `are-you-up`, `sheet`.
+- A screen as the only lamp in a room, in any colour, with soft shadows, at the price of adding up seven
+  pictures: `are-you-up`, `seen`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the

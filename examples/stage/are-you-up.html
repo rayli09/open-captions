@@ -1,0 +1,265 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  A voice message at a quarter past two, on a phone in the bedclothes. Somebody holds the button, says it, and
+  throws it away; says it better, and throws that away; says nothing for two seconds, and throws that away too.
+  Whatever is deleted does not go: it slides off the screen and lies on the bed as light, all of it still to be
+  read. What is sent is "You up?". Then he records, and stops, and records, and stops: he is doing the same.
+  Suits a small private story, an app for messages or for sleep, a campaign about calling somebody, or any
+  film whose point is what was not said. Upright, needs no footage.
+  Why it works: the phone is the only lamp, so the room breathes with the voice, in one colour for each of the
+  two. The viewer sees all the drafts at once and he sees none. The longest hold is on the best one:
+  three seconds in which nothing happens, and then the slowest slide.
+  Change first, all at the top of the script: `TAKES` (thumb down, the words with their seconds, thumb up, and
+  where on the bed it lands), `BEGUN` (when the other one starts and stops), `HIM`, `CLOCK`, `CAMERA`, and the
+  colours `MINE` and `HIS`. A take with `slow` is let go unwillingly; `sent` goes up into the chat instead.
+  Craft: the bed is a real cloth, worked out once (`sheet`): threads a tenth too long for their bed, so that they must rise
+  in folds, pressed flat where the phone lies. How much of each of 24 pieces of the screen every spot of
+  it sees, shadows included, is kept in seven pictures (`seen`); a frame only adds them up in the colours of
+  the moment, so the soft light costs nothing. The words are one layer for each take, red for ink and green for which word it is;
+  `ink` shows each from the second it is said, on the glass and on the cloth alike, where it bends with the folds.
+  Layers: none. Font: the rounded system face of macOS. Needs `hear` in the shot, for the light and the bars.
+  Render with --shutter 180 --samples 14. The first picture of each browser takes some seconds.
+  The clip is black and has the voices only; the page puts them under a blanket and adds the room. Any voices will do, best real ones:
+    say -v Karen -r 150 -o a.aiff "Hey. [[slnc 350]] It's me. [[slnc 500]] I know it's late."
+    say -v Karen -r 158 -o b.aiff "About Sunday. [[slnc 450]] I was wrong. [[slnc 300]] And I knew it [[slnc 120]] while I was saying it."
+    say -v Karen -r 165 -o c.aiff "Okay. You were right. [[slnc 350]] Don't get used to it."
+    say -v Karen -r 135 -o d.aiff "I miss you, [[slnc 180]] you idiot."; say -v Karen -r 160 -o e.aiff "You up?"
+    say -v Daniel -r 150 -o f.aiff "No."
+    ffmpeg -f lavfi -i color=black:s=1080x1920:r=30 -i a.aiff -i b.aiff -i c.aiff -i d.aiff -i e.aiff -i f.aiff -filter_complex
+      "[1]adelay=1400[a];[2]adelay=6700[b];[3]adelay=13100[c];[4]adelay=21800[d];[5]adelay=29900[e];[6]adelay=41000[f];
+      [a][b][c][d][e][f]amix=6:normalize=0,apad" -t 44.5 night.mp4
+    oc stage night.mp4 shot --size 1080x1920 --words WORDS.json; oc hear shot
+  After the message in "Searching" (Aneesh Chaganty, 2018) that a father types, looks at and deletes: "Mom would be too."
+  Taken from it: a cut to nothing but the words, a wait longer than one dares, and deleting slower than writing.
+  The voice, the bed, the light and that nothing deleted goes away are this page's own. The people are invented.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+</style>
+<canvas id="film" width="1080" height="1920"></canvas>
+<script>
+  // ---------------------------------------------------------------- the night, take by take
+  // A take: thumb down, the words with the second each is heard, thumb up. `lies` is where on the bed
+  // it ends up: x, y from the middle of the phone, and how it is turned, in degrees.
+  const TAKES = [
+    { from: 1.2, till: 5.6, lies: [-330, -1010, -13], lines: [["Hey.", 1.47], ["It's", 2.52, "me.", 2.72], ["I", 3.84, "know", 3.98, "it's", 4.26, "late.", 4.45]] },
+    { from: 6.4, till: 12.1, lies: [345, -985, 8], lines: [["About", 6.7, "Sunday.", 7.08], ["I", 8.17, "was", 8.3, "wrong.", 8.46], ["And", 9.45, "I", 9.65, "knew", 9.78, "it", 9.98], ["while", 10.32, "I", 10.55, "was", 10.7], ["saying", 10.89, "it.", 11.28]] },
+    { from: 12.85, till: 16.9, lies: [-345, 985, 7], lines: [["Okay.", 13.11], ["You", 13.89, "were", 14.05, "right.", 14.2], ["Don't", 15.24, "get", 15.53], ["used", 15.72, "to", 15.88, "it.", 15.98]] },
+    { from: 17.6, till: 20.5, lies: [560, 120, 82], lines: [["0:02", 20.5]] },
+    { from: 21.3, till: 26.8, slow: 2.3, lies: [395, 1020, -9], lines: [["I", 21.78, "miss", 21.92, "you,", 22.2], ["you", 22.8, "idiot.", 22.98]] },
+    { from: 29.5, till: 31.0, sent: true, lines: [["You", 29.9, "up?", 30.06]] },
+    { from: 41.0, till: 41.8, his: true, lines: [["No.", 41.0]] },
+  ];
+  const HIM = "Jonas", BEGUN = [[34.6, 36.1], [36.9, 38.7], [39.4, 40.6]];   // he records, and stops, and records
+  const SLEEP = [32.1, 34.4];                                                // the phone goes dark by itself, and wakes
+  const CLOCK = [[0, "02:14"], [6, "02:15"], [12.5, "02:16"], [17.3, "02:17"], [21, "02:18"], [29, "02:21"], [34.4, "02:22"]];
+  const MINE = [1, .21, .085], HIS = [.16, 1, .50], IDLE = [.42, .5, .72];    // the colour of each light
+  const CAMERA = [[0, 1.5, 0, -20], [5.6, 1.5, 0, -20], [7.0, 1.32, 0, -20], [12.1, 1.32, 0, -20], [13.4, 1.18, 0, -10], [16.9, 1.18, 0, -10], [18.0, 1.1, 0, 0], [20.5, 1.1, 0, 0], [21.6, 1.2, 0, 0], [26.6, 1.3, 0, -20], [29.2, 1.0, 0, 0], [31.4, .98, 0, 0], [33.6, .715, 0, 0], [34.5, .715, 0, 0], [36.4, 1.0, 0, -70], [39.8, 1.04, 0, -80], [41.0, 1.2, -10, -130], [44.5, 1.25, -14, -140]];
+
+  // ---------------------------------------------------------------- small tools
+  const W = 1080, H = 1920, HALF = [900, 1600];            // the bed that is worked out, in the phone's points
+  const TILT = -5 * Math.PI / 180, PHONE = [310, 650];
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+  const mix = (a, b, p) => a + (b - a) * p, part = (t, a, b) => clamp((t - a) / (b - a));
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const FONT = (size, weight = 600) => `${weight} ${size}px ui-rounded, "SF Pro Rounded", "Avenir Next", sans-serif`;
+  const recording = (t) => TAKES.find((k) => !k.his && t >= k.from && t < k.till);
+
+  // ---------------------------------------------------------------- the bed: a sheet with too much cloth in it
+  // Points held together by threads a little longer than the space they have, so that the cloth must rise in
+  // folds. It falls, lies on the bed, and is pressed flat where the phone lies.
+  function sheet() {
+    const under = (x, y) => { const c = Math.cos(TILT), s = Math.sin(TILT), a = Math.abs(x * c + y * s) - PHONE[0] - 6, b = Math.abs(y * c - x * s) - PHONE[1] - 6; return a < 0 && b < 0; };
+    let nx = 61, ny = 108, X, Y, Z;
+    const grid = (n, m) => [new Float32Array(n * m), new Float32Array(n * m), new Float32Array(n * m)];
+    const relax = (steps, rounds, more, stiff) => {
+      const n = nx * ny, sx = 2 * HALF[0] * 1.06 / (nx - 1), sy = 2 * HALF[1] * 1.06 / (ny - 1), P = [X.slice(), Y.slice(), Z.slice()];
+      const pull = (a, b, rest, k, push) => { const dx = X[b] - X[a], dy = Y[b] - Y[a], dz = Z[b] - Z[a], d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6; if (push && d > rest) return; const f = (d - rest) / d * k * .5; X[a] += dx * f; Y[a] += dy * f; Z[a] += dz * f; X[b] -= dx * f; Y[b] -= dy * f; Z[b] -= dz * f; };
+      for (let s = 0; s < steps; s++) {
+        const grow = 1 + (more - 1) * Math.min(1, (s + 1) / steps * 1.6), rx = sx * grow, ry = sy * grow, diag = Math.hypot(rx, ry);
+        for (let i = 0; i < n; i++) { const vx = (X[i] - P[0][i]) * .9, vy = (Y[i] - P[1][i]) * .9, vz = (Z[i] - P[2][i]) * .9 - .35; P[0][i] = X[i]; P[1][i] = Y[i]; P[2][i] = Z[i]; X[i] += vx; Y[i] += vy; Z[i] += vz; }
+        for (let r = 0; r < rounds; r++) {
+          for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const i = y * nx + x;
+            if (x < nx - 1) pull(i, i + 1, rx, 1); if (y < ny - 1) pull(i, i + nx, ry, 1);
+            if (x < nx - 1 && y < ny - 1) { pull(i, i + nx + 1, diag, .35); pull(i + 1, i + nx, diag, .35); }
+            if (x < nx - 2) pull(i, i + 2, rx * 2, stiff, true); if (y < ny - 2) pull(i, i + 2 * nx, ry * 2, stiff, true); }
+          for (let i = 0; i < n; i++) { const x = i % nx, y = i / nx | 0; if (x === 0 || x === nx - 1) X[i] = (x / (nx - 1) * 2 - 1) * HALF[0] * 1.06; if (y === 0 || y === ny - 1) Y[i] = (y / (ny - 1) * 2 - 1) * HALF[1] * 1.06;
+            if (Z[i] < 0) { Z[i] = 0; X[i] = mix(X[i], P[0][i], .3); Y[i] = mix(Y[i], P[1][i], .3); } if (under(X[i], Y[i]) && Z[i] > 2) Z[i] = mix(Z[i], 2, .5); }
+        }
+      }
+    };
+    [X, Y, Z] = grid(nx, ny);
+    const bumps = Array.from({ length: 60 }, () => [(rnd() * 2 - 1) * 1000, (rnd() * 2 - 1) * 1700, 60 + rnd() * 160, rnd() * 46, rnd() * 3.14, 1 + rnd() * 3]);
+    for (let i = 0; i < nx * ny; i++) { X[i] = ((i % nx) / (nx - 1) * 2 - 1) * HALF[0] * 1.06; Y[i] = ((i / nx | 0) / (ny - 1) * 2 - 1) * HALF[1] * 1.06;
+      for (const [bx, by, r, h, a, long] of bumps) { const dx = X[i] - bx, dy = Y[i] - by, u = (dx * Math.cos(a) + dy * Math.sin(a)) / long, v = dy * Math.cos(a) - dx * Math.sin(a); Z[i] += h * Math.exp(-(u * u + v * v) / r / r); } }
+    relax(170, 6, 1.12, .8);
+    // Twice as fine, and again.
+    for (const [steps, rounds, more, stiff] of [[40, 6, 1.12, .9], [10, 5, 1.12, .9]]) { const mx = nx * 2 - 1, my = ny * 2 - 1, G = grid(mx, my), at = (A, x, y) => { const x0 = x >> 1, y0 = y >> 1, x1 = x0 + (x & 1), y1 = y0 + (y & 1); return (A[y0 * nx + x0] + A[y0 * nx + x1] + A[y1 * nx + x0] + A[y1 * nx + x1]) / 4; };
+      for (let y = 0; y < my; y++) for (let x = 0; x < mx; x++) { const i = y * mx + x; G[0][i] = at(X, x, y); G[1][i] = at(Y, x, y); G[2][i] = at(Z, x, y) + (rnd() - .5) * .3; }
+      [X, Y, Z] = G; nx = mx; ny = my; relax(steps, rounds, more, stiff); }
+    return { X, Y, Z, nx, ny };
+  }
+
+  // ---------------------------------------------------------------- the words of each take, once and for all
+  // One layer for each: red is ink, green says which word it belongs to, so that the shader can show each when it is said.
+  const SW = 1240, SH = 1240, UNIT = 2;                     // a layer is 620 points square
+  const starts = new Float32Array(7 * 16).fill(1e3);
+  const layers = TAKES.map((take, k) => {
+    const c = new OffscreenCanvas(SW, SH), g = c.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#000"; g.fillRect(0, 0, SW, SH); g.scale(UNIT, UNIT); g.globalCompositeOperation = "lighter"; g.textBaseline = "alphabetic";
+    const quiet = k === 3, size = quiet ? 64 : take.sent ? 74 : take.his ? 150 : 82, step = size * 1.1, left = 34, n = take.lines.length, bars = 60, top = 310 - ((n - 1) * step + (n ? bars : 0)) / 2 + size * .33; let index = 0; g.font = FONT(size, 700);
+    take.words = []; take.wide = Math.max(...take.lines.map((l) => g.measureText(l.filter((_, i) => i % 2 === 0).join(" ")).width));
+    take.lines.forEach((line, row) => { let x = left; for (let i = 0; i < line.length; i += 2) { const word = line[i], wide = g.measureText(word).width, y = top + row * step; starts[k * 16 + index] = Math.round(line[i + 1] * stage.fps) / stage.fps;
+      g.fillStyle = "#f00"; g.fillText(word, x, y); g.fillStyle = `rgb(0,${index * 16 + 8},0)`; const edge = i ? x - 6 : 0; g.fillRect(edge, y - size * .84, x + wide + size * .25 - 6 - edge, row < n - 1 ? step : size * .84 + bars - 12); take.words.push([word, starts[k * 16 + index]]); x += wide + size * .25; index++; } });
+    // The bars under them: how loud it was. They come from left to right, as it is recorded.
+    const y = n ? top + (n - 1) * step + bars + 12 : 310, long = take.sent ? 230 : 540, count = Math.round(long / 9), over = take.till - take.from; g.fillStyle = `rgb(0,${15 * 16 + 8},0)`; g.fillRect(0, y - 24, 620, 60); g.fillStyle = "#c00";
+    if (!take.his) for (let i = 0; i < count; i++) { const t = take.from + (i + .5) / count * over, h = (quiet ? 5 : 3) + 40 * Math.max(0, stage.loud(t) - .35) * (.55 + .45 * Math.abs(Math.sin(i * 2.7 + k))); g.beginPath(); g.roundRect(left + i / count * long, y - h / 2, 4.6, h, 2.3); g.fill(); }
+    return c;
+  });
+
+  // ---------------------------------------------------------------- what else is on the phone
+  const ui = new OffscreenCanvas(1240, 2600), pen = ui.getContext("2d"); let shown = "";
+  function interfaceAt(t) {
+    const take = recording(t), secs = take ? Math.floor(t - take.from) : -1, busy = BEGUN.some(([a, b]) => t >= a && t < b), clock = CLOCK.findLast(([at]) => t >= at)[1], sent = t > 31.3, got = t >= 40.8, key = [secs, busy, clock, sent, got].join();
+    if (key === shown) return false; shown = key; const g = pen; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 1240, 2600); g.setTransform(2, 0, 0, 2, 620, 1300);
+    const say = (text, x, y, size, colour, align = "center", weight = 600) => { g.font = FONT(size, weight); g.textAlign = align; g.fillStyle = colour; g.fillText(text, x, y); };
+    say(clock, 0, -572, 27, "#8d93a8"); say(HIM, 0, -508, 48, "#dfe3ee"); say(got ? "here" : busy ? "awake" : "last seen 02:11", 0, -468, 25, busy || got ? "#5fd9a0" : "#6d7387");
+    // His last one, from Sunday.
+    g.fillStyle = "#3f7d62"; for (let i = 0; i < 34; i++) { const h = 5 + 30 * Math.abs(Math.sin(i * 1.7) * Math.sin(i * .37 + .6)); g.beginPath(); g.roundRect(-262 + i * 8.4, -392 - h / 2, 4.6, h, 2.3); g.fill(); } say("Sunday  0:41", 40, -384, 25, "#5b6f68", "left");
+    if (busy) say(`${HIM} is recording …`, -262, 40, 47, "#7df0b9", "left", 700); if (sent) say("sent", 262, -168, 24, "#75665f", "right");
+    if (take) { say(`0:0${secs}`, 0, 372, 40, "#ffd9cb"); say("slide to delete", 0, 598, 27, "#a5796a"); } else if (!sent) say("hold to talk", 0, 598, 27, "#6d7387");
+    return true;
+  }
+
+  // ---------------------------------------------------------------- light
+  const gl = document.getElementById("film").getContext("webgl2", { antialias: false, preserveDrawingBuffer: true }); gl.getExtension("EXT_color_buffer_float"); gl.getExtension("OES_texture_float_linear");
+  const program = (vs, fs) => { const p = gl.createProgram(); for (const [kind, code] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(kind); gl.shaderSource(s, "#version 300 es\nprecision highp float; precision highp int; precision highp sampler2DArray;\n" + code); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.log(gl.getShaderInfoLog(s)); gl.attachShader(p, s); } gl.bindAttribLocation(p, 0, "p"); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.log(gl.getProgramInfoLog(p)); const u = {}; return { p, at: (n) => u[n] ??= gl.getUniformLocation(p, n) }; };
+  const texture = (w, h, inside = gl.RGBA16F, type = gl.HALF_FLOAT) => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, inside, w, h, 0, gl.RGBA, type, null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return x; };
+  const into = (...list) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); list.forEach((x, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, x, 0)); gl.drawBuffers(list.map((_, i) => gl.COLOR_ATTACHMENT0 + i)); return f; };
+  const bind = (unit, x, kind = gl.TEXTURE_2D) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(kind, x); };
+  const FULL = "in vec2 p; out vec2 at; void main() { at = p; gl_Position = vec4(p * 2. - 1., 0, 1); }";
+  const square = gl.createVertexArray(); gl.bindVertexArray(square); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const BW = 900, BH = 1600, COLS = 3, ROWS = 8;
+  const HASH = "float hash(vec2 q) { vec3 a = fract(vec3(q.xyx) * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); } float soft(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }\n";
+  const PLACE = `const vec2 HALF = vec2(${HALF}.), PH = vec2(${PHONE}.); mat2 turn(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }\n`.replace(/(\d+),(\d+)\./g, "$1.,$2.");
+
+  // The cloth seen from above: how high it is, then smoothed a little.
+  const high = texture(BW, BH, gl.RGBA32F, gl.FLOAT), even = texture(BW, BH, gl.RGBA32F, gl.FLOAT);
+  { const { X, Y, Z, nx, ny } = sheet(), points = new Float32Array(nx * ny * 3), list = new Uint32Array((nx - 1) * (ny - 1) * 6); let k = 0;
+    for (let i = 0; i < nx * ny; i++) { points[i * 3] = X[i]; points[i * 3 + 1] = Y[i]; points[i * 3 + 2] = Z[i]; }
+    for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++) { const i = y * nx + x; list.set([i, i + 1, i + nx, i + 1, i + nx + 1, i + nx], k); k += 6; }
+    const raise = program(PLACE + "in vec3 p; out float z; void main() { z = p.z; gl_Position = vec4(p.xy / HALF, -p.z / 1000., 1); }", "in float z; out vec4 o; void main() { o = vec4(z, 0, 0, 1); }"), mesh = gl.createVertexArray();
+    const f = into(high); gl.bindVertexArray(mesh); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, list, gl.STATIC_DRAW);
+    const deep = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, deep); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, BW, BH); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, deep);
+    gl.viewport(0, 0, BW, BH); gl.useProgram(raise.p); gl.enable(gl.DEPTH_TEST); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.drawElements(gl.TRIANGLES, list.length, gl.UNSIGNED_INT, 0); gl.disable(gl.DEPTH_TEST);
+    const blur = program(FULL, HASH + "in vec2 at; out vec4 o; uniform sampler2D high; void main() { vec2 e = 1. / vec2(textureSize(high, 0)); float s = 0., w = 0.; for (int y = -9; y <= 9; y++) for (int x = -9; x <= 9; x++) { float k = exp(-float(x * x + y * y) / 26.); s += k * texture(high, at + vec2(x, y) * e).r; w += k; } vec2 q = at * vec2(1800, 3200); float small = soft(q / 40.) * 1.2; o = vec4(s / w + small, 0, 0, 1); }");
+    into(even); gl.bindVertexArray(square); gl.useProgram(blur.p); bind(0, high); gl.uniform1i(blur.at("high"), 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  // How much of each of 24 pieces of the screen every spot of the bed can see, and of the window. This never
+  // changes, so it is worked out once, with shadows; a frame only adds the pieces up in their colours.
+  const seen = Array.from({ length: 7 }, () => texture(BW, BH));
+  { const look = program(FULL, HASH + PLACE + `in vec2 at; layout(location = 0) out vec4 o[7]; uniform sampler2D high; uniform float pass;
+    float up(vec2 q) { return texture(high, q / HALF * .5 + .5).r; }
+    void main() { vec2 q = (at * 2. - 1.) * HALF; float z = up(q), e = 2.2; vec3 n = normalize(vec3(up(q - vec2(e, 0)) - up(q + vec2(e, 0)), up(q - vec2(0, e)) - up(q + vec2(0, e)), 2. * e));
+      vec4 a[6];
+      for (int k = 0; k < 24; k++) { vec2 j = vec2(hash(gl_FragCoord.xy + pass * 17. + float(k)), hash(gl_FragCoord.yx + pass * 31. + float(k) * 3.)), s = ((vec2(k % 3, k / 3) + j) / vec2(3, 8) * 2. - 1.) * PH * .95; s = turn(${TILT}) * s;
+        vec3 d = vec3(s, 13.) - vec3(q, z + 1.); float r = length(d); d /= r; float f = max(dot(n, d), 0.) * max(-d.z, 0.) * 40000. / (r * r + 900.); 
+        if (f > 1e-5) { float open = 1.; for (int i = 1; i < 26; i++) { float g = (float(i) - hash(gl_FragCoord.xy + float(i + k) + pass)) / 25.; g *= g; vec3 at3 = vec3(q, z + 1.) + d * r * g * .98; open = min(open, 1. - smoothstep(0., 5., up(at3.xy) - at3.z)); } f *= open; }
+        a[k / 4][k % 4] = f; }
+      // the window: a little moon from the upper left, and the sky above, less of it in the folds
+      vec3 m = normalize(vec3(-.72, -.5, .42)); float lit = max(dot(n, m), 0.), sky = 0.; for (int i = 1; i < 40; i++) { float g = float(i) * 6.; lit *= 1. - smoothstep(0., 9., up(q + m.xy * g) - z - 1. - m.z * g) * .5; }
+      for (int i = 0; i < 10; i++) { float a = (float(i) + hash(gl_FragCoord.xy + pass * 7.)) * .628; vec2 v = vec2(cos(a), sin(a)); float most = 0.; for (int s = 1; s < 9; s++) most = max(most, (up(q + v * float(s * s) * 2.2) - z) / (float(s * s) * 2.2)); sky += 1. / (1. + most * most * 3.); }
+      o[6] = vec4(lit, sky / 10., n.xy); o[0] = a[0] / 16.; o[1] = a[1] / 16.; o[2] = a[2] / 16.; o[3] = a[3] / 16.; o[4] = a[4] / 16.; o[5] = a[5] / 16.; o[6] /= 16.; }`.replace("turn(" + TILT + ")", `turn(${TILT.toFixed(6)})`));
+    into(...seen); gl.useProgram(look.p); bind(0, even); gl.uniform1i(look.at("high"), 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = 0; i < 16; i++) { gl.uniform1f(look.at("pass"), i); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.flush(); } gl.disable(gl.BLEND);
+  }
+  const words = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, words); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 8, gl.RGBA8, SW, SH, 7); layers.forEach((c, k) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k, SW, SH, 1, gl.RGBA, gl.UNSIGNED_BYTE, c)); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, gl.CLAMP_TO_EDGE);
+  const face = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, face); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+
+  const film = program(FULL, HASH + PLACE + `in vec2 at; out vec4 o; uniform sampler2D s0, s1, s2, s3, s4, s5, s6, face; uniform sampler2DArray words;
+    uniform float time, zoom, tilt, level, on, his, press; uniform vec2 eye; uniform vec3 patches[24], total, mine, his3, idle; uniform float starts[112]; uniform vec4 put[7], how[7];
+    float box(vec2 q, vec2 b, float r) { q = abs(q) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+    // The ink of one take at a spot: only the words that have been said.
+    float ink(int k, vec2 q, float blur) { vec4 p = put[k]; vec2 v = turn(-p.z) * (q - p.xy) / p.w / 620. + .5; if (how[k].x <= 0. || any(lessThan(v, vec2(0))) || any(greaterThan(v, vec2(1)))) return 0.;
+      vec4 c = textureLod(words, vec3(v, k), max(blur, log2(2. / zoom / p.w))); if (how[k].z > .5) return c.r; int w = int(textureLod(words, vec3(v, k), 0.).g * 255. / 16.);
+      return c.r * (w == 15 ? step((v.x * 620. - 34.) / (k == 5 ? 230. : 540.), how[k].y) : smoothstep(-.001, .09, time - starts[k * 16 + w])); }
+    void main() { vec2 q = (vec2(at.x, 1. - at.y) - .5) * vec2(1080, 1920) / zoom + eye; vec2 b = q / HALF * .5 + .5, l = turn(-tilt) * q; float edge = 1. / zoom;
+      // the bed
+      vec4 w = texture(s6, b), a[6]; a[0] = texture(s0, b); a[1] = texture(s1, b); a[2] = texture(s2, b); a[3] = texture(s3, b); a[4] = texture(s4, b); a[5] = texture(s5, b);
+      vec3 light = vec3(0); for (int k = 0; k < 24; k++) light += a[k / 4][k % 4] * patches[k];
+      float weave = .93 + .07 * sin(q.x * 2.1 + soft(q * .3) * 2.) * sin(q.y * 2.1 + soft(q.yx * .3) * 2.) + (hash(floor(q * .9)) - .5) * .05; vec3 cloth = vec3(.80, .78, .80) * weave;
+      vec3 c = cloth * (light * 13. + total * .05 * w.y + vec3(.030, .046, .098) * w.x * .30 + vec3(.010, .014, .030) * w.y * .16);
+      // words that lie on it bend with the folds, shine, and light the cloth round them
+      vec2 bent = q - w.zw * 6.; float phone = box(l, PH, 74.);
+      for (int k = 0; k < 7; k++) { if (how[k].x <= 0.) continue; float lies = how[k].z; vec3 own = k == 6 ? his3 : mine, hot = mix(own, vec3(1., .86, .74), .75 * (1. - how[k].w)); if (k == 6) hot = mix(his3, vec3(.9, 1., .95), .6);
+        if (phone > 0.) { float shine = ink(k, q + w.zw * 26., 4.5) + ink(k, q + w.zw * 50., 5.8) * 1.4; c += cloth * own * shine * how[k].x * .95 * lies; c += hot * ink(k, bent, 0.) * how[k].x * (.75 + .25 * w.y) * 1.5; } }
+      // the phone
+      float rim = smoothstep(edge, -edge, phone), glass = smoothstep(edge, -edge, phone + 7.), lit = smoothstep(edge, -edge, phone + 17.);
+      c *= 1. - .75 * smoothstep(26., 0., phone) * (1. - rim) ; 
+      vec3 body = (total * .35 + vec3(.012, .015, .024)) * (.35 + .65 * smoothstep(-7., 0., phone)); c = mix(c, body, rim); c = mix(c, vec3(.0016, .0018, .0024), glass);
+      vec3 s = vec3(0); vec2 ring = l - vec2(0, 478.); float d = length(ring), r = 58. + 16. * press + 26. * level * press;
+      s += mine * press * (.09 + .26 * level) * (exp(-d * d / 90000.) + .28 * exp(-abs(l.y - 478.) / 420.)); s += mine * press * (smoothstep(edge, -edge, d - r) * 1.15 + .5 * exp(-max(d - r, 0.) / 26.)); s += idle * (1. - press) * (1. - smoothstep(0., 1., his * 2.)) * .5 * smoothstep(edge * 1.2, 0., abs(d - 58.) - 2.5);
+      s += idle * .004; s += his3 * his * (.02 + .10 * exp(-dot(l + vec2(60, 60), l + vec2(60, 60)) / 160000.));
+      vec4 u = texture(face, l / PH * .5 + .5); s += pow(u.rgb, vec3(2.2)) * 1.1 * step(abs(l.x), PH.x);
+      for (int k = 0; k < 7; k++) { if (how[k].x <= 0.) continue; vec3 own = k == 6 ? his3 : mine, hot = k == 6 ? mix(his3, vec3(.9, 1., .95), .55) : mix(own, vec3(1., .90, .82), .82 * (1. - how[k].w)); s += (hot * ink(k, q, 0.) * 1.5 + own * ink(k, q, 5.) * .16) * how[k].x; }
+      c = mix(c, s * on, lit); 
+      vec2 v = at - .5; c *= 1. - dot(v, v) * .5; c = 1. - exp(-c * 1.9); c = pow(max(c, 0.), vec3(1. / 2.2)); c += (hash(gl_FragCoord.xy + floor(time * 30.) * 71.3) - .5) * .022; o = vec4(c, 1); }`);
+
+  // ---------------------------------------------------------------- where everything is, at a moment
+  const inPhone = (x, y) => [x * Math.cos(TILT) - y * Math.sin(TILT), x * Math.sin(TILT) + y * Math.cos(TILT)];
+  function lay(take, t) {                                  // x, y, turn, size; shine, how much is recorded, lies on the bed, ember
+    const home = inPhone(0, take.his ? 0 : -40), done = clamp((t - take.from) / (take.till - take.from));
+    if (take.his) return [[...inPhone(28, 10), TILT, 1], [smooth(part(t, 40.8, 40.95)), 1, 0, 0]];
+    if (t < take.from) return [[...home, TILT, 1], [0, 0, 0, 0]];
+    if (take.sent) { const p = smooth(part(t, take.till, take.till + .45)), to = inPhone(262 - (take.wide - 276) * .62, -250); return [[mix(home[0], to[0], p), mix(home[1], to[1], p), TILT, mix(1, .62, p)], [mix(1, .55, p), done, 0, p * .55]]; }
+    const long = take.slow ?? 1.25, p = part(t, take.till, take.till + long);
+    if (!p) return [[...home, TILT, 1], [1, done, 0, 0]];
+    // Pushed by a thumb and let go: to the left over the edge, then sliding until the cloth has stopped it.
+    const e = take.slow ? smooth(p / .42) * .16 + (p > .5 ? (1 - (1 - (p - .5) / .5) ** 3) * .84 : 0) : 1 - (1 - p ** 1.6) ** 3, [x, y, turn] = take.lies, side = x < 0 ? -1 : 1, by = [home[0] + side * 1150, home[1]], a = (1 - e) ** 2, b = 2 * e * (1 - e), c = e * e;
+    const cool = smooth((t - take.till - long * .5) / 5), dark = part(t, SLEEP[0], SLEEP[0] + 1.2);
+    const last = 1 - .8 * smooth(part(t, 41.8, 43.8));      // answered: they may go out now
+    return [[a * home[0] + b * by[0] + c * x, a * home[1] + b * by[1] + c * y, mix(TILT, turn * Math.PI / 180, e), 1], [mix(1, .62, smooth(p * 1.8)) * mix(1, .65, cool) * mix(1, 1.15, dark) * last, 1, smooth(e * 3), smooth(p * 1.4)]];
+  }
+
+  stage.draw((t) => {
+    const take = recording(t), talk = take ? clamp(stage.loud(t) * .55 + stage.loud(t - .05) * .3 + stage.loud(t - .1) * .15) : 0, near = (a, b) => smooth(part(t, a, a + .16)) * (1 - smooth(part(t, b, b + .3)));
+    const press = Math.max(...TAKES.filter((k) => !k.his).map((k) => near(k.from - .05, k.till))), level = talk * .9;
+    const awake = smooth(part(t, .25, .7)) * (1 - .55 * smooth(part(t, SLEEP[0] - .9, SLEEP[0] - .3))) * (1 - smooth(part(t, SLEEP[0], SLEEP[0] + .25))) + smooth(part(t, SLEEP[1], SLEEP[1] + .22));
+    const busy = Math.max(...BEGUN.map(([a, b]) => near(a, b))), voice = t >= 40.8 ? .5 + .9 * stage.loud(t) * (t < 42.2) : 0, his = Math.max(busy * (.38 + .06 * Math.sin(t * 5)), smooth(part(t, 40.8, 41.0)) * voice * .8);
+    // The colour of each piece of the screen, by the same rule as the picture of it.
+    const patches = new Float32Array(72), total = [0, 0, 0];
+    for (let k = 0; k < 24; k++) { const x = ((k % 3 + .5) / 3 * 2 - 1) * PHONE[0], y = ((Math.floor(k / 3) + .5) / 8 * 2 - 1) * PHONE[1], d2 = x * x + (y - 478) ** 2, me = press * (.09 + .26 * level) * (Math.exp(-d2 / 90000) + .28 * Math.exp(-Math.abs(y - 478) / 420)) + press * .30 * Math.exp(-d2 / 14000) + press * .035, him = his * (.10 + .2 * Math.exp(-((x + 60) ** 2 + (y + 60) ** 2) / 160000));
+      for (let c = 0; c < 3; c++) { const v = (MINE[c] * me + HIS[c] * him + IDLE[c] * .05) * clamp(awake); patches[k * 3 + c] = v; total[c] += v / 24; } }
+    if (interfaceAt(t)) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, face); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ui); gl.generateMipmap(gl.TEXTURE_2D); }
+    const next = Math.max(1, CAMERA.findIndex(([at]) => at > t)), i = t >= CAMERA.at(-1)[0] ? CAMERA.length - 1 : next, A = CAMERA[i - 1], B = CAMERA[i], p = smooth(part(t, A[0], B[0])), zoom = Math.exp(mix(Math.log(A[1]), Math.log(B[1]), p));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(film.p); gl.bindVertexArray(square);
+    seen.forEach((x, k) => { bind(k, x); gl.uniform1i(film.at("s" + k), k); }); bind(7, face); gl.uniform1i(film.at("face"), 7); bind(8, words, gl.TEXTURE_2D_ARRAY); gl.uniform1i(film.at("words"), 8);
+    const one = { time: t, zoom, tilt: TILT, level, on: clamp(awake), his, press }; for (const k in one) gl.uniform1f(film.at(k), one[k]);
+    gl.uniform2f(film.at("eye"), mix(A[2], B[2], p) + Math.sin(t * .5) * 5, mix(A[3], B[3], p) + Math.sin(t * .37 + 1) * 6); gl.uniform3fv(film.at("patches"), patches); gl.uniform3fv(film.at("total"), total); gl.uniform3fv(film.at("mine"), MINE); gl.uniform3fv(film.at("his3"), HIS); gl.uniform3fv(film.at("idle"), IDLE); gl.uniform1fv(film.at("starts"), starts);
+    const put = [], how = []; for (const k of TAKES) { const [a, b] = lay(k, t); put.push(...a); how.push(...b); } gl.uniform4fv(film.at("put"), put);
+    const paint = () => { gl.uniform4fv(film.at("how"), how); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+    const said = TAKES.flatMap((k, i) => i === 3 ? [] : k.words.map(([word, at]) => [word, at, k.till + .6])).filter(([, at, gone]) => t >= at - .001 && t < gone).map(([word]) => word).join(" ");
+    const all = how.slice(); for (let k = 0; k < 28; k += 4) how[k] = 0; paint(); all.forEach((v, k) => how[k] = v); stage.says(said, paint);
+  });
+
+  // ---------------------------------------------------------------- the sound: a voice under a blanket, the room, a thumb
+  stage.score((audio, voice) => {
+    const PER = audio.sampleRate, END = stage.duration, all = audio.createGain(); all.gain.value = 1.25; const hold = audio.createDynamicsCompressor(); hold.threshold.value = -8; hold.ratio.value = 8; hold.attack.value = .003; all.connect(hold).connect(audio.destination);
+    const gain = (v = 0) => { const g = audio.createGain(); g.gain.value = v; return g; }, filter = (type, f, q = .7) => { const b = audio.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const hiss = audio.createBuffer(1, PER * 5, PER), d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1;
+    const noise = (from, to) => { const n = audio.createBufferSource(); n.buffer = hiss; n.loop = true; n.start(from, rnd() * 4); n.stop(to); return n; };
+    // Close, and low: the top is taken off, as by a pillow. His comes out of the phone, thin and small.
+    const near = gain(1), small = gain(0); near.gain.setValueAtTime(1, 0); near.gain.setValueAtTime(0, 40); small.gain.setValueAtTime(0, 0); small.gain.setValueAtTime(1.1, 40);
+    voice.connect(filter("highpass", 90)).connect(filter("lowpass", 3400, .5)).connect(near).connect(all); voice.connect(filter("highpass", 420)).connect(filter("lowpass", 4200)).connect(small).connect(all);
+    // The room, which is never quite silent.
+    const air = gain(.012); noise(0, END).connect(filter("lowpass", 260)).connect(air).connect(all); air.gain.setValueAtTime(.05, 0); air.gain.setValueAtTime(.05, END - .6); air.gain.linearRampToValueAtTime(0, END);
+    const tup = (t, f, loud) => { const o = audio.createOscillator(), g = gain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .6, t + .07); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .004); g.gain.setTargetAtTime(0, t + .008, .022); o.connect(g).connect(all); o.start(t); o.stop(t + .3); };
+    const note = (t, f, loud, fall) => { const o = audio.createOscillator(), g = gain(); o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .012); g.gain.setTargetAtTime(0, t + .02, fall); o.connect(g).connect(all); o.start(t); o.stop(t + 2.5); };
+    for (const k of TAKES) { if (k.his) continue; tup(k.from, 150, .30); tup(k.till, 105, .24);
+      if (k.sent) { note(k.till + .05, 392, .10, .10); note(k.till + .15, 587, .10, .18); continue; }
+      // thrown away: cloth, brushed once
+      const long = k.slow ?? 1, at = k.till + (k.slow ? long * .5 : .05), g = gain(), f = filter("bandpass", 700, .8); f.frequency.setValueAtTime(500, at); f.frequency.linearRampToValueAtTime(1500, at + .18); f.frequency.linearRampToValueAtTime(420, at + .75); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.16, at + .12); g.gain.setTargetAtTime(0, at + .2, .16); noise(at, at + 1.4).connect(f).connect(g).connect(all); }
+    tup(SLEEP[0], 80, .12); for (const [a, b] of BEGUN) { note(a, 440, .05, .12); tup(b, 120, .10); }
+    note(40.78, 587, .11, .14); note(40.9, 440, .11, .3);
+  });
+</script>
