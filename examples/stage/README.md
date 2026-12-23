@@ -93,6 +93,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [one-cat](one-cat.html) | A wall of statements about a missing cat, whom every house calls by another name; the red thread between them is read one pin at a time, until the lamps go down and it has drawn him; then somebody pulls it out; the page makes its own sound; needs no footage |
 | [every-cut-closer](every-cut-closer.html) | A sentence written over one long picture, a word to a frame: each time the old film is shown it has lost some frames, and the sentence comes to say what it had denied; needs no footage |
 | [effortless](effortless.html) | EFFORTLESS is embroidered in gold; the back shows the tangle that made it; then LESS is unpicked, and the holes stay; needs no footage; the page makes its own sound |
+| [worse-and-better](worse-and-better.html) | A very polite no is copied, larger each time, until nothing but no is left, huge and broken, on every colour of paper; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -196,6 +197,7 @@ Small pieces that work in any design.
   and `apartAt`.
 - Cut words out of the picture, not the text, and the sentence turns by itself: `every-cut-closer`,
   `SHOWINGS`.
+- A word that gets louder and more broken in sound as it does in print: `worse-and-better`, `word`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -324,6 +326,8 @@ Small pieces that work in any design.
 - A credit roll whose lines carry what they do, so that somebody moves over in the hall when a line
   is read: `last-two-here`, `ROLL` and `when`.
 - A word sewn thread by thread, and unpicked by counting the same list backwards: `effortless`, `madeAt`.
+- A copy of a copy of a copy: each one is made from the one before, larger, harder and with its dirt:
+  `worse-and-better`, `machine` and `copied`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
