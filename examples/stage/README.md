@@ -107,6 +107,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [one-breath](one-breath.html) | Three times "it's fine." with one brush, one breath to each: lightly, then so hard that it spits, then until nothing is left; and once, quietly, "it's not."; needs no footage; the page makes its own sound |
 | [mind-the-gap](mind-the-gap.html) | A family as a metro map in enamel: lines are people, stations are what happened, the captions are the loudspeaker's, and the child's line turns out to be the stitch between two parted parents; the page makes its own sound; needs no footage |
 | [the-rest-is-a-drawing](the-rest-is-a-drawing.html) | An app doing one job for somebody who needs a ladder, and only what one looks at is finished: the rest of its five screens is a pencil sketch, notes and arrows too, and colour, type and glass fill in stroke by stroke where the camera looks; for a product before there is a product; needs no footage; the page makes its own sound |
+| [open-at-nine](open-at-nine.html) | The window of a clockmaker, where nineteen stopped clocks are each right twice a day, and the camera is there when they are; needs no footage |
 
 ## Tricks to lift out
 
@@ -227,6 +228,8 @@ Small pieces that work in any design.
 - A flip book that is one: every leaf has its own drawing, made anew by a hand that shakes, and one sees
   whichever leaf lies on top: `your-turn`, `GO`, `drawing` and `curve`.
 - The teeth of the key are the tune, and the copy has one note wrong: `one-lamp`, `CUTS`.
+- Let the hour run fast between the stops and stand still at each, and take sun, lamps and sound
+  from that one hour: `open-at-nine`, `STOPS` and `hour`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -587,6 +590,8 @@ Small pieces that work in any design.
   and dry ink has crept into the paper: `one-breath`, `foot`, `inked` and `paper`.
 - One drawing in two worlds: the same code runs twice a frame, once in colour, once in red for lines and green for
   tone, and a shader makes graphite of the second and lets the first in along its hatching: `the-rest-is-a-drawing`, `sheet`.
+- Letters painted on a window let no light through, so they lie as shadows on all that is behind,
+  and move with the sun: `open-at-nine`, `pane` and `reach`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
