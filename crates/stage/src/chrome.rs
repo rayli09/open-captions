@@ -25,6 +25,8 @@ pub struct Chrome {
     pub server: Server,
     loaded: bool,
     profile: PathBuf,
+    /// The process that draws for the page.
+    painter: Option<u64>,
     faults: Vec<String>,
     /// What the page wrote with console.log and the like.
     pub console: Vec<String>,
@@ -152,6 +154,7 @@ impl Chrome {
             server,
             loaded: false,
             profile,
+            painter: None,
             faults: Vec::new(),
             console: Vec::new(),
         };
@@ -173,6 +176,7 @@ impl Chrome {
             "Emulation.setDeviceMetricsOverride",
             json!({"width": width, "height": height, "deviceScaleFactor": 1, "mobile": false}),
         )?;
+        chrome.painter = chrome.painter()?;
         Ok(chrome)
     }
 
@@ -293,6 +297,28 @@ impl Chrome {
             return Err(error_text(&done["exceptionDetails"]));
         }
         Ok(done["result"]["value"].clone())
+    }
+
+    /// Whether the graphics card was taken from the page since it opened. What it drew
+    /// before is gone then, and Chrome goes on with black and says nothing.
+    pub fn lost(&mut self) -> Result<bool, String> {
+        let painter = self.painter()?;
+        // It may start later than the browser.
+        self.painter = self.painter.or(painter);
+        Ok(painter != self.painter || self.run("__lost()")? == true)
+    }
+
+    /// The process that draws for the page: when it fails, Chrome starts another.
+    fn painter(&mut self) -> Result<Option<u64>, String> {
+        // Only the browser itself answers this, not the page.
+        let page = self.session.take();
+        let all = self.call("SystemInfo.getProcessInfo", json!({}));
+        self.session = page;
+        let all = all?;
+        let mut all = all["processInfo"].as_array().into_iter().flatten();
+        Ok(all
+            .find(|process| process["type"] == "GPU")
+            .and_then(|process| process["id"].as_u64()))
     }
 
     /// The page as it is now, or only the part at x, y, width, height.

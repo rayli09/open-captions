@@ -239,7 +239,19 @@ pub(crate) fn share<T: Send>(
                     }
                 };
                 for frame in frames.chunks(run).skip(hand).step_by(hands).flatten() {
-                    let shot = draw(&mut page, *frame);
+                    let mut shot = draw(&mut page, *frame);
+                    // A page that lost the graphics card is opened anew: any page can
+                    // start at any frame.
+                    if page.chrome.lost() == Ok(true) {
+                        shot = open(footage).and_then(|fresh| {
+                            page = fresh;
+                            let shot = draw(&mut page, *frame)?;
+                            match page.chrome.lost()? {
+                                false => Ok(shot),
+                                true => Err(format!("frame {frame}: {LOST}")),
+                            }
+                        });
+                    }
                     let failed = shot.is_err();
                     if sender.send(shot).is_err() || failed {
                         break;
@@ -355,6 +367,9 @@ pub fn render(
         Ok(faults.into_iter().chain(loud).collect())
     })
 }
+
+const LOST: &str =
+    "Chrome lost the graphics card twice in a row: does the page ask too much of it?";
 
 /// Neighbouring frames one Chrome draws: long enough that most can be repeated.
 const RUN: usize = 24;

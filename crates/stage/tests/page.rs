@@ -586,6 +586,43 @@ fn render_keeps_the_frames_in_order() {
     assert_eq!(count, stage.frames);
 }
 
+/// Chrome keeps sixteen WebGL contexts and takes the oldest away. `when` it does that here.
+fn greedy(when: &str) -> String {
+    format!(
+        r#"<body style="margin:0;background:#000"><canvas id=c width=320 height=180 style="display:block"></canvas><script>
+        const draw = stage.shader(c, "uniform float t; void main() {{ colour = vec4(1. - t * .001, 1, 1, 1); }}");
+        let drawn = 0;
+        stage.draw((t) => {{
+          draw({{ t }});
+          if ({when}) for (let i = 0; i < 20; i++) document.createElement("canvas").getContext("webgl2").clear(0);
+        }});
+        </script>"#
+    )
+}
+
+#[test]
+fn a_page_that_loses_the_graphics_card_is_opened_again() {
+    let black = |shot: image::RgbImage| shot.pixels().all(|p| p.0 == [0; 3]);
+    let (stage, _folder) = stage("lost", &greedy("++drawn === 2"));
+    let all: Vec<u32> = (0..stage.frames).collect();
+    let mut count = 0;
+    open_captions_stage::page::frames(&stage, "index.html", &all, Shutter::OFF, |frame, shot| {
+        assert!(!black(shot), "frame {frame} is black");
+        count += 1;
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(count, stage.frames);
+}
+
+#[test]
+fn a_page_that_always_loses_the_graphics_card_is_not_rendered() {
+    let (stage, _folder) = stage("greedy", &greedy("true"));
+    let told =
+        open_captions_stage::page::frames(&stage, "index.html", &[3], Shutter::OFF, |_, _| Ok(()));
+    assert!(told.unwrap_err().contains("lost the graphics card"));
+}
+
 #[test]
 fn a_frame_is_the_same_however_it_is_reached() {
     let folder = Folder(

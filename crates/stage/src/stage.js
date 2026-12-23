@@ -383,6 +383,18 @@ ${code}`);
     reader.onerror = () => fail(reader.error);
     reader.readAsDataURL(kept.slice(from, to));
   });
+  // Chrome may take the graphics card from a page and tells only the canvas: true when
+  // one drawn on for this moment has lost it, and the page did not give it back itself.
+  const drawn = new Set(), returned = new WeakSet();
+  for (const { prototype: gl } of [WebGLRenderingContext, WebGL2RenderingContext]) {
+    for (const name of ["clear", "drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"]) {
+      const draw = gl[name];
+      if (draw) gl[name] = function (...args) { drawn.add(this); return draw.apply(this, args); };
+    }
+    const extension = gl.getExtension;
+    gl.getExtension = function (name) { if (/lose_context/i.test(name)) returned.add(this); return extension.call(this, name); };
+  }
+  window.__lost = () => [...drawn].some((gl) => gl.isContextLost() && !returned.has(gl));
   window.__timeline = () => ({ cues, scenes });
   window.__said = () => said;
   window.__mute = (which) => { muted = which; };
@@ -390,6 +402,7 @@ ${code}`);
   window.__seek = async (to, live) => {
     time = to;
     said = [];
+    drawn.clear();
     const frame = frameAt(to);
     if (frame !== shown) {
       for (const n of soon.keys()) if (n < frame || n > frame + AHEAD) soon.delete(n);
