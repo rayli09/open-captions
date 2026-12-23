@@ -84,6 +84,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [one-more-try](one-more-try.html) | A small game: every failed jump falls into the hole and becomes a row of floor with its reason written on it, until he can walk across, and then the camera shows what all the other ground is made of; needs no footage |
 | [not-responding](not-responding.html) | A program hangs, someone drags its dead message about, and the copies it leaves become a landscape while the message turns into an art critic; needs no footage |
 | [when-you-have-said-it](when-you-have-said-it.html) | One sentence of a long talk becomes a poster: the talk is printed between letters pulled as long as it is, the sheet is folded so that all of it goes into the fold, and what is left is taped to the wall; needs no footage; the page makes its own sound |
+| [true-as-you-read](true-as-you-read.html) | Release notes that come true on the page they are written on: it opens as a bare web page of 1994, "New typeface" sets it in one, dark mode comes at sunset, undo goes back to the first frame, and "20 times faster" plays it all again; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -179,6 +180,8 @@ Small pieces that work in any design.
   record: `one-more-try`, `play` and `GAMES`.
 - A sheet that is never wiped: every frame adds one more copy, and any frame can be drawn alone by
   putting back all copies up to it: `not-responding`, `upTo` and `work`.
+- Give the film a clock of its own and turn that: undo is the clock run backwards, twenty times faster is the
+  same clock at twenty times the speed: `true-as-you-read`, `clock` and `film`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -294,6 +297,8 @@ Small pieces that work in any design.
 - Letters without grey edges, on whole dots, as screens had them: `not-responding`, `print`.
 - Letters built from stems and bars, so that they can be pulled as wide as the text between them and shut again
   by folding the paper: `when-you-have-said-it`, `letter` and `pull`.
+- A page laid out word by word for any width, twice, and each word sent from its place in one layout to its
+  place in the other, so a line can break anew without a cut: `true-as-you-read`, `look`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
