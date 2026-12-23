@@ -1,6 +1,6 @@
 # Finished pages
 
-Forty-seven pages, each made for one clip. They are here to be read, not picked
+Forty-eight pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
@@ -56,6 +56,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
 | [one-valley](one-valley.html) | A map you fly into: from the countries that make chips to the one town whose quartz they need, on paper with real mountains under a low lamp; needs free map data, listed in its comment |
+| [to-do](to-do.html) | A trailer whose title cards are a to-do list: a felt pen crosses out the picture, the sound and the music, each gone when the pen lifts, and then ten seconds of nothing; cut with `to-do.cut.json`; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -103,6 +104,10 @@ Small pieces that work in any design.
   that sets them, a line, a stack or a stair: `second-draft`, `SCRIPT`, `PAGES` and `SHEETS`.
 - Only the stills are designed, and each word finds its own way from one to the next: `second-draft`,
   `STILLS`.
+- A silence the viewer sees coming: the pen crosses out the sound, and picture or sound stops in the
+  frame the pen lifts: `to-do`, `LINES`.
+- Sound that stops dead, echo and all, by shutting one gain that everything goes through, while the
+  room may go on under a black picture: `to-do`, `door` in `stage.score`.
 - One word through a dozen printed typefaces, pinned at its middle: `paper-strips`, `clip`.
 - Slices of the frame that slide in from both sides and meet on the word:
   `sliced-titles`, `pile`.
@@ -247,6 +252,9 @@ Small pieces that work in any design.
 - Words exposed into the film itself, under its dust and scratches: `archive-flicker`, `title`.
 - Mirrors that dim, slip and ghost at every turn: `kaleidoscope`, `through` and `seen`.
 - One frame as newspaper dots, two inks, a scan or chalk: `paper-strips`, `press`.
+- Black and white where one ink keeps its colour, told from skin by how much violet it has for its
+  brightness: `to-do`, `violet` in the shader. The picture goes darker while words are on it: `dim`.
+- A felt pen of forty hairs, each running dry by itself: `to-do`, `pen`.
 - Two printing plates, multiplied only at the end, so type can cross any shape and still be read:
   `two-inks`, `plate` and `bare`.
 - Mix ink with the room in linear light: `light-behind`, the shader.
