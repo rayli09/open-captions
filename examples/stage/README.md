@@ -1,11 +1,11 @@
 # Finished pages
 
-Forty-six pages, each made for one clip. They are here to be read, not picked
+Forty-seven pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
 the clip it was made for. The footage is not in this repository, except for
-`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table`, `two-inks`, `drawn-to-scale`, `open-secret`, `fade-by-hand`, `downhill`, `the-next-word`, `dead-straight` and `second-draft`: you can make those from their comments.
+`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table`, `two-inks`, `drawn-to-scale`, `open-secret`, `fade-by-hand`, `downhill`, `the-next-word`, `dead-straight`, `second-draft` and `seconds-minutes-hours`: you can make those from their comments.
 
 | Page | Idea |
 |---|---|
@@ -51,6 +51,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [downhill](downhill.html) | How a model learns, as one drawing that only grows: misses become squares, a column, a valley, a bowl, and it all folds up again; captions wear the colour of the error; needs no footage |
 | [dead-straight](dead-straight.html) | A catalogue film for a machine that says no: an invented object seen square on, turned by quarters, pulled apart and put to work on one monday; the page makes its own voice; needs no footage |
 | [second-draft](second-draft.html) | An event's identity on three screens, wide, tall and square: the same words at the same times, set as three different posters, and every line is corrected before your eyes; the page makes its own sound; needs no footage |
+| [seconds-minutes-hours](seconds-minutes-hours.html) | A story told by one chart: dots leave the frame, the scale runs after them, and then the ruler itself bends from equal steps to equal doublings; the ground is painted in the units; numbers in one table at the top; the page makes its own sound; needs no footage |
 | [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
@@ -77,6 +78,8 @@ Small pieces that work in any design.
 - A sound that is the number on screen, higher when it is higher, under the voice: `downhill`, `stage.score`.
 - A voice from nothing, a buzz through three filters that hums an n and opens to an o; the curve on
   the screen is its pitch: `dead-straight`, `NOES` and `no` in `stage.score`.
+- Data one can hear: a doubling is always three semitones, so that a straight line on a log chart is an even
+  scale: `seconds-minutes-hours`, `note` in `stage.score`.
 - One spring that each new word pushes further: `two-person-chat`, `push` and
   `follow`.
 - A stop that hits: drive everything from one number that is still moving fast in
@@ -127,6 +130,8 @@ Small pieces that work in any design.
   its end comes into view: `downhill`, `view` and `placer`.
 - Look along parallel lines, so that every rest is a drawing one could measure, and turn only by
   quarters, on the beat: `dead-straight`, `shot` and `look`.
+- A scale that changes in plain sight: a dot leaves the frame first, then the axis runs after it, and one
+  formula goes from linear to logarithmic without a jump: `seconds-minutes-hours`, `chart` and `BEND`.
 - Zoom into a drawing for ever, sharp at every depth, from two sizes of it: `log-of-a-film`, `film`.
 - Fly from the whole world into one valley in a single move, the middle going as fast as the scale
   allows, and never quite stopping: `one-valley`, `STOPS` and `camera`.
@@ -162,6 +167,8 @@ Small pieces that work in any design.
 - Fill any box using the font's width axis: `loud-tiles`, `fill`.
 - Letters that swing up into place on a spring: `room-bursts-open`, `swing`.
 - Words of the caption that wear the live colour of the thing they name: `downhill`, `captions`.
+- A word stretched to fill its band, so that the lettering shows what the scale does:
+  `seconds-minutes-hours`, `band`.
 - Letters driven by the sound itself, a little before and after each one is said:
   `voice-weight`, `level`, `melody` and `swell`.
 - A line that takes most of the room while it is said, and gives it up after:
@@ -290,6 +297,8 @@ Small pieces that work in any design.
   `fade-by-hand`, `desk`.
 - Every number on screen is read off the thing it labels: `cursors-at-work`; counted as it is
   drawn: `one-dot`, `dot`.
+- Lines and labels on an axis that come and go by the room they have, whatever the scale:
+  `seconds-minutes-hours`, `lines` and `STEPS`.
 - Shares shown as dots whose areas always add up to one dot: `one-dot`, `guess`.
 - A disc that falls apart into a sunflower, and spirals found in it by colour alone: `one-dot`, `crowd`.
 - An eye that is only two discs crossing, opened, shut and blinked by one number: `two-inks`, `eye`.
