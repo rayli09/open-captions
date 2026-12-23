@@ -527,6 +527,8 @@ Small pieces that work in any design.
   `leaf` and `fold`.
 - Real light in a room for the price of a photograph: if camera and room stand still, work out the light of
   each lamp once, by itself, and make every frame a sum of those pictures: `lit-by-sound`, `light` and `worth`.
+- Clean traced light without losing the chips: neighbours lend each other light, never colour, and chrome only its
+  nearest: `lit-by-sound`, `light`.
 - Words that shine at real depths are mirrored in tiles, tap and water, and go behind the window bars:
   `lit-by-sound`, `shine`.
 - Ink without a simulation: three million grains, each with a place in a letter, carried along one flow
