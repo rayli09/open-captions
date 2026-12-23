@@ -77,6 +77,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [one-thing-leads](one-thing-leads.html) | A small board that says hi. falls against a larger one, and so on, each 1.7 times as large, up to marry me. and yes.; behind that a very small one is standing already; needs no footage; the page makes its own sound |
 | [pop-up-book](pop-up-book.html) | A pop-up book called A FIELD GUIDE: a field, in it a house, around it a street, around that a city; then the leaves go back, and there is a field; needs no footage; the page makes its own sound |
 | [candle-clock](candle-clock.html) | A table of contents that is the timeline: the whole talk is printed round a candle, which burns as fast as the talk goes; a nail falls into the dish at the head of every chapter, and when it is over it is morning; needs no footage; the page makes its own sound |
+| [sunday-outlook](sunday-outlook.html) | The weather forecast for a Sunday dinner: the map is the plan of a house, the symbols are magnets, and there is fog in Grandfather's chair until somebody aged six walks over; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -164,6 +165,8 @@ Small pieces that work in any design.
   one it hit: `one-thing-leads`, `angles` and `on`.
 - One curve that answers "how much is left now", asked by the light, the wax, the chapter marks, the camera
   and the words, so that nothing can get out of step: `candle-clock`, `level`.
+- Things thrown on from where a presenter would stand, which land, slide to their place and are pulled off again:
+  `sunday-outlook`, `pose`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -430,6 +433,9 @@ Small pieces that work in any design.
   parallel to both: `pop-up-book`, `leaf` and `sheets`.
 - Wax that glows from inside, because every point is lit by its distance from the flame and red light reaches
   farthest, and a flame with no surface, added up along the way through it: `candle-clock`, `waxLight` and `fire`.
+- Everything drawn twice, once in colours and once as heights, so that a new symbol is one path and gets its edge, shadow
+  and gloss for nothing: `sunday-outlook`, `scene`.
+- A colour television camera of the 1980s, its colour much coarser than its light, its edges too hard: `sunday-outlook`, `film`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
