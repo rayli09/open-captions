@@ -210,23 +210,21 @@ pub fn frames(
 /// A page's faults, and what it wrote to the console.
 pub type Told = (Vec<String>, Vec<String>);
 
-/// What a page draws. If it lost the graphics card it is opened anew, once: any page can
-/// start at any frame.
+/// What a page draws. If it lost the graphics card it is opened anew: any page can start at
+/// any frame. A card that other programs overload may fail again, but not for ever.
 pub(crate) fn surely<T>(
     page: &mut Page,
-    open: impl FnOnce() -> Result<Page, String>,
+    open: impl Fn() -> Result<Page, String>,
     mut draw: impl FnMut(&mut Page) -> Result<T, String>,
 ) -> Result<T, String> {
-    let shot = draw(page);
-    if !page.chrome.lost() {
-        return shot;
+    for _ in 0..3 {
+        let shot = draw(page);
+        if !page.chrome.lost() {
+            return shot;
+        }
+        *page = open()?;
     }
-    *page = open()?;
-    let shot = draw(page)?;
-    match page.chrome.lost() {
-        false => Ok(shot),
-        true => Err(LOST.to_string()),
-    }
+    Err(LOST.to_string())
 }
 
 /// Several Chromes drawing frames, each a run of neighbours at a time.
@@ -389,7 +387,7 @@ pub fn render(
 }
 
 const LOST: &str =
-    "Chrome lost the graphics card twice in a row: does the page ask too much of it?";
+    "Chrome lost the graphics card three times in a row: does this page, or other work, ask too much of it?";
 
 /// Neighbouring frames one Chrome draws: long enough that most can be repeated.
 const RUN: usize = 24;

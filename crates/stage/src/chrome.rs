@@ -32,6 +32,8 @@ pub struct Chrome {
     profile: PathBuf,
     /// The process that draws for the page.
     painter: Option<u64>,
+    /// How often the graphics card had been reset when the page opened.
+    resets: i64,
     /// The question which process that is now, while it waits for its answer.
     asked: Option<u64>,
     looked: Instant,
@@ -165,6 +167,7 @@ impl Chrome {
             loaded: false,
             profile,
             painter: None,
+            resets: resets(),
             asked: None,
             looked: Instant::now(),
             answers: true,
@@ -346,10 +349,13 @@ impl Chrome {
         Ok(done["result"]["value"].clone())
     }
 
-    /// Whether the graphics card was taken from the page since it opened, or the browser
-    /// itself is gone. What it drew before is gone then, and Chrome goes on with black and
-    /// says nothing.
+    /// Whether the graphics card was taken from the page or reset since it opened, or the
+    /// browser itself is gone. What it drew is gone then, and Chrome goes on with black or an
+    /// older picture and says nothing.
     pub fn lost(&mut self) -> bool {
+        if resets() != self.resets {
+            return true;
+        }
         match self.browser(|chrome| chrome.call(PROCESSES, json!({}))) {
             Ok(all) => {
                 self.replaced(&all) || self.answers && self.run("__lost()") == Ok(json!(true))
@@ -423,6 +429,20 @@ impl Drop for Chrome {
     }
 }
 
+/// How often this Mac's graphics card has been reset, by whatever program.
+fn resets() -> i64 {
+    #[cfg(target_os = "macos")]
+    {
+        extern "C" {
+            fn oc_card_resets() -> i64;
+        }
+        // SAFETY: takes nothing and gives a number.
+        unsafe { oc_card_resets() }
+    }
+    #[cfg(not(target_os = "macos"))]
+    0
+}
+
 /// Only the browser itself answers this, not the page.
 const PROCESSES: &str = "SystemInfo.getProcessInfo";
 
@@ -440,4 +460,18 @@ fn error_text(details: &Value) -> String {
         .or(details["text"].as_str())
         .unwrap_or("script error");
     text.to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_reset_card_is_a_lost_page() {
+        let mut chrome = Chrome::open(64, 64, Box::new(|_| None)).unwrap();
+        chrome.answers = false;
+        assert!(!chrome.lost());
+        chrome.resets -= 1;
+        assert!(chrome.lost());
+    }
 }

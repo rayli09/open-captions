@@ -1,4 +1,4 @@
-//! On a Mac, compiles the bridge to Apple Vision, Speech and Core Text into a static library.
+//! On a Mac, compiles the bridge to Apple Vision, Speech, Core Text and IOKit into a static library.
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -7,6 +7,7 @@ fn main() {
     println!("cargo:rerun-if-changed=src/vision.swift");
     println!("cargo:rerun-if-changed=src/speech.swift");
     println!("cargo:rerun-if-changed=src/fonts.swift");
+    println!("cargo:rerun-if-changed=src/card.swift");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("macos") {
         return;
     }
@@ -19,7 +20,8 @@ fn main() {
         .args(["-O", "-parse-as-library", "-emit-library", "-static"])
         .args(["-module-name", "OpenCaptionsApple"])
         .args(["-target", &format!("{arch}-apple-macosx14.0")])
-        .args(["src/vision.swift", "src/speech.swift", "src/fonts.swift"])
+        .args(["src/vision.swift", "src/speech.swift"])
+        .args(["src/fonts.swift", "src/card.swift"])
         .arg("-o")
         .arg(out.join("libopen_captions_apple.a"))
         .status()
@@ -38,6 +40,7 @@ fn main() {
     println!("cargo:rustc-link-lib=framework=AVFoundation");
     println!("cargo:rustc-link-lib=framework=Speech");
     println!("cargo:rustc-link-lib=framework=CoreText");
+    println!("cargo:rustc-link-lib=framework=IOKit");
     // For this crate's own tests; `crates/cli/build.rs` does it for the binaries.
     println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
 }
