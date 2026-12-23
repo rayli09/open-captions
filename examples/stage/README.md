@@ -66,6 +66,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [now-here](now-here.html) | Real type, set backwards, prints WE ARE NOWHERE; one blank piece of metal is dropped in and it prints WE ARE NOW HERE, and that piece is the only one that leaves no mark; needs no footage; the page makes its own sound |
 | [late-edition](late-edition.html) | A small newspaper loses the moon: five front pages are set in metal, printed, folded and piled up, the headline shrinks from edition to edition, and the truth is four lines at the foot of the last; the page makes its own sound; needs no footage |
 | [lit-by-sound](lit-by-sound.html) | Captions for people who do not hear: a kitchen at night has no light but its sounds, and each lights the place it comes from, for as long as it lasts and as bright as it is loud; when the fridge stops, it is black; needs no footage; the page makes its own sound |
+| [said](said.html) | Ink falls into clear water, is the word SAID for two seconds and spreads until nobody can read it; you cannot take it back, and then the film runs backwards; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -134,6 +135,8 @@ Small pieces that work in any design.
   the end: `same-clay`, `CHORDS`.
 - A tune with one rest more: the notes are the letters, and the space that is dropped into the line is
   dropped into them too: `now-here`, `TUNE`.
+- What cannot be undone, undone: one line maps the second of the film to the moment in the water, and where
+  it falls the water runs backwards: `said`, `CLOCK`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -363,6 +366,9 @@ Small pieces that work in any design.
   each lamp once, by itself, and make every frame a sum of those pictures: `lit-by-sound`, `light` and `worth`.
 - Words that shine at real depths are mirrored in tiles, tap and water, and go behind the window bars:
   `lit-by-sound`, `shine`.
+- Ink without a simulation: three million grains, each with a place in a letter, carried along one flow
+  forwards or backwards from the moment they are the word, and only counted: `said`, `FLOW`, `adrift` and
+  `develop`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the

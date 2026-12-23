@@ -1,0 +1,141 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  Ink falls into bright water, is the word SAID for two seconds, and goes on spreading until nobody could
+  read it. You cannot take it back. The picture stops, and runs backwards: the stain draws together, is
+  the word once more, and goes up out of clear water. Only a film can.
+  Suits what cannot be undone, and any word that is only there for a moment: a secret, a promise, a name.
+  The running backwards is what makes it more than ink; a clip about something that can be undone wants it
+  the other way round.
+  Change first: `WORD` (four or five letters, a font with fat strokes), `SAYS`, and `CLOCK`, which says for
+  each second of the film what time it is in the water: a flat stretch lingers, a falling one goes back.
+  How it is made: no simulation and nothing kept from the frame before, so any frame can be drawn alone.
+  The ink is three million grains. Each has a place in a letter (`PLACES`), and from there it is carried
+  along a flow that never thins nor gathers (`FLOW`), forwards or backwards from the moment `T`; so at
+  `T` the grains are the word and at any other moment they are ink. Before that they fall as three drops,
+  each inside the ring it stirs up (`falling`). The grains lie on skins and not in lumps; that is what
+  makes the folds and dark edges. They are only counted; the lamp behind shines through (`develop`).
+  Layers: the page alone, no footage. Font: Optima, in macOS. 1920x1080, 24 a second, no --shutter. The
+  clip only gives the length; the page makes the sound:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 648 silent.mp4
+  After a clip of black ink dropped into water before a white lamp ("4K Ink Drop/Drip in water Black_01",
+  CyberWebFX): lumps that come in from above, skins that fold, threads, and at last a grey stain. Real ink
+  has far finer threads and rolls up at every edge; the word and the way back are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #fff; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script>
+  // ---- The word, and what is said about it. ----
+  const WORD = "SAID", FONT = '400 100px "Optima-ExtraBlack"', SMALL = '500 44px "Optima"';
+  const SAYS = [[2, 5.5, "It is out before you know it."], [13, 16.5, "You cannot take it back."], [23.5, 99, "Only a film can."]];
+  // Seconds of film against seconds in the water: it runs, lingers where the word is, runs on, stops, and goes backwards.
+  const CLOCK = [[0, .22], [4.9, 4.9], [6, 5.86], [7.9, 6.05], [9.2, 6.9], [16, 14.5, "ease-out"], [17, 14.5], [19.6, 6.8, "ease-in"], [20.2, 6.10, "ease-out"], [21, 5.94], [21.7, 5.0, "ease-in"], [23.4, .22]];
+  const T = 6;                                                          // when, in the water's own time, the ink is the word
+
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, x) => a + (b - a) * x, { keys, fps } = stage;
+  const hash = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+  const sheet = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h }).getContext("2d");
+
+  // ---- WebGL with float pictures, so that light can be added up before it is developed. ----
+  const gl = document.getElementById("film").getContext("webgl2", { preserveDrawingBuffer: true });
+  gl.getExtension("EXT_color_buffer_float"); gl.getExtension("OES_texture_float_linear"); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+  const picture = (w, h, inside, format, type, data = null) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, inside, w, h, 0, format, type, data); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
+  const target = (w, h) => { const t = picture(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { w, h, f, t }; };
+  const drawn = (ctx) => { const t = picture(1, 1, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE); return () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ctx.canvas); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); return t; }; };
+  function pass(code) {
+    const p = gl.createProgram(); for (const [kind, text] of [[gl.VERTEX_SHADER, `#version 300 es
+      out vec2 at; void main() { vec2 p = vec2(gl_VertexID == 1 ? 2 : 0, gl_VertexID == 2 ? 2 : 0); at = p; gl_Position = vec4(p * 2. - 1., 0, 1); }`], [gl.FRAGMENT_SHADER, `#version 300 es
+      precision highp float; precision highp int; in vec2 at; out vec4 colour;\n#line 1\n` + code]]) { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const all = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const { name, type } = gl.getActiveUniform(p, i); all[name.replace("[0]", "")] = [gl.getUniformLocation(p, name), { [gl.FLOAT]: "1f", [gl.FLOAT_VEC2]: "2f", [gl.FLOAT_VEC3]: "3f", [gl.FLOAT_VEC4]: "4f", [gl.INT]: "1i" }[type]]; }
+    return (to, values, add = 0) => { gl.useProgram(p); let unit = 0; for (const [name, v] of Object.entries(values)) { const u = all[name]; if (!u) continue; if (v instanceof WebGLTexture) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, v); gl.uniform1i(u[0], unit++); } else gl[`uniform${u[1]}v`](u[0], [v].flat(2).map(Number)); }
+      gl.activeTexture(gl.TEXTURE0); gl.bindFramebuffer(gl.FRAMEBUFFER, to?.f ?? null); gl.viewport(0, 0, to?.w ?? 1920, to?.h ?? 1080); if (add) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, add); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE); } else gl.disable(gl.BLEND); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+  }
+
+
+  // ---- Water that turns: a flow that neither gathers nor thins (the curl of a few waves), in a block that repeats. ----
+  const FLOW = (() => { const N = 48, out = new Float32Array(N ** 3 * 4), waves = []; let s = 5; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; const g = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.2832 * rnd());
+    for (let i = 0; i < 46; i++) { const k = [0, 0, 0].map(() => Math.round(rnd() * 6 - 3)), l = Math.hypot(...k); if (l < 1 || l > 3.4) { i--; continue; } const a = [g(), g(), g()].map((x) => x / l ** 1.5); waves.push([k, rnd() * 6.2832, [k[1] * a[2] - k[2] * a[1], k[2] * a[0] - k[0] * a[2], k[0] * a[1] - k[1] * a[0]]]); }
+    for (const [k, ph, c] of waves) { const w = k.map((q) => Array.from({ length: N }, (_, i) => 6.2832 * q * i / N)); for (let z = 0, o = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, o += 4) { const v = Math.cos(w[0][x] + w[1][y] + w[2][z] + ph); out[o] += c[0] * v; out[o + 1] += c[1] * v; out[o + 2] += c[2] * v; } }
+    let sum = 0; for (let i = 0; i < out.length; i++) sum += out[i] ** 2; const m = Math.sqrt(sum / N ** 3 / 3); for (let i = 0; i < out.length; i++) out[i] /= m;
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, t); gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA32F, N, N, N, 0, gl.RGBA, gl.FLOAT, out); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, k, gl.LINEAR); return t; })();
+  // Places inside the letters; two of three lie on their edges, where ink is always darkest.
+  const SPOTS = 1024, PLACES = (() => { const g = sheet(2048, 700); g.font = FONT.replace("100px", "560px"); g.textAlign = "center"; g.letterSpacing = "26px"; g.fillText(WORD, 1037, 540); const a = g.getImageData(0, 0, 2048, 700).data, on = (x, y) => a[(y * 2048 + x) * 4 + 3] > 127, inn = [], rim = []; for (let y = 2; y < 698; y++) for (let x = 2; x < 2046; x++) if (on(x, y)) { inn.push([x, y]); if (!on(x + 2, y) || !on(x - 2, y) || !on(x, y + 2) || !on(x, y - 2)) rim.push([x, y]); }
+    const d = new Float32Array(SPOTS * SPOTS * 4); for (let i = 0; i < SPOTS * SPOTS; i++) { const edge = hash(i * .37) < .22, l = edge ? rim : inn, p = l[Math.floor(hash(i * .61 + 5) * l.length)]; d[i * 4] = (p[0] + hash(i + .5) - 1024.5) / 380; d[i * 4 + 1] = (345 - p[1] - hash(i + .25)) / 380; d[i * 4 + 2] = edge ? hash(i * .7) * 2 - 1 : (i % 2 ? 1 : -1) * (1 - hash(i * .9) ** 3 * .5); d[i * 4 + 3] = hash(i * 1.3 + 2); }
+    const t = picture(SPOTS, SPOTS, gl.RGBA32F, gl.RGBA, gl.FLOAT, d); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); return t; })();
+
+  // ---- Three million grains of ink. Where each one is follows from the time alone. ----
+  const GRAINS = 3e6, STEPS = 26;
+  const ink = (() => { const p = gl.createProgram(); for (const [kind, text] of [[gl.VERTEX_SHADER, `#version 300 es
+      precision highp float; precision highp int; precision highp sampler3D; uniform sampler2D places; uniform sampler3D flow; uniform float time; uniform vec4 camera; out float weight;
+      float h1(float n) { return fract(sin(n * 91.345) * 47453.5453); }
+      vec3 water(vec3 p, float t) { p += vec3(.021 * t, .3, -.017 * t); return texture(flow, p * .23 + t * .006).xyz * .52 + texture(flow, p.yzx * .53 + .37 - t * .011).zxy * .34 + texture(flow, p.zxy * 1.27 + .71 + t * .017).yzx * .16; }
+      // Three drops. Each falls inside the ring it stirs up: down in the middle, up outside, so its skin is rolled in and drawn out behind.
+      vec3 drop(int k) { return k == 0 ? vec3(-.62, 0., .10) : k == 1 ? vec3(.10, .34, -.12) : vec3(.74, .75, .06); }
+      vec3 centre(int k, float t) { vec3 d = drop(k); float late = max(0., t - d.y); return vec3(d.x * (1. + .16 * late), 2.72 - 1.45 * (1. - exp(-late * .62)) * (k == 1 ? 1.35 : 1.1) , d.z); }
+      vec3 falling(vec4 s, float t) {
+        int k = s.x < -.75 ? 0 : s.x < .45 ? 1 : 2; float a = s.x * 5.2, c = clamp(s.y / .62, -1., 1.), shell = (s.z > 0. ? 1. : .72) * (k == 1 ? .37 : .29) * (1. - .25 * s.w * s.w * s.w); vec3 p = centre(k, 0.) + vec3(cos(a) * sqrt(1. - c * c), c, sin(a) * sqrt(1. - c * c)) * shell; float dt = t / 40.;
+        for (int i = 0; i < 40; i++) { float now = (float(i) + .5) * dt; vec3 v = water(p * 1.25 + vec3(5, 0, 2), now * 2.) * .52 * smoothstep(.2, 2.4, now); for (int j = 0; j < 3; j++) { float late = max(0., now - drop(j).y), R = .40 + .13 * late, V = 1.95 * exp(-late * .52) * (j == 1 ? 1.3 : 1.); vec3 q = p - centre(j, now); float e = exp(-dot(q, q) / (R * R)) * step(drop(j).y, now); v += vec3(-V * q.x * q.y / (R * R), -V * (1. - dot(q.xz, q.xz) / (R * R)), -V * q.z * q.y / (R * R)) * e; } p += v * dt; } return p; }
+      // Away from the word, before it or after it.
+      vec3 adrift(vec4 s, float t) { vec3 p = vec3(s.xy, s.z * .11); float T0 = ${T}. - (s.w > .86 ? 1.9 * abs(sin(s.x * 5. + s.y * 3.7)) : 0.), dt = (t - T0) / float(${STEPS}), side = sign(dt); for (int i = 0; i < ${STEPS}; i++) { float gone = abs(dt) * float(i); vec3 v = water(p + (side < 0. ? vec3(0, 3.7, 1.) : vec3(0)), T0 + gone * side); float go = smoothstep(0., 2.4, gone); p += dt * (v * (.05 + .62 * go) + vec3(0, side > 0. ? .02 * go : -.22 * go, 0)); } return p; }
+      void main() {
+        int i = gl_VertexID; vec4 s = texelFetch(places, ivec2(i % ${SPOTS}, (i / ${SPOTS}) % ${SPOTS}), 0); float lap = float(i / ${SPOTS * SPOTS}); s.xy += (vec2(h1(float(i % 7919) + lap), h1(float(i % 6151) + lap * 3.)) - .5) * .004; s.w = fract(s.w + lap * .381);
+        float there = 1.; vec3 p; if (time >= ${T}.) p = adrift(s, time); else { float w = smoothstep(2.6, 5.1, time + .25 * sin(s.x * 3. + s.y * 4.)); if (w <= 0.) p = falling(s, time); else if (w >= 1.) p = adrift(s, time); else p = mix(falling(s, time), adrift(s, max(time, 2.8)), w); }
+        // What has been in the water for long is thinner, and finer than any thread: it goes over into a stain.
+        float old = max(0., time - ${T}. - 1.2); float a = h1(float(i % 9973)) * 6.2832, z0 = h1(float(i % 8837) + .3) * 2. - 1., far = pow(h1(float(i % 7727) + .6), 1.5); vec3 r = vec3(cos(a) * sqrt(1. - z0 * z0), sin(a) * sqrt(1. - z0 * z0), z0) * far; p += r * (.010 + .035 * old + .006 * old * old);
+        vec3 q = p - vec3(camera.xy, 0); float z = camera.z - q.z; vec2 c = q.xy * camera.w / z; float blur = abs(1. / z - 1. / camera.z) * 30. ; float size = 1.7 + blur * 10.; gl_Position = there > 0. ? vec4(c.x / 1.77778, c.y, 0, 1) : vec4(3); gl_PointSize = size; weight = there / (size * size) ; }`], [gl.FRAGMENT_SHADER, `#version 300 es
+      precision highp float; in float weight; out vec4 colour; void main() { vec2 q = gl_PointCoord * 2. - 1.; float d = dot(q, q); colour = vec4(weight * max(0., 1. - d) * 2.); }`]]) { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = (n) => gl.getUniformLocation(p, n), places = u("places"), flow = u("flow"), time = u("time"), camera = u("camera"), none = gl.createVertexArray();
+    return (to, t, cam) => { gl.useProgram(p); gl.bindVertexArray(none); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_3D, FLOW); gl.uniform1i(flow, 1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, PLACES); gl.uniform1i(places, 0); gl.uniform1f(time, t); gl.uniform4fv(camera, cam); gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.viewport(0, 0, to.w, to.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); if (t > 0) for (let i = 0; i < GRAINS; i += 150000) { gl.drawArrays(gl.POINTS, i, Math.min(150000, GRAINS - i)); gl.finish(); } /* in small lots: one long drawing makes the graphics card give up */ gl.disable(gl.BLEND); gl.bindVertexArray(null); }; })();
+
+  const NOISE = `float h1(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 43.7); }
+    float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }`;
+  const wide = pass(`uniform sampler2D from; uniform vec2 dir; void main() { float c = 0., w = 0.; for (int i = -8; i <= 8; i++) { float g = exp(-float(i * i) / 24.); c += min(texture(from, at + dir * float(i)).r, 8.) * g; w += g; } colour = vec4(c / w); }`);
+  const develop = pass(NOISE + `uniform sampler2D ink, soft, words; uniform float frame, thick, white;
+    void main() { vec2 px = 1. / vec2(1920, 1080), q = at - .5; float d = 0., w = 0., around = texture(soft, at).r; float s = mix(1.9, .75, smoothstep(.0, 1.5, around * thick)); for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { float g = exp(-float(x * x + y * y) / (2. * s * s)); d += texture(ink, at + vec2(x, y) * px).r * g; w += g; } d = d / w * thick;
+      // A lamp behind the glass, and ink that lets blue through longest.
+      vec3 lamp = vec3(.955, .965, .955) * (1.02 - .55 * dot(q * vec2(1.05, 1.15) - vec2(.02, .06), q * vec2(1.05, 1.15) - vec2(.02, .06))); vec3 c = lamp * exp(-d * vec3(1.22, 1.02, .80)); c += lamp * vec3(.012, .016, .030) * (1. - exp(-d * 2.)) ; c *= exp(-around * thick * vec3(.10, .08, .06));
+      float l = texture(words, vec2(at.x, 1. - at.y)).a; c = pow(max(c, 0.), vec3(1. / 1.9)); c = mix(c, c * c * (3. - 2. * c), .45); c = mix(c, mix(vec3(.10, .11, .15), vec3(.96), white), l);
+      float g = n2(at / px * .8 + frame * 31.) + n2(at / px * 1.1 + frame * 17.) - 1.; c += g * (.010 + .03 * c.g * (1. - c.g)); colour = vec4(clamp(c, 0., 1.), 1); }`);
+  const single = (w, h) => target(w, h), INK = single(1920, 1080), HALF = single(480, 270), SOFT = single(480, 270), words = sheet(1920, 1080), wordsPicture = drawn(words);
+
+  const waterAt = (t) => keys(t, CLOCK);
+  stage.draw((time) => {
+    const frame = Math.floor(time * fps + .01), t = frame / fps, now = waterAt(t), near = keys(t, [[0, 0], [16, 1, "ease-in-out"], [17, 1], [27, .25, "ease-in-out"]]);
+    ink(INK, now, [0, 0, mix(8.6, 7.7, near), 4.1]); wide(HALF, { from: INK.t, dir: [3 / 480, 0] }); wide(SOFT, { from: HALF.t, dir: [0, 3 / 270] });
+    const w = words; w.clearRect(0, 0, 1920, 1080); w.font = SMALL; w.fillStyle = "#000"; const say = SAYS.find(([a, b]) => t >= a - 1e-6 && t < b - 1e-6); if (say) stage.says(say[2], () => w.fillText(say[2], 118, 976));
+    develop(null, { ink: INK.t, soft: SOFT.t, words: wordsPicture(), frame: t >= 16 && t < 17 ? 383 : frame, thick: 1.9e6 / GRAINS, white: 0 });
+  });
+
+  // ---- The sound: a drop, a low room of water, one chord that is clear only while the word is. It stops, and comes back the wrong way round. ----
+  stage.score((audio) => {
+    const RATE = audio.sampleRate, all = audio.createDynamicsCompressor(), full = audio.createGain(); all.threshold.value = -20; all.ratio.value = 3.5; all.attack.value = .0005; full.gain.value = 1.3; all.connect(full).connect(audio.destination);
+    let last = 11; const rnd = () => (last = last * 16807 % 2147483647) / 2147483647, buffer = (n, ch, f) => { const b = audio.createBuffer(ch, RATE * n, RATE); for (let c = 0; c < ch; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = f(i / RATE); } return b; };
+    const hiss = buffer(3, 1, () => rnd() * 2 - 1), hall = audio.createConvolver(), wet = audio.createGain(); hall.buffer = buffer(1.6, 2, (t) => (rnd() * 2 - 1) * Math.exp(-t * 4.2) * (t < .012 ? t / .012 : 1)); wet.gain.value = .16; hall.connect(wet).connect(all);
+    const out = (pan = 0, send = 1) => { const p = audio.createStereoPanner(), s = audio.createGain(); p.pan.value = pan; s.gain.value = send; p.connect(all); p.connect(s).connect(hall); return p; };
+    const env = (points) => { const g = audio.createGain(); g.gain.setValueAtTime(0, 0); points.forEach(([t, v], i) => i ? g.gain.linearRampToValueAtTime(v, t) : g.gain.setValueAtTime(v, t)); return g; };
+    const air = (t, long, loud, f, q = 1, { to = f, type = "bandpass", pan = 0, rise = .01, send = .6 } = {}) => { const n = audio.createBufferSource(), b = audio.createBiquadFilter(); n.buffer = hiss; n.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + long); n.connect(b).connect(env([[t, 0], [t + rise, loud], [t + long, 0]])).connect(out(pan, send)); n.start(t, rnd() * 2); n.stop(t + long + .02); };
+    const ring = (t, f, long, loud, pan = 0, send = 1, type = "sine") => { const o = audio.createOscillator(), g = audio.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .0015); g.gain.setTargetAtTime(0, t + .0015, long / 4); o.connect(g).connect(out(pan, send)); o.start(t); o.stop(t + long * 1.6); };
+    const thud = (t, loud, f = 62) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.setValueAtTime(f * 2.4, t); o.frequency.exponentialRampToValueAtTime(f, t + .05); g.gain.setValueAtTime(loud, t); g.gain.setTargetAtTime(0, t + .01, .07); o.connect(g).connect(out(0, .5)); o.start(t); o.stop(t + .6); air(t, .05, loud * .5, 700, .7); };
+    const hz = (n) => 440 * 2 ** ((n - 69) / 12);
+    const swell = (to, f, long, loud, pan = 0) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.0001, to - long); g.gain.exponentialRampToValueAtTime(loud, to - .006); g.gain.linearRampToValueAtTime(0, to); o.connect(g).connect(out(pan, 1)); o.start(to - long); o.stop(to + .01); };
+    const bowl = (t, n, loud, long, pan = 0) => [[1, 1], [2.71, .30], [5.15, .10], [8.2, .03]].forEach(([k, a]) => { ring(t, hz(n) * k, long / k ** .6, loud * a, pan, 1.6); ring(t, hz(n) * k * 1.0025, long / k ** .6, loud * a * .7, -pan, 1.6); });
+    const back = (to, n, loud, long, pan = 0) => [[1, 1], [2.71, .30], [5.15, .10]].forEach(([k, a]) => { swell(to, hz(n) * k, long / k ** .4, loud * a, pan); swell(to, hz(n) * k * 1.0025, long / k ** .4, loud * a * .7, -pan); });
+    const drop = (t, f, loud, pan = 0) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2.6, t + .11); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .008); g.gain.setTargetAtTime(0, t + .03, .035); o.connect(g).connect(out(pan, 2)); o.start(t); o.stop(t + .4); air(t, .05, loud * .4, 1400, .8, { rise: .002, pan }); };
+    const pord = (to, f, loud, pan = 0) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.setValueAtTime(f * 2.6, to - .13); o.frequency.exponentialRampToValueAtTime(f, to); g.gain.setValueAtTime(0, to - .2); g.gain.linearRampToValueAtTime(loud, to - .008); g.gain.linearRampToValueAtTime(0, to); o.connect(g).connect(out(pan, .6)); o.start(to - .2); o.stop(to + .01); };
+    const deep = (from, to, loud, f, f2) => { const n = audio.createBufferSource(), b = audio.createBiquadFilter(); n.buffer = hiss; n.loop = true; b.type = "lowpass"; b.Q.value = 2; b.frequency.setValueAtTime(f, from); b.frequency.linearRampToValueAtTime(f2, to); n.connect(b).connect(env([[from, 0], [from + Math.min(1, (to - from) / 3), loud], [to - .02, loud], [to, 0]])).connect(out(0, 1)); n.start(from, 1); n.stop(to + .02); };
+    drop(.62, 190, .55, -.25); drop(.98, 150, .65, .05); drop(1.40, 230, .45, .3);
+    deep(.6, 16, .62, 170, 430); for (let u = 1; u < 15.6; u += .08 + .5 * rnd() * rnd()) { const k = 300 + 1500 * rnd() ** 2; air(u, .05 + .06 * rnd(), (.05 + .10 * rnd()) * clamp(u / 4), k, 14, { to: k * 1.5, rise: .02, pan: rnd() * 1.6 - .8 }); }
+    [38, 45].forEach((n, i) => { bowl(1, n, .10, 6, i * .4 - .2); }); [50, 57, 62, 66, 69].forEach((n, i) => { back(6.0, n, .026, 3.2, i * .3 - .6); bowl(6.02 + i * .05, n, .075, 6, i * .3 - .6); }); bowl(6.05, 38, .14, 7);
+    // Every note of it slides off, each to its own neighbour.
+    [50, 57, 62, 66, 69].forEach((n, i) => { const o = audio.createOscillator(); o.type = "triangle"; o.frequency.setValueAtTime(hz(n), 7.9); o.frequency.linearRampToValueAtTime(hz(n + [-1.4, 1.3, -.8, 1.7, -2.2][i]), 15.9); const f = audio.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(1500, 8); f.frequency.linearRampToValueAtTime(420, 16); o.connect(f).connect(env([[7.9, 0], [9.6, .030], [14, .042], [15.98, .050], [16, 0]])).connect(out(i * .35 - .7, 1.2)); o.start(7.9); o.stop(16.02); });
+    // Stopped: nothing. Then all of it backwards.
+    deep(17, 23.38, .70, 430, 150); [50, 57, 62, 66, 69].forEach((n, i) => { back(20.6, n, .055, 3.4, i * .3 - .6); back(23.3, n, .035, 2.4, .6 - i * .3); }); back(20.6, 38, .10, 3.4); back(23.3, 38, .13, 2.7);
+    for (let u = 17.1; u < 23; u += .05 + .3 * rnd() * rnd()) { const k = 500 + 1800 * rnd() ** 2; air(u, .08, .07 + .08 * rnd(), k * 1.5, 12, { to: k, rise: .07, pan: rnd() * 1.6 - .8 }); } air(21.4, 1.95, .30, 500, .8, { to: 2600, rise: 1.9 });
+    pord(22.6, 230, .4, .3); pord(23.02, 150, .55, .05); pord(23.38, 190, .5, -.25);
+    bowl(24.4, 74, .055, 4, .1); bowl(24.4, 62, .07, 5, -.1);
+  });
+</script>
