@@ -68,6 +68,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [late-edition](late-edition.html) | A small newspaper loses the moon: five front pages are set in metal, printed, folded and piled up, the headline shrinks from edition to edition, and the truth is four lines at the foot of the last; the page makes its own sound; needs no footage |
 | [lit-by-sound](lit-by-sound.html) | Captions for people who do not hear: a kitchen at night has no light but its sounds, and each lights the place it comes from, for as long as it lasts and as bright as it is loud; when the fridge stops, it is black; needs no footage; the page makes its own sound |
 | [said](said.html) | Ink falls into clear water, is the word SAID for two seconds and spreads until nobody can read it; you cannot take it back, and then the film runs backwards; needs no footage; the page makes its own sound |
+| [spinning-a-yarn](spinning-a-yarn.html) | A conversation of which only the sound exists: whoever speaks, their yarn writes the words, bigger when loud, higher when the voice is, and whoever listens lays a picture of it underneath; a laugh is loops by both, a cut in the recording is a seam in the cloth; for podcasts and calls; cut with `spinning-a-yarn.cut.json` |
 
 ## Tricks to lift out
 
@@ -140,6 +141,11 @@ Small pieces that work in any design.
   dropped into them too: `now-here`, `TUNE`.
 - What cannot be undone, undone: one line maps the second of the film to the moment in the water, and where
   it falls the water runs backwards: `said`, `CLOCK`.
+- A cut in the recording that is not hidden: a seam, and cloth of another colour from there on:
+  `spinning-a-yarn`, `CUTS`.
+- The one who listens is there too, and draws what is being said, by the word it hangs on:
+  `spinning-a-yarn`, `PICTURES`.
+- A laugh is no word: loops, as big as it is loud: `spinning-a-yarn`, `LAUGH`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -229,6 +235,8 @@ Small pieces that work in any design.
   and the rim of ink: `now-here`, `bake` and `high`.
 - Name a sound once in brackets, then let the noise itself be the caption (mmmm, tk), where it comes from:
   `lit-by-sound`, `NAMES`.
+- A whole joined-up alphabet, one line per letter, written at the pace of the voice, its size from the
+  loudness and its rise from the pitch: `spinning-a-yarn`, `HAND` and `tune`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -375,6 +383,8 @@ Small pieces that work in any design.
 - Ink without a simulation: three million grains, each with a place in a letter, carried along one flow
   forwards or backwards from the moment they are the word, and only counted: `said`, `FLOW`, `adrift` and
   `develop`.
+- Wool yarn along any line: three plies, fibres and loose hairs in one shader, with round bends and a
+  shadow that never doubles: `spinning-a-yarn`, `yarn` and `lay`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the

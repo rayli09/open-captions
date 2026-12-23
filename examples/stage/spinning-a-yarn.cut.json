@@ -1,0 +1,5 @@
+[{"clip": "founders.mp4", "from": 0.4, "to": 9.5, "words": "founders.json", "show": {"clip": "black.png"}},
+ {"clip": "founders.mp4", "from": 10.333333, "to": 15.333333, "words": "founders.json", "show": {"clip": "black.png"}},
+ {"clip": "founders.mp4", "from": 27.5, "to": 47.2, "words": "founders.json", "show": {"clip": "black.png"}},
+ {"clip": "founders.mp4", "from": 73.333333, "to": 76.966667, "words": "founders.json", "show": {"clip": "black.png"}},
+ {"empty": 1.0}]
