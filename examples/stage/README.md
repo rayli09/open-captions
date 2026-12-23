@@ -85,6 +85,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [not-responding](not-responding.html) | A program hangs, someone drags its dead message about, and the copies it leaves become a landscape while the message turns into an art critic; needs no footage |
 | [when-you-have-said-it](when-you-have-said-it.html) | One sentence of a long talk becomes a poster: the talk is printed between letters pulled as long as it is, the sheet is folded so that all of it goes into the fold, and what is left is taped to the wall; needs no footage; the page makes its own sound |
 | [true-as-you-read](true-as-you-read.html) | Release notes that come true on the page they are written on: it opens as a bare web page of 1994, "New typeface" sets it in one, dark mode comes at sunset, undo goes back to the first frame, and "20 times faster" plays it all again; needs no footage; the page makes its own sound |
+| [only-the-code-knew](only-the-code-knew.html) | Three lines of code read aloud, and one number followed through them: each word of the code lights up as it is said, 32 lamps under every line hold the bits it has just made, and a counter says what the code takes them for; a 4 goes in, for one line it is a senseless billion, and it comes out as very nearly a half; needs no footage |
 
 ## Tricks to lift out
 
@@ -470,6 +471,8 @@ Small pieces that work in any design.
   clean edges: `not-in-the-script`, `sheet`.
 - A folded sheet as four boards met by hand-written rays, whose fold glows in its own colour because the light
   is carried on from paper to paper: `when-you-have-said-it`.
+- Small lamps with a filament that warms in .05 s and cools in .16, each a real source over grained metal:
+  `only-the-code-knew`, `panel`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
@@ -504,3 +507,5 @@ Small pieces that work in any design.
   `one-more-try`, `grid` and `under`.
 - Every copy of the window is a note as high as it stands, so the drawing can be heard:
   `not-responding`, `STROKES` and `stage.score`.
+- Nothing typed in twice: lamps, counters and every step of a subtraction are worked out from the one number that
+  goes in: `only-the-code-knew`, `X`, `STEPS` and `READ`.
