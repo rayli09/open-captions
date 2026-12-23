@@ -71,6 +71,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [spinning-a-yarn](spinning-a-yarn.html) | A conversation of which only the sound exists: whoever speaks, their yarn writes the words, bigger when loud, higher when the voice is, and whoever listens lays a picture of it underneath; a laugh is loops by both, a cut in the recording is a seam in the cloth; for podcasts and calls; cut with `spinning-a-yarn.cut.json` |
 | [five-more-minutes](five-more-minutes.html) | Question and answer: a child on a swing asks why, and every WHY is pasted on a sunny brick wall as a wood-type bill, over the last one; the answers are small and calm, sunlight inside the parent's shadow; at dusk the child is the one who is asked; needs no footage; the page makes its own sound |
 | [one-thread](one-thread.html) | A lyric video: letters of thread wound round brass pins, each swinging for as long as its note is held; words, tune, spacing and camera from one table of syllables; the page plays the song; needs no footage |
+| [moths-of-the-page](moths-of-the-page.html) | At night the punctuation gets up and flies out of the book to the lamp; a field guide shows each kind, scale by scale; in the morning one comma sits down in the wrong place, and "no more soup!" becomes "no, more soup!"; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -247,6 +248,8 @@ Small pieces that work in any design.
   loudness and its rise from the pitch: `spinning-a-yarn`, `HAND` and `tune`.
 - Wood type that fills its line by being wide or narrow, each word from whatever case fits, printed with worn
   faces over a sheet of stray letters: `five-more-minutes`, `TYPE`, `set` and `print`.
+- A printed sign that comes alive with nothing swapped: seen from above with its wings shut, a moth is only its body, and
+  the body is the letter: `moths-of-the-page`, `flight` and `moth`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -400,6 +403,8 @@ Small pieces that work in any design.
   the light finds them: `five-more-minutes`, `wall` and `paste`.
 - Words made by light alone: holes in a shadow, so that they lie on whatever is behind and need no
   colour of their own: `five-more-minutes`, `answers`.
+- A surface covered from the edge inwards in rows of its own sign, like tiles, and a first shot close enough to see it:
+  `moths-of-the-page`, `wing`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
