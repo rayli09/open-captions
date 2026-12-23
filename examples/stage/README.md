@@ -1,6 +1,6 @@
 # Finished pages
 
-Forty-eight pages, each made for one clip. They are here to be read, not picked
+Forty-nine pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
@@ -56,7 +56,8 @@ the clip it was made for. The footage is not in this repository, except for
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
 | [one-valley](one-valley.html) | A map you fly into: from the countries that make chips to the one town whose quartz they need, on paper with real mountains under a low lamp; needs free map data, listed in its comment |
-| [to-do](to-do.html) | A trailer whose title cards are a to-do list: a felt pen crosses out the picture, the sound and the music, each gone when the pen lifts, and then ten seconds of nothing; cut with `to-do.cut.json`; the page makes its own sound |
+| [to-do](to-do.html) | A trailer whose title cards are a to-do list: a felt pen crosses out the picture, the sound and the music, each gone when the pen lifts, and then ten seconds of silence; cut with `to-do.cut.json`; the page makes its own sound |
+| [words-gone-by](words-gone-by.html) | An upright cut for the phone, 77 s down to 35: the words are painted on a road that rolls under the picture, and a lit sign counts them as they go by; clear of the buttons phone apps lay on top; cut with `words-gone-by.cut.json`; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -108,6 +109,7 @@ Small pieces that work in any design.
   frame the pen lifts: `to-do`, `LINES`.
 - Sound that stops dead, echo and all, by shutting one gain that everything goes through, while the
   room may go on under a black picture: `to-do`, `door` in `stage.score`.
+- A counter with no keyframes, which is how many words have begun: `words-gone-by`, `said`.
 - One word through a dozen printed typefaces, pinned at its middle: `paper-strips`, `clip`.
 - Slices of the frame that slide in from both sides and meet on the word:
   `sliced-titles`, `pile`.
@@ -118,6 +120,8 @@ Small pieces that work in any design.
 - One wide shot cut like three cameras, each a face, a place for it and a zoom: `footnotes`, `cameras`.
 - Whip, land, then let each word pull the camera along: `through-the-letters`,
   `whip` and `follow`.
+- Drive over the caption: stop at each line, creep while it is read, go on to the next:
+  `words-gone-by`, `drive`.
 - A flat page seen through a real lens, with tilt and shallow focus:
   `marked-transcript`, `camera` and the shader's `main`.
 - Pull back for ever: each picture turns out to stand in the middle of a larger one:
@@ -169,6 +173,9 @@ Small pieces that work in any design.
 - A bar that strikes a word out, stands up as the caret and writes the next one: `second-draft`,
   `through` and `pull`.
 - Words that change colour exactly where another shape passes under them: `second-draft`, `put`.
+- Words painted on asphalt, stretched as road letters are, worn, and smeared by the speed: grey before,
+  amber while said, grey again after: `words-gone-by`, `rowOf` and the shader.
+- A sign of lamps, five by seven to a letter: `words-gone-by`, `DOTS` and `lamps`.
 - Fill any box using the font's width axis: `loud-tiles`, `fill`.
 - Letters that swing up into place on a spring: `room-bursts-open`, `swing`.
 - Words of the caption that wear the live colour of the thing they name: `downhill`, `captions`.
@@ -214,6 +221,8 @@ Small pieces that work in any design.
   `one-word-lit`, `zoom`.
 - Footage inside letters on any flat colour: `loud-tiles`, `#video` and `#wall`.
 - A wall of small pictures that turns out to be one large one: `every-circle`, `tiles`.
+- Small footage made two and a half times as big without blocks or steps: `words-gone-by`, `shot`.
+- Voices kept 10 dB over music and noise that step back for every word: `words-gone-by`, `level` and `bed`.
 - Crop footage into a tile: `loud-tiles`, `data-view`; `quiet-pages`, `data-crop`.
 
 **Light and material**
