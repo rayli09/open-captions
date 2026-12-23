@@ -126,7 +126,7 @@
   function speak(t) {
     const g = type; g.globalCompositeOperation = "source-over"; g.fillStyle = "#000"; g.fillRect(0, 0, 1920, 540); g.globalCompositeOperation = "lighter"; const line = SAYS.find(([a, b]) => t >= a && t < b); if (!line) return 0;
     g.font = "600 84px Baskerville"; g.textBaseline = "alphabetic"; g.letterSpacing = "0.4px";
-    line[2].split("/").forEach((words, i) => { g.filter = "none"; g.fillStyle = "#f00"; g.fillText(words, 128, 190 + i * 104); g.filter = "blur(5px)"; g.fillStyle = "#0f0"; g.fillText(words, 128, 190 + i * 104); g.filter = "blur(18px)"; g.fillStyle = "#00f"; g.fillText(words, 128, 190 + i * 104); g.filter = "none"; });
+    stage.says(line[2].replaceAll("/", " "), () => line[2].split("/").forEach((words, i) => { g.filter = "none"; g.fillStyle = "#f00"; g.fillText(words, 128, 190 + i * 104); g.filter = "blur(5px)"; g.fillStyle = "#0f0"; g.fillText(words, 128, 190 + i * 104); g.filter = "blur(18px)"; g.fillStyle = "#00f"; g.fillText(words, 128, 190 + i * 104); g.filter = "none"; }));
     const years = t > 41 && t < 49.4; return years ? 1 : soft((t - line[0]) / .5) * soft((line[1] - t) / .45);
   }
 
