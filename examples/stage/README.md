@@ -61,6 +61,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [words-gone-by](words-gone-by.html) | An upright cut for the phone, 77 s down to 35: the words are painted on a road that rolls under the picture, and a lit sign counts them as they go by; clear of the buttons phone apps lay on top; cut with `words-gone-by.cut.json`; the page makes its own sound |
 | [after-midnight](after-midnight.html) | A night of neon: pictures held and smeared like long exposures, coloured light on people and room, flat cards with letters too big for them, a small white subtitle |
 | [same-clay](same-clay.html) | One lump of clay, in two colours, is pressed into BAD, NOT BAD, ALMOST and at last GOOD; nothing is added, and how far the colours have run together shows how often it was tried; needs no footage; the page makes its own sound |
+| [now-here](now-here.html) | Real type, set backwards, prints WE ARE NOWHERE; one blank piece of metal is dropped in and it prints WE ARE NOW HERE, and that piece is the only one that leaves no mark; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -127,6 +128,8 @@ Small pieces that work in any design.
   is on it and none while it rests, and no blur at all: `same-clay`, `drawing` and `KNEAD`.
 - A chord for each word that is as good as the word: two notes that quarrel at first, all six at peace at
   the end: `same-clay`, `CHORDS`.
+- A tune with one rest more: the notes are the letters, and the space that is dropped into the line is
+  dropped into them too: `now-here`, `TUNE`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -208,6 +211,8 @@ Small pieces that work in any design.
 - Set text on a surface in perspective, from four points: `on-the-wall`, `plane`.
 - Letters of one lump: the same amount of clay for every word, so that a short word is a thick one:
   `same-clay`, `laid`.
+- One map of distances from the edge of each letter gives the metal face, its slopes, the dent in the paper
+  and the rim of ink: `now-here`, `bake` and `high`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -332,6 +337,10 @@ Small pieces that work in any design.
   the end of the shader.
 - Clay: a ball, a cake and a letter are one shape at three points of its way, with finger marks laid on from
   three sides and one hard lamp: `same-clay`, `piece`, `skin` and `clay`.
+- A sheet that is peeled off round a curl, with its printed side coming into view: `now-here`, `page` and
+  `peeling`.
+- Blur, focus and soft shadow in one go: many plain pictures of one frame, each from its own point of the
+  lens, the lamp and the moment, added up: `now-here`, `PASSES`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
