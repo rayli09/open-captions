@@ -124,28 +124,36 @@ pub fn render(host: &str, stage: &Stage, out: &Path, options: &[String]) -> Resu
     done
 }
 
-/// Waits for one of this Mac's places over there, without holding a connection: macOS
-/// answers 42 at once, and a long line of them shut everyone out.
+/// Waits for one of this Mac's places over there, first come, first served, and without
+/// holding a connection: macOS answers 42 at once, and a long line of them shut everyone out.
 fn wait(host: &str) -> Result<File, String> {
     let home = std::env::var_os("HOME").ok_or("HOME is not set")?;
     let dir = Path::new(&home).join(HOME);
-    let places = std::fs::create_dir_all(&dir)
-        .and_then(|()| {
-            (1..=PLACES)
-                .map(|n| File::create(dir.join(format!("{host}.{n}"))))
-                .collect::<Result<Vec<_>, _>>()
-        })
-        .map_err(|e| format!("keeping a place in {}: {e}", dir.display()))?;
-    let mut said = false;
-    loop {
-        for place in &places {
-            if place.try_lock().is_ok() {
-                return place.try_clone().map_err(|e| e.to_string());
-            }
+    let open = |name: &str| {
+        let path = dir.join(format!("{host}.{name}"));
+        File::create(&path).map_err(|e| format!("{}: {e}", path.display()))
+    };
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let mut places = Vec::new();
+    for n in 1..=PLACES {
+        places.push(open(&n.to_string())?);
+    }
+    let free = |places: &mut Vec<File>| {
+        let n = places.iter().position(|place| place.try_lock().is_ok());
+        n.map(|n| places.swap_remove(n))
+    };
+    // Whoever holds the line is next.
+    let line = open("line")?;
+    if line.try_lock().is_ok() {
+        if let Some(place) = free(&mut places) {
+            return Ok(place);
         }
-        if !said {
-            eprintln!("waiting: {host} is rendering {PLACES} others");
-            said = true;
+    }
+    eprintln!("waiting: {host} is rendering {PLACES} others");
+    line.lock().map_err(|e| format!("waiting in line: {e}"))?;
+    loop {
+        if let Some(place) = free(&mut places) {
+            return Ok(place);
         }
         std::thread::sleep(Duration::from_secs(1));
     }
