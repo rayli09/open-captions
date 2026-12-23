@@ -86,6 +86,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [when-you-have-said-it](when-you-have-said-it.html) | One sentence of a long talk becomes a poster: the talk is printed between letters pulled as long as it is, the sheet is folded so that all of it goes into the fold, and what is left is taped to the wall; needs no footage; the page makes its own sound |
 | [true-as-you-read](true-as-you-read.html) | Release notes that come true on the page they are written on: it opens as a bare web page of 1994, "New typeface" sets it in one, dark mode comes at sunset, undo goes back to the first frame, and "20 times faster" plays it all again; needs no footage; the page makes its own sound |
 | [only-the-code-knew](only-the-code-knew.html) | Three lines of code read aloud, and one number followed through them: each word of the code lights up as it is said, 32 lamps under every line hold the bits it has just made, and a counter says what the code takes them for; a 4 goes in, for one line it is a senseless billion, and it comes out as very nearly a half; needs no footage |
+| [eleven-millimetres](eleven-millimetres.html) | A chip as a city at night: a captain talks us down over downtown, which is eight cores, a dark district that is switched off to keep the place cool, and suburbs where every house is one light, on or off; we land on the bus, a lamp goes on, and the whole city is eleven millimetres wide; needs no footage |
 
 ## Tricks to lift out
 
@@ -223,6 +224,8 @@ Small pieces that work in any design.
   noise that gets finer as one comes closer: `one-thing-leads`, `shot` and `grounds`.
 - Step back in whole pixels only, and on the beat, so pixel art stays sharp at every distance:
   `one-more-try`, `ZOOM`.
+- Two hundred thousand lights thrown through the camera one by one and added to a grid of plain numbers, in a
+  few milliseconds; far ones are smaller than a pixel and add up to a horizon: `eleven-millimetres`, `fly`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -509,3 +512,5 @@ Small pieces that work in any design.
   `not-responding`, `STROKES` and `stage.score`.
 - Nothing typed in twice: lamps, counters and every step of a subtraction are worked out from the one number that
   goes in: `only-the-code-knew`, `X`, `STEPS` and `READ`.
+- One floor plan in millimetres drawn twice, as a city from the air and as the thing on the desk beside a ruler:
+  `eleven-millimetres`, `CITY`.
