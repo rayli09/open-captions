@@ -94,6 +94,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [every-cut-closer](every-cut-closer.html) | A sentence written over one long picture, a word to a frame: each time the old film is shown it has lost some frames, and the sentence comes to say what it had denied; needs no footage |
 | [effortless](effortless.html) | EFFORTLESS is embroidered in gold; the back shows the tangle that made it; then LESS is unpicked, and the holes stay; needs no footage; the page makes its own sound |
 | [worse-and-better](worse-and-better.html) | A very polite no is copied, larger each time, until nothing but no is left, huge and broken, on every colour of paper; needs no footage; the page makes its own sound |
+| [hardly](hardly.html) | A film for a perfume in which every word stays as long as the smell it names, and in the end there is an empty bottle's worth of light on a wall; needs no footage |
 
 ## Tricks to lift out
 
@@ -198,6 +199,7 @@ Small pieces that work in any design.
 - Cut words out of the picture, not the text, and the sentence turns by itself: `every-cut-closer`,
   `SHOWINGS`.
 - A word that gets louder and more broken in sound as it does in print: `worse-and-better`, `word`.
+- A chord that loses a note with every word that goes: `hardly`, `stage.score`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -328,6 +330,8 @@ Small pieces that work in any design.
 - A word sewn thread by thread, and unpicked by counting the same list backwards: `effortless`, `madeAt`.
 - A copy of a copy of a copy: each one is made from the one before, larger, harder and with its dirt:
   `worse-and-better`, `machine` and `copied`.
+- Letters eaten from their edges inward, hairlines first, by the distance to the edge: `hardly`,
+  `edges`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -511,6 +515,8 @@ Small pieces that work in any design.
   `every-cut-closer`, `frame` and `reel`.
 - A print that fades as real dyes do, blue-green first, and film that burns or rots cell by cell:
   `every-cut-closer`, `stock`, `burnt` and `rotten`.
+- Inks that darken each other on plaster, and window light that goes from evening to a passing car
+  to morning: `hardly`, `WORDS` and `window`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
