@@ -89,6 +89,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [eleven-millimetres](eleven-millimetres.html) | A chip as a city at night: a captain talks us down over downtown, which is eight cores, a dark district that is switched off to keep the place cool, and suburbs where every house is one light, on or off; we land on the bus, a lamp goes on, and the whole city is eleven millimetres wide; needs no footage |
 | [leaving-out-leaving](leaving-out-leaving.html) | Every um, restart and slip kept: a sentence is written along its own tape, an editor cuts the slips out and plays what was meant, and then the pieces from the bench are joined and played as well; needs no footage; the page makes its own sound |
 | [since-this-morning](since-this-morning.html) | A page of comics that is one house in twelve panels: an old man looks for his glasses from morning till night, everybody can see where they are, and a cat walks back through the gutters to the first panel; needs no footage; the page makes its own sound |
+| [last-two-here](last-two-here.html) | The end credits of a film are about the last two people still in the cinema, and the gap between the two columns is the number of seats between them; needs no footage |
 
 ## Tricks to lift out
 
@@ -188,6 +189,8 @@ Small pieces that work in any design.
   same clock at twenty times the speed: `true-as-you-read`, `clock` and `film`.
 - A second is as long as a ruler says, everywhere, and every piece of tape is only "from here to there" of one
   picture, so cutting, joining and playing are all the same few numbers: `leaving-out-leaving`, `path` and `pieces`.
+- A canon whose delay in beats is the number of seats between two people: `last-two-here`, `tune`
+  and `apartAt`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -310,6 +313,8 @@ Small pieces that work in any design.
 - A page laid out word by word for any width, twice, and each word sent from its place in one layout to its
   place in the other, so a line can break anew without a cut: `true-as-you-read`, `look`.
 - A line under each word as long as the word lasts, so that an um can be seen: `leaving-out-leaving`.
+- A credit roll whose lines carry what they do, so that somebody moves over in the hall when a line
+  is read: `last-two-here`, `ROLL` and `when`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -485,6 +490,7 @@ Small pieces that work in any design.
   `only-the-code-knew`, `panel`.
 - One function that prints a shape a little beside its black line with dots for shade, or as ink alone, or as blue
   pencil, so that a panel can be drawn, inked and printed from the same code: `since-this-morning`, `S`.
+- The text on the screen is the only lamp of a room: `last-two-here`, `lit` and `lampAt`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the

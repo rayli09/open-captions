@@ -1,0 +1,290 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  The end credits of a film nobody made. The film is over, and the credits are about the last two
+  people in the cinema who are watching them: who looks at whom, who moves one seat, whose
+  popcorn it is, and how many seats are left between them. The space between the two columns of
+  type is the space between the two of them.
+  Suits anything said at the end: thanks, a team, a wedding, an anniversary, a farewell; and any
+  list that is really a story. No voice; it reads with the sound off.
+  Why it works: a roll is the one text people read to the end for no reason, and here it knows
+  they do. The dull form stays quite straight, and the joke is that it is right. At the question
+  the roll stops, music and all, until there is an answer.
+  Change first: `ROLL`, the credits themselves. Each line may say what it `does` in the seats, and
+  that happens when the line stands where it is read, so words and deeds cannot drift apart.
+  `apart` is the space between the columns from there on. Then `AFTER`, `OTHERS`, `pair`.
+  Craft: one shader. The room is modelled (`seat`, `body`, `row`) and a ray is followed for every
+  dot, row by row. The only lamp is the picture: `lit` takes six patches of the credits, so the
+  seats brighten as a line comes and darken as it goes; the beam overhead is the same type
+  looked at through dust (`lampAt`). At the end the house lights turn everything to colour.
+  The type moves whole dots, 4 a frame, or it would shiver.
+  Sound, made by the page (`stage.score`): a canon. Clarinet on his side, flute on hers, and the
+  flute is as many beats late as there are seats between them, until they play together.
+  Layers: none, one canvas. Hoefler Text comes with macOS. 1920x1080 at 24 frames a second,
+  --shutter 0. The clip only gives the length:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -f lavfi -i anullsrc -t 65.75 silent.mp4
+  After the auditorium shots of "Goodbye, Dragon Inn" (Tsai Ming-liang, 2003): strangers in an
+  almost empty house seen from behind, dark red seats, the picture as the only light. The two
+  people, the credits, the room and the tune are invented for this page.
+-->
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  canvas { position: absolute; left: 0; top: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script>
+  // ---- The story: change this first ----
+  // The credits, from top to bottom: left column, right column. `gap`: space before the line. `does`: what
+  // happens in the seats when the line is read. `apart`: from here on, how wide the space between the columns is.
+  const ROLL = [
+    { head: "Cast, in order of leaving", apart: 400 },
+    { left: "Couple in row C", right: "had a train", does: "couple" },
+    { left: "Tall man", right: "had seen it before", does: "tall" },
+    { left: "Everybody else", right: "had their coats on", does: "rest" },
+    { head: "Still seated" },
+    { left: "Man in F3", right: "stays for the names" },
+    { left: "Woman in F8", right: "stays for the names" },
+    { left: "Seats between them", right: "four", gap: 40 },
+    { head: "Camera" },
+    { left: "Looking at the screen", right: "both" },
+    { left: "Looking at her", right: "him", does: "he looks" },
+    { left: "Looking at him", right: "her, too late", does: "she looks" },
+    { head: "Stunts" },
+    { left: "Moving one seat", right: "him", does: "he moves" },
+    { left: "Not noticing", right: "her" },
+    { left: "Noticing", right: "her", does: "she looks" , gap: 60 },
+    { left: "Seats between them", right: "three", apart: 290, gap: 40 },
+    { left: "Moving one seat", right: "her", does: "she moves" },
+    { left: "Seats between them", right: "two", apart: 200, gap: 40 },
+    { head: "Props" },
+    { left: "Popcorn", right: "his", does: "offers" },
+    { left: "Arms", right: "too short" },
+    { left: "Moving one seat", right: "him", does: "he moves" },
+    { left: "Popcorn", right: "theirs", does: "shares" },
+    { left: "Seats between them", right: "one", apart: 110, gap: 40 },
+    { head: "Costumes" },
+    { left: "Coat on that seat", right: "hers" },
+    { head: "Dialogue" },
+    { left: "\u201cIs that seat taken?\u201d", right: "him", does: "asks" },
+    { left: "\u201cIt is now.\u201d", right: "her", does: "answers", gap: 250 },
+    { left: "Seats between them", right: "none", apart: 12, gap: 90 },
+    { note: ["Any resemblance to a couple", "is purely coincidental, so far."], gap: 130 },
+    { note: ["With thanks to the last bus,", "which has left."], gap: 110 },
+  ];
+  const STAYS = 2.7;                                       // seconds the roll holds its breath after the question
+  const AFTER = ["They will return.", "Tuesday, same seats."];
+
+  // ---- The roll: 96 dots a second, in whole dots a frame ----
+  const FPS = 24, SPEED = 4, SCREEN = [237, 92, 1446, 608], READ = 372, PITCH = 86, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, p) => a + (b - a) * p, soft = (p) => { p = clamp(p); return p * p * p * (p * (6 * p - 15) + 10); };
+  const BEGIN = 3.4; let y = 0, apart = 400;
+  for (const l of ROLL) { y += (l.gap ?? 0) + (l.head ? 118 : PITCH); if (l.apart) apart = l.apart; l.y = y; l.wide = apart; if (l.head) y += 4; if (l.note) y += 56; }
+  const LONG = y, asks = ROLL.find((l) => l.does === "asks"), raw = (y) => BEGIN + (y + SCREEN[3] - READ) / SPEED / FPS, STOP = raw(asks.y);
+  // Where the roll is at a frame, and when a line stands where it is read.
+  const rolled = (t) => { const f = Math.round((t - BEGIN) * FPS), s = Math.round((STOP - BEGIN) * FPS), w = Math.round(STAYS * FPS); return (f < s ? f : f < s + w ? s : f - w) * SPEED; };
+  const when = (line) => raw(line.y) + (line.y > asks.y ? STAYS : 0), CUE = {}; for (const l of ROLL) if (l.does) (CUE[l.does] ??= []).push(when(l));
+  const OUT = raw(LONG + READ + 30) + STAYS, CARD = OUT + 1.1, HOUSE = CARD + 4.6, END = HOUSE + 5.6;
+  document.title = END.toFixed(2);
+
+  const page = Object.assign(document.createElement("canvas"), { width: SCREEN[2], height: SCREEN[3] }).getContext("2d");
+  const FACE = '"Hoefler Text"', PALE = "#f6efe0";
+  function credits(t) {
+    const g = page, [, , w, h] = SCREEN, c = w / 2; g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.fillStyle = PALE; g.textBaseline = "alphabetic"; g.letterSpacing = "0px";
+    const put = (text, x, y, align, font) => stage.says(text, () => { g.font = font; g.textAlign = align; g.fillText(text, x, y); });
+    if (t < BEGIN) { g.globalAlpha = 1 - soft((t - 2.1) / .9); g.letterSpacing = "2px"; put("The End", c, 330, "center", `italic 92px ${FACE}`); g.globalAlpha = 1; return; }
+    if (t >= CARD) { g.globalAlpha = clamp((t - CARD) / .35) * (1 - .0 * t); put(AFTER[0], c, 290, "center", `italic 64px ${FACE}`); if (t >= CARD + 1.5) { g.globalAlpha = clamp((t - CARD - 1.5) / .35); put(AFTER[1], c, 372, "center", `40px ${FACE}`); } g.globalAlpha = 1; return; }
+    const up = rolled(t);
+    for (const l of ROLL) {
+      const y = l.y + h - up; if (y < -80 || y > h + 60) continue;
+      if (l.head) { g.letterSpacing = "5px"; put(l.head.toUpperCase(), c, y, "center", `22px ${FACE}`); g.letterSpacing = "0px"; }
+      else if (l.note) l.note.forEach((n, i) => put(n, c, y + i * 56, "center", `italic 40px ${FACE}`));
+      else { put(l.left, c - l.wide / 2, y, "right", `italic 43px ${FACE}`); put(l.right, c + l.wide / 2, y, "left", `43px ${FACE}`); }
+    }
+  }
+
+  // ---- The people: who sits where, and what they do ----
+  const P = .55, HE = [-2.5, -1.5, -.5], SHE = [2.5, 1.5, .5];
+  // One seat to the side: up, over, down.
+  const HOP = 1.7, hop = (t, at) => { const p = (t - at) / HOP; return [soft((p - .18) / .62), Math.max(0, Math.min(soft(p / .3), soft((1 - p) / .34)))]; };
+  const sum = (all, f) => all.reduce((s, at) => s + f(at), 0), bump = (t, at, long, into = .35) => Math.min(soft((t - at) / into), soft((at + long - t) / into));
+  const look = (t, all) => all.reduce((v, [at, long, a]) => v + a * bump(t, at, long), 0);
+  function pair(t) {
+    const hm = CUE["he moves"], sm = [...CUE["she moves"], CUE.answers[0] + .5], ask = CUE.asks[0], ans = CUE.answers[0];
+    let hx = -2.5, hr = 0, sx = 2.5, sr = 0; for (const at of hm) { const [m, r] = hop(t, at); hx += m; hr += r; } for (const at of sm) { const [m, r] = hop(t, at); sx -= m; sr += r; }
+    const ht = look(t, [[CUE["he looks"][0], 1.1, 1.2], [hm[0] + 2.2, .9, .7], [sm[0] + .9, 1.5, 1.1], [CUE.offers[0], 3.2, .9], [CUE.shares[0] - .4, 2.2, .9], [ask - .3, STAYS + 3.4, 1.2], [HOUSE + 1.5, 9, 1.05]]);
+    const st = -look(t, [[CUE["she looks"][0] + .55, 1.2, 1.2], [CUE["she looks"][1], 1.6, 1.0], [CUE.offers[0] + .8, 1.9, .9], [CUE.shares[0] - .2, 1.6, 1.0], [ask + .9, STAYS + .9, 1.15], [HOUSE + 2.4, 9, 1.05]]);
+    const near = soft((t - sm[1] - 3.2) / 1.6);          // at the end they lean a little
+    return { he: [hx * P, hr, ht, .05 * near + .03 * look(t, [[ask - .3, STAYS + 1, 1]])], she: [sx * P, sr, st, -.13 * near], offer: look(t, [[CUE.offers[0] - .2, 3.4, 1]]), share: bump(t, Math.max(CUE.shares[0], hm[1] + HOP) - .1, 99, .6) * (1 - soft((t - ask + 3) / .6)), coat: 1 - soft((t - ans) / .55) };
+  }
+  // The others: where, in which row (1 is the one in front), when they get up, which way, and how tall.
+  const [c0] = CUE.couple, [t0] = CUE.tall, [r0] = CUE.rest;
+  const OTHERS = [[-1.0, 3, c0 - 1.1, -1, 0], [-.45, 3, c0 - .8, -1, -.05], [2.0, 2, t0 - .7, 1, .1], [-3.0, 1, r0 - 1.9, -1, 0], [1.1, 4, r0 - 1.4, 1, -.03], [1.65, 4, r0 - 1.0, 1, .03], [-1.9, 4, r0 - .4, -1, 0]];
+  const others = (t) => OTHERS.map(([x, row, at, way, tall], i) => { const w = Math.max(0, t - at - .7), go = w < .8 ? w * w / 1.6 * 1.15 : (w - .4) * 1.15; return [x + way * go, row, soft((t - at) / .8) + .03 * Math.abs(Math.sin(go * 5.2)) * clamp(w), tall]; });
+
+  // ---- The room: one ray for each dot ----
+  const film = stage.shader(document.getElementById("film"), `
+    uniform sampler2D credits; uniform vec4 he, she; uniform vec4 others[7]; uniform vec4 props; uniform float house, seed;
+    const float F = 1680., HY = 430., P = .55, NEAR = 3.7, STEP_Z = .95, DROP = .12, TOP = -.92, FAR = 14.; const vec4 S = vec4(${SCREEN}.);
+    float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+    mat2 turn(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+    float egg(vec3 p, vec3 r) { float k = length(p / r); return (k - 1.) * min(r.x, min(r.y, r.z)) * (k > 1. ? 1. : .8); }
+    float rod(vec3 p, vec3 a, vec3 b, float r) { vec3 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)) - r; }
+    float melt(float a, float b, float k) { float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
+    vec2 pick(vec2 a, vec2 b) { return a.x < b.x ? a : b; }
+
+    // A seat back; p is from the middle of its top edge. Things are (distance, what): 1 seat, 2 skin, 3 hair, 4 his jacket, 5 her coat, 6 paper, 7 wood, 8 jumper.
+    float seat(vec3 p) {
+      p.z += .06 * p.y; vec2 q = abs(p.xy + vec2(0, .5)) - vec2(.238, .5) + .10; float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .10;
+      vec2 e = vec2(d, abs(p.z) - .052 - .02 * cos(p.x * 6.)) + .045; return min(max(e.x, e.y), 0.) + length(max(e, 0.)) - .045;
+    }
+    // Somebody; p is from the seat's top edge. what: 0 him, 1 her, 2 and on the others.
+    vec2 body(vec3 p, float rise, float look, float lean, int what, float tall) {
+      p.y -= rise * .5 + tall; p.xy = turn(lean * .8) * (p.xy + vec2(0, .5)) - vec2(0, .5); p.z -= .15;
+      float cloth = melt(rod(p, vec3(-.155, -.045, 0), vec3(.155, -.045, 0), .062), egg(p - vec3(0, -.42, 0), vec3(.195, .50, .13)), .07);
+      vec3 m = vec3(abs(p.x), p.yz); float arm = min(rod(m, vec3(.185, -.07, 0), vec3(.225, -.34, -.01), .046), rod(m, vec3(.225, -.34, -.01), vec3(.20, -.58, .06 + .10 * (1. - rise)), .037)); cloth = melt(cloth, arm, .025); cloth += .004 * noise(p.xy * vec2(16., 30.));
+      vec2 d = vec2(cloth, what == 0 ? 4. : what == 1 ? 8. : 9.);
+      if (what == 0) d.x = min(d.x, length(vec2(length(p.xz * vec2(1, 1.1)) - .075, p.y - .038)) - .024);     // a collar
+      d = pick(d, vec2(rod(p, vec3(0, 0, 0), vec3(0, .13, .01), .052), 2.));
+      vec3 q = p - vec3(0, .235, .015); q.xz = turn(-look) * q.xz; q.xy = turn(lean * 1.2) * q.xy;
+      float face = melt(egg(q, vec3(.074, .108, .092)), egg(q - vec3(0, -.055, .035), vec3(.05, .06, .055)), .03);
+      face = melt(face, rod(q, vec3(0, .012, .088), vec3(0, -.018, .108), .010), .018);
+      face = min(face, egg(vec3(abs(q.x) - .078, q.y + .008, q.z + .008), vec3(.012, .031, .019)));
+      d = pick(d, vec2(face, 2.));
+      float angle = atan(q.x, -q.z), strands = .006 * (noise(vec2(angle * 4. + 2. * noise(q.xy * 14.), q.y * 26.)) - .5) + .0022 * (noise(vec2(angle * 34. + 40. * q.y * q.x, q.y * 14.)) - .5), hair;
+      if (what == 1 || what == 3 || what == 5) { hair = max(egg(q - vec3(0, .02, -.012), vec3(.086, .112, .100)), dot(q, normalize(vec3(0, -.62, 1.))) - .052); hair = melt(hair, egg(q - vec3(0, .105, -.082), vec3(.047, .043, .045)), .012); }
+      else { hair = max(egg(q - vec3(0, .026, -.008), vec3(.085, .104, .101)), max(dot(q, normalize(vec3(0, -.75, 1.))) - .045, -.052 - q.y)); strands *= 1.7; }
+      return pick(d, vec2(hair + strands, 3.));
+    }
+    vec2 row(vec3 w, int i) {
+      vec3 p = w - vec3(0, TOP - DROP * float(i), NEAR + STEP_Z * float(i)); float x = mod(p.x + (i % 2 == 1 ? P * .5 : 0.), P) - P * .5; vec3 q = vec3(x, p.yz);
+      vec2 d = vec2(seat(q), 1.);
+      d = pick(d, vec2(length(max(abs(vec3(P * .5 - abs(x), p.y + .33, p.z - .20)) - vec3(.018, .012, .19), 0.)) - .012, 7.));
+      if (i == 0) {
+        if (abs(p.x - he.x) < .55) d = pick(d, body(p - vec3(he.x, 0, 0), he.y, he.z, he.w, 0, .015));
+        if (abs(p.x - she.x) < .55) d = pick(d, body(p - vec3(she.x, 0, 0), she.y, she.z, she.w, 1, -.03));
+        // Her coat over the back of the seat between them.
+        if (props.z > .001) {
+          vec3 c = p - vec3(P * .5 + (1. - props.z) * .3, (1. - props.z) * .42, 0);
+          if (abs(c.x) < .42) {
+            float hang = smoothstep(.02, -.3, c.y), fold = (.020 * sin(c.x * 30. + 2.2 * noise(c.xy * vec2(6., 1.6)) + 1.) + .010 * sin(c.x * 71. + 5. * noise(c.xy * vec2(9., 2.)))) * hang + .010 * noise(c.xy * vec2(13., 7.));
+            float over = melt(seat(c) - .020 - fold, egg(c - vec3(0, -.70, -.05), vec3(.285, .72, .085)) - fold, .06), side = abs(c.x);
+            float arm = rod(vec3(side, c.yz), vec3(.205, -.045, -.05), vec3(.275 + .02 * sign(c.x), -.50, -.085), .046 + .006 * sin(c.y * 40.)) - fold * .3;       // the sleeves hang down
+            float neck = max(abs(length(vec2(c.x * .74, (c.z - .01) * 1.1)) - .078 + .25 * (c.y - .05)) - .010, max(c.y - .105 + .30 * abs(c.x) + .25 * max(0., c.z), -.03 - c.y));       // the collar stands up
+            d = pick(d, vec2(min(melt(over, arm, .018), neck) * .6, 5.)); } }
+        // A paper bucket, held out, then between them.
+        float up = max(props.x, props.y); if (up > .001) { float reach = props.x * .30 + props.y * .275; vec3 c = p - vec3(he.x + reach + .0, -.34 + .40 * up - .05 * props.y, .17); float r = .062 + .16 * (c.y) * .28; float cup = max(length(c.xz) - r, abs(c.y) - .085); cup = min(cup, egg(c - vec3(0, .085, 0), vec3(.066, .035, .066)) + .012 * noise(c.xz * 60. + c.y * 40.)); d = pick(d, vec2(cup * .8, 6.));
+          d = pick(d, vec2(rod(p, vec3(he.x + .17, -.12, .16), vec3(he.x + reach - .05, -.36 + .40 * up, .19), .036), 4.)); }
+      }
+      for (int k = 0; k < 7; k++) if (int(others[k].y) == i) { vec3 c = p - vec3(others[k].x, 0, 0); if (abs(c.x) < .5) d = pick(d, body(c, others[k].z, 0., 0., k + 2, others[k].w)); }
+      return d;
+    }
+    vec3 screen(vec2 uv, float lod) { return textureLod(credits, clamp(uv, 0., 1.), lod).rgb; }
+
+    // What the light does on a thing: the screen in front as six lamps, the house lights above.
+    vec3 lit(vec3 w, vec3 n, vec3 v, float what, int i, vec3 lamps[6]) {
+      float deep = w.y - (TOP - DROP * float(i)), open = smoothstep(-.42, -.02, deep), rim = pow(1. - max(dot(n, v), 0.), 3.); vec3 sum = vec3(0), shine = vec3(0);
+      for (int k = 0; k < 6; k++) {
+        vec3 to = vec3((float(k % 3) - 1.) * 4.1, 1.5 - float(k / 3) * 2.4, FAR) - w; float far = length(to); to /= far; float c = dot(n, to), fall = 90. / (far * far);
+        float wrap = what == 3. ? .16 : what == 2. ? .22 : .04; sum += lamps[k] * fall * max(0., (c + wrap) / (1. + wrap)); shine += lamps[k] * fall * (rim * smoothstep(-.35, .5, c) * (what == 3. ? .9 : 1.5) + pow(max(0., dot(reflect(-to, n), v)), 26.) * (what == 1. ? .8 : .25));
+      }
+      vec3 tone = vec3(.5);
+      if (what == 1.) { float wear = noise(w.xy * vec2(7., 5.) + float(i) * 9.); tone = vec3(.42, .035, .030) * (.75 + .5 * wear) * (.93 + .14 * noise(w.xy * 160.)); float x = mod(w.x + (i % 2 == 1 ? P * .5 : 0.), P) - P * .5; tone *= 1. - .55 * smoothstep(.006, .0, abs(abs(x) - .185)) * step(deep, -.05); }
+      else if (what == 2.) tone = vec3(.62, .38, .27); else if (what == 3.) tone = vec3(.095, .060, .042) * (.45 + 1.1 * noise(w.xy * vec2(330., 26.))); else if (what == 4.) tone = vec3(.13, .19, .25) * (.8 + .4 * noise(w.xy * vec2(210., 60.)));
+      else if (what == 5.) tone = vec3(.80, .47, .06) * (.85 + .3 * noise(w.xy * 120.)); else if (what == 6.) { float a = fract((w.x) * 22.); tone = deep > .13 ? vec3(.95, .86, .55) : mix(vec3(.9, .87, .8), vec3(.75, .06, .05), smoothstep(.45, .55, a)); } else if (what == 7.) tone = vec3(.16, .10, .06); else if (what == 8.) tone = vec3(.70, .66, .57) * (.8 + .4 * noise(w.xy * vec2(90., 200.))); else tone = vec3(.10, .10, .12);
+      vec3 dim = ((lamps[1] + lamps[4]) * .034 + vec3(.0036, .0042, .0058)) * (.35 + 1.5 * max(0., dot(n, normalize(vec3(-.75, .45, -.5)))));                                                   // what comes back from the wall behind us
+      vec3 c = tone * (sum * open * vec3(.86, .96, 1.12) + dim * smoothstep(-1.25, .0, deep)) + shine * open * mix(tone, vec3(.35), .35) * .55;
+      if (what == 5. || what == 6.) c += tone * dim * .7;
+      // House lights: warm, from the ceiling and from lamps on the walls.
+      float up = .5 + .5 * n.y, side = max(0., dot(n, normalize(vec3(-sign(w.x) * -.7, .35, -.45)))); c += house * tone * vec3(1., .77, .52) * (up * up * .52 + side * .30 + .10 * max(0., -n.z)) * mix(.32, 1., smoothstep(-.75, .1, deep));
+      return c;
+    }
+    vec3 room(vec2 px, vec3 lamps[6]) {
+      vec3 ray = normalize(vec3((px.x - 960.) / F, (HY - px.y) / F, 1.)); vec3 c = vec3(0);
+      // The rows, near to far; each only where the ray goes through it.
+      for (int i = 0; i < 8; i++) {
+        float z = NEAR + STEP_Z * float(i), t = (z - .16) / ray.z, end = (z + (i == 0 ? .42 : .36)) / ray.z, high = TOP - DROP * float(i); if (min(ray.y * t, ray.y * end) > high + (i < 5 ? 1.05 : .02)) continue;
+        for (int k = 0; k < 70; k++) {
+          vec3 w = ray * t; vec2 d = row(w, i); if (d.x < .0007 * t) { vec2 e = vec2(.0012, 0); vec3 n = normalize(vec3(row(w + e.xyy, i).x - row(w - e.xyy, i).x, row(w + e.yxy, i).x - row(w - e.yxy, i).x, row(w + e.yyx, i).x - row(w - e.yyx, i).x)); return lit(w, n, -ray, d.y, i, lamps); }
+          t += d.x * .66; if (t > end) break;
+        }
+      }
+      // Side walls with folds of cloth, the wall round the screen, and the floor in front of it.
+      float t = 6.4 / max(abs(ray.x), 1e-4), z = ray.z * t; vec3 glow = (lamps[0] + lamps[1] + lamps[2] + lamps[3] + lamps[4] + lamps[5]) / 6.;
+      if (z < FAR) { vec3 w = ray * t; float a = w.z * 9. + .5 * sin(w.z * 3.), fold = sin(a), to = FAR - w.z; float face = .5 + .5 * cos(a + .7); vec3 tone = vec3(.20, .045, .04) * (.6 + .4 * fold); float base = smoothstep(-2.6, -2.2, w.y); c = tone * (glow * 60. / (4. + to * to) * face * .75 + vec3(.0022, .0024, .003)) * mix(.35, 1., base);
+        // a lamp on the wall, and the light over the way out
+        for (float k = 0.; k < 3.; k++) { vec2 q = vec2(w.z - 6.6 - k * 2.9, w.y - .55); float far = length(q * vec2(1., .8)); c += house * tone * vec3(1., .72, .42) * (3.2 * exp(-far * 1.9) * (q.y > 0. ? 1. : .8) + .25); c += house * vec3(1., .82, .55) * smoothstep(.10, .06, max(abs(q.x) * 1.4, abs(q.y) * .55)); c += vec3(.02) * (1. - house) * tone * smoothstep(.10, .06, max(abs(q.x) * 1.4, abs(q.y) * .55)); }
+        if (ray.x < 0.) { vec2 q = vec2(w.z - 11.6, w.y + .62); c += vec3(1., .13, .05) * (1.1 * smoothstep(.085, .055, max(abs(q.x) * .5, abs(q.y) * 1.3)) + .035 * exp(-length(q) * 2.4)); } }
+      else { vec3 w = ray * (FAR + .15); float a = w.x * 11. + .4 * sin(w.x * 2.), edge = max(abs(px.x - S.x - S.z * .5) - S.z * .5, abs(px.y - S.y - S.w * .5) - S.w * .5); c = vec3(.19, .04, .036) * (.55 + .45 * sin(a)) * (glow * (.9 * exp(-max(edge, 0.) / 70.) + .1) + vec3(.0022, .0024, .003) + house * vec3(.6, .42, .26) * .55); if (w.y < -2.6) c *= .3; if (edge < 14.) c = vec3(edge < 0. ? -1. : .0015); }
+      return c;
+    }
+    void main() {
+      vec2 px = at * vec2(1920., 1080.); vec3 lamps[6]; for (int k = 0; k < 6; k++) lamps[k] = screen(vec2(.18 + .32 * float(k % 3), .25 + .5 * float(k / 3)), 8.) * 2.4 + screen(vec2(.5), 11.) * 2.2 + vec3(.010, .011, .014);
+      float shown = 0.; vec3 c = vec3(0); vec2 q = (px - S.xy) / S.zw; bool on = px.y < 1080. && all(greaterThan(q, vec2(0))) && all(lessThan(q, vec2(1)));
+      if (on && px.y < 380.) shown = 1.; else { for (int k = 0; k < 4; k++) { vec2 o = vec2(float(k % 2), float(k / 2)) * .5 - .25; vec2 p = px + o.xy + o.yx * vec2(.35, -.35); vec3 r = room(p, lamps); if (r.r < 0.) shown += .25; else c += r * .25; } }
+      // The picture on the screen; where a head covers a part of the dot, only the rest of it.
+      vec3 light = (screen(q, 0.) * .8 + screen(q, 1.) * .2) * vec3(.93, .90, .84) + vec3(.0012, .0014, .0019) * (1. - .5 * dot(q - .5, q - .5)) + house * vec3(.075, .062, .046);
+      c += light * shown;
+      // Light bleeds a little on the film, and stands in the dust of the beam over our heads.
+      { vec3 halo = vec3(0); for (float l = 2.; l < 7.; l++) halo += textureLod(credits, q, l).rgb * shown; c += halo * vec3(.030, .020, .013); }
+      vec3 ray = vec3((px.x - 960.) / F, (HY - px.y) / F, 1.), lampAt = vec3(0, 1.75, -6.5); vec3 dust = vec3(0); float jump = hash(px + seed);
+      for (float k = 0.; k < 22.; k++) { float z = 1.2 + (k + jump) / 22. * 12.4; if (px.y > 700. && z > NEAR) break; vec3 w = ray * z, d = w - lampAt; vec2 hit = lampAt.xy + d.xy * (FAR - lampAt.z) / d.z, u = vec2((hit.x * F / FAR + 960. - S.x) / S.z, (HY - hit.y * F / FAR - S.y) / S.w); if (all(greaterThan(u, vec2(0))) && all(lessThan(u, vec2(1)))) dust += textureLod(credits, u, 3.2).rgb * (260. / dot(d, d)) * (.75 + .5 * noise(w.xy * 2.3 + vec2(seed * .0007, z * 1.3))); }
+      c += dust / 22. * vec3(.020, .021, .024) * (1. - house * .8);
+      c *= 1. - .30 * dot(at - .5, at - .5); c = c * mix(1.5, 1.75, house); c *= 1. + .16 * shown * (1. - house); c = c / (1. + max(c - .72, 0.) * .9); c = pow(clamp(c, 0., 1.), vec3(1. / 2.2)); c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .94);
+      float g = noise(px * .62 + seed * 1.7) * .6 + hash(px + seed * 3.1) * .4 - .5; c += g * (.030 + .035 * c.g * (1. - c.g)); colour = vec4(c + vec3(.008, .010, .014), 1);
+    }`);
+
+  stage.draw((t) => {
+    credits(t); const { he, she, offer, share, coat } = pair(t), f = Math.floor(t * FPS + .01), black = t >= OUT - .2 && t < CARD ? 1 : 0;
+    film({ credits: page.canvas, he, she, others: others(t), props: [offer, share, coat, 0], house: soft((t - HOUSE) / 2.6) * .95, seed: f % 977 });
+  });
+
+  // ---- The sound: a closing tune for two. There are as many beats between them as there are seats. ----
+  stage.score((sound) => {
+    const RATE = sound.sampleRate, out = sound.createDynamicsCompressor(), full = sound.createGain(), hall = sound.createConvolver(), wet = sound.createGain(), house = sound.createBiquadFilter();
+    out.threshold.value = -20; out.ratio.value = 3; out.attack.value = .01; out.release.value = .25; full.gain.value = 1.5; out.connect(full).connect(sound.destination); hall.connect(wet).connect(out); wet.gain.value = .55;
+    house.type = "lowpass"; house.frequency.value = 5200; house.connect(out);                         // loudspeakers behind a screen
+    let last = 23; const random = () => (last = last * 16807 % 2147483647) / 2147483647, hz = (n) => 440 * 2 ** ((n - 69) / 12);
+    const noise = sound.createBuffer(1, RATE * 4, RATE); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1; }
+    const tail = sound.createBuffer(2, RATE * 2.6, RATE); for (const c of [0, 1]) { const d = tail.getChannelData(c); let low = 0; for (let i = 0; i < d.length; i++) { low += ((random() * 2 - 1) * Math.exp(-i / RATE / .62) - low) * .32; d[i] = low * .11; } } hall.buffer = tail;
+    const wave = (parts) => { const re = new Float32Array(parts.length + 1), im = new Float32Array(parts.length + 1); parts.forEach((p, i) => { im[i + 1] = p; }); return sound.createPeriodicWave(re, im); };
+    const REED = wave([1, .04, .55, .05, .28, .04, .12, .02, .05]), FLUTE = wave([1, .34, .10, .05, .02]), STRING = wave([1, .5, .34, .22, .16, .1, .08, .05, .03]), KEY = wave([1, .45, .16, .10, .04, .02]);
+    function voice(t, shape, n, long, loud, { pan = 0, attack = .06, release = .2, send = .5, sway = .004, into = house } = {}) {
+      const o = sound.createOscillator(), g = sound.createGain(), p = sound.createStereoPanner(), e = sound.createGain(), w = sound.createOscillator(), wg = sound.createGain();
+      o.setPeriodicWave(shape); o.frequency.value = hz(n); w.frequency.value = 5.1; wg.gain.setValueAtTime(0, t); wg.gain.linearRampToValueAtTime(hz(n) * sway, t + Math.min(.6, long)); w.connect(wg).connect(o.frequency);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + attack); g.gain.setTargetAtTime(loud * .72, t + attack, .25); g.gain.setTargetAtTime(0, t + long, release / 2.5); p.pan.value = pan; e.gain.value = send;
+      o.connect(g).connect(p); p.connect(into); p.connect(e).connect(hall); for (const x of [o, w]) { x.start(t); x.stop(t + long + release * 3); }
+    }
+    const key = (t, n, loud, pan = 0) => { const o = sound.createOscillator(), g = sound.createGain(), p = sound.createStereoPanner(), e = sound.createGain(); o.setPeriodicWave(KEY); o.frequency.value = hz(n); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .004); g.gain.setTargetAtTime(0, t + .01, .5); p.pan.value = pan; e.gain.value = .4; o.connect(g).connect(p); p.connect(house); p.connect(e).connect(hall); o.start(t); o.stop(t + 2.4); };
+    const rub = (t, long, loud, f = 1800, pan = 0, q = .8, attack = .05) => { const b = sound.createBufferSource(), g = sound.createGain(), h = sound.createBiquadFilter(), p = sound.createStereoPanner(), e = sound.createGain(); b.buffer = noise; b.loop = true; h.type = "bandpass"; h.frequency.value = f; h.Q.value = q; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + attack); g.gain.setTargetAtTime(0, t + attack, long / 3); p.pan.value = clamp(pan, -1, 1); e.gain.value = .35; b.connect(h).connect(g).connect(p); p.connect(out); p.connect(e).connect(hall); b.start(Math.max(0, t), random() * 3); b.stop(t + long * 2 + .1); };
+    const thud = (t, loud, f = 95, pan = 0) => { const o = sound.createOscillator(), g = sound.createGain(), p = sound.createStereoPanner(), e = sound.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .55, t + .09); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .004); g.gain.setTargetAtTime(0, t + .01, .05); p.pan.value = clamp(pan, -1, 1); e.gain.value = .5; o.connect(g).connect(p); p.connect(out); p.connect(e).connect(hall); o.start(t); o.stop(t + .5); };
+
+    // The room, all the way through.
+    { const b = sound.createBufferSource(), h = sound.createBiquadFilter(), g = sound.createGain(); b.buffer = noise; b.loop = true; h.type = "lowpass"; h.frequency.value = 190; g.gain.value = .055; b.connect(h).connect(g).connect(out); b.start(0); b.stop(stage.duration); }
+
+    // The tune: notes and lengths in beats, over four bars of four; five notes that never quarrel, however far apart.
+    const BEAT = .5, START = BEGIN - .4, TUNE = [[72, 1.5], [74, .5], [77, 2], [76.99, 0], [79, 1], [77, 1], [74, 2], [72, 1.5], [69, .5], [72, 1], [74, 1], [67, 3], [69, 1], [65, 1.5], [67, .5], [69, 1], [72, 1], [74, 1], [77, 1], [79, 2], [81, 1.5], [79, .5], [77, 1], [74, 1], [77, 4]].filter(([, l]) => l);
+    const notes = []; { let b = 0; for (let turn = 0; turn < 5; turn++) for (const [n, l] of TUNE) { notes.push([b, n, l]); b += l; } }
+    const CHORDS = [[41, 57, 60, 65], [38, 57, 62, 65], [46, 58, 62, 65], [43, 58, 62, 67], [36, 55, 60, 67], [41, 57, 60, 65], [46, 58, 62, 65], [36, 58, 64, 67], [41, 57, 60, 65]];
+    const counts = ROLL.filter((l) => l.left === "Seats between them").map(when), apartAt = (t) => 4 - counts.slice(1).filter((c) => t >= c - .3).length;
+    const HOLD = when(asks) - .1, AGAIN = CUE.answers[0] - .15, LAST = OUT - 1.6;
+    const tune = (from, to, start, his, hers) => notes.forEach(([b, n, l]) => { const t = start + b * BEAT; if (t >= from && t < to) his(t, n, Math.min(l * BEAT, to - t)); for (const d of [apartAt(t)]) { const u = t + d * BEAT; if (hers && u >= from && u < to) hers(u, n, Math.min(l * BEAT, to - u), d); } });
+    const clarinet = (t, n, long) => voice(t, REED, n - 12, long * .92, .085, { pan: -.42, attack: .05 }), flute = (t, n, long, d) => voice(t, FLUTE, n + (d ? 0 : 0), long * .92, .085, { pan: .42, attack: .07, sway: .006 });
+    const under = (from, to, start) => { for (let bar = 0; ; bar++) { const t = start + bar * 4 * BEAT; if (t >= to) break; if (t < from) continue; const [low, ...rest] = CHORDS[bar % 8]; key(t, low, .16, -.1); [1, 2, 3].forEach((k) => { if (t + k * BEAT < to) rest.forEach((n) => key(t + k * BEAT + (n - 60) * .0012, n, .036, .1)); }); rest.forEach((n, i) => voice(t, STRING, n, Math.min(4 * BEAT, to - t), .016, { attack: .5, release: .7, pan: (i - 1) * .5 })); } };
+    key(.5, 41, .16); [57, 60, 65, 69].forEach((n, i) => { key(.5 + i * .05, n, .07); voice(.5, STRING, n, 1.9, .022, { attack: .2, release: .8 }); });
+    under(START, HOLD, START); tune(START, HOLD, START, clarinet, flute);
+    under(AGAIN, LAST, AGAIN); tune(AGAIN, LAST, AGAIN, clarinet, (t, n, long) => voice(t, FLUTE, n, long * .92, .10, { pan: .1, attack: .07, sway: .006 }));
+    key(LAST, 41, .16); [53, 57, 60, 65, 72, 77].forEach((n, i) => { key(LAST + i * .07, n, .06); voice(LAST, STRING, n, 1.5, .016, { attack: .1, release: 1 }); });
+    // Behind the credits, one more word.
+    [[0, 72], [.25, 74], [.5, 77]].forEach(([d, n]) => key(CARD + 1.5 + d, n, .10, .1));
+
+    // The seats: getting up, a seat that folds, steps, the door.
+    OTHERS.forEach(([x, row, at, way], i) => { const pan = x / 3.2; rub(at, .5, .06, 1500, pan); thud(at + .55, .22, 120, pan); rub(at + .55, .05, .10, 700, pan, 1); for (let k = 0; k < 7; k++) thud(at + 1.0 + k * .46 + random() * .05, .07 * (1 - k / 9), 70 + random() * 20, pan + way * k * .16); });
+    for (let i = 0; i < 26; i++) rub(c0 - .6 + random() * 3.6, .12 + random() * .2, .010 + random() * .012, 380 + random() * 500, random() * 1.6 - .8, 3, .04);   // people who say something quietly
+    for (const t of [r0 + 2.4, r0 + 3.6]) { rub(t, .7, .07, 420, -.9, .7, .25); thud(t + .75, .34, 62, -.9); }
+    const hopping = (t, a, b) => { rub(t, .45, .07, 1500, a); thud(t + .3, .16, 120, a); for (let k = 0; k < 2; k++) thud(t + .62 + k * .3, .09, 80, mix(a, b, .3 + k * .5)); rub(t + 1.35, .4, .07, 1100, b); thud(t + 1.5, .22, 78, b); };
+    hopping(CUE["he moves"][0], -.6, -.4); hopping(CUE["she moves"][0], .6, .4); hopping(CUE["he moves"][1], -.4, -.15); rub(CUE.answers[0], .5, .09, 2200, .2); hopping(CUE.answers[0] + .5, .4, .15);
+    for (const [from, n] of [[CUE.offers[0], 5], [CUE.shares[0] + .9, 13]]) for (let k = 0; k < n; k++) rub(from + k * .16 + random() * .1, .03, .05 + random() * .05, 3200 + random() * 2600, -.2 + random() * .2, 1.6, .004);
+    // The house lights, one after the other.
+    for (const [d, l] of [[0, .3], [.32, .2], [.7, .16]]) { thud(HOUSE + d, l, 170, d * 1.4 - .6); rub(HOUSE + d, .03, l * .5, 2600, d * 1.4 - .6, 1, .002); }
+  });
+</script>
