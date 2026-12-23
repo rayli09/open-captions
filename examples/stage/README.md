@@ -74,6 +74,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [moths-of-the-page](moths-of-the-page.html) | At night the punctuation gets up and flies out of the book to the lamp; a field guide shows each kind, scale by scale; in the morning one comma sits down in the wrong place, and "no more soup!" becomes "no, more soup!"; the page makes its own sound; needs no footage |
 | [home-is-delayed](home-is-delayed.html) | A whole life as one day on a split-flap departures board: school, the sea, the city, you; the remarks come back meaning something else, HOME is always delayed, and the last leaf left is a lit window; the page makes its own sound; needs no footage |
 | [one-sheet](one-sheet.html) | One strip of paper says I WILL NOT FORGET YOU; folding parts of it away makes it say the whole story first, from YOU to I WILL FORGET YOU, and the last fold that opens is NOT; needs no footage; the page makes its own sound |
+| [one-thing-leads](one-thing-leads.html) | A small board that says hi. falls against a larger one, and so on, each 1.7 times as large, up to marry me. and yes.; behind that a very small one is standing already; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -157,6 +158,8 @@ Small pieces that work in any design.
 - Wheels that turn through every letter between, so a long way in the alphabet takes longer, and a picture that goes by in
   every change long before it stays: `home-is-delayed`, `screens`, `wheels` and `DRUM`.
 - Thousands of small sounds, one for each thing that lands, written straight into one buffer: `home-is-delayed`, `CLACKS`.
+- A chain that cannot come apart: the last thing is worked out first, and everything before it lies on the
+  one it hit: `one-thing-leads`, `angles` and `on`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -193,6 +196,8 @@ Small pieces that work in any design.
   `late-edition`, `hunting`.
 - The camera steps back as far as what it looks at is long, so a sheet that unfolds stays as wide as the
   picture: `one-sheet`, `shot`.
+- From 1 cm to 2 m in one shot: the camera is measured in the size of what it looks at, and the floor has
+  noise that gets finer as one comes closer: `one-thing-leads`, `shot` and `grounds`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
