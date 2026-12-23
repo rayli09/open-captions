@@ -7,6 +7,7 @@ use open_captions::styles::preset;
 use open_captions::words::Word;
 use open_captions_stage::check::{self, Sample};
 use open_captions_stage::compare::{self, Side, Take};
+use open_captions_stage::flash::Flashing;
 use open_captions_stage::hear::Sound;
 use open_captions_stage::live::Live;
 use open_captions_stage::look::{Area, Look, Stretch};
@@ -214,11 +215,16 @@ pub enum Tools {
         #[arg(long, default_value_t = 40, requires = "colour")]
         within: u8,
     },
-    /// Measure a page's text: how much is visible, contrast, fonts, word timing
+    /// Measure a page's text: how much is visible, contrast, fonts, word timing; count flashes
     ///
     /// Text the page holds is found by itself. Words on a canvas are measured when they
-    /// are drawn inside stage.says(words, draw). Faces are looked for in the finished
-    /// picture, on a Mac.
+    /// are drawn inside stage.says(words, draw); a number that runs is one text. Faces are
+    /// looked for in the finished picture, on a Mac.
+    ///
+    /// Flashes are counted in every frame, footage and all, as WCAG 2.3.1 has it: light that
+    /// comes and goes, or a strong red, over more than a quarter of what the eye takes in at
+    /// once, taken as 341x256 of a picture whose longer side is 1024. Large letters that race
+    /// or jump make flashes too. More than three in a second can cause seizures.
     Check {
         dir: PathBuf,
         /// The page in the stage folder
@@ -1023,6 +1029,9 @@ fn measure(dir: &Path, page: &str, every: f64) -> Result<(), String> {
                 gone.join(" ")
             ));
         }
+        if text.numbers > 1 {
+            facts.push(format!("ran through {} numbers", text.numbers));
+        }
         if text.samples.iter().any(|s| s.face > 0.005) {
             facts.push(format!(
                 "covers a face {}",
@@ -1045,10 +1054,28 @@ fn measure(dir: &Path, page: &str, every: f64) -> Result<(), String> {
         };
         println!("  {:<14} {:.2}s  {seen}", word.word, word.said);
     }
+    match &found.flashes.over[..] {
+        [] => println!("flashes: at most {} in a second", found.flashes.most),
+        over => println!(
+            "flashes: more than three in a second can cause seizures (WCAG 2.3.1)\n  {}",
+            over.iter().map(flashing).collect::<Vec<_>>().join("\n  ")
+        ),
+    }
     for note in &found.notes {
         println!("note: {note}");
     }
     Ok(())
+}
+
+fn flashing(found: &Flashing) -> String {
+    format!(
+        "{:.2}-{:.2}s  up to {} in a second{}  most at {}",
+        found.from,
+        found.to,
+        found.most,
+        if found.red { ", of red" } else { "" },
+        place(&found.area)
+    )
 }
 
 /// The lowest and highest of a fact, with the time of the lowest.

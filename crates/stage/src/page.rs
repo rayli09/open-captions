@@ -64,7 +64,7 @@ impl Page {
     }
 
     /// Opens a page on footage that other pages read too.
-    fn on(stage: &Stage, name: &str, footage: &Arc<Footage>) -> Result<Self, String> {
+    pub(crate) fn on(stage: &Stage, name: &str, footage: &Arc<Footage>) -> Result<Self, String> {
         if !stage.dir.join(name).is_file() {
             return Err(format!("no {name} in {}", stage.dir.display()));
         }
@@ -211,7 +211,7 @@ pub fn frames(
 pub type Told = (Vec<String>, Vec<String>);
 
 /// Several Chromes drawing frames, each a run of neighbours at a time.
-fn share<T: Send>(
+pub(crate) fn share<T: Send>(
     stage: &Stage,
     frames: &[u32],
     run: usize,

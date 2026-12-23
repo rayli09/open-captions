@@ -297,9 +297,18 @@ impl Chrome {
 
     /// The page as it is now, or only the part at x, y, width, height.
     pub fn screenshot(&mut self, part: Option<[u32; 4]>) -> Result<DynamicImage, String> {
+        self.shoot(part.map(|[x, y, w, h]| ([x, y, w, h], 1.0)))
+    }
+
+    /// The whole page, so many pixels wide and high, much smaller.
+    pub fn small(&mut self, (w, h): (u32, u32), scale: f64) -> Result<DynamicImage, String> {
+        self.shoot(Some(([0, 0, w, h], scale)))
+    }
+
+    fn shoot(&mut self, part: Option<([u32; 4], f64)>) -> Result<DynamicImage, String> {
         let mut ask = json!({"format": "png", "optimizeForSpeed": true});
-        if let Some([x, y, w, h]) = part {
-            ask["clip"] = json!({"x": x, "y": y, "width": w, "height": h, "scale": 1});
+        if let Some(([x, y, w, h], scale)) = part {
+            ask["clip"] = json!({"x": x, "y": y, "width": w, "height": h, "scale": scale});
         }
         let shot = self.call("Page.captureScreenshot", ask)?;
         let png = STANDARD

@@ -10,15 +10,17 @@ use serde::Deserialize;
 use serde_json::json;
 
 use crate::clip::Stage;
+use crate::flash::{Counter, Flashes};
 use crate::look::{faces, Area};
 use crate::matte::blur;
-use crate::page::Page;
+use crate::page::{share, Page};
 
 pub struct Check {
     pub text: Vec<Text>,
     pub words: Vec<Shown>,
     /// The page has canvases drawn by script and never said what words are in them.
     pub unread: bool,
+    pub flashes: Flashes,
     pub notes: Vec<String>,
 }
 
@@ -31,6 +33,8 @@ pub struct Text {
     pub end: f64,
     /// Drawn by script, not text the page holds.
     pub drawn: bool,
+    /// How many numbers it ran through, where it is a drawn one that runs.
+    pub numbers: u32,
     /// The fonts it was drawn in, and any it asked for but did not get.
     pub fonts: Vec<String>,
     pub missing: Vec<String>,
@@ -86,6 +90,12 @@ enum Key {
     Drawn(String, usize),
 }
 
+/// A change of a colour, of 255, that is not taken for letters.
+const FAINT: u8 = 12;
+
+/// How much smaller the pictures are in which flashes are counted.
+const SMALL: f64 = 0.2;
+
 /// Runs a page through and measures its text every `every` seconds.
 pub fn check(
     stage: &Stage,
@@ -97,11 +107,14 @@ pub fn check(
     page.chrome.run(include_str!("check.js"))?;
     let step = ((every * stage.fps()).round() as u32).max(1);
     let mut text: Vec<Text> = Vec::new();
-    let mut known: HashMap<Key, usize> = HashMap::new();
+    let mut known: HashMap<u32, usize> = HashMap::new();
+    let mut running: Vec<Drew> = Vec::new();
     let mut last: Vec<(u32, Key, String)> = Vec::new();
     let mut said: Vec<Said> = Vec::new();
     let mut told = false;
     let mut notes = Vec::new();
+    // What is to be measured in which frame.
+    let mut asked: Vec<Vec<Due>> = Vec::new();
     // Moments to come back to once the whole page has been through.
     let again = [1, 2, 3, 4, 5, 6, 7, 8].map(|n| stage.frames * n / 9);
     let mut before = Vec::new();
@@ -138,19 +151,30 @@ pub fn check(
         let all = all.chain(words.iter().map(|w| &w.text)).map(String::as_str);
         said.push(Said::read(keys.iter().cloned().zip(all)));
 
-        let whole = std::cell::OnceCell::new();
-        let mut found: Option<Vec<Area>> = None;
+        let mut due: Vec<Due> = Vec::new();
+        let mut drew: Vec<Drew> = Vec::new();
         for (n, key) in keys.iter().enumerate() {
             let block = blocks.get(n);
-            let word = n.checked_sub(blocks.len()).map(|n| (n, &words[n]));
-            if word.is_some_and(|(_, w)| !w.drawn) {
+            let word = n.checked_sub(blocks.len()).map(|n| &words[n]);
+            if word.is_some_and(|w| !w.drawn) {
                 continue;
             }
-            // Drawn words that come back later are new ones.
-            let entry = known
-                .get(key)
-                .copied()
-                .filter(|i| word.is_none() || text[*i].end > time - 0.5 / stage.fps());
+            let entry = match key {
+                Key::Block(id) => known.get(id).copied(),
+                // Drawn words that come back later are new ones, but a number may run on.
+                Key::Drawn(said, _) => {
+                    let went = || {
+                        let shape = number(said)?;
+                        running.iter().find(|d| {
+                            d.shape.as_ref() == Some(&shape)
+                                && !keys.contains(&d.key)
+                                && !drew.iter().any(|now| now.text == d.text)
+                        })
+                    };
+                    running.iter().find(|d| d.key == *key).or_else(went)
+                }
+                .map(|d| d.text),
+            };
             let new = entry.is_none();
             let entry = match entry {
                 Some(entry) => entry,
@@ -165,56 +189,90 @@ pub fn check(
                         start: time,
                         end: time,
                         drawn: word.is_some(),
+                        numbers: 0,
                         fonts,
                         missing,
                         samples: Vec::new(),
                     });
-                    known.insert(key.clone(), text.len() - 1);
                     text.len() - 1
                 }
             };
-            text[entry].end = time + 1.0 / stage.fps();
-            if let Some(block) = block.filter(|b| b.text.len() >= text[entry].text.len()) {
-                let [l, t, r, b] = block.area.map(|v| v.round() as i32);
-                text[entry].text.clone_from(&block.text);
-                text[entry].area = [l, t, r - l, b - t];
-            }
-            if !new && frame % step != 0 {
-                continue;
-            }
-            if found.is_none() {
-                if whole.get().is_none() {
-                    let _ = whole.set(page.chrome.screenshot(None)?.to_rgb8());
+            let it = &mut text[entry];
+            it.end = time + 1.0 / stage.fps();
+            match key {
+                Key::Block(id) => {
+                    known.insert(*id, entry);
                 }
-                found = Some(wordless(&mut page, time, &words).and_then(|p| {
-                    faces(&p).or_else(|e| {
-                        if !notes.contains(&e) {
-                            notes.push(e);
-                        }
-                        Ok(Vec::new())
-                    })
-                })?);
-            }
-            let found = found.as_deref().unwrap_or_default();
-            let sample = match (block, word, whole.get()) {
-                (Some(block), ..) => measure(&mut page, stage, block, time, found)?,
-                (None, Some((n, word)), Some(whole)) => {
-                    let without = mute(&mut page, time, &n.to_string())?;
-                    let (sample, area) = drawn(whole, &without, time, found);
-                    let entry = &mut text[entry];
-                    entry.text.clone_from(&word.text);
-                    if area[2] * area[3] >= entry.area[2] * entry.area[3] {
-                        entry.area = area;
+                Key::Drawn(said, _) => {
+                    let shape = number(said);
+                    let same = running.iter().any(|d| d.key == *key && d.text == entry);
+                    it.numbers += u32::from(shape.is_some() && !same);
+                    if said.chars().count() > it.text.chars().count() {
+                        it.text.clone_from(said);
                     }
-                    sample
+                    drew.push(Drew {
+                        key: key.clone(),
+                        shape,
+                        text: entry,
+                    });
                 }
-                _ => continue,
-            };
-            text[entry].samples.push(sample);
+            }
+            if let Some(block) = block.filter(|b| b.text.len() >= it.text.len()) {
+                let [l, t, r, b] = block.area.map(|v| v.round() as i32);
+                it.text.clone_from(&block.text);
+                it.area = [l, t, r - l, b - t];
+            }
+            if new || frame % step == 0 {
+                let nth = match word {
+                    Some(_) => Nth::Word(n - blocks.len()),
+                    None => Nth::Block(n),
+                };
+                due.push((nth, entry));
+            }
         }
+        running = drew;
+        asked.push(due);
         progress(frame + 1);
     }
     notes.extend(page.faults());
+
+    let size = (stage.width, stage.height);
+    let mut flashes = Counter::new(stage.fps(), size);
+    share(
+        stage,
+        &(0..stage.frames).collect::<Vec<_>>(),
+        // So that each Chrome gets its share of the frames in which much is measured.
+        step.min(24) as usize,
+        |footage| {
+            let mut page = Page::on(stage, name, footage)?;
+            page.chrome.run(include_str!("check.js"))?;
+            Ok(page)
+        },
+        |page, frame| {
+            page.seek(f64::from(frame) / stage.fps())?;
+            let small = page.chrome.small(size, SMALL)?.to_rgb8();
+            let due = &asked[frame as usize];
+            let found = (!due.is_empty()).then(|| samples(page, stage, frame, due));
+            Ok((small, found.transpose()?))
+        },
+        |frame, (small, found)| {
+            flashes.see(&small);
+            let (samples, blind) = found.unwrap_or_default();
+            for ((_, entry), found) in asked[frame as usize].iter().zip(samples) {
+                let Some((sample, area)) = found else {
+                    continue;
+                };
+                let it = &mut text[*entry];
+                if it.drawn && area[2] * area[3] >= it.area[2] * it.area[3] {
+                    it.area = area;
+                }
+                it.samples.push(sample);
+            }
+            notes.extend(blind.filter(|e| !notes.contains(e)));
+            Ok(())
+        },
+    )?;
+
     for (frame, first) in before.iter().rev() {
         let time = f64::from(*frame) / stage.fps();
         page.seek(time)?;
@@ -249,21 +307,101 @@ pub fn check(
         text,
         words: words(stage, &said),
         unread: canvases > 0 && !told,
+        flashes: flashes.found,
         notes,
     })
+}
+
+/// Which block or drawn word of a frame, counted from 0.
+enum Nth {
+    Block(usize),
+    Word(usize),
+}
+
+/// Something to be measured, and which text it is.
+type Due = (Nth, usize);
+
+/// What was measured, and where it is.
+type Measured = Option<(Sample, [i32; 4])>;
+
+/// Measures what is due in a frame, which the page shows. Also gives why no faces were looked for, if they were not.
+fn samples(
+    page: &mut Page,
+    stage: &Stage,
+    frame: u32,
+    due: &[Due],
+) -> Result<(Vec<Measured>, Option<String>), String> {
+    let time = f64::from(frame) / stage.fps();
+    let mut blocks: Vec<Block> = read(page, "__blocks()")?;
+    let words: Vec<Drawn> = read(page, "__said()")?;
+    let whole = page.chrome.screenshot(None)?.to_rgb8();
+    let (found, blind) = match faces(&wordless(page, time, &words)?) {
+        Ok(found) => (found, None),
+        Err(e) => (Vec::new(), Some(e)),
+    };
+    let which: Vec<usize> = due
+        .iter()
+        .filter_map(|(nth, _)| match nth {
+            Nth::Word(n) => Some(*n),
+            Nth::Block(_) => None,
+        })
+        .collect();
+    let mut inks = drawn(page, time, &whole, &which)?.into_iter();
+    if which.len() < due.len() && words.iter().any(|w| w.drawn) {
+        // Drawn again with all its words, the page may have built its text anew.
+        page.seek(time)?;
+        blocks = read(page, "__blocks()")?;
+    }
+    let mut samples = Vec::new();
+    for (nth, _) in due {
+        samples.push(match nth {
+            Nth::Block(n) => match blocks.get(*n) {
+                Some(block) => Some((measure(page, stage, block, time, &found)?, [0; 4])),
+                None => None,
+            },
+            Nth::Word(_) => inks.next().map(|ink| {
+                let sample = Sample {
+                    time,
+                    letters: None,
+                    face: ink.covers(ink.corner, &found),
+                    contrast: ink.contrast(&whole),
+                };
+                (sample, ink.area())
+            }),
+        });
+    }
+    Ok((samples, blind))
 }
 
 fn read<T: serde::de::DeserializeOwned>(page: &mut Page, script: &str) -> Result<T, String> {
     serde_json::from_value(page.chrome.run(script)?).map_err(|e| e.to_string())
 }
 
-/// The page at a moment without some of its drawn words: `"all"`, or a number.
+/// Words drawn in one frame, and which text they are.
+struct Drew {
+    key: Key,
+    shape: Option<String>,
+    text: usize,
+}
+
+/// What stays the same of a text while its numbers run. None if it has no numbers.
+fn number(text: &str) -> Option<String> {
+    text.contains(|c: char| c.is_ascii_digit()).then(|| {
+        let mut shape = text.replace(|c: char| c.is_ascii_digit() || ".,:+-−".contains(c), "\0");
+        while shape.contains("\0\0") {
+            shape = shape.replace("\0\0", "\0");
+        }
+        shape
+    })
+}
+
+/// The page at a moment without some of its drawn words: `"all"`, or a list of numbers.
+/// It has them again only when it is drawn again.
 fn mute(page: &mut Page, time: f64, which: &str) -> Result<RgbImage, String> {
     page.chrome.run(&format!("__mute({which})"))?;
     page.seek(time)?;
     let picture = page.chrome.screenshot(None)?.to_rgb8();
     page.chrome.run("__mute(null)")?;
-    page.seek(time)?;
     Ok(picture)
 }
 
@@ -279,29 +417,92 @@ fn wordless(page: &mut Page, time: f64, words: &[Drawn]) -> Result<RgbImage, Str
     Ok(picture)
 }
 
-/// Measures words by what they change in the picture. Also gives where they are.
-fn drawn(whole: &RgbImage, without: &RgbImage, time: f64, faces: &[Area]) -> (Sample, [i32; 4]) {
-    let ink = Ink::changed(whole, without);
-    let (mut low, mut high) = ([u32::MAX; 2], [0; 2]);
-    for (i, _) in ink.shown.iter().enumerate().filter(|(_, on)| **on) {
-        let at = [i % ink.width, i / ink.width].map(|v| v as u32);
-        for side in 0..2 {
-            low[side] = low[side].min(at[side]);
-            high[side] = high[side].max(at[side] + 1);
+/// Finds drawn words by what the picture is without each of them.
+///
+/// Many are found with few pictures: each lacks half of the words, and no two words are
+/// missing from the same ones. Words that touch are then looked at alone.
+fn drawn(
+    page: &mut Page,
+    time: f64,
+    whole: &RgbImage,
+    which: &[usize],
+) -> Result<Vec<Ink>, String> {
+    let mut lacks = |which: &[usize]| {
+        mute(page, time, &json!(which).to_string()).map(|without| change(whole, &without))
+    };
+    let size = [whole.width() as usize, whole.height() as usize];
+    let codes = codes(which.len());
+    let mut pictures = Vec::new();
+    for bit in 0..codes.iter().fold(0, |all, code| all | code).count_ones() {
+        let gone = which.iter().zip(&codes).filter(|(_, c)| *c >> bit & 1 > 0);
+        pictures.push(lacks(&gone.map(|(n, _)| *n).collect::<Vec<_>>())?);
+    }
+    let mut inks = Vec::new();
+    for (n, word) in which.iter().enumerate() {
+        let alone = codes.get(n).and_then(|code| apart(&pictures, *code));
+        let change = match alone {
+            Some(change) => change,
+            None => lacks(&[*word])?,
+        };
+        inks.push(Ink::changed(&change, size));
+    }
+    Ok(inks)
+}
+
+/// A different number for each of so many words, all with as many bits set. None are
+/// needed if there would be no fewer bits than words.
+fn codes(words: usize) -> Vec<u32> {
+    (1..words.min(32) as u32)
+        .map(|bits| (0..1u32 << bits).filter(move |c| c.count_ones() == bits / 2))
+        .find_map(|codes| {
+            let codes: Vec<u32> = codes.take(words).collect();
+            (codes.len() == words).then_some(codes)
+        })
+        .unwrap_or_default()
+}
+
+/// How far each pixel is from what it was, by its colour that changed most.
+fn change(whole: &RgbImage, without: &RgbImage) -> Vec<u8> {
+    let pairs = whole.as_raw().as_chunks::<3>().0.iter();
+    pairs
+        .zip(without.as_raw().as_chunks::<3>().0)
+        .map(|(a, b)| {
+            a[0].abs_diff(b[0])
+                .max(a[1].abs_diff(b[1]))
+                .max(a[2].abs_diff(b[2]))
+        })
+        .collect()
+}
+
+/// What one word changes, from pictures that lack it and others: those of its bits. None
+/// where that cannot be told from what other words change.
+fn apart(pictures: &[Vec<u8>], code: u32) -> Option<Vec<u8>> {
+    let pixels = pictures.first()?.len();
+    let (mut least, mut most) = (vec![u8::MAX; pixels], vec![0; pixels]);
+    let mut others = vec![0; pixels];
+    for (bit, picture) in pictures.iter().enumerate() {
+        if code >> bit & 1 > 0 {
+            least
+                .iter_mut()
+                .zip(picture)
+                .for_each(|(v, p)| *v = (*v).min(*p));
+            most.iter_mut()
+                .zip(picture)
+                .for_each(|(v, p)| *v = (*v).max(*p));
+        } else {
+            others
+                .iter_mut()
+                .zip(picture)
+                .for_each(|(v, p)| *v = (*v).max(*p));
         }
     }
-    let area = if high[0] == 0 {
-        [0; 4]
-    } else {
-        [low[0], low[1], high[0] - low[0], high[1] - low[1]].map(|v| v as i32)
-    };
-    let sample = Sample {
-        time,
-        letters: None,
-        face: ink.covers([0, 0], faces),
-        contrast: ink.contrast(whole),
-    };
-    (sample, area)
+    let clear = least
+        .iter()
+        .zip(most.iter().zip(&others))
+        .all(|(least, (most, others))| {
+            *least <= FAINT || (*others <= FAINT && most - least <= FAINT)
+        });
+    clear.then_some(least)
 }
 
 /// The fonts a block is drawn in, and those it asked for first in vain.
@@ -397,17 +598,27 @@ fn measure(
         off_screen,
     });
     sample.contrast = ink.contrast(&whole);
-    sample.face = ink.covers([x0, y0], faces);
+    sample.face = ink.covers([x0 as usize, y0 as usize], faces);
     Ok(sample)
+}
+
+/// How far around a letter counts as near it, and the side of the tiles in which contrast
+/// is measured, for a picture so high.
+fn grain(height: usize) -> (usize, usize) {
+    ((height / 40).clamp(3, 10), (height / 6).clamp(12, 60))
 }
 
 /// Which pixels are letters, and which of those can be seen.
 struct Ink {
+    /// Where in the picture it starts.
+    corner: [usize; 2],
     width: usize,
     alpha: Vec<f32>,
     letters: Vec<bool>,
     shown: Vec<bool>,
     opacity: f64,
+    /// Of the picture, by which the surroundings of a letter are measured.
+    height: usize,
 }
 
 impl Ink {
@@ -426,43 +637,74 @@ impl Ink {
             .map(|(on, (a, b))| *on && a.0.iter().zip(b.0).any(|(a, b)| a.abs_diff(b) > 6))
             .collect();
         Self {
+            corner: [0, 0],
             width: whole.width() as usize,
             alpha,
             letters,
             shown,
             opacity: f64::from(peak),
+            height: whole.height() as usize,
         }
     }
 
     /// Reads letters off what they change. Shadows and glows change less.
-    fn changed(whole: &RgbImage, without: &RgbImage) -> Self {
-        let change: Vec<u8> = whole
-            .pixels()
-            .zip(without.pixels())
-            .map(|(a, b)| (0..3).map(|c| a.0[c].abs_diff(b.0[c])).max().unwrap_or(0))
-            .collect();
+    fn changed(change: &[u8], [width, height]: [usize; 2]) -> Self {
         let peak = change.iter().copied().max().unwrap_or(0);
-        let shown: Vec<bool> = change
-            .iter()
-            .map(|c| peak > 12 && f32::from(*c) > 0.4 * f32::from(peak))
-            .collect();
+        let on = |c: u8| peak > FAINT && f32::from(c) > 0.4 * f32::from(peak);
+        let (mut low, mut high) = ([usize::MAX; 2], [0; 2]);
+        for (y, row) in change.chunks_exact(width).enumerate() {
+            let Some(left) = row.iter().position(|c| on(*c)) else {
+                continue;
+            };
+            let right = row.iter().rposition(|c| on(*c)).unwrap_or(left);
+            low = [low[0].min(left), low[1].min(y)];
+            high = [high[0].max(right + 1), y + 1];
+        }
+        // Only the part around them, cut where the tiles of the picture meet.
+        let (reach, side) = grain(height);
+        let low = low.map(|v| v.saturating_sub(reach) / side * side);
+        let high = [(high[0] + reach).min(width), (high[1] + reach).min(height)];
+        let (low, w, h) = if high[0] > low[0] && high[1] > low[1] {
+            (low, high[0] - low[0], high[1] - low[1])
+        } else {
+            ([0, 0], 0, 0)
+        };
+        let rows = (low[1]..low[1] + h).map(|y| &change[y * width + low[0]..][..w]);
+        let shown: Vec<bool> = rows.flatten().map(|c| on(*c)).collect();
         let solid: Vec<f32> = shown.iter().map(|on| f32::from(u8::from(*on))).collect();
-        let (w, h) = (whole.width() as usize, whole.height() as usize);
         Self {
+            corner: low,
             width: w,
             alpha: blur(&solid, w, h, 1),
             letters: shown.clone(),
             shown,
             opacity: 1.0,
+            height,
         }
     }
 
-    /// The part of the most covered face, for a picture that starts at `corner`.
-    fn covers(&self, corner: [u32; 2], faces: &[Area]) -> f64 {
+    /// The box around what is shown: x, y, width, height.
+    fn area(&self) -> [i32; 4] {
+        let (mut low, mut high) = ([usize::MAX; 2], [0; 2]);
+        for (i, _) in self.shown.iter().enumerate().filter(|(_, on)| **on) {
+            let at = [i % self.width, i / self.width];
+            for side in 0..2 {
+                low[side] = low[side].min(at[side] + self.corner[side]);
+                high[side] = high[side].max(at[side] + self.corner[side] + 1);
+            }
+        }
+        if high[0] == 0 {
+            return [0; 4];
+        }
+        [low[0], low[1], high[0] - low[0], high[1] - low[1]].map(|v| v as i32)
+    }
+
+    /// The part of the most covered face, when this starts at `corner`.
+    fn covers(&self, corner: [usize; 2], faces: &[Area]) -> f64 {
         let part = |[x, y, w, h]: &Area| {
             let on = self.shown.iter().enumerate().filter(|(i, on)| {
-                let px = corner[0] + (i % self.width) as u32;
-                let py = corner[1] + (i / self.width) as u32;
+                let px = (corner[0] + i % self.width) as u32;
+                let py = (corner[1] + i / self.width) as u32;
                 **on && (*x..x + w).contains(&px) && (*y..y + h).contains(&py)
             });
             on.count() as f64 / f64::from(w * h).max(1.0)
@@ -478,7 +720,7 @@ impl Ink {
     /// Letters against their close surroundings, tile by tile.
     fn contrast(&self, whole: &RgbImage) -> Option<(f64, f64)> {
         let (w, h) = (self.width, self.shown.len() / self.width.max(1));
-        let reach = (h / 40).clamp(3, 10);
+        let (reach, side) = grain(self.height);
         let mask: Vec<f32> = self
             .shown
             .iter()
@@ -486,11 +728,11 @@ impl Ink {
             .collect();
         let near = blur(&mask, w, h, reach);
         let light = |i: usize| {
-            let p = whole.get_pixel((i % w) as u32, (i / w) as u32).0;
+            let (x, y) = (self.corner[0] + i % w, self.corner[1] + i / w);
+            let p = whole.get_pixel(x as u32, y as u32).0;
             let [r, g, b] = p.map(|v| crate::page::light(f64::from(v) / 255.0));
             0.2126 * r + 0.7152 * g + 0.0722 * b
         };
-        let side = (h / 6).clamp(12, 60);
         let across = w.div_ceil(side);
         let mut tiles = vec![[0.0; 4]; across * h.div_ceil(side)];
         for i in 0..self.shown.len() {
@@ -614,7 +856,7 @@ fn words(stage: &Stage, said: &[Said]) -> Vec<Shown> {
     }
     // The closest belong together. A word said again gets a showing of its own,
     // or shares the closest if there is none left.
-    pairs.sort_by(|a, b| a.0.total_cmp(&b.0));
+    pairs.sort_by(|a, b| a.0.total_cmp(&b.0).then(b.3 .1.total_cmp(&a.3 .1)));
     let mut seen: Vec<Option<(f64, f64)>> = vec![None; stage.words.len()];
     let mut taken = HashSet::new();
     for shared in [false, true] {

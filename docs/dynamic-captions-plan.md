@@ -53,7 +53,7 @@ Done means both:
 | `stage` | A page of any size with the footage, cut-outs and word times loaded and the clock wired up | Works |
 | `see` | Stills and frame strips of a page or a video, plus crops and enlargements | Works |
 | `probe` | Colours and places read off a page or a video, frame by frame | Works |
-| `check` | Facts measured from what the page paints: how much of each text is visible, opacity, contrast, off-screen, over a face, fonts missing, and when each word appears beside when it is said | Works for text in the page, and for words on a canvas drawn inside `stage.says`. Faces are found where the page shows them, on a Mac. Also tells when a moment does not draw the same twice |
+| `check` | Facts measured from what the page paints: how much of each text is visible, opacity, contrast, off-screen, over a face, fonts missing, and when each word appears beside when it is said. The most flashes in any second, and where there are more than three (WCAG 2.3.1) | Works for text in the page, and for words on a canvas drawn inside `stage.says`. Faces are found where the page shows them, on a Mac. Also tells when a moment does not draw the same twice |
 | `compare` | Our page or video beside a reference: strips of every frame, or a video at any speed, with sound | Works. Does not measure the difference |
 | `render` | MP4, or a transparent layer for another editor | MP4 works, with the clip's sound or the page's; transparent output is not built |
 

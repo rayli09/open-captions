@@ -165,6 +165,86 @@ fn check_measures_drawn_words() {
 }
 
 #[test]
+fn check_tells_many_drawn_words_apart() {
+    // "on" lies over "under", and the clock runs in every frame.
+    let page = |said: &str| {
+        format!(
+            "<body style='margin:0;background:#000'><canvas id=c width=320 height=180 style='display:block'></canvas>
+             <script>const g = c.getContext('2d'), only = '{said}';
+             const say = (text, x, y, ink) => {{
+               const draw = () => {{ g.fillStyle = ink; g.fillText(text, x, y); }};
+               if (!only || only === text) stage.says(text, draw); else draw();
+             }};
+             stage.draw(t => {{
+               g.reset(); g.font = '700 30px sans-serif'; g.textBaseline = 'top';
+               say('one', 10, 10, '#fff'); say('two', 110, 10, '#999'); say('three', 210, 10, '#555');
+               say('four', 10, 50, '#f00'); say('five', 110, 50, '#00f'); say('six', 210, 50, '#ff0');
+               say('under', 10, 100, '#fff'); say('on', 20, 104, '#e33');
+               say((t * 30).toFixed(0).padStart(2, '0') + ' s', 210, 130, '#fff');
+             }})</script>"
+        )
+    };
+    let (stage, _folder) = stage("many", &page(""));
+    let all = check(&stage, "index.html", 0.2, |_| {}).unwrap().text;
+    let texts: Vec<&str> = all.iter().map(|t| t.text.as_str()).collect();
+    let words = ["one", "two", "three", "four", "five", "six", "under", "on"];
+    assert_eq!(texts[..8], words);
+    let clock = &all[8..];
+    assert_eq!(clock.len(), 1, "one clock, not one for every frame");
+    assert_eq!((clock[0].numbers, all[0].numbers), (stage.frames, 0));
+    assert_eq!(clock[0].samples.len(), all[0].samples.len());
+    for text in &all[2..8] {
+        std::fs::write(stage.dir.join("index.html"), page(&text.text)).unwrap();
+        let alone = &check(&stage, "index.html", 0.2, |_| {}).unwrap().text[0];
+        assert_eq!(alone.area, text.area, "{}", text.text);
+        let contrast = |t: &open_captions_stage::check::Text| t.samples[0].contrast;
+        assert_eq!(contrast(alone), contrast(text), "{}", text.text);
+    }
+}
+
+#[test]
+fn check_measures_text_built_anew_in_every_frame() {
+    let page = |draw: &str| {
+        format!(
+            "<body style='margin:0;background:#000;color:#fff;font:700 40px sans-serif'><div id=a></div>
+             <canvas id=c width=320 height=90 style='position:absolute;top:90px;left:0'></canvas>
+             <script>const g = c.getContext('2d');
+             stage.draw(() => {{ g.reset(); {draw}
+               const p = document.createElement('p'); p.style.margin = 0; p.textContent = 'fresh'; a.replaceChildren(p); }})</script>"
+        )
+    };
+    let (stage, _folder) = stage("anew", &page(""));
+    let drawn = "g.fillStyle = '#fff'; g.font = '30px sans-serif'; stage.says('ink', () => g.fillText('ink', 20, 50));";
+    for draw in ["", drawn] {
+        std::fs::write(stage.dir.join("index.html"), page(draw)).unwrap();
+        let found = check(&stage, "index.html", 0.2, |_| {}).unwrap();
+        let fresh = &found.text[0];
+        assert_eq!(fresh.text, "fresh");
+        for sample in &fresh.samples {
+            assert!(sample.letters.as_ref().unwrap().visible > 0.99);
+        }
+    }
+}
+
+#[test]
+fn check_counts_flashes() {
+    let page = |size: u32| {
+        format!(
+            "<body style='margin:0;background:#000'><i style='position:absolute;width:{size}px;height:{size}px'></i>
+             <script>const box = document.querySelector('i');
+             stage.draw(t => {{ box.style.background = Math.round(t * 30) % 2 ? '#fff' : '#000'; }})</script>"
+        )
+    };
+    let (stage, _folder) = stage("flash", &page(100));
+    let large = check(&stage, "index.html", 0.2, |_| {}).unwrap().flashes;
+    assert_eq!((large.most, large.over.len()), (7, 1));
+    assert!(large.over[0].to < stage.duration());
+    std::fs::write(stage.dir.join("index.html"), page(20)).unwrap();
+    let little = check(&stage, "index.html", 0.2, |_| {}).unwrap().flashes;
+    assert_eq!((little.most, little.over.len()), (0, 0));
+}
+
+#[test]
 fn shaders_get_pictures_the_right_way_up() {
     let page = |code: &str, give: &str| {
         format!(
