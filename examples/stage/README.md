@@ -92,6 +92,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [last-two-here](last-two-here.html) | The end credits of a film are about the last two people still in the cinema, and the gap between the two columns is the number of seats between them; needs no footage |
 | [one-cat](one-cat.html) | A wall of statements about a missing cat, whom every house calls by another name; the red thread between them is read one pin at a time, until the lamps go down and it has drawn him; then somebody pulls it out; the page makes its own sound; needs no footage |
 | [every-cut-closer](every-cut-closer.html) | A sentence written over one long picture, a word to a frame: each time the old film is shown it has lost some frames, and the sentence comes to say what it had denied; needs no footage |
+| [effortless](effortless.html) | EFFORTLESS is embroidered in gold; the back shows the tangle that made it; then LESS is unpicked, and the holes stay; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -240,6 +241,8 @@ Small pieces that work in any design.
 - Over a page full of contrast a glide flickers however slow it is; a jump of five frames with heavy blur does
   not: `since-this-morning`, `look`.
 - Something drawn in close-ups where nobody can see it is a drawing, then one step back: `one-cat`, `DAY`, `CALLS` and `VIEW`.
+- The camera is always as wide as what has been made so far, so the first stitch and the finished word both
+  fill the picture: `effortless`, `shot`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -320,6 +323,7 @@ Small pieces that work in any design.
 - A line under each word as long as the word lasts, so that an um can be seen: `leaving-out-leaving`.
 - A credit roll whose lines carry what they do, so that somebody moves over in the hall when a line
   is read: `last-two-here`, `ROLL` and `when`.
+- A word sewn thread by thread, and unpicked by counting the same list backwards: `effortless`, `madeAt`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of

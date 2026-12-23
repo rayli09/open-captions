@@ -1,0 +1,241 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  EFFORTLESS is stitched in gold silk, stitch by stitch. From the front it looks easy. The frame is turned
+  round: from the back it is a tangle of ends, loops, knots and thread of other colours. Four letters are
+  unpicked from there, and when it is turned to the front again it says EFFORT, with the holes of the
+  rest letting the light through.
+  Suits a word that holds its own contradiction: find one that is true once its end or its beginning is
+  taken off. Without such a word the front and back alone still carry anything about hidden work.
+  Change first: `WORD`, `KEEP` (how many letters stay), `SAYS`; then `AT`, on a beat of two thirds of a
+  second. Any font with fat strokes can be stitched (`FONT`); the picture widens by itself to fit the word.
+  How it is made: `stitches` cuts each letter into slanting lines and follows one stroke after another, so
+  every stitch has a number; `madeAt` says how many there are at a moment. Counting up sews, counting
+  down unpicks, and all that was done on the back belongs to a stitch and goes with it. A thread is a
+  tube with four bending points, so stitches, loose ends, cord, needle and fluff are one kind of thing,
+  some 7,000 of them, drawn by the graphics card. Each frame is 16 passes, every one with its own moment,
+  place on the lens and place on the lamp: motion blur, depth of field and soft shadows at once. Render
+  without --shutter. The camera is as wide as what has been made; the first stitches fall on the beat.
+  Layers: the page alone, no footage. Font: Iowan Old Style, in macOS. 1920x1080, 24 a second. The clip
+  only gives the length; the page makes the sound (ten plucked notes at first, and six in the end):
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 720 silent.mp4
+  After the embroidered portraits of Cayce Zavaglia, who shows both sides: a front of close short
+  stitches, and a back where the same face hangs in long loose threads whose ends stand out past it.
+  Hers are faces in many colours, sewn by hand; the word, the turning and the unpicking are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script>
+  // ---- The word, how much of it is taken out again, and when. ----
+  const WORD = "EFFORTLESS", KEEP = 6, FONT = '900 100px "Iowan Old Style"', SMALL = 'italic 400 47px "Iowan Old Style"';
+  const AT = { fast: 2, whole: 8, turn: 34 / 3, back: 40 / 3, pull: 18, gone: 22, again: 22, front: 24, end: 30 };       // 90 beats a minute: a beat is 16 frames
+  const SAYS = [[26 / 3, 34 / 3, "From the front it looks easy."], [40 / 3, 17.33, "From the back you see the work."], [18, 22, "Take out the part that is not true."]];
+
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, x) => a + (b - a) * x, { keys, fps } = stage, BEAT = 2 / 3;
+  const hash = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+  const sheet = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h }).getContext("2d");
+
+  // ---- WebGL with float pictures, so that light can be added up before it is developed. ----
+  const gl = document.getElementById("film").getContext("webgl2", { preserveDrawingBuffer: true });
+  gl.getExtension("EXT_color_buffer_float"); gl.getExtension("OES_texture_float_linear"); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+  const picture = (w, h, inside, format, type, data = null) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, inside, w, h, 0, format, type, data); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
+  const target = (w, h) => { const t = picture(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { w, h, f, t }; };
+  const drawn = (ctx) => { const t = picture(1, 1, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE); return () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ctx.canvas); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); return t; }; };
+  function pass(code) {
+    const p = gl.createProgram(); for (const [kind, text] of [[gl.VERTEX_SHADER, `#version 300 es
+      out vec2 at; void main() { vec2 p = vec2(gl_VertexID == 1 ? 2 : 0, gl_VertexID == 2 ? 2 : 0); at = p; gl_Position = vec4(p * 2. - 1., 0, 1); }`], [gl.FRAGMENT_SHADER, `#version 300 es
+      precision highp float; precision highp int; in vec2 at; out vec4 colour;\n#line 1\n` + code]]) { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const all = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const { name, type } = gl.getActiveUniform(p, i); all[name.replace("[0]", "")] = [gl.getUniformLocation(p, name), { [gl.FLOAT]: "1f", [gl.FLOAT_VEC2]: "2f", [gl.FLOAT_VEC3]: "3f", [gl.FLOAT_VEC4]: "4f", [gl.INT]: "1i" }[type]]; }
+    return (to, values, add = 0) => { gl.useProgram(p); let unit = 0; for (const [name, v] of Object.entries(values)) { const u = all[name]; if (!u) continue; if (v instanceof WebGLTexture) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, v); gl.uniform1i(u[0], unit++); } else gl[`uniform${u[1]}v`](u[0], [v].flat(2).map(Number)); }
+      gl.activeTexture(gl.TEXTURE0); gl.bindFramebuffer(gl.FRAMEBUFFER, to?.f ?? null); gl.viewport(0, 0, to?.w ?? 1920, to?.h ?? 1080); if (add) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, add); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE); } else gl.disable(gl.BLEND); gl.drawArrays(gl.TRIANGLES, 0, 3); if (!to && gl.isContextLost()) throw new Error("the graphics card gave up on this frame"); };
+  }
+
+
+  // ---- Solid things: drawn once from the lamp for the shadows and once through the lens, many times a frame. ----
+  const LENS = `
+    uniform vec3 eye, right, up_, ahead, lampX, lampY, lampZ, lampAt; uniform vec4 lens; uniform vec2 jitter, model; uniform float zoom, reach; uniform int fromLamp;
+    vec3 turned(vec3 p) { return vec3(p.x * model.x + p.z * model.y, p.y, p.z * model.x - p.x * model.y); }
+    vec4 seen(vec3 p) { if (fromLamp == 1) { vec3 q = p - lampAt; return vec4(dot(q, lampX) / reach, dot(q, lampY) / reach, -dot(q, lampZ) / 24., 1); }
+      vec3 q = p - eye; float z = dot(q, ahead); return vec4(2. * zoom * (dot(q, right) - lens.x + lens.x * z / lens.z) / 1.77778 + jitter.x * z, 2. * zoom * (dot(q, up_) - lens.y + lens.y * z / lens.z) + jitter.y * z, z * 1.004 - .1002, z); }`;
+  const SHADE = `
+    uniform vec3 eye, lampX, lampY, lampZ, lampAt; uniform float reach, seed; uniform highp sampler2D shadow;
+    float lit(vec3 p, vec3 n) { p += n * .010; vec3 q = p - lampAt; vec2 s = vec2(dot(q, lampX), dot(q, lampY)) / reach * .5 + .5; float d = -dot(q, lampZ) / 24. * .5 + .5; if (s.x < 0. || s.y < 0. || s.x > 1. || s.y > 1.) return 1.; float a = 0.; for (int i = 0; i < 4; i++) a += texture(shadow, s + (vec2(i & 1, i >> 1) - .5) / 3000.).r > d - .00035 ? .25 : 0.; return a; }`;
+  const solid = (vertex, fragment) => { const p = gl.createProgram(); for (const [kind, text] of [[gl.VERTEX_SHADER, `#version 300 es\nprecision highp float;\n#line 1\n` + LENS + vertex], [gl.FRAGMENT_SHADER, `#version 300 es\nprecision highp float; precision highp int; out vec4 colour;\n#line 1\n` + SHADE + fragment]]) { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const all = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const { name, type } = gl.getActiveUniform(p, i); all[name.replace("[0]", "")] = [gl.getUniformLocation(p, name), { [gl.FLOAT]: "1f", [gl.FLOAT_VEC2]: "2f", [gl.FLOAT_VEC3]: "3f", [gl.FLOAT_VEC4]: "4f", [gl.INT]: "1i" }[type]]; }
+    return { p, set(values) { gl.useProgram(p); let unit = 0; for (const [name, v] of Object.entries(values)) { const u = all[name]; if (!u) continue; if (v instanceof WebGLTexture) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, v); gl.uniform1i(u[0], unit++); } else gl[`uniform${u[1]}v`](u[0], [v].flat(2).map(Number)); } gl.activeTexture(gl.TEXTURE0); } }; };
+  // A list of things, `size` numbers each, read four by four as in0, in1, ...
+  const list = (program, size) => { const vao = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b); for (let i = 0; i * 4 < size; i++) { const at = gl.getAttribLocation(program.p, "in" + i); if (at < 0) continue; gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 4, gl.FLOAT, false, size * 4, i * 16); gl.vertexAttribDivisor(at, 1); } gl.bindVertexArray(null); let n = 0; return { fill(rows) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, rows instanceof Float32Array ? rows : new Float32Array(rows.flat()), gl.DYNAMIC_DRAW); n = (rows instanceof Float32Array ? rows.length / size : rows.length); }, draw(points) { if (!n) return; gl.bindVertexArray(vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, points, n); gl.bindVertexArray(null); } }; };
+  const DARKNESS = (() => { const n = 3072, t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT32F, n, n, 0, gl.DEPTH_COMPONENT, gl.FLOAT, null); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); return { w: n, h: n, f, t }; })();
+  const ONE = target(1920, 1080); { const d = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT32F, 1920, 1080); gl.bindFramebuffer(gl.FRAMEBUFFER, ONE.f); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); }
+  const V = { add: (a, b, k = 1) => a.map((x, i) => x + b[i] * k), dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit: (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); }, mix: (a, b, k) => a.map((x, i) => x + (b[i] - x) * k) };
+  // Where the camera and the lamp are, for one pass out of many: each has its own place on the lens and on the lamp.
+  const placed = ({ eye, look, zoom = 1.5, lens = .05, focus, sun, soft = .06, about = look, reach = 6, roll = 0 }, i, n, seed) => { const a = i * 2.39996 + seed, r = Math.sqrt((i + .5) / n), ahead = V.unit(V.add(look, eye, -1)), up0 = [Math.sin(roll), Math.cos(roll), 0], right = V.unit(V.cross(ahead, up0)), up_ = V.cross(right, ahead), z = V.unit(sun), X0 = V.unit(V.cross([0, 1, .01], z)), Y0 = V.cross(z, X0), b = i * 2.39996 * 1.7 + seed * 2, lampZ = V.unit(V.add(V.add(z, X0, Math.cos(b) * r * soft), Y0, Math.sin(b) * r * soft)), lampX = V.unit(V.cross([0, 1, .01], lampZ)), lampY = V.cross(lampZ, lampX), j = (k) => ((i * k + .5 + seed * .13) % 1 - .5) * 1.5;
+    return { eye, right, up_, ahead, zoom, lens: [Math.cos(a) * r * lens, Math.sin(a) * r * lens, focus ?? Math.hypot(...V.add(look, eye, -1)), 0], jitter: [j(.75488) / 960, j(.56984) / 540], lampX, lampY, lampZ, lampAt: about, reach, shadow: DARKNESS.t, seed: i + seed * 31 }; };
+  const under = (draw, uniforms) => { gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, DARKNESS.f); gl.viewport(0, 0, DARKNESS.w, DARKNESS.h); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); draw({ ...uniforms, shadow: NOTHING, fromLamp: 1 }); };
+  const NOTHING = picture(1, 1, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  const through = (draw, uniforms, behind) => { gl.disable(gl.DEPTH_TEST); behind(ONE); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, ONE.f); gl.viewport(0, 0, 1920, 1080); gl.clear(gl.DEPTH_BUFFER_BIT); draw({ ...uniforms, fromLamp: 0 }); gl.disable(gl.DEPTH_TEST); };
+  const copy = pass(`uniform sampler2D from; void main() { colour = min(texture(from, at), vec4(40)); }`);
+
+  // ---- Where the needle goes: every letter filled with slanting stitches, line by line, as a hand would. ----
+  const UNIT = 400, STEP = .0235, THICK = .0128, SLANT = .42, LONGEST = .40;
+  const stitches = []; let WIDTH = 0; const HOLD = [];                 // [ax, ay, bx, by], and where each letter begins
+  { const c = sheet(1, 1); c.font = FONT; const cap = c.measureText("E").actualBoundingBoxAscent, font = FONT.replace("100px", `${100 * UNIT / cap}px`); c.font = font; const wide = [...WORD].map((l) => c.measureText(l).width / UNIT + .035); WIDTH = wide.reduce((a, b) => a + b); let x0 = -WIDTH / 2;
+    [...WORD].forEach((l, k) => { const g = sheet(900, 640); g.font = font; g.fillText(l, 100, 520); const a = g.getImageData(0, 0, 900, 640).data, on = (x, y) => { const X = Math.round(x * UNIT + 100), Y = Math.round(520 - y * UNIT); return X >= 0 && Y >= 0 && X < 900 && Y < 640 && a[(Y * 900 + X) * 4 + 3] > 127; }; HOLD.push(stitches.length);
+      const dx = Math.cos(SLANT), dy = Math.sin(SLANT), chains = []; let row = 0; for (let v = -1.1; v < 1.3; v += STEP / 1, row++) { let from = null; const runs = []; for (let u = -.4; u < 2.2; u += .004) { const x = u * dx - v * dy, y = u * dy + v * dx, i = on(x, y); if (i && from === null) from = u; if (!i && from !== null) { if (u - from > .03) runs.push([from, u]); from = null; } }
+        for (const [p, q] of runs) { const c = chains.find((c) => c.row === row - 1 && c.p < q && c.q > p && !c.closed) ?? (chains.push({ all: [] }), chains.at(-1)); Object.assign(c, { row, p, q }); c.all.push([p, q, v, row]); } }
+        // one stroke of the letter after another
+        for (const { all } of chains) for (const [p, q, v, row] of all) { const n = Math.ceil((q - p) / LONGEST), shift = n > 1 ? (row % 3 - 1) * .09 : 0; for (let i = 0; i < n; i++) { let s = p + (q - p) * i / n + (i ? shift : 0), e = p + (q - p) * (i + 1) / n + (i < n - 1 ? shift : 0); const j = () => (hash(stitches.length * 3.1 + s) - .5) * .008, P = (u) => [x0 + u * dx - v * dy + .0175, u * dy + v * dx - .5 + j()]; s += j(); e -= j(); if (row % 2) [s, e] = [e, s]; stitches.push([...P(s), ...P(e)]); } } x0 += wide[k]; }); HOLD.push(stitches.length); }
+  const COUNT = stitches.length, START = Math.round(HOLD[1] * .36), LEFT = HOLD[KEEP];
+
+  // A thread is a bent tube with four points. in0..in3: the points, and radius, number, colour, seed.
+  const FRONT = [], HAIR = []; const thread = (to, a, b, c, d, r, order, tint, seed) => to.push([...a, r, ...b, order, ...c, tint, ...d, seed]);
+  stitches.forEach(([ax, ay, bx, by], i) => { const long = Math.hypot(bx - ax, by - ay), h = .014 + .055 * long * (.7 + .5 * hash(i)), q = (k, z) => [mix(ax, bx, k), mix(ay, by, k), z]; thread(FRONT, q(0, -.012), q(.06, h * 1.25), q(.94, h * 1.25), q(1, -.012), THICK * (.93 + .14 * hash(i + .5)), i, 0, i); });
+  // The back: the same way home each time, never as neat; what was carried across; ends, loops and knots.
+  const R = (n) => hash(n * 1.37 + 3), B = (n) => R(n) - .5;
+  for (let i = 0; i < COUNT - 1; i++) { const [, , ax, ay] = stitches[i], [bx, by] = stitches[i + 1], long = Math.hypot(bx - ax, by - ay), loose = R(i) > .86 ? 3 : 1, h = -(.016 + (.03 + .10 * R(i + 9)) * loose * Math.min(1, long * 2 + .2)), s = loose * .10 * Math.min(1, long + .15); thread(FRONT, [ax, ay, -.014], [mix(ax, bx, .2) + B(i + 1) * s, mix(ay, by, .2) + B(i + 2) * s, h * 1.3], [mix(ax, bx, .8) + B(i + 3) * s, mix(ay, by, .8) + B(i + 4) * s, h * 1.3], [bx, by, -.014], THICK, i, 0, i + .5); }
+  const spot = (i) => { const s = stitches[clamp(Math.round(i), 0, COUNT - 1)]; return [s[0], s[1]]; };
+  for (let i = 0; i < 330; i++) { const n = Math.floor(R(i + 100) * COUNT), m = clamp(n + (B(i + 200)) * 420, 0, COUNT - 1), [ax, ay] = spot(n), [bx, by] = spot(m), sag = .04 + .16 * R(i + 300), h = -(.05 + .16 * R(i + 400)); thread(FRONT, [ax, ay, -.014], [mix(ax, bx, .3) + B(i + 500) * .3, mix(ay, by, .3) - sag, h], [mix(ax, bx, .7) + B(i + 600) * .3, mix(ay, by, .7) - sag, h], [bx, by, -.014], THICK * .95, Math.max(n, m), R(i + 700) > .9 ? 1 + Math.floor(R(i + 800) * 3) : 0, i); }
+  for (let i = 0; i < 210; i++) { const n = Math.floor(R(i + 1100) * COUNT), [ax, ay] = spot(n), a = R(i + 1200) * 6.28, l = .22 + .75 * R(i + 1300) ** 2, c = B(i + 1400) * 1.6, d = [Math.cos(a) * l, Math.sin(a) * l - .12 * l], e = [Math.cos(a + c) * l * .5, Math.sin(a + c) * l * .5]; thread(FRONT, [ax, ay, -.014], [ax + e[0] * .5, ay + e[1] * .5, -.10 - .10 * R(i)], [ax + e[0] * 1.6, ay + e[1] * 1.6, -.12 - .16 * R(i + 2)], [ax + d[0], ay + d[1] - .06, -.05 - .14 * R(i + 3)], THICK * .9, n, R(i + 1500) > .74 ? 1 + Math.floor(R(i + 1600) * 3) : 0, i); }
+  for (let i = 0; i < 34; i++) { const n = Math.floor((i + R(i + 1700)) / 34 * COUNT), [ax, ay] = spot(n); for (let k = 0; k < 5; k++) { const a = R(i * 9 + k) * 6.28, r = .035 + .02 * R(i + k), p = (t, z) => [ax + Math.cos(a + t) * r * (.4 + .6 * Math.abs(Math.cos(t))), ay + Math.sin(a + t) * r, z]; thread(FRONT, p(0, -.02 - k * .012), p(2.6, -.05 - k * .016), p(4.2, -.05 - k * .016), p(6, -.02 - k * .012), THICK, n, 0, i + k); } }
+  for (let i = 0; i < 900; i++) { const s = stitches[Math.floor(R(i + 1800) * COUNT)], k = R(i + 1900), x = mix(s[0], s[2], k), y = mix(s[1], s[3], k), a = R(i + 2000) * 6.28, l = .05 + .10 * R(i + 2100), side = i % 2 ? 1 : -1; thread(HAIR, [x, y, .02 * side], [x + Math.cos(a) * l * .4, y + Math.sin(a) * l * .4, .05 * side], [x + Math.cos(a + 1) * l * .8, y + Math.sin(a + 1) * l * .8, .07 * side], [x + Math.cos(a + .6) * l, y + Math.sin(a + .6) * l, .035 * side], .0011, stitches.indexOf(s), 0, i); }
+
+  // ---- The frame the cloth is stretched in, and the cord that holds it there. ----
+  const HALF_W = WIDTH / 2 + .85, HALF_H = 1.95, BARS = [[0, HALF_H + .10, HALF_W + .9, .15], [0, -HALF_H - .10, HALF_W + .9, .15], [HALF_W + .62, 0, .15, HALF_H + .55], [-HALF_W - .62, 0, .15, HALF_H + .55]], CORD = [];
+  for (const side of [-1, 1]) for (let i = 0; i < 15; i++) { const y = -HALF_H + .22 + i * .25, x = side * (HALF_W - .10), o = side * (HALF_W + .62); for (const [y1, y2, z] of [[y, y + .125, .17], [y + .25, y + .125, -.17]]) { thread(CORD, [x, y1, 0], [mix(x, o, .4), mix(y1, y2, .3), z * .5], [o - side * .18, y2, z], [o + side * .02, y2, z * 1.05], .021, -1, 4, i + z); thread(CORD, [o + side * .02, y2, z * 1.05], [o + side * .2, y2, z], [o + side * .2, y2, z * .3], [o + side * .19, y2 + .06, 0], .021, -1, 4, i + z); } }
+
+  const SEG = 14, SIDES = 7, TUBE = SEG * SIDES * 6;
+  const threads = solid(`
+    in vec4 in0, in1, in2, in3; uniform float made, loose, free; out vec3 place, normal, along; out vec4 kind; out vec2 way; flat out int tint;
+    vec3 bend(float s) { float order = in1.w; vec3 b = in1.xyz, c = in2.xyz; if (order >= 0.) { float l = loose * smoothstep(made - 26., made, order); vec3 w = vec3(sin(in3.w * 7.1), cos(in3.w * 5.3), sign(b.z + c.z)) * vec3(.10, .10, .16) * l; b += w; c += w * vec3(-1, 1, 1); } float t = 1. - s; return in0.xyz * t * t * t + b * 3. * t * t * s + c * 3. * t * s * s + in3.xyz * s * s * s; }
+    void main() {
+      int i = gl_VertexID / 6, seg = i / ${SIDES}, side = i % ${SIDES}, k = gl_VertexID % 6; ivec2 o = k == 0 ? ivec2(0) : k == 1 || k == 3 ? ivec2(1, 0) : k == 2 || k == 5 ? ivec2(0, 1) : ivec2(1); if (k == 5) o = ivec2(0, 1); if (k == 3) o = ivec2(1, 0); if (k == 4) o = ivec2(1, 1);
+      float s = float(seg + o.x) / ${SEG}., a = float(side + o.y) / ${SIDES}. * 6.283185, order = in1.w; vec3 p = bend(s), t = normalize(bend(min(1., s + .02)) - bend(max(0., s - .02))), n = normalize(cross(t, abs(t.z) > .95 ? vec3(1, 0, 0) : vec3(0, 0, 1))), b = cross(t, n); vec3 r = n * cos(a) + b * sin(a);
+      float R = in0.w; if (in2.w > 8.5) { R *= mix(1., .30, smoothstep(.45, 1., s)) * smoothstep(1.002, .97, s) * (1. + .25 * smoothstep(.12, .05, s)); r.xy *= 1.; } if (order >= 0. && order >= made) R = 0.;
+      p += r * R; place = turned(p); normal = turned(r); along = turned(t); kind = vec4(s, a, in3.w, p.z); way = vec2(length(in3.xyz - in0.xyz), R); tint = int(in2.w); gl_Position = R > 0. ? seen(place) : vec4(2, 2, 2, 1); }`, `
+    in vec3 place, normal, along; in vec4 kind; in vec2 way; flat in int tint;
+    float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+    void main() {
+      vec3 v = normalize(eye - place), n = normalize(normal), t = normalize(along), l = lampZ; vec3 base = vec3(.70, .335, .062); float gloss = 1.;
+      if (tint == 1) base = vec3(.52, .035, .03); if (tint == 2) base = vec3(.70, .60, .46); if (tint == 3) base = vec3(.03, .22, .24); if (tint == 4) { base = vec3(.50, .42, .31); gloss = .15; }
+      if (tint == 9) { vec3 r = reflect(-v, n); float up = r.y * .5 + .5; vec3 env = mix(vec3(.10, .10, .12), vec3(1.5, 1.4, 1.3), smoothstep(.3, .9, up)) + vec3(9., 8., 7.) * pow(max(0., dot(r, l)), 20.); float hole = smoothstep(.09, .075, kind.x) * smoothstep(.030, .045, kind.x) * smoothstep(.45, .7, abs(cos(kind.y))); colour = vec4(env * .8 * (1. - hole * .95), 1); return; }
+      // Two strands turned round each other, each of many fibres.
+      float len = kind.x * way.x / max(way.y, .001), turnn = kind.y + len * .38, strand = abs(sin(turnn)), f = turnn * 5. + len * .5; float fib = sin(f * 3.1 + sin(f * 1.7 + kind.z)) * .5 + .5; vec3 w = cross(t, n);
+      n = normalize(n + w * cos(turnn) * sign(sin(turnn)) * .55 * (tint == 4 ? 1.2 : 1.) + w * (fib - .5) * .30); vec3 tt = normalize(t + w * .35);
+      base *= .82 + .26 * h1(floor(kind.z * 7.) + 3.); base *= .60 + .40 * smoothstep(.0, .45, strand); base *= .86 + .22 * fib;
+      float sh = lit(place, normalize(normal)), d = max(0., dot(n, l)), wrap = max(0., dot(n, l) * .6 + .4); vec3 h = normalize(l + v); float th = dot(tt, h), spec = pow(sqrt(max(0., 1. - th * th)), 90.) * max(0., dot(n, l) + .2);
+      float open = mix(.30, 1., smoothstep(-.4, 1.6, abs(kind.w) / max(way.y, .004) - .6)); float edge = pow(1. - max(0., dot(n, v)), 3.);
+      colour = vec4(base * (vec3(1., .93, .82) * 3.1 * (d * .75 + wrap * .25) * sh + vec3(.20, .23, .30) * open * 1.1) + base * vec3(1.3, 1.2, 1.) * spec * 3.0 * sh * gloss * open + base * edge * .35 * open * (.3 + sh), 1); }`);
+  const wood = solid(`in vec4 in0; out vec3 place, normal, local; out float which;
+    void main() { int f = gl_VertexID / 6, k = gl_VertexID % 6; vec2 q = k == 0 ? vec2(-1, -1) : k == 1 || k == 3 ? vec2(1, -1) : k == 4 ? vec2(1, 1) : vec2(-1, 1); vec3 n = f == 0 ? vec3(0, 0, 1) : f == 1 ? vec3(0, 0, -1) : f == 2 ? vec3(1, 0, 0) : f == 3 ? vec3(-1, 0, 0) : f == 4 ? vec3(0, 1, 0) : vec3(0, -1, 0); vec3 a = abs(n.z) > .5 ? vec3(1, 0, 0) : abs(n.x) > .5 ? vec3(0, 1, 0) : vec3(0, 0, 1), b = cross(n, a);
+      bool post = in0.z < in0.w; vec3 size = vec3(in0.zw, post ? .10 : .15), p = (n + a * q.x + b * q.y) * size; if (post) p.z -= 0.; local = post ? p.yxz : p; p += vec3(in0.xy, 0); place = turned(p); normal = turned(n); which = in0.x * 3. + in0.y * 7.; gl_Position = seen(place); }`, `
+    in vec3 place, normal, local; in float which;
+    float h1(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 43.7); }
+    float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
+    void main() { vec3 n = normalize(normal), v = normalize(eye - place), l = lampZ; vec2 g = vec2(local.x * 1.2 + which, (local.y + local.z * .7) * 26. + which); float grain = n2(g + n2(g * vec2(1.5, .2)) * 1.5) * .6 + n2(g * vec2(6., 4.)) * .4; vec3 base = mix(vec3(.115, .052, .024), vec3(.27, .135, .062), grain); vec3 h = normalize(l + v); float s = lit(place, n);
+      vec3 e = abs(local); colour = vec4(base * (vec3(1., .93, .82) * 3.1 * max(0., dot(n, l)) * s + vec3(.20, .22, .27)) + pow(max(0., dot(n, h)), 40.) * .25 * s * (.5 + grain), 1); }`);
+  // The holes a needle leaves in close cloth.
+  const punched = (() => { const g = sheet(4096, 1024), S = 4096 / WIDTH / 1.02; g.fillStyle = "#fff"; stitches.slice(LEFT).forEach(([ax, ay, bx, by], i) => { for (const [x, y] of [[ax, ay], [bx, by]]) { const r = S * (.0050 + .0055 * hash(i + x)); g.globalAlpha = .35 + .65 * hash(i * 3 + y); g.beginPath(); g.ellipse(2048 + x * S, 512 - y * S, r, r * (.7 + .5 * hash(i)), hash(i) * 3, 0, 7); g.fill(); } }); const t = drawn(g)(); return { t, size: [WIDTH * 1.02, WIDTH * 1.02 / 4] }; })();
+  const cloth = solid(`out vec3 place, normal, local; void main() { int k = gl_VertexID; vec2 q = k == 0 ? vec2(-1, -1) : k == 1 || k == 3 ? vec2(1, -1) : k == 4 ? vec2(1, 1) : vec2(-1, 1); local = vec3(q * vec2(${HALF_W}, ${HALF_H}), 0); place = turned(local); normal = turned(vec3(0, 0, 1)); gl_Position = seen(place); }`, `
+    in vec3 place, normal, local; uniform sampler2D holes; uniform vec2 holesSize; uniform float behind, open; uniform vec2 model; uniform float close;
+    float h1(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 43.7); }
+    float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
+    void main() { vec3 v = normalize(eye - place), n = normalize(normal); float side = dot(n, v) > 0. ? 1. : -1.; n *= side; vec3 X = vec3(model.x, 0, -model.y), Y = vec3(0, 1, 0), l = lampZ;
+      const float P = .0215; vec2 p = local.xy; p += (vec2(n2(p * vec2(1.3, 30.)), n2(p.yx * vec2(1.3, 30.))) - .5) * .010; vec2 q = p / P, c = floor(q), f = fract(q) - .5; bool warp = mod(c.x + c.y, 2.) < .5; float fine = 1. - smoothstep(.25, .8, max(fwidth(q.x), fwidth(q.y)));
+      float fatW = .40 + .10 * n2(vec2(c.x * 3.7, p.y * 4.)), fatF = .40 + .10 * n2(vec2(c.y * 5.3, p.x * 4.) + 50.); vec2 slope; float hgt, tone; // which thread is on top here, and how it curves
+      if (warp) { slope = vec2(f.x / fatW, f.y * 1.5); hgt = 1. - pow(abs(f.x) / fatW, 2.) * .8 - f.y * f.y * 1.8; tone = h1(vec2(c.x, 3.)); if (abs(f.x) > fatW) hgt = -.4; } else { slope = vec2(f.x * 1.5, f.y / fatF); hgt = 1. - pow(abs(f.y) / fatF, 2.) * .8 - f.x * f.x * 1.8; tone = h1(vec2(c.y, 9.)); if (abs(f.y) > fatF) hgt = -.4; }
+      vec3 yarn = mix(vec3(.0085, .0145, .036), vec3(.017, .026, .056), tone) * (warp ? 1. : 1.25); float fibre = n2(warp ? vec2(p.x * 900., p.y * 90.) : vec2(p.x * 90., p.y * 900.)); yarn *= mix(1., .7 + .6 * fibre, fine);
+      vec2 b = p * 1.1 + 4.; float wav = n2(b) * .6 + n2(b * 2.7) * .3; vec2 ww = vec2(n2(b + vec2(.1, 0)) - n2(b - vec2(.1, 0)), n2(b + vec2(0, .1)) - n2(b - vec2(0, .1))) * .22; vec3 m = normalize(n + (X * slope.x + Y * slope.y) * .55 * fine - (X * ww.x + Y * ww.y));
+      float s = lit(place, n), gap = smoothstep(.1, -.35, hgt) * fine; vec3 col = yarn * (1. - gap * .75) * (vec3(1., .93, .82) * 3.1 * max(0., dot(m, l)) * s * mix(.85, clamp(hgt * .6 + .6, .2, 1.15), fine) + vec3(.20, .22, .27)); vec3 h = normalize(l + v); col += pow(max(0., dot(m, h)), 12.) * .012 * s;
+      vec2 u = local.xy / holesSize + .5; float hole = open * texture(holes, vec2(u.x, 1. - u.y)).r; if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) hole = 0.; col = mix(col, vec3(.002), hole * .95) + hole * behind * vec3(5.2, 3.3, 1.6); col += behind * vec3(.020, .013, .008) * (1. + gap * 4.) * (.4 + .6 * n2(p * .8)); colour = vec4(col, 1); }`);
+  const wall = pass(`uniform vec3 ahead, right, up_, eye; uniform float zoom, glowing; void main() { vec2 q = (at - .5) * vec2(16. / 9., 1.); vec3 r = normalize(ahead * zoom + right * q.x + up_ * q.y); vec3 p = eye + r * ((-7. - eye.z) / min(-.05, r.z)); float d = length((p.xy - vec2(-2., 2.4)) * vec2(.55, .8)); colour = vec4(vec3(.105, .078, .058) * (.12 + 1.6 * exp(-d * d * .10)) + glowing * vec3(.10, .062, .032) * exp(-dot(p.xy, p.xy) * .05), 1); }`);
+
+  const EF = list(threads, 16), HF = list(threads, 16), CF = list(threads, 16), LIVE = list(threads, 16), WOOD = list(wood, 4), CLOTH = list(cloth, 4);
+  EF.fill(new Float32Array(FRONT.flat())); HF.fill(new Float32Array(HAIR.flat())); CF.fill(new Float32Array(CORD.flat())); WOOD.fill(BARS.map(([x, y, w, h]) => [x, y, w, h])); CLOTH.fill([[0, 0, 0, 0]]);
+
+  // ---- How many stitches there are at any moment: one to a beat, then more and more; and out again. ----
+  const SLOW = 1 / BEAT, FASTER = 2.1;
+  const PULLS = [18, 18.667, 19, 19.333, 19.5, 19.667];                  // the first few are plucked out one by one, 9 stitches each; then the rest runs
+  const madeAt = (t) => t < AT.fast ? START + t * SLOW : t < AT.pull ? Math.min(COUNT, START + t * SLOW + COUNT * Math.max(0, (t - AT.fast) / (AT.whole - .4 - AT.fast)) ** FASTER) : (() => { let n = COUNT; PULLS.forEach((p) => n -= 14 * keys(t, [[p, 0], [p + .22, 1, "ease-out"]])); return Math.max(LEFT, n - (COUNT - 84 - LEFT) * keys(t, [[19.75, 0], [21.6, 1, "cubic-bezier(.45, 0, .75, .8)"]])); })();
+  // Needle and live thread for the stitch that is being made (n whole, u the way through it).
+  function live(t) { const out = [], n = madeAt(t);
+    if (t < AT.whole) { const i = Math.floor(n), u = n - i, s = stitches[Math.min(i, COUNT - 1)], a = [s[0], s[1]], b = [s[2], s[3]], slow = t < AT.fast + 1.0, tail = [a[0] + 2.4, a[1] - 1.1, 3.4];
+      if (slow) { const e = (x) => x * x * (3 - 2 * x), up = e(clamp(u / .40)), over = e(clamp((u - .36) / .26)), down = e(clamp((u - .60) / .20)), tight = e(clamp((u - .78) / .22)), L = .62;
+        const lean = V.unit(V.mix([.35, -.30, 1], [.30, -.22, -1], over)), tip = u < .60 ? V.add([...V.mix(a, b, over), 0], [.10, -.08, 1], up * .80 * (1 - over * .72) + .02) : [b[0], b[1], .27 * (1 - down) - down * .9], eyeAt = V.add(tip, lean, u < .36 ? -L : -L * (1));
+        const head = u < .36 ? V.add(tip, V.unit([.35, -.30, 1]), -L) : eyeAt; if (tip[2] > -L) thread(out, head, V.mix(head, tip, .33), V.mix(head, tip, .66), tip, .0155, -1, 9, 1);
+        if (u < .60) { const h = head[2]; if (h > 0) thread(out, [...a, -.01], [a[0], a[1], h * .45], V.add(head, [.03, -.05, 0], 1).map((v, k) => k === 2 ? h * .95 : v), head, THICK, -1, 0, i); }
+        else { const top = head[2] > .03 ? head : [b[0], b[1], -.01], h = mix(.75, .035, tight), side = mix(.30, 0, tight); thread(out, [...a, -.01], [a[0] + side, a[1] - side * .7, h * 1.2], [b[0] + side * 1.2, b[1] - side, Math.max(h, top[2] * .9)], top, THICK, -1, 0, i); } }
+      else { const k = keys(t, [[AT.fast + 1.0, 0], [AT.fast + 1.6, 1]]), fade = keys(t, [[AT.whole - .5, 0], [AT.whole - .1, 1, "ease-in"]]), w = Math.sin(t * 61) * .05; thread(out, [...a, 0], [a[0] + .25 + w, a[1] - .1, .35], [a[0] + .9 - w, a[1] - .5 + w, 1.2 + fade], [tail[0] + fade * 3, tail[1] - fade, tail[2] + fade * 2], THICK * .95 * (1 - .0 * k), -1, 0, i); } }
+    if (t >= AT.pull && t < AT.gone - .15) { const i = clamp(Math.floor(n), LEFT, COUNT - 1), s = stitches[i], a = [s[0], s[1]], idle = PULLS.every((p) => t < p || t > p + .4) && t < 19.75, w = (k) => Math.sin(t * 23 + k * 1.9) * (idle ? .02 : .10), P = (k) => [a[0] + k * .42 + w(k) + Math.sin(k * 2.2) * .05, a[1] - .1 * k * k * .28 + w(k + 5) + .16 * k, -.03 - k * .30 - .06 * k * k];
+      for (let k = 0; k < 6; k++) { const p = P(k), q = P(k + 1), z = (m) => [Math.sin((k + m) * 40) * .035, Math.cos((k + m) * 33) * .035, 0]; thread(out, k ? V.add(p, [0, 0, 0]) : [...a, .01], V.add(V.mix(p, q, .33), z(.33)), V.add(V.mix(p, q, .66), z(.66)), q, THICK, -1, 0, 5); } }
+    return out; }
+
+  const S = "cubic-bezier(.45, 0, .2, 1)", at = (n) => { const s = stitches[clamp(Math.floor(n), 0, COUNT - 1)]; return [(s[0] + s[2]) / 2, (s[1] + s[3]) / 2]; };
+  const E0 = at(START);
+  function shot(t) {
+    const plain = { sun: [-.62, .50, .60], zoom: 1.6, soft: .09, turn: 0, lens: .05, behind: 0 }, FAR = WIDTH + 1.3;
+    if (t < AT.turn) { let n = 0; for (let i = -6; i < 7; i++) n += madeAt(clamp(t + i * .09, 0, 12)) / 13; // the picture is always as wide as what has been made
+      const f = clamp((n - START) / (COUNT - START)), k = clamp(f * 1.25) ** .5, right = mix(E0[0], WIDTH / 2, f), slip = keys(t, [[AT.whole, 0], [AT.turn, 1, "ease-out"]]), broad = mix(right + WIDTH / 2 + 1.05, FAR * 1.1111, f ** 3), left = mix(-WIDTH / 2 - .34, -FAR / 1.8, f ** 3), dist = broad * .9 - slip * .5, look = [left + broad / 2, mix(E0[1] + .05, 0, k), mix(.22, 0, k)];
+      return { ...plain, look, eye: V.add(look, V.unit([mix(.30, .03, k), mix(-.62, -.03, k), 1]), dist), lens: mix(.040, .06, k), reach: Math.min(7.4, broad * .85), about: [look[0], look[1] * (1 - k), 0], roll: mix(-.10, 0, k) }; }
+    if (t < AT.pull) { const turn = Math.PI * keys(t, [[AT.turn, 0], [AT.back, 1, "cubic-bezier(.5, 0, .2, 1)"]]), k = keys(t, [[AT.back - .6, 0], [AT.pull + .4, 1, "cubic-bezier(.35, 0, .45, 1)"]]), x = mix(0, 1.5, k), look = [x, -.05, .05]; return { ...plain, turn, look, eye: V.add(look, V.unit([mix(.03, .30, k), mix(-.03, -.28, k), 1]), mix(FAR - .5, 3.9, k)), lens: mix(.06, .055, k), reach: mix(7.4, 3.4, k), about: k > .01 ? [x, 0, 0] : [0, 0, 0] }; }
+    // The word is mirrored here: LESS lies to the left.
+    if (t < AT.again) { const x = (at(LEFT)[0] + WIDTH / 2) / 2, k = keys(t, [[AT.pull, 0], [AT.gone, 1, "ease-in-out"]]), look = [-x + mix(-.5, .1, k), -.05, 0]; return { ...plain, turn: Math.PI, look, eye: V.add(look, V.unit([mix(-.24, -.10, k), -.22, 1]), mix(4.7, 5.7, k)), reach: 3.9, about: [look[0], 0, 0], behind: keys(t, [[20.5, 0], [22, .35]]) }; }
+    const turn = Math.PI * (1 + keys(t, [[AT.again, 0], [AT.front + .2, 1, "cubic-bezier(.5, 0, .2, 1)"]])), k = keys(t, [[AT.front - .4, 0], [AT.end, 1, "cubic-bezier(.3, 0, .4, 1)"]]), look = [0, 0, 0]; return { ...plain, turn, look, eye: [mix(-.6, .2, k), -.25, mix(FAR, FAR - 1.7, k)], reach: 7.4, behind: keys(t, [[AT.again, .35], [AT.front, .5], [AT.front + 3, 1, "ease-in-out"]]), sun: [keys(t, [[AT.front, -.62], [AT.end, -.75]]), .50, keys(t, [[AT.front, .60], [AT.end, .42]])] };
+  }
+
+  const NOISE = `float h1(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 43.7); }
+    float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }`;
+  const small = pass(`uniform sampler2D from; uniform vec2 dir; void main() { vec3 c = vec3(0); float w = 0.; for (int i = -8; i <= 8; i++) { float g = exp(-float(i * i) / 24.); c += min(texture(from, at + dir * float(i)).rgb, vec3(6)) * g; w += g; } colour = vec4(c / w, 1); }`);
+  const develop = pass(NOISE + `uniform sampler2D light, glow, words; uniform float frame;
+    void main() { vec2 px = gl_FragCoord.xy; vec3 c = texture(light, at).rgb * .90 + texture(glow, at).rgb * .16; c *= 1. - .42 * pow(length((at - .5) * vec2(1.2, 1.)) * 1.25, 2.6); c *= 1. - .66 * smoothstep(.27, .10, at.y) * smoothstep(1., .35, at.x); // darker where the caption stands, for the frame that passes under it
+      float w = texture(words, vec2(at.x, 1. - at.y)).a; c = c * 1.05; c = c * (1. + c * .10) / (1. + c * .55); c = pow(clamp(c, 0., 1.), vec3(1. / 2.2)); c = mix(c, c * c * (3. - 2. * c), .35); c = mix(c, vec3(.93, .87, .76), w); float l = dot(c, vec3(.3, .59, .11));
+      c += (n2(px * .8 + frame * 31.) + n2(px * 1.1 + frame * 17.) - 1.) * (.012 + .05 * l * (1. - l)); colour = vec4(clamp(c, 0., 1.), 1); }`);
+  const LIGHT = target(1920, 1080), HALF = target(480, 270), GLOW = target(480, 270), words = sheet(1920, 1080), wordsPicture = drawn(words);
+
+  const PASSES = 16;
+  stage.draw((time) => {
+    const frame = Math.floor(time * fps + .01), t0 = frame / fps;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, LIGHT.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    // The shutter is open for half a frame; each pass is a moment in it, with its own place on the lens and on the lamp.
+    for (let i = 0; i < PASSES; i++) { const t = t0 + (i + .5) / PASSES * .5 / fps, s = shot(t), made = madeAt(t), u = { ...placed(s, i, PASSES, frame % 7), model: [Math.cos(s.turn), Math.sin(s.turn)], made: Math.floor(made + 1e-6), loose: t >= AT.pull && t < AT.gone ? 1 : 0, holes: punched.t, holesSize: punched.size, behind: s.behind, open: t > 16 ? 1 : 0, close: 0 }; LIVE.fill(live(t));
+      const draw = (u) => { threads.set(u); EF.draw(TUBE); LIVE.draw(TUBE); CF.draw(TUBE); if (!u.fromLamp) HF.draw(TUBE); wood.set(u); WOOD.draw(36); cloth.set(u); CLOTH.draw(6); };
+      under(draw, u); through(draw, u, (to) => wall(to, { ...u, glowing: s.behind })); copy(LIGHT, { from: ONE.t }, 1 / PASSES); gl.finish(); }
+    small(HALF, { from: LIGHT.t, dir: [1 / 480, 0] }); small(GLOW, { from: HALF.t, dir: [0, 1 / 270] });
+    const w = words; w.clearRect(0, 0, 1920, 1080); w.font = SMALL; w.fillStyle = "#fff"; const say = SAYS.find(([a, b]) => t0 >= a - 1e-6 && t0 < b - 1e-6); if (say) stage.says(say[2], () => w.fillText(say[2], 118, 976));
+    develop(null, { light: LIGHT.t, glow: GLOW.t, words: wordsPicture(), frame: frame % 997 });
+  });
+
+  // ---- The sound: thread through cloth, a pluck for every stitch, and ten notes of which six are left. ----
+  stage.score((audio) => {
+    const RATE = audio.sampleRate, all = audio.createDynamicsCompressor(), full = audio.createGain(); all.threshold.value = -20; all.ratio.value = 3.5; all.attack.value = .0005; full.gain.value = 1.85; all.connect(full).connect(audio.destination);
+    let last = 11; const rnd = () => (last = last * 16807 % 2147483647) / 2147483647, buffer = (n, ch, f) => { const b = audio.createBuffer(ch, RATE * n, RATE); for (let c = 0; c < ch; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = f(i / RATE); } return b; };
+    const hiss = buffer(3, 1, () => rnd() * 2 - 1), hall = audio.createConvolver(), wet = audio.createGain(); hall.buffer = buffer(1.6, 2, (t) => (rnd() * 2 - 1) * Math.exp(-t * 4.2) * (t < .012 ? t / .012 : 1)); wet.gain.value = .16; hall.connect(wet).connect(all);
+    const out = (pan = 0, send = 1) => { const p = audio.createStereoPanner(), s = audio.createGain(); p.pan.value = pan; s.gain.value = send; p.connect(all); p.connect(s).connect(hall); return p; };
+    const env = (points) => { const g = audio.createGain(); g.gain.setValueAtTime(0, 0); points.forEach(([t, v], i) => i ? g.gain.linearRampToValueAtTime(v, t) : g.gain.setValueAtTime(v, t)); return g; };
+    const air = (t, long, loud, f, q = 1, { to = f, type = "bandpass", pan = 0, rise = .01, send = .6 } = {}) => { const n = audio.createBufferSource(), b = audio.createBiquadFilter(); n.buffer = hiss; n.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + long); n.connect(b).connect(env([[t, 0], [t + rise, loud], [t + long, 0]])).connect(out(pan, send)); n.start(t, rnd() * 2); n.stop(t + long + .02); };
+    const ring = (t, f, long, loud, pan = 0, send = 1, type = "sine") => { const o = audio.createOscillator(), g = audio.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .0015); g.gain.setTargetAtTime(0, t + .0015, long / 4); o.connect(g).connect(out(pan, send)); o.start(t); o.stop(t + long * 1.6); };
+    const thud = (t, loud, f = 62) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.setValueAtTime(f * 2.4, t); o.frequency.exponentialRampToValueAtTime(f, t + .05); g.gain.setValueAtTime(loud, t); g.gain.setTargetAtTime(0, t + .01, .07); o.connect(g).connect(out(0, .5)); o.start(t); o.stop(t + .6); air(t, .05, loud * .5, 700, .7); };
+    const hz = (n) => 440 * 2 ** ((n - 69) / 12);
+    const pluck = (t, n, loud = .2, pan = 0, long = .8) => { const o = audio.createOscillator(), f = audio.createBiquadFilter(), g = audio.createGain(); o.type = "sawtooth"; o.frequency.value = hz(n); f.type = "lowpass"; f.Q.value = 1.5; f.frequency.setValueAtTime(Math.min(9000, hz(n) * 9), t); f.frequency.exponentialRampToValueAtTime(hz(n) * 1.3, t + long * .35); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .002); g.gain.setTargetAtTime(0, t + .01, long * .22); o.connect(f).connect(g).connect(out(pan, 1.5)); o.start(t); o.stop(t + long * 1.6); ring(t, hz(n), long, loud * .5, pan); air(t, .012, loud * .5, 1700, 1.5, { rise: .001, pan }); };
+    const bow = (from, to, notes, loud, dark = 900, off = 6) => notes.forEach((n, i) => { for (const d of [-off, off * .8]) { const o = audio.createOscillator(), f = audio.createBiquadFilter(), v = audio.createOscillator(), m = audio.createGain(); o.type = "sawtooth"; o.frequency.value = hz(n); o.detune.value = d + i * 2; v.frequency.value = 5.1 + i * .23; m.gain.value = 5; v.connect(m).connect(o.detune); f.type = "lowpass"; f.frequency.value = dark; o.connect(f).connect(env([[from, 0], [from + 1.1, loud], [Math.max(from + 1.2, to - .9), loud], [to + .6, 0]])).connect(out(d / 14, 1.6)); for (const x of [o, v]) { x.start(from); x.stop(to + .7); } } });
+    const thread_ = (t, long, loud, up = 1) => { air(t, long, loud, up ? 1500 : 2600, 2.2, { to: up ? 4200 : 1100, rise: long * .6, send: .5 }); for (let u = t; u < t + long; u += .006) air(u, .005, loud * .7 * rnd(), 3000 + 3000 * (u - t) / long, 3, { rise: .001 }); };
+    const TUNE = [62, 66, 66, 69, 73, 74, 71, 66, 64, 64], punch = (t, loud) => { air(t, .022, loud, 520, 1.4, { rise: .001 }); ring(t, 175, .05, loud * .6); };
+    // One stitch to a beat ...
+    for (let i = 0; i < 3; i++) { const t = i * BEAT; punch(t + .05, .20); thread_(t + .06, .20, .10); punch(t + BEAT * .74, .26); thread_(t + BEAT * .78, .17, .12, 0); pluck(t + BEAT, [50, 57, 62, 66][i], .16, -.2 + i * .1); }
+    // ... then as many as there are, up to a point where they run into one another.
+    let last_ = -1; for (let t = AT.fast; t < AT.whole - .4; t += .001) { const n = Math.floor(madeAt(t)); if (n === last_) continue; const rate = (madeAt(t + .02) - madeAt(t)) / .02; if (rate > 40 && t < (thread_.at ?? 0) + .024) continue; thread_.at = t; last_ = n; const k = clamp((t - AT.fast) / 5); punch(t, .20 * (1 - k * .75)); pluck(t, 50 + [0, 7, 12, 16, 19, 24, 28, 31][n % 8] + (k > .7 ? 12 : 0) * (n % 2), .12 * (1 - k * .62), Math.sin(n) * .5, mix(.6, .16, k)); }
+    air(5.2, 2.5, .10, 1100, .9, { to: 4200, rise: 2.2 }); bow(4.2, 11.0, [38, 50, 57], .018); bow(6.2, 11.0, [62, 66, 69], .014, 1300); thud(AT.whole - .35, .20, 58);
+    TUNE.forEach((n, i) => pluck(26 / 3 + i * BEAT / 4, n, .17, -.4 + i * .08, 1.1));
+    // Turned round: wood, air, and the same chord with its neighbours in it.
+    const turn = (t) => { air(t + .1, 1.7, .22, 260, .8, { to: 620, rise: .8, pan: -.2 }); for (let u = t; u < t + 1.7; u += .035 + .06 * rnd()) { const f = 240 + 500 * Math.sin((u - t) / 1.7 * Math.PI) * (.8 + .4 * rnd()); ring(u, f, .05, .025 * rnd() + .008, 0, .8, "triangle"); } thud(t + 1.75, .24, 70); }; turn(AT.turn); turn(AT.again);
+    bow(12.4, 17.9, [38, 50, 51, 57], .016, 700, 14); bow(13.3, 17.9, [62, 63, 68, 69], .010, 1100, 18);
+    for (let i = 0; i < 26; i++) { const t = AT.back + .2 + i * .17 + .05 * rnd(); pluck(t, TUNE[Math.floor(rnd() * 10)] + [0, 1, -1, 12, -12][Math.floor(rnd() * 5)], .05 + .07 * rnd(), rnd() * 1.4 - .7, .35); }
+    // Out again: a few by hand, then the seam runs.
+    PULLS.forEach((p, i) => { thread_(p, .20, .24); pluck(p + .02, [64, 64, 66, 71, 64, 62][i] - 12, .16, -.4); for (let k = 0; k < 9; k++) punch(p + k * .02, .06); }); air(19.75, 1.85, .22, 900, 1.6, { to: 5200, rise: 1.5, pan: -.2 }); for (let u = 19.75, k = 0; u < 21.6; k++) { const q = (u - 19.75) / 1.85; pluck(u, 88 - Math.round(q * 38 / 2) * 2, .045 + .03 * q, -.6 + q * .7, .14); punch(u, .06); u += mix(.075, .026, q); } bow(18, 21.9, [45, 52], .016, 600); thud(21.65, .22, 64);
+    bow(23.4, 29.6, [38, 50, 57], .020, 900); bow(25.2, 29.6, [62, 69], .012, 1500); TUNE.slice(0, KEEP).forEach((n, i) => pluck(24 + BEAT + i * BEAT / 2, n, .19, -.4 + i * .08, 1.8)); pluck(24 + BEAT + 5 * BEAT / 2, 50, .16, 0, 3);
+  });
+</script>
