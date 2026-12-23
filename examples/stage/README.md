@@ -87,6 +87,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [true-as-you-read](true-as-you-read.html) | Release notes that come true on the page they are written on: it opens as a bare web page of 1994, "New typeface" sets it in one, dark mode comes at sunset, undo goes back to the first frame, and "20 times faster" plays it all again; needs no footage; the page makes its own sound |
 | [only-the-code-knew](only-the-code-knew.html) | Three lines of code read aloud, and one number followed through them: each word of the code lights up as it is said, 32 lamps under every line hold the bits it has just made, and a counter says what the code takes them for; a 4 goes in, for one line it is a senseless billion, and it comes out as very nearly a half; needs no footage |
 | [eleven-millimetres](eleven-millimetres.html) | A chip as a city at night: a captain talks us down over downtown, which is eight cores, a dark district that is switched off to keep the place cool, and suburbs where every house is one light, on or off; we land on the bus, a lamp goes on, and the whole city is eleven millimetres wide; needs no footage |
+| [leaving-out-leaving](leaving-out-leaving.html) | Every um, restart and slip kept: a sentence is written along its own tape, an editor cuts the slips out and plays what was meant, and then the pieces from the bench are joined and played as well; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -184,6 +185,8 @@ Small pieces that work in any design.
   putting back all copies up to it: `not-responding`, `upTo` and `work`.
 - Give the film a clock of its own and turn that: undo is the clock run backwards, twenty times faster is the
   same clock at twenty times the speed: `true-as-you-read`, `clock` and `film`.
+- A second is as long as a ruler says, everywhere, and every piece of tape is only "from here to there" of one
+  picture, so cutting, joining and playing are all the same few numbers: `leaving-out-leaving`, `path` and `pieces`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -303,6 +306,7 @@ Small pieces that work in any design.
   by folding the paper: `when-you-have-said-it`, `letter` and `pull`.
 - A page laid out word by word for any width, twice, and each word sent from its place in one layout to its
   place in the other, so a line can break anew without a cut: `true-as-you-read`, `look`.
+- A line under each word as long as the word lasts, so that an um can be seen: `leaving-out-leaving`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
