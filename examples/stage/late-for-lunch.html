@@ -1,0 +1,290 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Late for lunch</title>
+<!--
+  A nature film in a drop of rain. A water bear, half a millimetre long, is after her lunch, a
+  rotifer. The sea dries up, and both roll into little barrels. Nine years go by. It rains, and
+  the hunt goes on where it stopped; lunch wakes up first.
+  Suits patience, comebacks, anything that was put away for years; also any explanation in which
+  the scale is the surprise. No voice; the narrator is only his captions.
+  Why it works: the narrator never raises his voice. He tells nine years in the tone in which he
+  tells eight legs, and the tune breaks off in the middle of a phrase and goes on with the next
+  note.
+  Change first: `SAYS`; then `WAY` and `PREY` (who is where, when), `DRIES`, `RAIN`, `SHE` and
+  `LUNCH` (when the water goes, and who sleeps how long), `SEA` (how wide and how high the drop
+  stands) and `CAMERA` (what is in the middle, and how many pixels a tenth of a millimetre is).
+  Craft: both animals are solids made of points with a thickness (`her`, `lunch`). A foot stands
+  still on the ground for two thirds of a step, so the way she has come drives the legs. The
+  light is a microscope's dark field: skin shines at its edge, and behind it the ray goes on
+  through her and gathers cells, the last meal, two needles. Every pixel asks whether it is under
+  water (`shore`), and that decides on the light, the colours, and the words: letters of glass
+  in the sea, of ink in the air.
+  Sound, made by the page (`stage.score`): a bassoon and plucked strings; every plucked note is a
+  foot that comes down.
+  Layers: one canvas. Baskerville comes with macOS. 1920x1080 at 24 frames a second, --shutter 0.
+  The clip only gives the length:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -f lavfi -i anullsrc -t 72 silent.mp4
+  After dark-field pictures of living water bears: milk glass on black, and the gut in colour.
+  True: water bears dry into barrels and wake up years later; one of the kind Milnesium, which
+  eats rotifers, did after twelve, ate, and laid five eggs (Roszkowska, Kmita and Kaczmarek 2020,
+  doi.org/10.1080/24750263.2020.1829110). Rotifers of the moss dry up as well. Invented: that
+  these two did it together, the Thursday, and that waking takes seconds. It takes much longer.
+-->
+<style>
+  body { margin: 0; background: #000; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+</style>
+<canvas id="view" width="1920" height="1080"></canvas>
+<script>
+  // ---- The film: change this first ----
+  // From, to, what the narrator says. A line may break with /.
+  const SAYS = [
+    [0.8, 3.8, "This is the sea."],
+    [4.6, 8.0, "It is four millimetres across."],
+    [9.0, 12.6, "And here she comes./Half a millimetre, eight legs."],
+    [13.4, 16.4, "She is late for lunch."],
+    [17.4, 20.0, "This is lunch."],
+    [21.0, 24.2, "At this size, that was a chase."],
+    [25.4, 29.0, "Then the sea begins to leave."],
+    [29.4, 32.4, "It was a drop of rain."],
+    [33.2, 36.8, "She pulls in her head, then her legs,/and dries."],
+    [37.4, 39.6, "So does lunch."],
+    [41.0, 42.1, "One year."], [42.1, 43.1, "Two."], [43.1, 44.0, "Three."], [44.0, 46.4, "Nothing happens in the fourth."],
+    [46.4, 47.2, "Five."], [47.2, 47.9, "Six."], [47.9, 48.6, "Seven."], [48.6, 49.3, "Eight."], [49.3, 50.8, "Nine."],
+    [51.4, 54.8, "Then, one Thursday, it rains."],
+    [56.2, 59.0, "She wakes up hungry."],
+    [59.8, 62.0, "Lunch wakes up first."],
+    [64.6, 70.4, "It is a small sea./But it comes back."],
+  ];
+  const END = 72;
+  // When the water goes and comes back; when each of the two dries and wakes.
+  const DRIES = [24.6, 38.4], RAIN = 53.4, SHE = [32.8, 37.0, 54.6, 58.4], LUNCH = [36.6, 38.8, 54.0, 55.6];
+  // Where she is on the ground, in tenths of a millimetre: seconds, place. She walks between them.
+  const WAY = [[0, -19.5], [4.6, -19.5], [16.6, -2.6], [20.4, -2.6], [25.6, 1.2], [60.4, 1.2], [61.2, 1.9], [64.2, 1.9], [73, 12]];
+  const PREY = [[0, 6.4], [20.8, 6.4], [24.4, 7.6], [60.6, 7.6], [99, 7.6]], FLEES = 60.9;
+
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, p) => a + (b - a) * p, soft = (p) => { p = clamp(p); return p * p * (3 - 2 * p); };
+  const hash = (a, b = 0) => { let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+  const ease = (p) => { p = clamp(p); const e = .12; return p < e ? p * p / (2 * e * (1 - e)) : p > 1 - e ? 1 - (1 - p) ** 2 / (2 * e * (1 - e)) : (p - e / 2) / (1 - e); };
+  const along = (list, t) => { const n = Math.max(1, list.findIndex(([a]) => a > t)), [a, x] = list[n - 1], [b, y] = list[n]; return mix(x, y, ease((t - a) / (b - a))); };
+
+  // ---- Her: a sack with eight legs, as points and how thick she is there ----
+  // Every foot stands still on the ground while it carries; that sets the pace.
+  const STRIDE = 1.9, STANDS = .66, SPINE = [[-2.65, 1.22, .56], [-1.80, 1.62, .94], [-.72, 1.80, 1.10], [.48, 1.78, 1.08], [1.55, 1.62, .93], [2.42, 1.38, .66]];
+  const LEGS = [[-2.75, 1.0, 0], [-1.42, 1.12, .5], [-.02, 1.16, .2], [1.35, 1.08, .75]];
+  function her(t) {
+    const x = along(WAY, t), dry = (a, b) => soft((t - mix(SHE[0], SHE[1], a)) / 1.5) * (1 - soft((t - mix(SHE[2], SHE[3], b)) / 1.1)), ball = dry(.55, 0), head = dry(0, .85), walk = x / (STRIDE * STANDS);
+    const moving = clamp(Math.abs(along(WAY, t + .1) - along(WAY, t - .1)) / .12), breathe = Math.sin(t * 1.7) * .02, look = Math.sin(t * .83) * .5 + Math.sin(t * 1.9 + 1) * .3, lunge = soft((t - 60.3) / .35) * (1 - soft((t - 61.4) / 1));
+    const spine = SPINE.map(([u, y, r], i) => { const k = i / 5, h = i === 5 ? head : i === 0 ? dry(.8, .1) : ball; return [x + u * mix(1, i === 5 ? .40 : .46, h) + (i > 3 ? lunge * .35 * (i - 3) : 0), mix(y + .07 * moving * Math.sin(walk * 6.2832 * 2 + k * 5) + breathe + (i === 5 ? .10 * look * (1 - ball) + .1 * lunge : 0), .72 + .10 * Math.sin(k * 3.14), h), (.06 * Math.sin(walk * 6.2832 + k * 4) * moving + (i === 5 ? .1 * look : 0)) * (1 - ball), mix(r, [.42, .74, .82, .82, .74, .46][i], h) * (1 + breathe)]; });
+    const feet = [], hips = [];
+    LEGS.forEach(([u, h, o], i) => [-1, 1].forEach((side, j) => {
+      const p = dry([.42, .55, .45, .3][i] + j * .06, [.75, .55, .35, .2][i] + j * .08), phase = ((walk + o + (j ? .5 : 0)) % 1 + 1) % 1, swing = phase > STANDS, f = swing ? (phase - STANDS) / (1 - STANDS) : phase / STANDS, reach = STRIDE * STANDS * (swing ? mix(-.5, .5, soft(f)) : mix(.5, -.5, f)), lift = swing ? Math.sin(f * Math.PI) * .34 : 0, back = i === 0 ? -.55 : 0;
+      const hip = [x + u * mix(1, .42, ball), mix(h, .62, ball), side * mix(.46, .3, p)], foot = [x + u * mix(1, .6, ball) + back + reach * .8, .17 + lift, side * .86];
+      const kick = t > SHE[2] && t < SHE[3] + 1.4 ? Math.sin(t * 9 + i * 2 + j) * .16 * (1 - Math.abs(p * 2 - 1)) : 0;
+      hips.push([...hip, i ? .46 : .42]); feet.push([mix(foot[0], hip[0], p), mix(foot[1], hip[1], p) + kick, mix(foot[2], hip[2] * .6, p), mix(.24, .12, p)]);
+    }));
+    return { x, spine, feet, hips, dry: ball, head };
+  }
+  // ---- Lunch: a rotifer, which stands on its foot and turns two wheels ----
+  function lunch(t) {
+    const x = along(PREY, t), ball = soft((t - LUNCH[0]) / (LUNCH[1] - LUNCH[0])) * (1 - soft((t - LUNCH[2]) / (LUNCH[3] - LUNCH[2]))), go = Math.max(0, t - FLEES), away = go * go * 3.4, creep = t > 20.8 && t < 24.4 ? Math.sin((t - 20.8) * 3.49) : 0, shy = Math.max(soft((t - 20.7) / .25) * (1 - soft((t - 24.4) / .8)), soft((t - 60.35) / .15) * (1 - soft((t - 61.2) / .5)));
+    const long = mix(1 + .1 * Math.sin(t * 1.3) - .30 * shy + .16 * creep, .34, ball), lean = mix(-.34 + .16 * Math.sin(t * .9) + .5 * shy, 0, ball) + (go ? soft(go / .5) * 1.2 : 0), sway = .12 * Math.sin(t * 2.1);
+    const R = [.10, .30, .44, .34, .38];
+    const spine = R.map((r, i) => { const u = i / 4 * 2.9 * long, a = lean * (i / 4) ** 1.3 + sway * i / 4 * (1 - ball); return [x + Math.sin(a) * u + away * .75, .12 + Math.cos(a) * u * mix(1, .9, ball) + ball * .18 + away * .55, 0, mix(r, [.3, .46, .5, .42, .26][i], ball)]; });
+    return { x, spine, open: (1 - ball) * (1 - .92 * shy * (go ? 0 : 1)) * soft((t - 1) / 1), dry: ball };
+  }
+
+  // ---- The water: a dome over the ground, that shrinks; and the picture's window on it ----
+  const SEA = [[0, 60, 40], [DRIES[0], 26, 15], [27.8, 13.5, 6.6], [31.6, 9.6, 3.9], [35.2, 7.4, 2.3], [DRIES[1], 5.2, -.6], [99, 5, -.6]];
+  function sea(t) { const n = Math.max(1, SEA.findIndex(([a]) => a > t)), [a, ...p] = SEA[n - 1], [b, ...q] = SEA[n], f = (t - a) / (b - a); return p.map((v, i) => mix(v, q[i], n === 1 ? f ** 2 : f)); }
+  const CAMERA = [[0, -5.2, 3.7, 92], [8.4, -5.2, 3.7, 92], [12.6, -4.6, 3.0, 128], [16.4, -1.6, 3.0, 128], [18.0, 5.4, 2.75, 156], [20.2, 5.4, 2.75, 156], [23.2, 3.9, 3.0, 128], [25.4, 3.9, 3.0, 126], [30.4, 4.1, 3.7, 80], [33.4, 4.0, 3.6, 84], [37.4, 2.4, 2.5, 142], [39.8, 4.2, 2.9, 122], [53.0, 4.2, 2.9, 116], [55.2, 2.2, 2.7, 136], [59.2, 3.2, 2.8, 132], [61.0, 3.8, 3.0, 128], [66.0, 4.4, 3.4, 108], [72, 5.6, 4.0, 88], [99, 5.6, 4, 88]];
+  const camera = (t) => { const n = CAMERA.findIndex(([a]) => a > t), [a, ...p] = CAMERA[n - 1], [b, ...q] = CAMERA[n], f = soft((t - a) / (b - a)); return p.map((v, i) => mix(v, q[i], f)); };
+
+  // ---- What floats: specks out of focus, and a green ball of two thousand cells ----
+  const floats = document.createElement("canvas").getContext("2d"); floats.canvas.width = 1920; floats.canvas.height = 1080;
+  const blot = (r, g, b, hard) => { const c = document.createElement("canvas"); c.width = c.height = 128; const k = c.getContext("2d"), f = k.createRadialGradient(64, 64, 0, 64, 64, 62); hard ? [[0, .34], [.72, .40], [.88, .95], [.95, .7], [1, 0]].forEach(([p, a]) => f.addColorStop(p, `rgba(${r},${g},${b},${a})`)) : [[0, 1], [.16, .8], [.32, .2], [1, 0]].forEach(([p, a]) => f.addColorStop(p, `rgba(${r},${g},${b},${a})`)); k.fillStyle = f; k.fillRect(0, 0, 128, 128); return c; };
+  const DISC = [blot(255, 206, 130, 1), blot(150, 190, 255, 1), blot(150, 235, 150, 1)], DOT = [blot(255, 226, 170), blot(200, 222, 255), blot(150, 245, 120)];
+  const CELLS = Array.from({ length: 1500 }, (_, i) => { const y = 1 - (i + .5) / 750, a = i * 2.39996, r = Math.sqrt(Math.max(0, 1 - y * y)); return i < 1500 && Math.abs(y) <= 1 ? [Math.cos(a) * r, y, Math.sin(a) * r] : null; }).filter(Boolean);
+  const YOUNG = [[.42, .30, .2, .24], [-.40, .22, .35, .22], [.05, -.46, .2, .26], [-.2, -.1, -.5, .22], [.38, -.25, -.4, .2], [-.05, .55, -.25, .18]];
+  function ball(g, cx, cy, R, t) {
+    const a = t * .42, ca = Math.cos(a), sa = Math.sin(a), b = .5, cb = Math.cos(b), sb = Math.sin(b), turn = ([x, y, z]) => { const u = x * ca + z * sa, w = -x * sa + z * ca; return [u * cb - y * sb, u * sb + y * cb, w]; };
+    const rim = g.createRadialGradient(cx, cy, R * .7, cx, cy, R * 1.03); rim.addColorStop(0, "rgba(90,170,90,.03)"); rim.addColorStop(.86, "rgba(130,220,120,.16)"); rim.addColorStop(.97, "rgba(200,255,170,.42)"); rim.addColorStop(1, "rgba(120,200,120,0)"); g.fillStyle = rim; g.beginPath(); g.arc(cx, cy, R * 1.03, 0, 7); g.fill();
+    for (const [x, y, z, r] of YOUNG) { const [u, v, w] = turn([x, y, z]), s = R * r; const f = g.createRadialGradient(cx + u * R, cy + v * R, s * .3, cx + u * R, cy + v * R, s); f.addColorStop(0, "rgba(60,150,40,.30)"); f.addColorStop(.85, "rgba(120,220,70,.55)"); f.addColorStop(1, "rgba(120,220,70,0)"); g.fillStyle = f; g.beginPath(); g.arc(cx + u * R, cy + v * R, s, 0, 7); g.fill(); for (let i = 0; i < 90; i++) { const c = CELLS[i * 16], q = turn(c); if (q[2] < -.2) continue; g.drawImage(DOT[2], cx + u * R + q[0] * s - 5, cy + v * R + q[1] * s - 5, 10, 10); } }
+    for (const c of CELLS) { const [u, v, w] = turn(c), front = w > 0, s = front ? 8.5 : 6; g.globalAlpha = front ? .95 : .35; g.drawImage(DOT[2], cx + u * R - s / 2 * 1.4, cy + v * R - s / 2 * 1.4, s * 1.4, s * 1.4); } g.globalAlpha = 1;
+  }
+  function drift(t, [cx, cy, s]) {
+    const g = floats; g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, 1920, 1080); g.globalCompositeOperation = "lighter"; const stir = t > RAIN ? 14 * Math.exp(-(t - RAIN) / 1.6) : 0;
+    for (let i = 0; i < 210; i++) { const far = hash(i, 1), k = mix(.55, 1.5, far), soak = Math.abs(far - .42) * 2.2, wide = 40 * k, X = ((hash(i, 2) * 44 + t * (hash(i, 3) - .4) * .24 + Math.sin(t * (.2 + hash(i, 5) * .4) + i) * .3 - stir * (hash(i, 6) - .2) - cx * k) % 44 + 44) % 44 - 22, Y = ((hash(i, 4) * 20 + t * (hash(i, 7) - .5) * .16 + Math.cos(t * .33 + i) * .16 + stir * (hash(i, 8) - .5) * .5) % 20 + 20) % 20 - 6 - (cy - 3) * k, x = 960 + X * s * k * .92, y = 640 - Y * s * k * .92, r = (1.7 + 3 * hash(i, 9)) * s / 100 + soak * 40 * s / 110 * (.3 + 1.2 * hash(i, 10) ** 2); if (x < -60 || x > 1980 || y < -60 || y > 1140) continue; const c = hash(i, 11) < .6 ? 0 : hash(i, 11) < .85 ? 1 : 2, blur = r > 7; g.globalAlpha = blur ? clamp(4.6 / r ** 1.1, .04, .42) : .9; g.drawImage((blur ? DISC : DOT)[c], x - r * (blur ? 1 : 2.2), y - r * (blur ? 1 : 2.2), 2 * r * (blur ? 1 : 2.2), 2 * r * (blur ? 1 : 2.2)); }
+    g.globalAlpha = 1;
+    const v = (t - 1.6) / 12.5; if (v > 0 && v < 1) ball(g, 960 + (mix(13.5, -21, v) - cx * .86 - 2) * s * .92, 560 - (mix(2.3, .7, v) - (cy - 3.6) + .3 * Math.sin(t * .5)) * s * .92, 1.95 * s, t);
+    if (t > 64) ball(g, 960 + (mix(17, 5, (t - 64) / 10) - cx * .86 + 1) * s * .9, 540 - (mix(3.0, 4.1, (t - 64) / 10) - (cy - 3.6)) * s * .9, 1.75 * s, t);
+    g.globalCompositeOperation = "source-over";
+  }
+
+  // ---- The narrator's words, as a mask and its soft edges ----
+  const type = document.createElement("canvas").getContext("2d", { willReadFrequently: false }); type.canvas.width = 1920; type.canvas.height = 540;
+  function speak(t) {
+    const g = type; g.globalCompositeOperation = "source-over"; g.fillStyle = "#000"; g.fillRect(0, 0, 1920, 540); g.globalCompositeOperation = "lighter"; const line = SAYS.find(([a, b]) => t >= a && t < b); if (!line) return 0;
+    g.font = "600 84px Baskerville"; g.textBaseline = "alphabetic"; g.letterSpacing = "0.4px";
+    line[2].split("/").forEach((words, i) => { g.filter = "none"; g.fillStyle = "#f00"; g.fillText(words, 128, 190 + i * 104); g.filter = "blur(5px)"; g.fillStyle = "#0f0"; g.fillText(words, 128, 190 + i * 104); g.filter = "blur(18px)"; g.fillStyle = "#00f"; g.fillText(words, 128, 190 + i * 104); g.filter = "none"; });
+    const years = t > 41 && t < 49.4; return years ? 1 : soft((t - line[0]) / .5) * soft((line[1] - t) / .45);
+  }
+
+  const picture = stage.shader(document.getElementById("view"), `
+    uniform sampler2D floats, type;
+    uniform vec4 body[6], feet[8], hips[8], prey[5]; uniform vec3 cam; uniform vec2 dome, front;
+    uniform float t, seed, dry, open, eaten, said, year, dust, fade, leaf, pulled;
+    const float A = .30; const vec3 UP = vec3(0, .9553365, -.2955202), DIR = vec3(0, -.2955202, -.9553365);
+    float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    float hash3(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+    float fbm(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.; a *= .5; } return s; }
+    float noise3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0, 1); return mix(mix(mix(hash3(i), hash3(i + e.yxx), f.x), mix(hash3(i + e.xyx), hash3(i + e.yyx), f.x), f.y), mix(mix(hash3(i + e.xxy), hash3(i + e.yxy), f.x), mix(hash3(i + e.xyy), hash3(i + e.yyy), f.x), f.y), f.z); }
+    float join(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
+    // A cone with round ends; .y is how far along.
+    vec2 cone(vec3 p, vec4 a, vec4 b) { vec3 d = b.xyz - a.xyz, q = p - a.xyz; float h = clamp(dot(q, d) / max(dot(d, d), 1e-4), 0., 1.); return vec2(length(q - d * h) - mix(a.w, b.w, h), h); }
+    float place;  // how far along her body, tail 0 to head 5
+    float skin(vec3 p) {
+      float d = 1e3, x = p.x + .10 * (p.y - body[2].y); place = 0.; for (int i = 0; i < 5; i++) { d = join(d, cone(p, body[i], body[i + 1]).x, .34); place += clamp((x - body[i].x) / max(body[i + 1].x - body[i].x, .05), 0., 1.); }
+      float folds = mix(1. - 2.2 * pow(abs(sin(place * 3.1416 + .2)), .55), cos(place * 13.8 + .4), dry); d += mix(.062, .055, dry) * folds * smoothstep(5.2, 4.2, place) * smoothstep(-.1, .5, place);
+      d += dry * .03 * (noise3(p * 7.) - .5) * 2.;
+      return d;
+    }
+    float legs(vec3 p) { float d = 1e3; for (int i = 0; i < 8; i++) { vec2 c = cone(p, hips[i], feet[i]); d = min(d, c.x + .02 * cos(c.y * 13.)); } return d; }
+    float her(vec3 p) { return join(skin(p), legs(p), .30); }
+    float lunch(vec3 p) { float d = 1e3; for (int i = 0; i < 4; i++) { vec2 c = cone(p, prey[i], prey[i + 1]); d = join(d, c.x + .012 * cos((float(i) + c.y) * 15.), .16); } return d; }
+
+    // The ground is a moss leaf, one layer of cells. x: distance to a wall, y: which cell, z: its grains.
+    vec3 cells(vec2 p) { p *= vec2(.62, .40); vec2 i = floor(p), f = fract(p); float a = 9., b = 9., id = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), o = vec2(hash(i + g), hash(i + g + 37.)) * .62 + .19, r = g + o - f; float d = length(r); if (d < a) { b = a; a = d; id = hash(i + g + 9.); } else if (d < b) b = d; } return vec3(b - a, id, 0.); }
+    vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+
+    // Other moss, too near or too far to be sharp.
+    vec4 strands(vec2 p) { vec4 s = vec4(0); for (int i = 0; i < 11; i++) { float k = float(i), side = hash(vec2(k, 3.)), x = -15. + k * 3.4 + 3. * side, lean = (side - .5) * 2.1, w = .13 + .42 * pow(hash(vec2(k, 5.)), 2.); vec2 r = vec2(p.x * .72 - x - lean * p.y * .45 - .5 * sin(p.y * .32 + k + t * .10), p.y); float leafy = w * (1. + .16 * sin(p.y * 2.4 / w * .3 + k * 2.)), d = abs(r.x) / leafy, body = smoothstep(1.6, .3, d), rim = exp(-pow((d - .85) / .42, 2.)); float cell = .55 + .45 * smoothstep(-.6, .6, sin(p.y * 1.1 / w + k)); s.rgb += (vec3(.010, .034, .010) * body * cell + mix(vec3(.05, .10, .02), vec3(.13, .075, .015), hash(vec2(k, 8.))) * rim * .30) * cell * (.4 + .8 * hash(vec2(k, 9.))); s.a = max(s.a, body * .5 + rim * .12); } return s; }
+    // The two lights: a black field lit from the side, in water; a dull day, in air.
+    vec3 behind(vec2 p, vec2 px, float wet) {
+      vec2 c = (px - vec2(960, 560)) / 1080.; vec3 sea = vec3(.0016, .0062, .0215) * (1.6 - 1.2 * dot(c, c)) + vec3(.006, .022, .036) * pow(fbm(p * .16 + vec2(t * .012, 3.)), 2.) * 1.5 + vec3(.030, .020, .006) * pow(fbm(p * .11 + 20.), 3.) * 1.6;
+      float warm = .5 + .5 * cos(year * 6.2832); vec3 air = mix(vec3(.50, .475, .42), vec3(.41, .445, .49), warm) * (.80 + .34 * fbm(p * .10 + vec2(9., 2.))) * (1.05 - .30 * length(c + vec2(.4, .3))) + vec3(.06, .04, .02) * smoothstep(.55, .8, noise(p * .28 + 4.));
+      vec4 m = strands(p + vec2(0, 1.)); sea += m.rgb * 1.1; air = mix(air, air * vec3(.74, .70, .60), m.a * .8);
+      return mix(air, sea, wet);
+    }
+    void main() {
+      vec2 px = at * vec2(1920, 1080), p = cam.xy + vec2(px.x - 960., 640. - px.y) / cam.z;
+      // How much of this point is under water.
+      vec2 e = vec2(dome.x, max(dome.y, .001)); float lens = dome.y > .02 ? length((p - vec2(front.x, -.35)) / (e + vec2(0, .35))) : 9.; vec2 grad = (p - vec2(front.x, -.35)) / ((e + vec2(0, .35)) * (e + vec2(0, .35))); float shore = (lens - 1.) * lens / max(length(grad) , 1e-3) ;
+      shore = (lens - 1.) / max(length(grad) / max(lens, .001), 1e-3); if (p.y < 0.) shore = max(shore, 0.) + 0.;
+      vec2 on = p; float z0 = 0.;
+      if (p.y < .0) { float l2 = length(vec2(p.x - front.x, -p.y * 2.6 - .35 * 0.) / vec2(e.x, max(e.y, .001) * 1.25)); shore = dome.y > .02 ? (l2 - 1.) * min(e.x, 6.) : 9.; }
+      // The rain comes in from the right.
+      float wave = p.x - front.y - 1.1 * sin(p.y * .9 + t * 6.) * exp(-p.y * .1) - .5 * fbm(p * 1.3 + t * 5.) * 2. + p.y * .35; shore = min(shore, -wave);
+      vec2 bend = vec2(0); float rim = exp(-abs(shore) * 5.);
+
+      // Rays all run the same way, as in a microscope: nothing gets smaller with distance.
+      vec3 ro = vec3(p.x, 0, 0) + UP * (p.y / .9553) * 1. - DIR * 14.; float s = 6.5, near = 1e3, hit = 0., who = 0.; vec3 q;
+      float box = min(length(max(abs(p - vec2(mix(body[0].x, body[5].x, .5), 1.2)) - vec2(3.0, 1.0), 0.)) - 1.1, length(max(abs(p - .5 * (prey[0].xy + prey[4].xy)) - .5 * abs(prey[0].xy - prey[4].xy), 0.)) - 1.2);
+      if (box < 0.) for (int i = 0; i < 74; i++) { q = ro + DIR * s; float a = her(q), b = lunch(q), d = min(a, b); if (d < near) near = d; if (d < .006) { hit = 1.; who = a < b ? 0. : 1.; break; } s += d * .82; if (s > 20.) break; }
+      // A film of water stays round whoever is still wet.
+      float film = near - .16; shore = min(shore, mix(9., film, step(.02, dome.y + .6) * smoothstep(-.6, .3, dome.y)));
+      float wet = smoothstep(.02, -.02, shore);
+
+      vec3 c = behind(p, px, wet);
+      // Ground.
+      float gs = (0. - ro.y) / DIR.y; vec3 g = ro + DIR * gs; float edge = 2.5 + .35 * sin(g.x * .7) + .5 * pow(abs(fract(g.x * .21) - .5) * 2., 6.) * 1.2, land = smoothstep(.05, -.05, -g.z - edge);
+      vec3 floorc = vec3(0);
+      { vec3 k = cells(g.xz + vec2(3., 0)); float wall = smoothstep(.10, .02, k.x), inner = smoothstep(.05, .35, k.x), grains = 0.; vec2 gp = g.xz * vec2(5.6, 1.75) + .3 * noise(g.xz * 3.); vec2 gi = floor(gp); vec2 go = vec2(hash(gi), hash(gi + 5.)) * .5 + .25; float gd = length(fract(gp) - go); grains = smoothstep(.30, .16, gd) * step(hash(gi + 11.), .80) * inner; float ringg = smoothstep(.10, .0, abs(gd - .24)) * step(hash(gi + 11.), .80) * inner;
+        float close = smoothstep(9., 0., abs(g.z + .4)), shade = 1.; 
+        // Where the two stand it is darker.
+        for (int i = 0; i < 8; i++) shade -= .10 * exp(-dot(g.xz - feet[i].xz, g.xz - feet[i].xz) * 9.) ; float under = 0.; for (int i = 0; i < 6; i++) { vec2 r = (g.xz - body[i].xz) / vec2(1., .8); under += exp(-dot(r, r) * 1.1) * .30; } under += exp(-dot(g.xz - prey[0].xz, g.xz - prey[0].xz) * 5.) * .5;
+        vec3 sea = (vec3(.030, .110, .022) * wall * 1.2 + vec3(.022, .120, .012) * grains * (.5 + .9 * k.y) + vec3(.09, .24, .04) * ringg * .55 + vec3(.004, .016, .006)) * (.45 + .75 * fbm(g.xz * .5)) * shade * (1. - .45 * min(under, 1.));
+        sea += vec3(.40, .55, .20) * exp(-abs(-g.z - edge) * 13.) * .42;
+        vec3 brown = mix(vec3(.20, .195, .085), vec3(.27, .205, .115), leaf) * (.62 + .55 * k.y) * (1. - .62 * wall) * (.65 + .6 * fbm(g.xz * 2.1)); brown = mix(brown, brown * .72, grains * .6); brown *= shade * (1. - .62 * min(under * 1.25, 1.)); brown += vec3(.12, .10, .07) * exp(-abs(-g.z - edge) * 11.);
+        float dirt = smoothstep(1.02 - dust * .62, 1.10 - dust * .5, fbm(g.xz * 3.3) + .35 * hash(floor(g.xz * 26.))); brown = mix(brown, vec3(.40, .375, .33) * (.7 + .4 * hash(floor(g.xz * 26.))), dirt * .85);
+        floorc = mix(brown * mix(vec3(1.05, 1., .9), vec3(.86, .95, 1.08), .5 + .5 * cos(year * 6.2832)), sea, wet); }
+      c = mix(c, floorc, land);
+      // What floats is only in the water.
+      vec2 wob = vec2(0); vec3 fl = lin(texture(floats, at).rgb); c += fl * wet * (hit > .5 ? .35 : 1.) * 1.15;
+
+      if (hit > .5) {
+        vec2 h = vec2(.012, 0); vec3 n; if (who < .5) n = normalize(vec3(her(q + h.xyy) - her(q - h.xyy), her(q + h.yxy) - her(q - h.yxy), her(q + h.yyx) - her(q - h.yyx))); else n = normalize(vec3(lunch(q + h.xyy) - lunch(q - h.xyy), lunch(q + h.yxy) - lunch(q - h.yxy), lunch(q + h.yyx) - lunch(q - h.yyx)));
+        float face = max(dot(n, -DIR), 0.), brim = pow(1. - face, 2.2), arid = who < .5 ? dry : eaten; vec3 sun = normalize(vec3(-.45, .8, .5));
+        skin(q); float where = place;
+        // Lit from the side in the dark: skin shines at its edge, and one looks into it.
+        vec3 glow = vec3(.30, .44, .62) * (brim * 1.5 + .05) + vec3(1., .74, .42) * pow(max(dot(n, normalize(vec3(.75, -.35, .1))), 0.), 3.) * .30 + vec3(.6, .8, 1.) * pow(max(dot(n, normalize(vec3(-.6, .75, .1))), 0.), 5.) * .42;
+        vec3 inside = vec3(0); float thick = 0., veil = 1.;
+        for (int i = 0; i < 20; i++) { vec3 r = q + DIR * (.05 + float(i) * .115 + .05 * hash(px + seed)); float d = who < .5 ? her(r) : lunch(r); if (d > .0) { if (i > 3) break; continue; } thick += .115;
+          if (who < .5) { float u = place; vec3 mid = u < 5. ? mix(body[int(u)].xyz, body[min(int(u) + 1, 5)].xyz, fract(u)) : body[5].xyz; vec3 l = r - mid;
+            // Cells that float about in her, and her last meal.
+            vec3 gq = r - vec3(body[2].x, 0, 0); gq = gq * 4.6 + 1.1 * vec3(noise3(gq * 1.7 + t * .15), noise3(gq * 1.9 + 9. - t * .12), noise3(gq * 1.6 + 21.)); gq.xy = mat2(.8, .6, -.6, .8) * gq.xy; gq.yz = mat2(.8, .6, -.6, .8) * gq.yz; vec3 gi = floor(gq); float gz = .16 + .20 * hash3(gi + 31.), gr = length(fract(gq) - .5 - (1. - 2. * gz) * (vec3(hash3(gi), hash3(gi + 7.), hash3(gi + 19.)) - .5)), ball = smoothstep(gz, gz * .72, gr) * step(.35, hash3(gi + 3.)); float skinny = smoothstep(0., -.14, d);
+            inside += veil * (vec3(.26, .42, .62) * .015 + vec3(.62, .74, .86) * ball * .040 * skinny) * 1.1;
+            float gut = smoothstep(.52, .34, length(l * vec3(.6, 1., 1.) - vec3(0, .06 * sin(u * 5.), 0)) + .16 * noise3(r * 4.)) * smoothstep(.6, 1.2, u) * smoothstep(3.7, 3.0, u); inside += veil * gut * mix(vec3(.62, .22, .035), vec3(.28, .30, .03), noise3(r * 2.2 + 3.)) * (.35 + 1.1 * noise3(r * 9.)) * .26; veil *= 1. - gut * .16;
+            // Mouth, two needles and the pump behind them.
+            vec3 mo = body[5].xyz, ba = mix(body[4].xyz, body[3].xyz, .15); float tube = cone(r, vec4(mo + vec3(body[5].w * .85, -.12, 0), .045), vec4(ba + vec3(.42, 0, 0), .05)).x, stick = min(cone(r, vec4(mo + vec3(body[5].w * .6, -.10, 0), .02), vec4(mo + vec3(-.42, .14, .26), .035)).x, cone(r, vec4(mo + vec3(body[5].w * .6, -.10, 0), .02), vec4(mo + vec3(-.42, .02, -.26), .035)).x), pump = length((r - ba) * vec3(.85, 1.1, 1.1)) - .36;
+            inside += veil * (vec3(1., .72, .28) * smoothstep(.045, .0, min(tube, stick)) * .55 * (1. - pulled) + vec3(.75, .62, .42) * smoothstep(.05, -.05, abs(pump) - .02) * .10 * (1. - pulled));
+            float eye = min(length(r - (mo + vec3(.10, .26, .40))), length(r - (mo + vec3(.10, .26, -.40)))); if (eye < .10) { veil *= mix(.25, 1., pulled); }
+          } else { float u = clamp((r.y - prey[0].y) / max(prey[4].y - prey[0].y, .2), 0., 1.); inside += veil * (vec3(.36, .50, .40) * .02 + vec3(.95, .46, .10) * smoothstep(.22, .05, length((r - prey[2].xyz) * vec3(1., .5, 1.))) * (.4 + .9 * noise3(r * 9.)) * .30 + vec3(1., .9, .7) * smoothstep(.13, .08, length(r - mix(prey[2].xyz, prey[3].xyz, .75))) * (.6 + .4 * sin(t * 11.)) * .22); } }
+        float eyed = 0.; if (who < .5) { eyed = (1. - pulled) * smoothstep(.115, .085, length(q.xy - (body[5].xy + vec2(.14, .20)))) * step(0., q.z) * (1. - dry); }
+        vec3 wetc = glow * (who < .5 ? 1. : .85) + inside * (1. + .3 * face) + c * .22 * veil; wetc = mix(wetc, vec3(.006, .004, .006), eyed * .94) ;
+        // Dried up she is a small brown barrel, in ordinary light.
+        float occ = clamp(.35 + .65 * her(q + n * .28) / .28, .2, 1.), l = max(dot(n, sun), 0.); vec3 coat = who < .5 ? mix(vec3(.40, .30, .20), vec3(.52, .30, .13), arid) : mix(vec3(.36, .33, .25), vec3(.50, .36, .20), arid); coat *= .72 + .5 * fbm(q.xy * 6. + q.z * 3.); coat = mix(coat, vec3(.45, .42, .37), dust * .75 * smoothstep(.45, .95, n.y + .3 * noise(q.xz * 9.)));
+        vec3 dryc = coat * (vec3(.42, .45, .50) * (.55 + .45 * n.y) + vec3(1.0, .90, .74) * l * .85) * (who < .5 ? occ : 1.) + brim * vec3(.10, .09, .07) + vec3(.35) * pow(max(dot(reflect(DIR, n), sun), 0.), 24.) * (1. - arid) * .7; dryc = mix(dryc, vec3(.02), eyed * .8);
+        c = mix(dryc, wetc, wet);
+      }
+      // Claws: four to a foot, and the wheels of the other one.
+      for (int i = 0; i < 8; i++) { vec2 f = feet[i].xy + vec2(0, feet[i].z * -.309 * -1. * 0.); f = vec2(feet[i].x, feet[i].y * 1. + (-feet[i].z) * .309); vec2 r = p - f; float w = feet[i].w; if (length(r) > .7 || w < .13) continue; float d = 9.; for (int k = 0; k < 4; k++) { float a = -2.25 + float(k) * .46 + (i < 2 ? -.7 : .35), l = clamp(dot(r, vec2(cos(a), sin(a))), w * .6, w + .24); vec2 bow = vec2(cos(a), sin(a)) * l + vec2(-sin(a), cos(a)) * .055 * sin((l - w * .6) * 9.); d = min(d, length(r - bow) - .022 * (1. - .75 * (l - w * .6) / .35)); } float ink = smoothstep(.02, -.01, d) * smoothstep(.13, .19, w) * (feet[i].z < 0. && hit > .5 && who < .5 ? 0. : 1.); c = mix(c, mix(vec3(.20, .13, .07), vec3(.95, .82, .60), wet), ink * .85); }
+      if (open > .02) for (int k = 0; k < 2; k++) { vec2 up = normalize(prey[4].xy - prey[3].xy), si = vec2(up.y, -up.x), m = prey[4].xy + up * .20 + si * (k == 0 ? -.36 : .36) * open, r = p - m; r = vec2(dot(r, si), dot(r, up)); r.y *= 2.1; float l = length(r), a = atan(r.y, r.x), turn = (k == 0 ? 1. : -1.) * t * 9.; float ring = smoothstep(.07, .0, abs(l - .33 * open)), hair = smoothstep(.0, .10, l - .33 * open) * smoothstep(.30, .10, l - .33 * open) * pow(.5 + .5 * sin(a * 13. + turn), 3.), bead = pow(.5 + .5 * sin(a * 13. + turn), 2.); c += (vec3(.55, .72, .85) * ring * (.35 + bead) + vec3(.6, .72, .9) * hair * .75 + vec3(.10, .16, .20) * smoothstep(.36, .30, l)) * open * wet; }
+
+      // The surface: a bright line with a dark one beside it, wider the lower the water stands.
+      float skinl = exp(-pow(shore / .035, 2.)), darkl = exp(-pow((shore + .10) / .07, 2.)), glowl = exp(-max(-shore, 0.) * 3.2) * step(shore, 0.); if (abs(shore) < 3.) { c *= 1. - .55 * darkl; c += vec3(.95, .97, 1.) * skinl * .85 + vec3(.10, .17, .22) * glowl * (.5 + .7 * smoothstep(-1., 6., p.y)); c *= 1. - .35 * exp(-max(shore, 0.) * 5.) * step(0., shore) * (p.y < .3 ? 1. : .25); }
+
+      // The words lie in the same water: letters of glass there, letters of ink in the air.
+      if (px.y < 540.) { vec2 w = vec2(px.x, px.y); w += wet * vec2(sin(px.y * .021 + t * 1.3) * 2.0, cos(px.x * .013 + t * 1.1) * 2.4) + (1. - smoothstep(.0, .5, abs(shore))) * vec2(9., 5.) * sin(shore * 14.); vec4 m = texture(type, w / vec2(1920, 540)); float soft1 = m.g; float in1 = m.r;
+        float edgeT = in1 * pow(1. - smoothstep(.30, 1.0, soft1), 1.); vec2 o = vec2(1.5) / vec2(1920, 540); float gx = texture(type, w / vec2(1920, 540) + vec2(o.x * 2., 0)).g - texture(type, w / vec2(1920, 540) - vec2(o.x * 2., 0)).g, gy = texture(type, w / vec2(1920, 540) + vec2(0, o.y * 2.)).g - texture(type, w / vec2(1920, 540) - vec2(0, o.y * 2.)).g;
+        vec3 glass = in1 * (vec3(.66, .78, .92) * .60 + vec3(1., .82, .52) * clamp((gx + gy) * 2.4, 0., 1.) * .8 + vec3(.8, .95, 1.) * clamp(-(gx + gy) * 2.4, 0., 1.) * 1.0) + vec3(.16, .26, .42) * m.b * .30;
+        c = mix(mix(c, vec3(.045, .032, .022), in1 * .93 * said), c * (1. - in1 * .55 * said) + glass * said, wet); }
+      c *= 1. - .55 * pow(length((at - .5) * vec2(1.12, 1.)), 2.4) * 1.6; c *= fade;
+      c = c / (1. + .18 * c); c = pow(max(c, 0.), vec3(1. / 2.2)); float grain = hash(px + seed * 1.3) + hash(px * .7 + seed * 2.1) - 1.; c += grain * (.010 + .034 * c * (1. - c)); colour = vec4(c, 1);
+    }`);
+
+  stage.draw((time) => {
+    const f = Math.round(time * 24), t = f / 24 + 1e-4, cam = camera(t), a = her(t), b = lunch(t), d = sea(t), wave = t < RAIN ? 40 : mix(17, -34, ((t - RAIN) / 1.15)), said = speak(t);
+    drift(t, cam); if (t > RAIN) { cam[0] += .10 * Math.sin(t * 31) * Math.exp(-(t - RAIN) / .35); cam[1] += .08 * Math.sin(t * 27) * Math.exp(-(t - RAIN) / .35); }
+    const years = clamp((t - 41) / 9.4, 0, 1) * 9;
+    picture({ floats: floats.canvas, type: type.canvas, body: a.spine.flat(), feet: a.feet.flat(), hips: a.hips.flat(), prey: b.spine.flat(), cam, dome: d, front: [mix(4, 3.9, 1), wave], t, seed: f % 991, dry: a.dry, pulled: a.head, open: b.open, eaten: b.dry, said, year: years + .1, dust: t > RAIN + 1.2 ? 0 : soft(years / 9), leaf: t > RAIN + 1.2 ? 0 : soft((t - 34) / 6), fade: soft(t / 1.4) * soft((END - t) / 1.4) });
+  });
+
+  // ---- The sound: her tune is played by her feet ----
+  stage.score((sound) => {
+    const RATE = sound.sampleRate, out = sound.createDynamicsCompressor(), full = sound.createGain(), room = sound.createConvolver(), wetness = sound.createGain(); out.threshold.value = -20; out.ratio.value = 3; out.attack.value = .004; out.release.value = .22; full.gain.value = 1.25; out.connect(full).connect(sound.destination); room.connect(wetness).connect(out); wetness.gain.value = .6;
+    let last = 77; const random = () => (last = last * 16807 % 2147483647) / 2147483647, hz = (n) => 440 * 2 ** ((n - 69) / 12);
+    const noise = sound.createBuffer(1, RATE * 4, RATE); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1; }
+    const tail = sound.createBuffer(2, RATE * 1.8, RATE); for (const c of [0, 1]) { const d = tail.getChannelData(c); let low = 0; for (let i = 0; i < d.length; i++) { const t = i / RATE; low += ((random() * 2 - 1) * Math.exp(-t / .42) - low) * .5; d[i] = low * .10; } } room.buffer = tail;
+    const buses = {}, wire = (node, pan, send) => node.connect(buses[[clamp(pan, -1, 1).toFixed(1), send]] ??= (() => { const p = sound.createStereoPanner(), e = sound.createGain(); p.pan.value = clamp(pan, -1, 1).toFixed(1); e.gain.value = send; p.connect(out); p.connect(e).connect(room); return p; })());
+    const air = (from, to, type, f, q, shape, pan = 0, send = .3) => { const b = sound.createBufferSource(), h = sound.createBiquadFilter(), g = sound.createGain(); b.buffer = noise; b.loop = true; h.type = type; h.Q.value = q; [f].flat().forEach((v, i, all) => i ? h.frequency.exponentialRampToValueAtTime(v, from + (to - from) * i / (all.length - 1)) : h.frequency.setValueAtTime(v, from)); g.gain.setValueAtTime(0, from); shape.forEach(([t, v]) => g.gain.linearRampToValueAtTime(v, t)); b.connect(h).connect(g); wire(g, pan, send); b.start(from, random() * 3); b.stop(to + .02); };
+    // Plucked: a string by Karplus and Strong, worked out by hand.
+    const strings = {}, pluck = (t, n, loud, pan = 0) => { strings[n] ??= (() => { const b = sound.createBuffer(1, RATE * .9, RATE), d = b.getChannelData(0), N = Math.round(RATE / hz(n)); let y = 0; for (let i = 0; i < d.length; i++) { if (i < N) { y += ((random() * 2 - 1) - y) * .55; d[i] = y; } else d[i] = (d[i - N] + (d[i - N - 1] ?? 0)) * .4965; } for (let i = 0; i < d.length; i++) d[i] *= Math.min(1, i / 60) * Math.min(1, (d.length - i) / 4000); return b; })(); const s = sound.createBufferSource(), g = sound.createGain(); s.buffer = strings[n]; g.gain.value = loud; s.connect(g); wire(g, pan, .45); s.start(t); };
+    // Bassoon: a reed through two bumps, with a breath in front.
+    const reed = (t, long, n, loud, pan = -.15) => { const o = sound.createOscillator(), v = sound.createOscillator(), vg = sound.createGain(), g = sound.createGain(), a = sound.createBiquadFilter(), b = sound.createBiquadFilter(), l = sound.createBiquadFilter(); o.type = "sawtooth"; o.frequency.setValueAtTime(hz(n) * .985, t); o.frequency.linearRampToValueAtTime(hz(n), t + .04); v.frequency.value = 5.1; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(hz(n) * .006, t + .35); v.connect(vg).connect(o.frequency); a.type = b.type = "peaking"; a.frequency.value = 470; a.gain.value = 13; a.Q.value = 2; b.frequency.value = 1180; b.gain.value = 7; b.Q.value = 3; l.type = "lowpass"; l.frequency.value = 1500; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .035); g.gain.linearRampToValueAtTime(loud * .75, t + long * .6); g.gain.linearRampToValueAtTime(0, t + long); o.connect(a).connect(b).connect(l).connect(g); wire(g, pan, .5); o.start(t); v.start(t); o.stop(t + long + .02); v.stop(t + long + .02); };
+    const bell = (t, n, loud, pan = 0, long = .8) => { const g = sound.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .004); g.gain.setTargetAtTime(0, t + .005, long / 3); for (const [m, v] of [[1, 1], [2.76, .3], [5.4, .12]]) { const o = sound.createOscillator(), w = sound.createGain(); o.frequency.value = hz(n) * m; w.gain.value = v; o.connect(w).connect(g); o.start(t); o.stop(t + long * 2); } wire(g, pan, .7); };
+    const bubble = (t, f, loud, pan) => { const o = sound.createOscillator(), g = sound.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.9, t + .07); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .008); g.gain.exponentialRampToValueAtTime(.0005, t + .09); o.connect(g); wire(g, pan, .6); o.start(t); o.stop(t + .1); };
+    // Under water everything is dull and close; it thins out while the water goes.
+    for (const [a, b] of [[0, 34], [RAIN + .2, END]]) { air(a, b, "lowpass", 170, .7, [[a + 1.5, .34], [b - 7, .30], [b, 0]], -.3, .2); air(a, b, "bandpass", 420, 1.4, [[a + 1.5, .05], [b - 7, .05], [b, 0]], .4, .4); for (let t = a + .6; t < b - 3; t += .35 + random() * 1.3) for (let i = 0; i < 1 + random() * 3; i++) bubble(t + i * .07, 420 + random() * 900, .012 + random() * .02, random() * 1.6 - .8); }
+    // The tune. It stops at a note and goes on nine years later.
+    const TUNE = [45, 52, 48, 52, 44, 52, 47, 50, 45, 52, 48, 53, 52, 47, 44, 40, 45, 52, 57, 55, 53, 50, 47, 52, 48, 45, 41, 44, 45, 40, 44, 45]; let note = 0;
+    const steps = []; for (let k = 0, before = null; k < END * 60; k++) { const t = k / 60, walk = along(WAY, t) / (STRIDE * STANDS); const now = LEGS.flatMap(([, , o], i) => [0, .5].map((h) => Math.floor(walk + o + h))); if (before) now.forEach((v, i) => { if (v > before[i]) steps.push([t, i]); }); before = now; }
+    let beat = -1; for (const [t, i] of steps) { const main = i === 4 || i === 5; pluck(t, main ? TUNE[note % 32] : 64 + [0, 3, 7, 12][i % 4] + (note % 8 > 5 ? -1 : 0), main ? .62 : .10, main ? -.2 : .35 - i * .05); if (main) { if (note % 2 === 0) reed(t, .5, TUNE[note % 32] + 12, .055); beat = t; note++; } }
+    // First words, and lunch: two wheels that whirr.
+    [[.9, 69], [1.5, 76], [2.1, 72], [4.8, 71], [5.4, 77], [6.0, 74]].forEach(([t, n]) => bell(t, n, .06, .3, 1.6));
+    for (const [a, b, l] of [[16.6, 20.75, .05], [24.6, 36.4, .02], [55.4, 60.4, .045]]) { const o = sound.createOscillator(), m = sound.createOscillator(), mg = sound.createGain(), g = sound.createGain(), f = sound.createBiquadFilter(); o.type = "triangle"; o.frequency.value = hz(76); m.type = "square"; m.frequency.value = 18.6; mg.gain.value = l * .5; f.type = "lowpass"; f.frequency.value = 2200; m.connect(mg).connect(g.gain); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(l * .5, a + .6); g.gain.setValueAtTime(l * .5, b - .3); g.gain.linearRampToValueAtTime(0, b); mg.gain.setValueAtTime(0, a); mg.gain.linearRampToValueAtTime(l * .5, a + .6); mg.gain.setValueAtTime(l * .5, b - .3); mg.gain.linearRampToValueAtTime(0, b); o.connect(f).connect(g); wire(g, .45, .5); o.start(a); m.start(a); o.stop(b); m.stop(b); }
+    [[17.4, 76], [17.65, 79], [17.9, 83], [18.4, 81]].forEach(([t, n]) => bell(t, n, .07, .4, .7)); [[20.8, 83], [20.88, 80], [20.96, 77]].forEach(([t, n]) => bell(t, n, .06, .4, .3));
+    // The sea leaves.
+    air(24.4, 38.4, "bandpass", [240, 700, 2600], .8, [[27, .05], [34, .05], [38.4, 0]]); [[25.4, 1.6, 57], [27.0, 1.6, 53], [28.6, 1.8, 50], [30.4, 2.4, 45]].forEach(([t, l, n]) => { reed(t, l, n, .05); reed(t + .02, l, n - 9, .035, .2); });
+    [[33.4, 64], [34.2, 60], [34.8, 57], [35.4, 53], [36.0, 52], [36.6, 48]].forEach(([t, n], i) => { pluck(t, n, .42 - i * .04, -.2); air(t, t + .12, "bandpass", 2400 + i * 300, 5, [[t + .01, .10], [t + .12, 0]], -.2); }); [[37.6, 72], [38.1, 71], [38.6, 68]].forEach(([t, n]) => pluck(t, n, .2, .4));
+    // Nine years: a dry wind, and a clock that ticks once a year.
+    air(38, RAIN + .1, "bandpass", [380, 520, 340, 600, 420], .9, [[40, .05], [43, .035], [46, .055], [49, .04], [52, .05], [RAIN, .10], [RAIN + .1, 0]], .2, .3); SAYS.filter(([a]) => a > 40.5 && a < 50).forEach(([t], i) => { air(t, t + .03, "bandpass", 1900, 7, [[t + .002, .9], [t + .03, 0]], 0, .6); if (i !== 3) bell(t, 57 + (i === 8 ? 7 : 0), .05, 0, 1.4); });
+    // Rain: far away, on somebody's roof, then here.
+    for (let i = 0; i < 60; i++) { const t = 51.0 + 2.3 * Math.sqrt(random()); air(t, t + .03, "bandpass", 900 + random() * 2200, 4, [[t + .002, .10 + .12 * (t - 51)], [t + .03, 0]], random() * 1.8 - .9, .8); }
+    { const o = sound.createOscillator(), g = sound.createGain(); o.frequency.setValueAtTime(120, RAIN); o.frequency.exponentialRampToValueAtTime(34, RAIN + .5); g.gain.setValueAtTime(0, RAIN); g.gain.linearRampToValueAtTime(.42, RAIN + .01); g.gain.exponentialRampToValueAtTime(.001, RAIN + .9); o.connect(g); wire(g, 0, .3); o.start(RAIN); o.stop(RAIN + 1); air(RAIN - .02, RAIN + 1.6, "lowpass", [6000, 1200, 260], .6, [[RAIN + .02, .36], [RAIN + .3, .26], [RAIN + 1.6, 0]], .2, .5); for (let i = 0; i < 40; i++) bubble(RAIN + .15 + random() * 1.9, 250 + random() * 1300, .05 * random() + .015, random() * 1.8 - .9); }
+    [[54.2, 48], [55.0, 52], [55.6, 53], [56.1, 57], [56.6, 60], [57.1, 64], [58.3, 69]].forEach(([t, n], i) => pluck(t, n, .34, -.2)); [[54.1, 68], [54.5, 71], [54.9, 72], [55.3, 76]].forEach(([t, n]) => bell(t, n, .05, .4, .6));
+    reed(59.2, .7, 52, .07); reed(60.0, .28, 56, .07); air(60.3, 60.5, "bandpass", 900, 2, [[60.33, .3], [60.5, 0]]); [76, 79, 83, 86, 88, 91, 95].forEach((n, i) => bell(60.9 + i * .085, n, .06, .4 + i * .07, .4)); reed(61.6, .3, 51, .06); reed(62.0, .9, 45, .07);
+    [[70.2, 45, 1.5], [70.2, 52, 1.5]].forEach(([t, n, l]) => reed(t, l, n, .05)); bell(70.2, 69, .06, 0, 2);
+  });
+</script>

@@ -98,6 +98,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [hardly](hardly.html) | A film for a perfume in which every word stays as long as the smell it names, and in the end there is an empty bottle's worth of light on a wall; needs no footage |
 | [are-you-up](are-you-up.html) | A voice message at a quarter past two: every version that is deleted slides off the phone and lies on the bed as light, still to be read; what is sent is "You up?"; needs no footage; the page makes its own sound |
 | [same-five-stars](same-five-stars.html) | A planetarium show: five real stars are an M at six in the evening and a W at six in the morning, and then the lights go up and the sky was a ceiling; needs no footage |
+| [late-for-lunch](late-for-lunch.html) | A nature film in one drop of rain: a water bear is after her lunch, the sea dries up, nine years go by, and it rains; needs no footage |
 
 ## Tricks to lift out
 
@@ -209,6 +210,8 @@ Small pieces that work in any design.
   of them and the one it is for sees none: `are-you-up`, `TAKES` and `lay`.
 - The turning sky is a music box: a star sounds as it crosses the line to the north, and the higher
   the star, the higher the note: `same-five-stars`, `pitch`.
+- Feet stand still while they carry, so the way drives the legs, and each step plucks the next note
+  of the tune: `late-for-lunch`, `WAY` and `TUNE`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -536,6 +539,10 @@ Small pieces that work in any design.
   pictures: `are-you-up`, `seen`.
 - A machine built of points in space, whose own drawing is its shadow when the light behind it goes
   on: `same-five-stars`, `machine`.
+- Every point asks whether it is under water, and that one answer sets light, colour and letters:
+  glass in the sea, ink in the air: `late-for-lunch`, `shore` and `sea`.
+- An animal you can see through: its skin shines at the edge, and the ray goes on and gathers what
+  is inside: `late-for-lunch`, `skin` and `her`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
