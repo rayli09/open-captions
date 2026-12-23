@@ -91,6 +91,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [since-this-morning](since-this-morning.html) | A page of comics that is one house in twelve panels: an old man looks for his glasses from morning till night, everybody can see where they are, and a cat walks back through the gutters to the first panel; needs no footage; the page makes its own sound |
 | [last-two-here](last-two-here.html) | The end credits of a film are about the last two people still in the cinema, and the gap between the two columns is the number of seats between them; needs no footage |
 | [one-cat](one-cat.html) | A wall of statements about a missing cat, whom every house calls by another name; the red thread between them is read one pin at a time, until the lamps go down and it has drawn him; then somebody pulls it out; the page makes its own sound; needs no footage |
+| [every-cut-closer](every-cut-closer.html) | A sentence written over one long picture, a word to a frame: each time the old film is shown it has lost some frames, and the sentence comes to say what it had denied; needs no footage |
 
 ## Tricks to lift out
 
@@ -192,6 +193,8 @@ Small pieces that work in any design.
   picture, so cutting, joining and playing are all the same few numbers: `leaving-out-leaving`, `path` and `pieces`.
 - A canon whose delay in beats is the number of seats between two people: `last-two-here`, `tune`
   and `apartAt`.
+- Cut words out of the picture, not the text, and the sentence turns by itself: `every-cut-closer`,
+  `SHOWINGS`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -496,6 +499,10 @@ Small pieces that work in any design.
 - The lamps go down for a big camera move, so that one lit thing is seen first and a hundred white sheets do not flicker
   past: `one-cat`, `lit`.
 - Wool with two strands, hairs and a shadow beside it, and what it does when it is pulled off its pins: `one-cat`, `knit` and `path`.
+- One shader draws the same frame of film on the screen and lying on a light table:
+  `every-cut-closer`, `frame` and `reel`.
+- A print that fades as real dyes do, blue-green first, and film that burns or rots cell by cell:
+  `every-cut-closer`, `stock`, `burnt` and `rotten`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
