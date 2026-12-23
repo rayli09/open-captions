@@ -82,6 +82,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [not-in-the-script](not-in-the-script.html) | A talk printed as a stage play, pauses, laughs and slips included: a lamp with shutters finds each line in the dark, and the one honest sentence stands beside the book, on the boards; needs no footage; the page makes its own sound |
 | [still-on-the-board](still-on-the-board.html) | How old is the Earth? Five answers from 1650 to 1956 on one blackboard, each wiped away with a dry felt, each still there to read under the next; needs no footage; the page makes its own sound |
 | [one-more-try](one-more-try.html) | A small game: every failed jump falls into the hole and becomes a row of floor with its reason written on it, until he can walk across, and then the camera shows what all the other ground is made of; needs no footage |
+| [not-responding](not-responding.html) | A program hangs, someone drags its dead message about, and the copies it leaves become a landscape while the message turns into an art critic; needs no footage |
 
 ## Tricks to lift out
 
@@ -175,6 +176,8 @@ Small pieces that work in any design.
   over it, so any moment can be drawn at once: `still-on-the-board`, `stroke`, `felt` and `board`.
 - Play the game once, note every jump and landing, and let picture, camera and sound read from that
   record: `one-more-try`, `play` and `GAMES`.
+- A sheet that is never wiped: every frame adds one more copy, and any frame can be drawn alone by
+  putting back all copies up to it: `not-responding`, `upTo` and `work`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -287,6 +290,7 @@ Small pieces that work in any design.
   `magnets`.
 - A hand of its own: each sign a few points, joined softly and never twice the same; the scrape of the chalk
   is made from the same points: `still-on-the-board`, `HAND`, `written` and `stage.score`.
+- Letters without grey edges, on whole dots, as screens had them: `not-responding`, `print`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -488,3 +492,5 @@ Small pieces that work in any design.
   covered: `where-they-cross`, `open` and `view`.
 - Few colours and a chequer of thresholds for all shades, with the light added before the threshold:
   `one-more-try`, `grid` and `under`.
+- Every copy of the window is a note as high as it stands, so the drawing can be heard:
+  `not-responding`, `STROKES` and `stage.score`.
