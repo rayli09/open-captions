@@ -73,6 +73,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [one-thread](one-thread.html) | A lyric video: letters of thread wound round brass pins, each swinging for as long as its note is held; words, tune, spacing and camera from one table of syllables; the page plays the song; needs no footage |
 | [moths-of-the-page](moths-of-the-page.html) | At night the punctuation gets up and flies out of the book to the lamp; a field guide shows each kind, scale by scale; in the morning one comma sits down in the wrong place, and "no more soup!" becomes "no, more soup!"; the page makes its own sound; needs no footage |
 | [home-is-delayed](home-is-delayed.html) | A whole life as one day on a split-flap departures board: school, the sea, the city, you; the remarks come back meaning something else, HOME is always delayed, and the last leaf left is a lit window; the page makes its own sound; needs no footage |
+| [one-sheet](one-sheet.html) | One strip of paper says I WILL NOT FORGET YOU; folding parts of it away makes it say the whole story first, from YOU to I WILL FORGET YOU, and the last fold that opens is NOT; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -190,6 +191,8 @@ Small pieces that work in any design.
 - Bend a whole picture into another shape with one formula, not a cross-fade: `log-of-a-film`, `frame`.
 - Focus that arrives after the camera does: it feels like a hand, and keeps racing small type from flickering:
   `late-edition`, `hunting`.
+- The camera steps back as far as what it looks at is long, so a sheet that unfolds stays as wide as the
+  picture: `one-sheet`, `shot`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -254,6 +257,8 @@ Small pieces that work in any design.
   faces over a sheet of stray letters: `five-more-minutes`, `TYPE`, `set` and `print`.
 - A printed sign that comes alive with nothing swapped: seen from above with its wings shut, a moth is only its body, and
   the body is the letter: `moths-of-the-page`, `flight` and `moth`.
+- One sentence that holds others: each letter folds down its middle, and a phrase is only a list of the
+  letters left open: `one-sheet`, `PHRASES`, `angle` and `stands`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
