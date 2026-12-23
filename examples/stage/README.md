@@ -65,6 +65,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [same-clay](same-clay.html) | One lump of clay, in two colours, is pressed into BAD, NOT BAD, ALMOST and at last GOOD; nothing is added, and how far the colours have run together shows how often it was tried; needs no footage; the page makes its own sound |
 | [now-here](now-here.html) | Real type, set backwards, prints WE ARE NOWHERE; one blank piece of metal is dropped in and it prints WE ARE NOW HERE, and that piece is the only one that leaves no mark; needs no footage; the page makes its own sound |
 | [late-edition](late-edition.html) | A small newspaper loses the moon: five front pages are set in metal, printed, folded and piled up, the headline shrinks from edition to edition, and the truth is four lines at the foot of the last; the page makes its own sound; needs no footage |
+| [lit-by-sound](lit-by-sound.html) | Captions for people who do not hear: a kitchen at night has no light but its sounds, and each lights the place it comes from, for as long as it lasts and as bright as it is loud; when the fridge stops, it is black; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -220,6 +221,8 @@ Small pieces that work in any design.
   `same-clay`, `laid`.
 - One map of distances from the edge of each letter gives the metal face, its slopes, the dent in the paper
   and the rim of ink: `now-here`, `bake` and `high`.
+- Name a sound once in brackets, then let the noise itself be the caption (mmmm, tk), where it comes from:
+  `lit-by-sound`, `NAMES`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -356,6 +359,10 @@ Small pieces that work in any design.
   the same plan, so they cannot disagree: `late-edition`, `plan`, `print` and `forme`.
 - Paper that turns over and folds, as one line of points with a length that never changes: `late-edition`,
   `leaf` and `fold`.
+- Real light in a room for the price of a photograph: if camera and room stand still, work out the light of
+  each lamp once, by itself, and make every frame a sum of those pictures: `lit-by-sound`, `light` and `worth`.
+- Words that shine at real depths are mirrored in tiles, tap and water, and go behind the window bars:
+  `lit-by-sound`, `shine`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
