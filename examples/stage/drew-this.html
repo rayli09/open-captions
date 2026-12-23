@@ -1,0 +1,160 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  A trailer for open-captions, cut from the videos of thirteen of these pages. Its title cards
+  are what a web page looks like when nobody has styled it: Times, black on white, one blue
+  link. "A web page drew this." Someone clicks "this", and the click is the cut. Back on the
+  page the link has turned purple, and the sentence has grown: "And this." "And this."
+  Suits any reel of finished work with one plain claim to make about all of it.
+  Why it works: the card and the thing it speaks of take turns, so the claim is proved each time
+  it is made, faster and faster. The cards need no design, because their look is the argument.
+  While the hand rests on a link, the corner names the page that drew the shot, as browsers do.
+  Change first: `drew-this.cut.json`, the shots; then `SHOTS`, which has to say the same times;
+  then `CARDS`, the sentences after the run. Say only what is true of the shots and the tool.
+  Craft: the cards are plain HTML, `body` eight times its usual size, and the hand finds its
+  links by asking the page where they are. All cuts are clicks and all clicks are on the beat.
+  The music plays under the shots only and keeps its place in between, as if each cut opened a
+  door on it; from the last card of the run it stays.
+  Layers: "plate", the shots. Font: Times, which comes with macOS. 1920x1080, 60 frames a second,
+  no motion blur: render with --shutter 0. Render the pages first, into one folder with the list:
+    oc cut drew-this.cut.json cut.mp4 && oc stage cut.mp4 shot
+  Some of the shots have sound of their own, but only this page's sound is heard.
+  After the trailer for "Dr. Strangelove" (Pablo Ferro, 1964): one sentence dealt out on plain
+  cards of a word or two, with a shot between every few, at about two cuts a second. Its cards are
+  white capitals on black, and it asks questions; the page, the hand, the links and the claim are
+  this one's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .page { position: absolute; inset: 0; background: white; color: black; font: 128px Times; }
+  .page > div { margin: 64px; }
+  p { margin: 0; line-height: 1.17; }
+  h1 { white-space: pre-line; font-size: 2em; line-height: 1.1; margin: 0; letter-spacing: -.01em; }
+  a { color: #0000ee; text-decoration: underline; text-decoration-thickness: .055em; text-underline-offset: .1em; }
+  a.seen { color: #551a8b; } a.down { color: #ee0000; }
+  #end { font-size: 72px; } #end p { margin: 1em 0; } #end h1 { margin: .3em 0 .5em; } ul { margin: 1em 0; padding-left: 1.4em; line-height: 1.3; }
+  #status { position: absolute; left: 0; bottom: 0; padding: 10px 26px 12px 18px; background: #e9eaec; color: #3c4043; border: 2px solid #c6c8cc; border-width: 2px 2px 0 0; border-top-right-radius: 12px; font: 34px "Helvetica Neue"; }
+  [hidden] { display: none !important; }
+  svg { position: absolute; left: 0; top: 0; width: 96px; height: 120px; overflow: visible; }
+</style>
+<canvas data-layer="plate" data-under></canvas>
+<div class="page" id="list"><div><p id="run"></p></div></div>
+<div class="page" id="card"><div><h1></h1></div></div>
+<div class="page" id="end"><div>
+  <h1>open-captions</h1>
+  <p>Captions for video, drawn by web pages.</p>
+  <ul><li>Free and open source</li><li>Made for AI agents to use</li><li>No account, no upload, no watermark</li></ul>
+  <p><a>Again</a></p>
+</div></div>
+<div id="status"></div>
+<svg viewBox="0 0 24 30" id="arrow"><path d="M1 1v20.5l4.9-4.6 3.2 7.6 3.7-1.6-3.2-7.4h6.8z" fill="black" stroke="white" stroke-width="1.5" stroke-linejoin="round"/></svg>
+<svg viewBox="0 0 24 30" id="hand"><path d="M7.2 1.6c1.2 0 2 .9 2 2v8.2c.4-.6 1-.9 1.700-.9.900 0 1.600.5 1.900 1.300.4-.4.900-.6 1.500-.6 1 0 1.800.7 2 1.600.4-.3.800-.4 1.300-.4 1.200 0 2.100.9 2.100 2.100v5.600c0 4.500-2.600 7.500-6.900 7.500-3.300 0-5.200-1.300-6.900-4.200L1.700 18c-.6-1-.3-2 .5-2.600.8-.5 1.800-.4 2.500.4l.5.700V3.600c0-1.100.8-2 2-2z" fill="white" stroke="black" stroke-width="1.500"/><path d="M10.200 18.500v5M13.200 18.500v5M16.200 18.500v5" stroke="black" stroke-width="1.200" stroke-linecap="round"/></svg>
+<script>
+  // ---- The times, in beats: when each link is clicked, and when its shot is over ----
+  const BEAT = .5, SHOTS = [
+    ["two-inks", 4, 7], ["one-horizon", 9, 12], ["the-next-word", 13.5, 16], ["dead-straight", 17, 19], ["every-circle", 20, 22],
+    ["kaleidoscope", 22.5, 23.5], ["downhill", 24, 25], ["open-secret", 25.5, 26.5], ["torn-signal", 27, 28],
+    ["fade-by-hand", 28.5, 29.5], ["log-of-a-film", 30, 31], ["drawn-to-scale", 31.5, 32.5], ["second-draft", 33, 34],
+  ];
+  const HOLD = 37, CARDS = [[37, 40, "If a web page can draw it,"], [43, 46, "it can be your caption."], [46, 48.5, "No camera.\nNo footage."], [48.5, 51, "A web page made the sound, too."]];
+  const END = 51, AGAIN = 57, OVER = 58;
+
+  // ---- The page ----
+  const $ = (id) => document.getElementById(id), run = $("run");
+  const lines = SHOTS.map((_, i) => { const span = document.createElement("span"); span.innerHTML = `${i ? " And" : "A web page drew"} <a>this</a>.`; run.append(span); return span; });
+  const links = [...lines.map((line) => line.querySelector("a")), $("end").querySelector("a")];
+  // Where the hand has to be: a little below the middle of each link.
+  const spots = links.map((link) => { const box = link.getBoundingClientRect(); return [box.left + box.width * .52, box.top + box.height * .74]; });
+
+  const clamp = (x) => Math.min(1, Math.max(0, x)), mix = (a, b, p) => a + (b - a) * p;
+  const ease = (p) => p < .5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2;
+  // The hand sets out late, slows down on the link, and clicks. [leaves, is there, where].
+  const REST = [1330, 690], MOVES = [
+    ...SHOTS.map(([, click], i) => { const back = i ? SHOTS[i - 1][2] : 0, slow = click - back; return [slow > 1 ? click - Math.min(2.2, slow * .8) : back + .06, click - (slow > 1 ? .5 : .14), spots[i]]; }),
+    [34.6, 36, [1500, 960]], [END + 2.4, AGAIN - .8, spots.at(-1)], [AGAIN + .02, OVER - .1, REST],
+  ];
+  function hand(beat) {
+    let from = REST, at = REST;
+    for (const [leave, there, to] of MOVES) {
+      if (beat < leave) break;
+      const p = ease(clamp((beat - leave) / (there - leave))), bow = Math.sin(Math.PI * p) * Math.min(60, Math.hypot(to[0] - from[0], to[1] - from[1]) * .08);
+      at = [mix(from[0], to[0], p), mix(from[1], to[1], p) - bow]; from = to;
+    }
+    return at;
+  }
+
+  stage.draw((t) => {
+    const beat = t / BEAT + 1e-4, shot = SHOTS.some(([, a, b]) => beat >= a && beat < b), last = beat >= AGAIN + .15;
+    const card = CARDS.find(([a, b]) => beat >= a && beat < b), list = last || (beat < HOLD && !shot), end = beat >= END && !last;
+    $("list").hidden = !list; $("card").hidden = !card; $("end").hidden = !end;
+    if (card) $("card").querySelector("h1").textContent = card[2];
+    const [x, y] = hand(beat), page = list || end;
+    // After "Again" the page is as it was before anybody clicked.
+    lines.forEach((line, i) => { line.style.visibility = i === 0 || (!last && beat >= SHOTS[i - 1][2]) ? "visible" : "hidden"; links[i].className = !last && beat >= SHOTS[i][2] ? "seen" : ""; });
+    const clicks = [...SHOTS.map((s) => s[1]), AGAIN];
+    links.at(-1).className = ""; links.forEach((link, i) => { if (clicks[i] - beat < .16 && clicks[i] - beat > (i === links.length - 1 ? -.15 : 0)) link.className = "down"; });
+    const over = page && links.findIndex((link, i) => (end ? i === links.length - 1 : i < SHOTS.length && lines[i].style.visibility === "visible") && Math.abs(x - spots[i][0]) < link.offsetWidth / 2 && Math.abs(y - spots[i][1]) < link.offsetHeight * .5);
+    const on = page && over >= 0;
+    for (const [id, show, dx, dy] of [["arrow", page && !on, 4, 4], ["hand", on, 28, 6]]) { $(id).style.display = show ? "" : "none"; $(id).style.transform = `translate(${x - dx}px, ${y - dy}px)`; }
+    $("status").hidden = !on; $("status").textContent = on ? `examples/stage/${end ? "drew-this" : SHOTS[over][0]}.html` : "";
+  });
+
+  // ---- The sound ----
+  // One tune, made here and always running. A shot opens the door on it, a card shuts it, and
+  // what is left in the white room is the hand, the click and the hum of a machine.
+  stage.score((sound) => {
+    const RATE = sound.sampleRate, hz = (note) => 440 * 2 ** ((note - 69) / 12), at = (beat) => beat * BEAT;
+    const out = sound.createDynamicsCompressor(), full = sound.createGain(), door = sound.createGain(), hall = sound.createConvolver();
+    out.threshold.value = -12; out.ratio.value = 3; full.gain.value = .74; out.connect(full).connect(sound.destination); door.connect(out); hall.connect(door);
+    let last = 11; const random = () => (last = last * 16807 % 2147483647) / 2147483647;
+    const noise = sound.createBuffer(1, RATE * 2, RATE), hiss = noise.getChannelData(0); for (let i = 0; i < hiss.length; i++) hiss[i] = random() * 2 - 1;
+    const tail = sound.createBuffer(2, RATE * 1.5, RATE);
+    for (const side of [0, 1]) { const d = tail.getChannelData(side); for (let i = 0; i < d.length; i++) d[i] = (random() * 2 - 1) * Math.exp(-i / RATE / .28) * .05; }
+    hall.buffer = tail;
+    function voice(source, t, long, loud, { to = door, send = .2, pan = 0, attack = .002, filter } = {}) {
+      const gain = sound.createGain(), place = sound.createStereoPanner(), echo = sound.createGain();
+      gain.gain.value = 0; gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(loud, t + attack); gain.gain.setTargetAtTime(0, t + attack, long / 4);
+      place.pan.value = pan; echo.gain.value = send;
+      (filter ? source.connect(filter) : source).connect(gain).connect(place); place.connect(to); if (to === door) place.connect(echo).connect(hall);
+      source.start(t); source.stop(t + attack + long * 2);
+    }
+    const wave = (t, type, from, to = from, long = .1) => { const o = sound.createOscillator(); o.type = type; o.frequency.setValueAtTime(from, t); if (to !== from) o.frequency.exponentialRampToValueAtTime(to, t + long); return o; };
+    const air = () => { const n = sound.createBufferSource(); n.buffer = noise; n.loop = true; return n; };
+    const band = (type, f, q = .8) => { const b = sound.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+
+    // The door: open for each shot, and for good from the last one on.
+    door.gain.value = 0; door.gain.setValueAtTime(0, 0);
+    const swing = (beat, open) => { const t = at(beat); door.gain.setValueAtTime(open ? 0 : 1, Math.max(0, t - .004)); door.gain.linearRampToValueAtTime(open ? 1 : 0, t + .004); };
+    SHOTS.forEach(([, from, to], i) => { swing(from, true); if (i < SHOTS.length - 1) swing(to, false); });
+    swing(AGAIN, false);
+
+    // The click of a mouse is two: down, and up again under the shot.
+    const click = (beat) => { for (const [t, loud, f] of [[at(beat) - .012, .5, 2600], [at(beat) + .07, .22, 3300]]) { voice(air(), t, .009, loud, { to: out, filter: band("bandpass", f, 1.8) }); voice(wave(t, "sine", 420, 190, .01), t, .018, loud * .5, { to: out }); } };
+    [...SHOTS.map((s) => s[1]), AGAIN].forEach(click);
+    const hum = sound.createGain(); hum.gain.value = 0; hum.gain.setValueAtTime(0, 0); hum.gain.linearRampToValueAtTime(.012, .3); hum.gain.setValueAtTime(.012, at(OVER) - .3); hum.gain.linearRampToValueAtTime(0, at(OVER) - .02); hum.connect(out);
+    for (const f of [120, 240.6]) { const o = wave(0, "triangle", f); o.connect(hum); o.start(0); o.stop(at(OVER)); }
+
+    // The tune: four chords of four beats, counted from the first click.
+    const CHORDS = [[45, 60, 64, 67, 71], [41, 60, 64, 65, 69], [48, 59, 64, 67, 72], [43, 59, 62, 67, 74]], RUN = [1, 3, 2, 4, 3, 2, 4, 1];
+    const kick = (t, loud = .75) => { voice(wave(t, "sine", 190, 46, .07), t, .3, loud, { send: .02 }); voice(air(), t, .008, loud * .25, { filter: band("lowpass", 3000) }); };
+    const snap = (t, loud = .28) => { voice(air(), t, .11, loud, { send: .35, filter: band("bandpass", 1900, .7) }); voice(wave(t, "triangle", 230, 160, .05), t, .09, loud * .7, { send: .2 }); };
+    const hat = (t, loud) => voice(air(), t, .028, loud, { pan: .25, send: .05, filter: band("highpass", 8200) });
+    const pluck = (t, note, loud, pan = 0, long = .34) => { voice(wave(t, "sawtooth", hz(note)), t, long, loud * .5, { pan, send: .4, filter: band("lowpass", 900 + loud * 14000, 2) }); voice(wave(t, "triangle", hz(note)), t, long * 1.4, loud, { pan, send: .4 }); };
+    const DROP = CARDS[2][0], ALONE = CARDS[3][0];
+    for (let step = 0; step < (END + 6 - 4) * 4; step++) {
+      const beat = 4 + step / 4, t = at(beat), chord = CHORDS[Math.floor(step / 16) % 4], drums = beat < DROP || (beat >= END && beat < AGAIN - 2), quick = beat >= 22 && beat < 37;
+      if (drums) {
+        if (step % 4 === 0) kick(t); if (quick && step % 8 === 6) kick(t, .5);
+        if (step % 8 === 4) snap(t); if (step % 2 === 0) hat(t, step % 4 ? .09 : .04); else if (quick) hat(t, .035);
+        if ([0, 3, 6, 10, 12, 14].includes(step % 16)) voice(wave(t, "triangle", hz(chord[0] - 12)), t, .3, .34, { send: .02 }), voice(wave(t, "sawtooth", hz(chord[0])), t, .2, .07, { send: .02, filter: band("lowpass", 500) });
+      }
+      // "No camera. No footage": the drums go. "A web page made the sound": one voice, alone.
+      if (beat < ALONE ? step % 2 === 0 || quick : step % 4 === 0 || beat >= END && step % 2 === 0) pluck(t, chord[RUN[Math.floor(step / (quick ? 1 : 2)) % 8]] + 12, beat < ALONE ? .055 : .075, (step % 8) / 7 - .5);
+    }
+    for (const [beat, long] of [[37, 3], [40, 3], [43, 3], [46, 2.4]]) CHORDS[Math.floor((beat - 4) / 4) % 4].slice(1).forEach((note, i) => voice(wave(at(beat), "triangle", hz(note)), at(beat), long * BEAT * 1.4, .045, { attack: .01, pan: i / 1.5 - 1, send: .5 }));
+    // Three hits for the shot in between, and a wide chord for the name.
+    for (const beat of [40, 41, 42]) { kick(at(beat), .3); voice(air(), at(beat), .25, .2, { send: .6, filter: band("lowpass", 1400) }); }
+    [33, 45, 57, 60, 64, 71].forEach((note, i) => voice(wave(at(END), "triangle", hz(note)), at(END), 3, .042, { attack: .008, pan: i / 2.5 - 1, send: .5 }));
+  });
+</script>
