@@ -560,6 +560,8 @@ Small pieces that work in any design.
   is carried on from paper to paper: `when-you-have-said-it`.
 - Old things from one shader: each material is painted once, as colour and gloss and as the way it leans, with its own
   history (milling, cuts beside the slot, rust where the tape never rubbed): `leaving-out-leaving`, `STUFF` and `OLD`.
+- A plain painted wall that is not empty: trowel, roller, a filled hole, and the darker patch where an older notice
+  hung: `when-you-have-said-it`, `wallOf`.
 - Small lamps with a filament that warms in .05 s and cools in .16, each a real source over grained metal:
   `only-the-code-knew`, `panel`.
 - One function that prints a shape a little beside its black line with dots for shade, or as ink alone, or as blue
