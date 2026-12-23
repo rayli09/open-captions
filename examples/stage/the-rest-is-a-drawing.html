@@ -32,7 +32,7 @@
   // Where we look: from second; the middle of the picture and its width (points; a screen is 390 x 844, screens begin every 640);
   // a little turn; what is finished there: middle, half width, half height (nothing: pencil only).
   const LOOKS = [
-    [0, 330, 330, 1150, -1.2], [2.4, 312, 320, 960, -1.0], [5.0, 296, 200, 566, .6, 195, 152, 184, 46], [7.6, 296, 205, 550, .6, 195, 154, 184, 50], [8.3, 296, 208, 540, .6, 195, 174, 184, 78], [9.0, 296, 209, 537, .6, 195, 174, 184, 78], [9.6, 316, 214, 560, .6],
+    [0, 330, 330, 1150, -1.2], [3.1, 312, 320, 960, -1.0], [5.3, 296, 200, 566, .6, 195, 152, 184, 46], [7.6, 296, 205, 550, .6, 195, 154, 184, 50], [8.3, 296, 208, 540, .6, 195, 174, 184, 78], [9.0, 296, 209, 537, .6, 195, 174, 184, 78], [9.6, 316, 214, 560, .6],
     [11.6, 934, 210, 620, -.7, 835, 160, 176, 118], [13.9, 940, 226, 600, -.7, 835, 170, 176, 118], [15.9, 930, 452, 560, .4, 835, 463, 184, 44], [17.2, 934, 454, 546, .4, 835, 463, 184, 44], [17.9, 970, 430, 570, .4],
     [19.8, 1576, 262, 650, .8, 1475, 210, 186, 176], [21.7, 1580, 270, 630, .8, 1475, 214, 186, 176], [23.4, 1576, 566, 560, -.5, 1475, 566, 186, 106], [26.4, 1580, 574, 544, -.5, 1475, 568, 186, 106], [27.6, 1560, 742, 500, -.3, 1475, 758, 182, 52], [28.3, 1562, 742, 496, -.3, 1475, 758, 182, 52], [28.9, 1600, 730, 530, -.3],
     [31.0, 2212, 372, 580, .7, 2115, 358, 184, 94], [36.2, 2218, 384, 556, .7, 2115, 358, 184, 96], [36.9, 2210, 470, 530, .4, 2148, 484, 152, 48], [37.6, 2212, 472, 526, .4, 2148, 484, 152, 48], [38.3, 2260, 460, 560, .4],
@@ -41,7 +41,7 @@
   ], KEPT = [52.6, 54.8, [195, 174, 184, 78], [835, 463, 184, 44], [1475, 566, 186, 106], [2115, 358, 184, 96], [2755, 276, 186, 168]];
   // The pencil notes: second, text (/ starts a new line), place, size.
   const NOTES = [
-    [1.6, "she needs/one thing", 440, 356, 36], [4.7, "she looks/here first", 430, 254, 27], [12.0, "three.", 1058, 140, 40], [12.7, "not thirty.", 1058, 178, 26], [20.4, "say what is/wrong with it", 1700, 316, 27],
+    [1.0, "she needs/one thing", 440, 356, 36], [5.2, "she looks/here first", 430, 254, 27], [12.0, "three.", 1058, 140, 40], [12.7, "not thirty.", 1058, 178, 26], [19.6, "say what is/wrong with it", 1700, 316, 27],
     [24.0, "one day,/one time", 1692, 540, 27], [32.0, "say why./people like why.", 2332, 318, 25], [41.0, "and now/it waits/with her", 2974, 240, 28],
   ];
   const END = [[54.2, "Five things had to be finished."], [56.2, "The rest is still a drawing."]];
@@ -195,7 +195,7 @@
     for (let k = 0, t = 5.0; t < 58.6; k++, t += BEAT) { const step = k % 8, voice = [0, 1, 2, 0, 3, 1, 4, 2][step], quiet = LOOKS.some((l, i) => !l[5] && LOOKS[i + 1] && t > l[0] && t < LOOKS[i + 1][0] && t < 52); if (t >= FROM[voice]) bar(t + .006 * Math.sin(k * 3), FIGURE[voice] + (ROOT.findLast((r) => r[0] <= t)[1] === 45 && voice === 0 ? -1 : 0), (quiet ? .06 : .10) * (step ? .8 : 1.1), Math.sin(k) * .5); if (step === 0) bar(t, ROOT.findLast((r) => r[0] <= t)[1], .20); }
     KEPT.slice(2).forEach((_, i) => bar(KEPT[0] + i * .22 + .1, FIGURE[i] + 12, .16, -.6 + i * .3)); [50, 62, 69, 74, 78].forEach((n, i) => bar(58.6 + i * .05, n, .14, -.4 + i * .2));
     // Colour coming in: a wide brush.
-    for (const t of [4.6, 11.1, 19.2, 22.6, 30.5, 39.9]) for (let i = 0; i < 9; i++) puff(t + i * .055, .08, .05 + .01 * i, 1500 + 140 * i, .7, -.4 + i * .1);
+    for (const t of [4.9, 11.1, 19.2, 22.6, 30.5, 39.9]) for (let i = 0; i < 9; i++) puff(t + i * .055, .08, .05 + .01 * i, 1500 + 140 * i, .7, -.4 + i * .1);
     // Keys and taps.
     const tap = (t, loud = 1) => { puff(t, .012, .5 * loud, 1500, 2.5, 0); puff(t, .03, .4 * loud, 260, 1.2, 0, "lowpass"); }; for (let i = 0; i < 6; i++) tap(NOW.type + (i + 1) * .21, .45); for (let i = 1; i <= 60; i++) if (i % 2 || i % 7 === 0) tap(NOW.write + i * .068, .22 + .12 * random()); for (const t of [NOW.search, NOW.row, NOW.saturday, NOW.ask, NOW.send]) tap(t, 1.1); for (let i = 0; i < 9; i++) puff(NOW.time[0] + .35 + i * .13, .01, .16, 2600, 4, -.2 + i * .05);
     for (let i = 0; i < 12; i++) puff(NOW.send + .1 + i * .03, .07, .07 * (1 - i / 14), 900 + 260 * i, 1.4, i * .05); for (const [d, n] of [[0, 81], [.13, 86]]) { bar(NOW.answer + d, n, .20, -.3); bar(NOW.answer + d, n + 12, .05, -.3); } bar(NOW.answer + 1.05, 74, .12, .2); bar(NOW.answer + 1.17, 78, .12, .2);
