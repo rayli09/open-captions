@@ -605,6 +605,8 @@ Small pieces that work in any design.
 - Lines and labels on an axis that come and go by the room they have, whatever the scale:
   `seconds-minutes-hours`, `lines` and `STEPS`.
 - Labels tied to points of a drawing by a line, which stay on the sheet and keep their size: `cut-open`, `LABELS`.
+- Text that is moved with `translate` goes on whole pixels: between two, Chrome draws it by where it stood before, and
+  `oc check` says that a moment looks different when drawn again: `cut-open`, `show`.
 - A ruler along the edge that measures whatever is above it, from metres to microns: `cut-open`, `ruler`.
 - Shares shown as dots whose areas always add up to one dot: `one-dot`, `guess`.
 - A disc that falls apart into a sunflower, and spirals found in it by colour alone: `one-dot`, `crowd`.
