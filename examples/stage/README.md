@@ -1,11 +1,11 @@
 # Finished pages
 
-Forty-nine pages, each made for one clip. They are here to be read, not picked
+Fifty pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
 the clip it was made for. The footage is not in this repository, except for
-`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table`, `two-inks`, `drawn-to-scale`, `open-secret`, `fade-by-hand`, `downhill`, `the-next-word`, `dead-straight`, `second-draft` and `seconds-minutes-hours`: you can make those from their comments.
+`out-of-the-sea`, `one-horizon`, `kaleidoscope`, `every-circle`, `torn-signal`, `log-of-a-film`, `one-dot`, `one-table`, `two-inks`, `drawn-to-scale`, `open-secret`, `fade-by-hand`, `downhill`, `the-next-word`, `dead-straight`, `second-draft`, `seconds-minutes-hours` and `in-the-right-light`: you can make those from their comments.
 
 | Page | Idea |
 |---|---|
@@ -52,6 +52,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [dead-straight](dead-straight.html) | A catalogue film for a machine that says no: an invented object seen square on, turned by quarters, pulled apart and put to work on one monday; the page makes its own voice; needs no footage |
 | [second-draft](second-draft.html) | An event's identity on three screens, wide, tall and square: the same words at the same times, set as three different posters, and every line is corrected before your eyes; the page makes its own sound; needs no footage |
 | [seconds-minutes-hours](seconds-minutes-hours.html) | A story told by one chart: dots leave the frame, the scale runs after them, and then the ruler itself bends from equal steps to equal doublings; the ground is painted in the units; numbers in one table at the top; the page makes its own sound; needs no footage |
+| [in-the-right-light](in-the-right-light.html) | A research paper in half a minute: a knot of bent steel throws a mess of a shadow, until the lamp is in the right place and the shadow is the paper's figure; one sentence is marked in red pencil; the page makes its own sound; needs no footage |
 | [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
@@ -82,6 +83,8 @@ Small pieces that work in any design.
   the screen is its pitch: `dead-straight`, `NOES` and `no` in `stage.score`.
 - Data one can hear: a doubling is always three semitones, so that a straight line on a log chart is an even
   scale: `seconds-minutes-hours`, `note` in `stage.score`.
+- Steps that are alike sound alike: every pair is the same interval, eleven times over:
+  `in-the-right-light`, `NOTE` in `stage.score`.
 - One spring that each new word pushes further: `two-person-chat`, `push` and
   `follow`.
 - A stop that hits: drive everything from one number that is still moving fast in
@@ -181,6 +184,7 @@ Small pieces that work in any design.
 - Words of the caption that wear the live colour of the thing they name: `downhill`, `captions`.
 - A word stretched to fill its band, so that the lettering shows what the scale does:
   `seconds-minutes-hours`, `band`.
+- An alphabet bent from wire, a piece for each stroke, from SVG paths: `in-the-right-light`, `WIRE`.
 - Letters driven by the sound itself, a little before and after each one is said:
   `voice-weight`, `level`, `melody` and `swell`.
 - A line that takes most of the room while it is said, and gives it up after:
@@ -294,6 +298,10 @@ Small pieces that work in any design.
   `dead-straight`, `map` and `look`. The same solids, pulled apart by one distance: `PULLED`.
 - A curved glass surface, rings and rim sharp at any size, from one equation for each pixel; drawings can
   go under it: `downhill`, `room` and `below`.
+- A thing whose shadow is a drawing from one lamp only: move each point some way along its line to the lamp:
+  `in-the-right-light`, `toward` and `LAMP`.
+- Shadows of thin things on a wall, softer the further they hang from it: `in-the-right-light`, `shadows`.
+- A page of a paper that shows one sentence and leaves the rest as grey bars: `in-the-right-light`, `print`.
 - Letters reflected in moving water: `out-of-the-sea`, `mirror`.
 - Solid letters from any font, with soft shadows and reflections:
   `standing-letters`, `distance` and `trace`.
