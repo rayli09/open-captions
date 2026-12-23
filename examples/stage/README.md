@@ -53,6 +53,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [second-draft](second-draft.html) | An event's identity on three screens, wide, tall and square: the same words at the same times, set as three different posters, and every line is corrected before your eyes; the page makes its own sound; needs no footage |
 | [seconds-minutes-hours](seconds-minutes-hours.html) | A story told by one chart: dots leave the frame, the scale runs after them, and then the ruler itself bends from equal steps to equal doublings; the ground is painted in the units; numbers in one table at the top; the page makes its own sound; needs no footage |
 | [in-the-right-light](in-the-right-light.html) | A research paper in half a minute: a knot of bent steel throws a mess of a shadow, until the lamp is in the right place and the shadow is the paper's figure; one sentence is marked in red pencil; the page makes its own sound; needs no footage |
+| [plain-characters](plain-characters.html) | Everything is a character in a cell, 128 by 36: log lines become a sea at night, a lighthouse finds the one that matters, and a bell rings in the day; one function puts any drawing or footage into the grid; the page makes its own sound; needs no footage |
 | [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
@@ -180,6 +181,8 @@ Small pieces that work in any design.
 - A caret that writes, a line dragged in by its frame, a word selected and typed over:
   `cursors-at-work`, `strike`, `hand` and `slot`.
 - Words built from small tiles, lamps or signs, burning if you like: `torn-signal`, `cells`.
+- Large letters for a grid of cells, where two columns are as wide as one row is high:
+  `plain-characters`, `LETTERS` and `title`.
 - Typed so fast that it never makes anyone wait, the newest letter half lit: `torn-signal`, `line`.
 - Letters set round a dot that keeps its place and size, so thin weights come out huge:
   `one-dot`, `many` and `DOTS`.
@@ -269,6 +272,10 @@ Small pieces that work in any design.
   answers in its own colour. For a cut-out do it on a black canvas of its own, or a line
   grows round people: `ribbon-of-light`, `relit`.
 - Three coloured lights on a whole shot, one of them passing by: `after-midnight`, `left`, `right` and `pass`.
+- Any drawing, picture or footage in characters, each chosen because its strokes fall where the picture's
+  do: `plain-characters`, `picture`.
+- A sea made of lines of text, which heave by whole rows and hide what is behind them, and light that falls
+  on words without making them unreadable: `plain-characters`, `water` and `words`.
 - One height map for a whole wall, so one low lamp lights plaster, gilt, paint and steel
   alike, and window light over all of it: `framed-on-a-wall`, `relief` and `#light`.
 - Cut paper with real thickness: the pile drawn once as colour, once as height:
