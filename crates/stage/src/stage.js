@@ -213,7 +213,8 @@
   }
 
   function shader(canvas, code) {
-    const gl = canvas.getContext("webgl2", { preserveDrawingBuffer: true });
+    // One triangle over everything has no edges to smooth, and that would take four times the memory.
+    const gl = canvas.getContext("webgl2", { preserveDrawingBuffer: true, antialias: false });
     if (!gl) throw new Error("no WebGL 2 here: does this canvas already have another context?");
     const program = gl.createProgram();
     const add = (kind, text) => {

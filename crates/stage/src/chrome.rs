@@ -14,7 +14,12 @@ use serde_json::{json, Value};
 use crate::server::{Serve, Server, KEY};
 
 const ORIGIN: &str = "http://stage.localhost";
+/// A busy Mac may need minutes for one picture.
 const PATIENCE: Duration = Duration::from_secs(300);
+/// How often a call that waits looks whether what it waits for is still there.
+const GLANCE: Duration = Duration::from_secs(2);
+/// What a call says that waited for a picture the graphics card will never give.
+pub(crate) const GONE: &str = "Chrome's graphics process went away";
 
 pub struct Chrome {
     child: Child,
@@ -27,6 +32,11 @@ pub struct Chrome {
     profile: PathBuf,
     /// The process that draws for the page.
     painter: Option<u64>,
+    /// The question which process that is now, while it waits for its answer.
+    asked: Option<u64>,
+    looked: Instant,
+    /// False once the page has let a call wait for too long.
+    answers: bool,
     faults: Vec<String>,
     /// What the page wrote with console.log and the like.
     pub console: Vec<String>,
@@ -155,6 +165,9 @@ impl Chrome {
             loaded: false,
             profile,
             painter: None,
+            asked: None,
+            looked: Instant::now(),
+            answers: true,
             faults: Vec::new(),
             console: Vec::new(),
         };
@@ -176,12 +189,14 @@ impl Chrome {
             "Emulation.setDeviceMetricsOverride",
             json!({"width": width, "height": height, "deviceScaleFactor": 1, "mobile": false}),
         )?;
-        chrome.painter = chrome.painter()?;
+        let all = chrome.browser(|chrome| chrome.call(PROCESSES, json!({})))?;
+        chrome.painter = painter(&all);
         Ok(chrome)
     }
 
     fn send(&mut self, method: &str, params: Value) -> Result<u64, String> {
         self.next += 1;
+        self.looked = Instant::now();
         let mut message = json!({"id": self.next, "method": method, "params": params});
         if let Some(session) = &self.session {
             message["sessionId"] = json!(session);
@@ -210,17 +225,49 @@ impl Chrome {
         }
     }
 
+    /// The next message. Chrome never answers a call that its graphics process took down
+    /// with it, so while a page keeps a call waiting, that process is looked after.
     fn receive(&mut self, deadline: Instant, what: &str) -> Result<Value, String> {
-        let left = deadline.saturating_duration_since(Instant::now());
-        self.messages.recv_timeout(left).map_err(|e| match e {
-            RecvTimeoutError::Timeout => {
-                format!(
-                    "the page did not answer within {}s ({what})",
-                    PATIENCE.as_secs()
-                )
+        loop {
+            let now = Instant::now();
+            if now >= deadline {
+                self.answers = false;
+                let long = PATIENCE.as_secs();
+                return Err(format!("the page did not answer within {long}s ({what})"));
             }
-            RecvTimeoutError::Disconnected => format!("Chrome closed during {what}"),
-        })
+            if self.session.is_some() && self.asked.is_none() && now - self.looked >= GLANCE {
+                self.asked = Some(self.browser(|chrome| chrome.send(PROCESSES, json!({})))?);
+            }
+            match self.messages.recv_timeout(GLANCE.min(deadline - now)) {
+                Ok(message) if self.asked.is_some() && message["id"].as_u64() == self.asked => {
+                    self.asked = None;
+                    if self.replaced(&message["result"]) {
+                        return Err(format!("{GONE} ({what})"));
+                    }
+                }
+                Ok(message) => return Ok(message),
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => {
+                    return Err(format!("Chrome closed during {what}"))
+                }
+            }
+        }
+    }
+
+    /// Speaks to the browser itself and not to the page.
+    fn browser<T>(&mut self, ask: impl FnOnce(&mut Self) -> T) -> T {
+        let page = self.session.take();
+        let answer = ask(self);
+        self.session = page;
+        answer
+    }
+
+    /// Whether another process draws for the page than when it was opened.
+    fn replaced(&mut self, processes: &Value) -> bool {
+        let now = painter(processes);
+        // It may start later than the browser.
+        self.painter = self.painter.or(now);
+        now != self.painter
     }
 
     fn handle(&mut self, message: Value) -> Result<(), String> {
@@ -299,26 +346,16 @@ impl Chrome {
         Ok(done["result"]["value"].clone())
     }
 
-    /// Whether the graphics card was taken from the page since it opened. What it drew
-    /// before is gone then, and Chrome goes on with black and says nothing.
-    pub fn lost(&mut self) -> Result<bool, String> {
-        let painter = self.painter()?;
-        // It may start later than the browser.
-        self.painter = self.painter.or(painter);
-        Ok(painter != self.painter || self.run("__lost()")? == true)
-    }
-
-    /// The process that draws for the page: when it fails, Chrome starts another.
-    fn painter(&mut self) -> Result<Option<u64>, String> {
-        // Only the browser itself answers this, not the page.
-        let page = self.session.take();
-        let all = self.call("SystemInfo.getProcessInfo", json!({}));
-        self.session = page;
-        let all = all?;
-        let mut all = all["processInfo"].as_array().into_iter().flatten();
-        Ok(all
-            .find(|process| process["type"] == "GPU")
-            .and_then(|process| process["id"].as_u64()))
+    /// Whether the graphics card was taken from the page since it opened, or the browser
+    /// itself is gone. What it drew before is gone then, and Chrome goes on with black and
+    /// says nothing.
+    pub fn lost(&mut self) -> bool {
+        match self.browser(|chrome| chrome.call(PROCESSES, json!({}))) {
+            Ok(all) => {
+                self.replaced(&all) || self.answers && self.run("__lost()") == Ok(json!(true))
+            }
+            Err(_) => true,
+        }
     }
 
     /// The page as it is now, or only the part at x, y, width, height.
@@ -384,6 +421,16 @@ impl Drop for Chrome {
         let _ = self.child.wait();
         let _ = std::fs::remove_dir_all(&self.profile);
     }
+}
+
+/// Only the browser itself answers this, not the page.
+const PROCESSES: &str = "SystemInfo.getProcessInfo";
+
+/// The process that draws for the page: when it fails, Chrome starts another.
+fn painter(processes: &Value) -> Option<u64> {
+    let mut all = processes["processInfo"].as_array().into_iter().flatten();
+    let painter = all.find(|process| process["type"] == "GPU")?;
+    painter["id"].as_u64()
 }
 
 fn error_text(details: &Value) -> String {

@@ -9,11 +9,12 @@ use image::{RgbImage, RgbaImage};
 use serde::Deserialize;
 use serde_json::json;
 
+use crate::chrome::GONE;
 use crate::clip::Stage;
 use crate::flash::{Counter, Flashes};
 use crate::look::{faces, Area};
 use crate::matte::blur;
-use crate::page::{share, Page};
+use crate::page::{again, share, Page};
 
 pub struct Check {
     pub text: Vec<Text>,
@@ -104,6 +105,15 @@ pub fn check(
     name: &str,
     every: f64,
     mut progress: impl FnMut(u32),
+) -> Result<Check, String> {
+    again(|| through(stage, name, every, &mut progress))
+}
+
+fn through(
+    stage: &Stage,
+    name: &str,
+    every: f64,
+    progress: &mut impl FnMut(u32),
 ) -> Result<Check, String> {
     let mut page = Page::open(stage, name)?;
     page.chrome.run(include_str!("check.js"))?;
@@ -254,6 +264,9 @@ pub fn check(
         asked.push(due);
         progress(frame + 1);
     }
+    if page.chrome.lost() {
+        return Err(GONE.to_string());
+    }
     notes.extend(page.faults());
     let spoken = spoken(stage, &lives);
 
@@ -302,6 +315,9 @@ pub fn check(
         let second = page.chrome.screenshot(None)?.to_rgb8();
         let pairs = first.as_raw().iter().zip(second.as_raw());
         let off = pairs.filter(|(a, b)| a.abs_diff(**b) > 8).count();
+        if off > 0 && page.chrome.lost() {
+            return Err(GONE.to_string());
+        }
         if off * 10_000 > first.as_raw().len() {
             notes.push(format!(
                 "{time:.2}s looks different when drawn again after later moments: `render` draws \

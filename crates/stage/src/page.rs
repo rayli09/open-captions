@@ -7,7 +7,7 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use image::RgbImage;
 use serde_json::json;
 
-use crate::chrome::Chrome;
+use crate::chrome::{Chrome, GONE};
 use crate::clip::Stage;
 use crate::footage::Footage;
 use crate::hear::Sound;
@@ -242,11 +242,11 @@ pub(crate) fn share<T: Send>(
                     let mut shot = draw(&mut page, *frame);
                     // A page that lost the graphics card is opened anew: any page can
                     // start at any frame.
-                    if page.chrome.lost() == Ok(true) {
+                    if page.chrome.lost() {
                         shot = open(footage).and_then(|fresh| {
                             page = fresh;
                             let shot = draw(&mut page, *frame)?;
-                            match page.chrome.lost()? {
+                            match page.chrome.lost() {
                                 false => Ok(shot),
                                 true => Err(format!("frame {frame}: {LOST}")),
                             }
@@ -283,7 +283,15 @@ pub(crate) fn share<T: Send>(
 /// The sound a page makes, as a WAV file, and what is wrong with it. None when it
 /// leaves the clip's as it is.
 pub fn score(stage: &Stage, name: &str) -> Result<Option<(Scratch, Option<String>)>, String> {
-    Page::open(stage, name)?.score()
+    again(|| Page::open(stage, name)?.score())
+}
+
+/// Work on one page of its own is done a second time if the graphics card went away.
+pub(crate) fn again<T>(mut work: impl FnMut() -> Result<T, String>) -> Result<T, String> {
+    match work() {
+        Err(e) if e.contains(GONE) => work(),
+        done => done,
+    }
 }
 
 /// Renders the whole stage. Tells `progress` each finished frame and returns
@@ -296,16 +304,17 @@ pub fn render(
     quality: Quality,
     mut progress: impl FnMut(u32),
 ) -> Result<Vec<String>, String> {
-    let mut page = Page::open(stage, name)?;
-    page.seek(0.0)?;
-    let faults = page.faults();
-    if !faults.is_empty() {
-        return Err(format!("the page is broken:\n  {}", faults.join("\n  ")));
-    }
-    // Motion blur mixes light, footage and all.
-    let lifted = shutter.angle <= 0.0 && page.lift()?;
-    let score = page.score()?;
-    drop(page);
+    let (lifted, score) = again(|| {
+        let mut page = Page::open(stage, name)?;
+        page.seek(0.0)?;
+        let faults = page.faults();
+        if !faults.is_empty() {
+            return Err(format!("the page is broken:\n  {}", faults.join("\n  ")));
+        }
+        // Motion blur mixes light, footage and all.
+        let lifted = shutter.angle <= 0.0 && page.lift()?;
+        Ok((lifted, page.score()?))
+    })?;
 
     let sound = match &score {
         Some((file, _)) => (file.0.as_path(), 0.0, stage.duration()),
