@@ -81,6 +81,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [turn-it-over](turn-it-over.html) | Iron filings on a red card show what two magnets do: ME pushes YOU away; turned over, ME is WE, and YOU comes; needs no footage; the page makes its own sound |
 | [not-in-the-script](not-in-the-script.html) | A talk printed as a stage play, pauses, laughs and slips included: a lamp with shutters finds each line in the dark, and the one honest sentence stands beside the book, on the boards; needs no footage; the page makes its own sound |
 | [still-on-the-board](still-on-the-board.html) | How old is the Earth? Five answers from 1650 to 1956 on one blackboard, each wiped away with a dry felt, each still there to read under the next; needs no footage; the page makes its own sound |
+| [one-more-try](one-more-try.html) | A small game: every failed jump falls into the hole and becomes a row of floor with its reason written on it, until he can walk across, and then the camera shows what all the other ground is made of; needs no footage |
 
 ## Tricks to lift out
 
@@ -172,6 +173,8 @@ Small pieces that work in any design.
   `sunday-outlook`, `pose`.
 - Writing and wiping as pictures of time: every point of the board knows when chalk came and when felt went
   over it, so any moment can be drawn at once: `still-on-the-board`, `stroke`, `felt` and `board`.
+- Play the game once, note every jump and landing, and let picture, camera and sound read from that
+  record: `one-more-try`, `play` and `GAMES`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -210,6 +213,8 @@ Small pieces that work in any design.
   picture: `one-sheet`, `shot`.
 - From 1 cm to 2 m in one shot: the camera is measured in the size of what it looks at, and the floor has
   noise that gets finer as one comes closer: `one-thing-leads`, `shot` and `grounds`.
+- Step back in whole pixels only, and on the beat, so pixel art stays sharp at every distance:
+  `one-more-try`, `ZOOM`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -481,3 +486,5 @@ Small pieces that work in any design.
   frame allows: `where-they-cross`, `measure`.
 - One picture seen between bars of type, so no word needs a shadow or a box and no face is
   covered: `where-they-cross`, `open` and `view`.
+- Few colours and a chequer of thresholds for all shades, with the light added before the threshold:
+  `one-more-try`, `grid` and `under`.
