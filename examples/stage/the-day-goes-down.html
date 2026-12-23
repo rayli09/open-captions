@@ -1,0 +1,199 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  "The day goes down into the night, and the night goes down into the day, and": sixteen words
+  on sixteen steps, on the roof of a house whose stairs only ever go down and yet come back to
+  the top. A ball takes a step and a word to the beat, and while it goes round once the sun
+  does too. The last frame leads to the first, in the picture, the sentence and the sound.
+  Suits anything that runs in a loop: a screen in a lobby, a title behind a talk, a post that
+  plays again by itself, a sentence with no end. Nobody speaks.
+  Why it works: four things go round and all of them are the same loop, so nobody can say
+  where it starts. And the trick is in plain sight: every single step is honest.
+  Change first: `WORDS` and `SIDES`. There are as many words as steps, corners included, and the
+  last word has to lead to the first. Across from each other, the sides differ by the same
+  number, or the stairs do not close. Then `BEAT`, and `NOON`: which words are said by day.
+  Craft: with no perspective, a point that is lower and further back lands on the same pixel.
+  One round ends `N * DROP` lower and `BACK` further away, and `DROP` is chosen so that both are
+  the same place. What hides what cannot be worked out on such a house, so that is a list by
+  hand, `ORDER`. Light is worked out for real, though: from each step a ray sees half a round
+  up and half a round down of stairs that are possible, so shadows and bounced light have no
+  seam either. By night the ball is the lamp. Each ray has its own moment, which blurs the ball.
+  The sound: every note is itself in eight octaves, so an octave down is the same note, and a
+  scale can fall for ever. All of it is written into a ring, echoes too (`add`).
+  Layers: one shader, no footage. Font: Futura, which comes with macOS. 1920x1080: render with
+  --shutter 0. The clip gives the length, 320 frames or any whole number of rounds:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=30 -frames:v 320 silent.mp4
+  Sound in an mp4 (AAC) starts with a few hundredths of silence in some players: for a loop
+  with no gap in the sound, take it from a WAV.
+  After "Ascending and Descending" by M. C. Escher (1960), and the stairs of Lionel and Roger
+  Penrose that it is built on. There, two rows of monks walk in still grey; here there is one
+  ball, a sentence, a day, and no perspective. The house, the words and the light are our own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #0c1130; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="picture" width="1920" height="1080"></canvas>
+<script>
+  // One word to a step, and one step to a beat. The last word has to lead to the first.
+  const WORDS = ["The", "day", "goes", "down", "into", "the", "night,", "and", "the", "night", "goes", "down", "into", "the", "day,", "and"];
+  const FONT = "Futura", WEIGHT = 700, BEAT = 2 / 3, NOON = -.5;       // the step at which it is noon; half a round later it is midnight
+  const SIDES = [2, 1, 5, 4];       // steps between the corners: with the four corners, as many as there are words
+  const WIDE = 1.5, TILT = 40 * Math.PI / 180, SIZE = 138, MIDDLE = [864, 432];       // how wide the stairs are, how steeply we look down, pixels to a step
+
+  // ---- The stairs ----
+  // Each side goes down. A whole round ends lower than it began, and further back by just as much
+  // as makes up for it from where we stand: with no perspective the two are the same place.
+  const N = WORDS.length, BACK = SIDES[2] - SIDES[0], DROP = Math.SQRT2 * BACK * Math.tan(TILT) / N, SHIFT = [BACK, BACK, N * DROP];
+  if (SIDES.reduce((a, b) => a + b, 4) !== N || SIDES[3] - SIDES[1] !== BACK) throw new Error("the stairs do not close");
+  const STEPS = []; {
+    let x = 0, y = 0; const add = (x0, x1, y0, y1, along) => STEPS.push({ box: [x0, x1, y0, y1], along });
+    const [a, b, c, d] = SIDES; add(0, WIDE, 0, WIDE, 0);
+    for (let i = 0; i < a; i++) add(WIDE + i, WIDE + i + 1, 0, WIDE, 0); x = WIDE + a; add(x, x + WIDE, 0, WIDE, 0);
+    for (let i = 0; i < b; i++) add(x, x + WIDE, WIDE + i, WIDE + i + 1, 1); y = WIDE + b; add(x, x + WIDE, y, y + WIDE, 0);
+    for (let i = 0; i < c; i++) add(x - i - 1, x - i, y, y + WIDE, 0); x -= c; add(x - WIDE, x, y, y + WIDE, 0);
+    for (let i = 0; i < d; i++) add(x - WIDE, x, y - i - 1, y - i, 1);
+  }
+  // From the nearest to the furthest, by hand: true depth does not work on stairs that cannot be.
+  const corner = [0, SIDES[0] + 1, SIDES[0] + SIDES[1] + 2, N - SIDES[3] - 1], ORDER = [corner[2]];
+  for (let i = corner[2] - 1; i > corner[1]; i--) ORDER.push(i); for (let i = corner[2] + 1; i < corner[3]; i++) ORDER.push(i);
+  ORDER.push(corner[1], corner[3]); for (let i = corner[1] - 1; i > 0; i--) ORDER.push(i); for (let i = corner[3] + 1; i < N; i++) ORDER.push(i); ORDER.push(0);
+  const middle = (i) => { const k = ((i % N) + N) % N, turn = Math.floor(i / N), [a, b, c, d] = STEPS[k].box; return [(a + b) / 2 - turn * SHIFT[0], (c + d) / 2 - turn * SHIFT[1], -i * DROP]; };
+
+  // ---- The words, as they lie on the steps ----
+  const CELL = [480, 320], sheet = Object.assign(document.createElement("canvas"), { width: CELL[0] * 4, height: CELL[1] * 4 });
+  {
+    const c = sheet.getContext("2d"); c.fillStyle = "#000"; c.fillRect(0, 0, sheet.width, sheet.height); c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "alphabetic";
+    WORDS.forEach((word, i) => { c.save(); c.translate((i % 4 + .5) * CELL[0], (Math.floor(i / 4) + .5) * CELL[1]); c.font = `${WEIGHT} 100px ${FONT}`; const size = Math.min(100 * 410 / c.measureText(word).width, 205); c.font = `${WEIGHT} ${size}px ${FONT}`; c.fillText(word, 0, size * .3); c.restore(); });
+  }
+
+  const RAYS = 32;       // to a pixel: more is smoother and slower
+  const paint = stage.shader(document.getElementById("picture"), `
+    const int N = ${N}, RAYS = ${RAYS};
+    uniform vec4 box[N]; uniform float top[N], along[N], hot[N], order[N];
+    uniform vec4 balls[RAYS]; uniform vec3 shift, sun, sunlight, moon, moonlight, zenith, skyline; uniform float lamp, stars; uniform sampler2D sheet;
+    const float R = .29, PI = 3.14159265;
+    vec3 ball; float step_, seed; float random() { seed = fract(seed * 1.6180339887 + .137); return fract(sin(seed * 9137.31 + 1.7) * 43758.5453); }
+    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1, 0), vec2(127.1, 311.7)), dot(i + vec2(0, 1), vec2(127.1, 311.7)), dot(i + 1., vec2(127.1, 311.7)))) * 43758.5); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
+
+    // A step is a block that goes down for ever.
+    bool block(int i, vec3 o, vec3 d, vec3 off, out float near, out vec3 n) {
+      vec3 lo = vec3(box[i].x, box[i].z, -60.) + off, hi = vec3(box[i].y, box[i].w, top[i]) + off, a = (lo - o) / d, b = (hi - o) / d, s = min(a, b), e = max(a, b);
+      near = max(s.x, max(s.y, s.z)); float far = min(e.x, min(e.y, e.z)); n = -sign(d) * step(vec3(near), s); return near < far && far > 0.;
+    }
+    float sphere(vec3 o, vec3 d, vec3 c) { vec3 q = o - c; float b = dot(q, d), k = b * b - dot(q, q) + R * R; return k < 0. ? 1e9 : -b - sqrt(k) > .001 ? -b - sqrt(k) : 1e9; }
+    // Where the ball is for somebody on step i: the nearer way round.
+    vec3 ballFrom(int i) { float turns = floor((float(i) - step_) / float(N) + .5); return ball - turns * shift; }
+    // What a ray meets that starts on step i. It sees half a round up and half a round down.
+    float trace(int i, vec3 o, vec3 d, bool withBall, out int hit, out vec3 n) {
+      float best = 1e9; hit = -1; vec3 m; float s;
+      for (int k = -N / 2; k < N / 2; k++) { int j = i + k; vec3 off = vec3(0); if (j >= N) { j -= N; off = -shift; } else if (j < 0) { j += N; off = shift; } if (block(j, o, d, off, s, m) && s > .0005 && s < best) { best = s; hit = j; n = m; } }
+      if (withBall) { s = sphere(o, d, ballFrom(i)); if (s < best) { best = s; hit = N; n = normalize(o + d * s - ballFrom(i)); } }
+      return best;
+    }
+    vec3 sky(vec3 d) { return mix(skyline, zenith, smoothstep(-.1, .8, d.z)); }
+    vec3 somewhere() { float z = random() * 2. - 1., a = random() * 2. * PI; return vec3(sqrt(1. - z * z) * vec2(cos(a), sin(a)), z); }
+    const vec3 PLASTER = vec3(.74, .67, .585), CORAL = vec3(.90, .20, .09);
+    // Light straight from the sun, the moon and the ball.
+    vec3 direct(int i, vec3 p, vec3 n, bool isBall) {
+      vec3 light = vec3(0), m; int h;
+      if (sunlight.r > .001) { vec3 l = normalize(sun + somewhere() * .035); if (dot(n, l) > 0. && trace(i, p, l, !isBall, h, m) > 1e8) light += sunlight * dot(n, l); }
+      if (moonlight.b > .001) { vec3 l = normalize(moon + somewhere() * .06); if (dot(n, l) > 0. && trace(i, p, l, !isBall, h, m) > 1e8) light += moonlight * dot(n, l); }
+      if (!isBall && lamp > .001) { vec3 q = ballFrom(i) + somewhere() * R * .8 - p; float far = length(q); q /= far; if (dot(n, q) > 0. && trace(i, p, q, false, h, m) > far) light += vec3(1., .47, .14) * lamp * dot(n, q) / (far * far + .06); }
+      return light;
+    }
+    vec3 surface(int i, vec3 p, vec3 n, vec3 off, out vec3 glow) {
+      glow = vec3(0); vec3 c = PLASTER * (.93 + .1 * noise(p.xy * 7. + p.z * 5.) + .05 * noise((p.xy + p.z) * 43.));
+      if (n.z > .5) {
+        if (i % 2 == 1) c *= vec3(.93, .74, .66);       // every other step in rose
+        vec3 q = p - off; vec2 mid = vec2(box[i].x + box[i].y, box[i].z + box[i].w) * .5, u = along[i] > .5 ? vec2(mid.x - q.x, q.y - mid.y) : vec2(q.y - mid.y, q.x - mid.x);
+        vec2 at_ = u / vec2(1.5, 1.) + .5; if (all(greaterThan(at_, vec2(0))) && all(lessThan(at_, vec2(1)))) { float ink = texture(sheet, (vec2(i % 4, i / 4) + at_) / 4.).r; ink = smoothstep(.35, .65, ink); c = mix(c, mix(vec3(.018, .022, .06), vec3(.86, .085, .02), hot[i]), ink); glow = ink * hot[i] * hot[i] * vec3(1., .54, .18) * sqrt(lamp) * 1.25; }
+      }
+      return c;
+    }
+    vec3 ground(vec2 p, float stars) { vec3 c = mix(skyline, zenith, smoothstep(-.1, 1.1, 1. - p.y)); float s = noise(p * vec2(178., 100.) * 1.1); vec2 q = p * vec2(160., 90.), id = floor(q); float r = fract(sin(dot(id, vec2(12.98, 78.2))) * 43758.5); c += stars * step(.98, r) * smoothstep(.16, .03, length(fract(q) - .5)) * vec3(.8, .9, 1.) * fract(r * 777.); return c; }
+    void main() {
+      const vec3 forward = -vec3(${(Math.cos(TILT) / Math.SQRT2).toFixed(7)}, ${(Math.cos(TILT) / Math.SQRT2).toFixed(7)}, ${Math.sin(TILT).toFixed(7)}), right = vec3(-.70710678, .70710678, 0), up = vec3(-${(Math.sin(TILT) / Math.SQRT2).toFixed(7)}, -${(Math.sin(TILT) / Math.SQRT2).toFixed(7)}, ${Math.cos(TILT).toFixed(7)});
+      vec3 total = vec3(0);
+      for (int ray = 0; ray < RAYS; ray++) {
+        ball = balls[ray].xyz; step_ = balls[ray].w;       // each ray has its own moment, which blurs the ball as a shutter would
+        seed = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) + float(ray) * 3.71) * 43758.5453);
+        vec2 jitter = vec2((float(ray) + .5) / float(RAYS), fract(float(ray) * .61803 + .25)), px = at * vec2(1920, 1080) + jitter - .5;
+        vec3 o = right * (px.x - ${MIDDLE[0].toFixed(1)}) / ${SIZE.toFixed(1)} - up * (px.y - ${MIDDLE[1].toFixed(1)}) / ${SIZE.toFixed(1)} + vec3(${middle(0).map((v, k) => k < 2 ? "2.0" : "0.0").join(", ")}) - forward * 40., p, n, m, c, glow; float s, best = 1e9; int i = -1;
+        vec3 behind = ground(px / vec2(1920, 1080), 0.);
+        for (int k = 0; k < N; k++) { int j = int(order[k]); if (block(j, o, forward, vec3(0), s, m)) { i = j; best = s; n = m; break; } }
+        // The ball is as near as the step it is over.
+        int over = int(mod(floor(step_ + .5), float(N))); vec3 b = ballFrom(over); s = sphere(o, forward, b); bool isBall = false;
+        if (s < 1e8) { isBall = true; if (i >= 0) { float gap = float(i) - float(over); gap -= float(N) * floor(gap / float(N) + .5); float turns = floor((float(i) - gap - float(over)) / float(N) + .5); int a = -1, z = -1; for (int k = 0; k < N; k++) { if (int(order[k]) == i) a = k; if (int(order[k]) == over) z = k; }
+          if (abs(gap) <= 2.) { vec3 off = -shift * floor((float(over) + gap) / float(N)); float there; vec3 u; block(i, o, forward, off, there, u); isBall = s < there; } else isBall = a > z; } }
+        if (isBall) { i = over; p = o + forward * s; n = normalize(p - b); c = CORAL; glow = CORAL * vec3(1.1, 1.6, 1.2) * lamp * .9 * (.62 + .5 * max(0., -dot(n, forward))); }
+        else if (i < 0) { total += ground(px / vec2(1920, 1080), stars); continue; }
+        else { p = o + forward * best; c = surface(i, p, n, vec3(0), glow); }
+        float down = top[i] - p.z; vec3 light = vec3(0); bool pane = false;
+        // Windows go down with the stairs: they have to, on a house like this.
+        if (!isBall && n.z < .5) {
+          float wide = abs(n.x) > .5 ? box[i].w - box[i].z : box[i].y - box[i].x, u = abs(n.x) > .5 ? p.y - box[i].z : p.x - box[i].x, cell = wide > 1.2 ? .75 : 1.; u = mod(u, cell) - cell * .5;
+          float row = floor((down - .75) / 1.35), v = mod(down - .75, 1.35); vec2 w = vec2(u, v - .3);
+          #define HOLE(w) (abs(w.x) < .17 && w.y < .5 && (w.y > 0. || length(w) < .17))
+          if (row >= 0. && HOLE(w)) { float in_ = .17 / -dot(forward, n); vec2 q = w + vec2(abs(n.x) > .5 ? forward.y : forward.x, -forward.z) * in_;
+            if (HOLE(q)) { pane = true; float r = fract(sin(float(i) * 7.3 + row * 3.1 + floor(p.x * 1.3 + p.y * 1.7) * 5.7) * 437.5); c = vec3(.05, .07, .11); glow = vec3(1., .55, .2) * lamp * step(.45, r) * (.35 + .5 * r) * (1. - .8 * smoothstep(.0, .5, q.y)) * 1.2; } else c *= .55; }
+        }
+        p += n * .002;
+        light = direct(i, p, n, isBall);
+        // One bounce: a ray in any direction brings the sky, or the light on what it meets.
+        for (int k = 0; k < 3; k++) { vec3 d = normalize(n + somewhere() * .999), u, e; int h; float far = trace(i, p, d, !isBall, h, u); if (far > 1e8) light += sky(d) / 3.; else if (h == N) light += CORAL * (lamp * 1.4 + sky(u) * .7 + sunlight * max(0., dot(u, sun)) * .5) / 3.; else if (h >= 0) { vec3 q = p + d * far + u * .002; light += PLASTER * (direct(i, q, u, false) + .22 * sky(u)) / 3.; } }
+        vec3 got = c * light + glow; if (pane) got = c * light * .6 + glow;
+        got = mix(got, behind, smoothstep(1.2, 6.5, down) * float(!isBall));
+        total += min(got, vec3(6));
+      }
+      vec3 x = total / float(RAYS); x += (fract(sin(dot(gl_FragCoord.xy, vec2(41.3, 289.1))) * 9973.1) - .5) * .006; x = 1. - exp(-x * 1.25); colour = vec4(pow(x, vec3(1. / 2.2)), 1);
+    }`);
+
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), soft = (x, a, b) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, blend = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), unit = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
+  stage.draw((t) => {
+    const at = t / BEAT % N, hour = (at - NOON) / N * 2 * Math.PI;       // hour: 0 at noon, half a turn at midnight
+    // The ball falls from one step to the next.
+    const HOP = .95, fall = (at) => { const i = Math.floor(at + 1e-6), f = Math.max(0, at - i), a = middle(i), b = middle(i + 1), rise = f * (Math.sqrt(HOP) + Math.sqrt(HOP + DROP)) - Math.sqrt(HOP); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + HOP - rise * rise + .29, i + f]; };
+    const balls = Array.from({ length: RAYS }, (_, k) => fall(at + (k * .618 % 1) * .5 / stage.fps / BEAT)).flat();
+    // Steps give a little under it, and their words stay warm for a while.
+    const since = STEPS.map((_, k) => (at - k + N) % N), top = STEPS.map((_, k) => -k * DROP - .07 * Math.exp(-since[k] * 5) * Math.cos(since[k] * 9)), hot = since.map((s) => s < 1 ? 1 : Math.exp(-(s - 1) * 1.1) * soft(s, N - 1, N - 3));
+    // The sun goes over from right to left, and the moon after it.
+    const way = (h) => unit([-Math.SQRT1_2 * -Math.sin(h) + .62, Math.SQRT1_2 * -Math.sin(h) + .2, Math.cos(h) * .9]), sun = way(hour), moon = way(hour + Math.PI);
+    const day = soft(sun[2], -.12, .5), low = Math.exp(-(((sun[2] - .05) / .26) ** 2)), night = 1 - soft(sun[2], -.3, .12);
+    paint({
+      box: STEPS.flatMap((s) => s.box), top, along: STEPS.map((s) => s.along), hot, order: ORDER, shift: SHIFT, balls, sheet,
+      sun, sunlight: blend([1.75, 1.5, 1.15], [2.9, 1.15, .38], low).map((v) => v * soft(sun[2], -.02, .22)), moon, moonlight: [.07, .12, .27].map((v) => v * soft(moon[2], .05, .4)),
+      zenith: blend(blend([.010, .018, .07], [.28, .52, .80], day), [.34, .26, .48], low * .7), skyline: blend(blend([.022, .042, .13], [.72, .80, .82], day), [1.0, .46, .30], low * .85), lamp: night * 1.5, stars: night,
+    });
+    stage.says(WORDS[Math.floor(at + 1e-6)]);
+  });
+
+  // ---- The sound goes down for ever too, and ends where it began ----
+  // Every note is the same note in eight octaves at once, the middle ones loudest (Roger Shepard's scale).
+  // An octave lower is then the same sound, and two phrases of eight notes each go down one octave.
+  stage.score((audio) => {
+    const rate = audio.sampleRate, long = Math.round(N * BEAT * rate), dry = [new Float32Array(long), new Float32Array(long)];
+    // All of it is written round and round into one ring, so that what rings on at the end is heard at the start.
+    const add = (from, seconds, pan, wave) => { const start = Math.round(from * rate), left = Math.cos((pan + 1) * Math.PI / 4), right = Math.sin((pan + 1) * Math.PI / 4); for (let i = 0; i < seconds * rate; i++) { const v = wave(i / rate), at = (((start + i) % long) + long) % long; dry[0][at] += v * left; dry[1][at] += v * right; } };
+    const DOWN = [12, 11, 9, 8, 7, 5, 4, 2, 12, 10, 8, 7, 5, 3, 2, 1], loud = (hz) => Math.exp(-((Math.log2(hz / 330) / 1.5) ** 2));
+    DOWN.forEach((note, k) => {
+      const [x, y] = middle(k), pan = clamp((y - x + 3) / 9, -.7, .7);
+      for (let octave = 0; octave < 8; octave++) { const hz = 16.35 * 2 ** (octave + note / 12), v = loud(hz); if (v < .004) continue;
+        add(k * BEAT, 2.2, pan, (t) => v * .17 * Math.min(1, t * 400) * (Math.exp(-t * (2.2 + hz / 500)) * Math.sin(2 * Math.PI * hz * t) + .22 * Math.exp(-t * (14 + hz / 150)) * Math.sin(2 * Math.PI * hz * 3.93 * t))); }
+      let n = k * 977 + 1, low = 0; add(k * BEAT, .12, pan, (t) => { n = Math.imul(n, 1103515245) + 12345 | 0; low += (n / 2147483648 - low) * .16; return low * .5 * Math.exp(-t * 60) + .22 * Math.sin(2 * Math.PI * (95 - 260 * t) * t) * Math.exp(-t * 34); });
+    });
+    // Under it one long tone that slides down two octaves in a round. It joins itself during the first second.
+    for (const side of [-.6, .6]) { const phase = new Float64Array(8); add(0, N * BEAT + 1, side, (t) => { let v = 0; for (let o = 0; o < 8; o++) { const hz = 16.35 * 2 ** (((o + 1 - t / BEAT / 8) % 8 + 8) % 8) * (1 + side * .003); phase[o] += hz / rate; v += loud(hz * 1.6) * Math.sin(2 * Math.PI * phase[o]); } return v * .028 * Math.sqrt(Math.min(1, t) * Math.min(1, N * BEAT + 1 - t)); }); }
+    // Crickets while the sun is down.
+    for (const [hz, pan, each] of [[4150, -.7, .42], [4630, .6, .53]]) for (let t = 5.2 * BEAT; t < 10.4 * BEAT; t += each) { const far = Math.sin(Math.PI * (t / BEAT - 5) / 5.6); for (let p = 0; p < 3; p++) add(t + p * .045, .035, pan, (s) => .013 * far * Math.sin(Math.PI * s / .035) * Math.sin(2 * Math.PI * hz * s)); }
+    // A courtyard of plaster: echoes that go round the ring three times, until the start knows of the end.
+    const out = audio.createBuffer(2, long, rate);
+    dry.forEach((d, side) => {
+      const wet = new Float32Array(long);
+      for (const ms of [41.3, 47.9, 53.7, 61.1]) { const size = Math.round((ms + side * 1.7) * rate / 1000), line = new Float32Array(size); let soft = 0; for (let i = 0; i < long * 3; i++) { const at = i % size, v = line[at]; soft += (v - soft) * .42; line[at] = d[i % long] + soft * .83; if (i >= long * 2) wet[i % long] += v * .25; } }
+      for (const ms of [5.3, 1.9]) { const size = Math.round(ms * rate / 1000), line = new Float32Array(size); for (let i = 0; i < long * 2; i++) { const at = i % size, v = line[at], x = wet[i % long] + v * .6; line[at] = x; if (i >= long) wet[i % long] = v - x * .6; } }
+      const o = out.getChannelData(side); for (let i = 0; i < long; i++) o[i] = Math.tanh((d[i] + wet[i] * .34) * 1.15);
+    });
+    const play = audio.createBufferSource(); play.buffer = out; play.loop = true; play.connect(audio.destination); play.start(0);
+  });
+</script>

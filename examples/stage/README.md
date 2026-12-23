@@ -54,6 +54,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [seconds-minutes-hours](seconds-minutes-hours.html) | A story told by one chart: dots leave the frame, the scale runs after them, and then the ruler itself bends from equal steps to equal doublings; the ground is painted in the units; numbers in one table at the top; the page makes its own sound; needs no footage |
 | [in-the-right-light](in-the-right-light.html) | A research paper in half a minute: a knot of bent steel throws a mess of a shadow, until the lamp is in the right place and the shadow is the paper's figure; one sentence is marked in red pencil; the page makes its own sound; needs no footage |
 | [plain-characters](plain-characters.html) | Everything is a character in a cell, 128 by 36: log lines become a sea at night, a lighthouse finds the one that matters, and a bell rings in the day; one function puts any drawing or footage into the grid; the page makes its own sound; needs no footage |
+| [the-day-goes-down](the-day-goes-down.html) | A loop with no seam: a sentence without an end on stairs that only go down and come back to the top, with one ball, one day and one scale that falls for ever; the page makes its own sound; needs no footage |
 | [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
@@ -75,6 +76,8 @@ Small pieces that work in any design.
 **Time**
 - Hang every move on a spoken word instead of a number, with `stage.cue`:
   `cursors-at-work`, `HANDS`.
+- A loop nobody can find the start of: picture, sentence and light all have the same length, and the sound is
+  written into a ring, echoes too: `the-day-goes-down`, `add`.
 - Make the first frame of a move already moved, so the hit lands on the voice:
   `loud-tiles`, `stage.draw`.
 - Everything, footage too, on 12 drawings a second for a handmade feel:
@@ -285,6 +288,9 @@ Small pieces that work in any design.
   on words without making them unreadable: `plain-characters`, `water` and `words`.
 - One height map for a whole wall, so one low lamp lights plaster, gilt, paint and steel
   alike, and window light over all of it: `framed-on-a-wall`, `relief` and `#light`.
+- A house that cannot be, lit for real: what hides what is a list by hand, and shadows see only the possible half
+  of it on either side: `the-day-goes-down`, `ORDER` and `trace`.
+- A moving thing blurred at no cost, by giving each ray of a pixel its own moment: `the-day-goes-down`, `balls`.
 - Cut paper with real thickness: the pile drawn once as colour, once as height:
   `sliced-titles`, `paper` and `rostrum`.
 - Labels with one end lifting off its shadow, in CSS alone: `paper-strips`, `.strip`.
