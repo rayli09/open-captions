@@ -69,6 +69,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [lit-by-sound](lit-by-sound.html) | Captions for people who do not hear: a kitchen at night has no light but its sounds, and each lights the place it comes from, for as long as it lasts and as bright as it is loud; when the fridge stops, it is black; needs no footage; the page makes its own sound |
 | [said](said.html) | Ink falls into clear water, is the word SAID for two seconds and spreads until nobody can read it; you cannot take it back, and then the film runs backwards; needs no footage; the page makes its own sound |
 | [spinning-a-yarn](spinning-a-yarn.html) | A conversation of which only the sound exists: whoever speaks, their yarn writes the words, bigger when loud, higher when the voice is, and whoever listens lays a picture of it underneath; a laugh is loops by both, a cut in the recording is a seam in the cloth; for podcasts and calls; cut with `spinning-a-yarn.cut.json` |
+| [five-more-minutes](five-more-minutes.html) | Question and answer: a child on a swing asks why, and every WHY is pasted on a sunny brick wall as a wood-type bill, over the last one; the answers are small and calm, sunlight inside the parent's shadow; at dusk the child is the one who is asked; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -237,6 +238,8 @@ Small pieces that work in any design.
   `lit-by-sound`, `NAMES`.
 - A whole joined-up alphabet, one line per letter, written at the pace of the voice, its size from the
   loudness and its rise from the pitch: `spinning-a-yarn`, `HAND` and `tune`.
+- Wood type that fills its line by being wide or narrow, each word from whatever case fits, printed with worn
+  faces over a sheet of stray letters: `five-more-minutes`, `TYPE`, `set` and `print`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -385,6 +388,10 @@ Small pieces that work in any design.
   `develop`.
 - Wool yarn along any line: three plies, fibres and loose hairs in one shader, with round bends and a
   shadow that never doubles: `spinning-a-yarn`, `yarn` and `lay`.
+- A low sun over a wall kept as colour and slopes: bills pasted on it take the shape of the bricks beneath, and
+  the light finds them: `five-more-minutes`, `wall` and `paste`.
+- Words made by light alone: holes in a shadow, so that they lie on whatever is behind and need no
+  colour of their own: `five-more-minutes`, `answers`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
