@@ -78,6 +78,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [pop-up-book](pop-up-book.html) | A pop-up book called A FIELD GUIDE: a field, in it a house, around it a street, around that a city; then the leaves go back, and there is a field; needs no footage; the page makes its own sound |
 | [candle-clock](candle-clock.html) | A table of contents that is the timeline: the whole talk is printed round a candle, which burns as fast as the talk goes; a nail falls into the dish at the head of every chapter, and when it is over it is morning; needs no footage; the page makes its own sound |
 | [sunday-outlook](sunday-outlook.html) | The weather forecast for a Sunday dinner: the map is the plan of a house, the symbols are magnets, and there is fog in Grandfather's chair until somebody aged six walks over; the page makes its own sound; needs no footage |
+| [turn-it-over](turn-it-over.html) | Iron filings on a red card show what two magnets do: ME pushes YOU away; turned over, ME is WE, and YOU comes; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -273,6 +274,8 @@ Small pieces that work in any design.
   letters left open: `one-sheet`, `PHRASES`, `angle` and `stands`.
 - Letters that are buildings, drawn on a flat sheet and cut out where nothing is drawn: `pop-up-book`,
   `word`, `inside` and `cut`.
+- A word that is another word when it is turned over, ME and WE, as a magnet with two poles: `turn-it-over`,
+  `magnets`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -436,6 +439,8 @@ Small pieces that work in any design.
 - Everything drawn twice, once in colours and once as heights, so that a new symbol is one path and gets its edge, shadow
   and gloss for nothing: `sunday-outlook`, `scene`.
 - A colour television camera of the 1980s, its colour much coarser than its light, its edges too hard: `sunday-outlook`, `film`.
+- Iron filings: the field of 150 poles along the letters, and noise smeared along that field, gives the
+  threads and where each filing lies: `turn-it-over`, `field` and `lines`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
