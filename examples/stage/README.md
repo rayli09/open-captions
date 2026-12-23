@@ -1,6 +1,6 @@
 # Finished pages
 
-Fifty pages, each made for one clip. They are here to be read, not picked
+Fifty-one pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
 or from none. The comment at the top of each page says when the idea fits, what
 to change first, and which layers and fonts it needs. Times and places belong to
@@ -59,6 +59,7 @@ the clip it was made for. The footage is not in this repository, except for
 | [one-valley](one-valley.html) | A map you fly into: from the countries that make chips to the one town whose quartz they need, on paper with real mountains under a low lamp; needs free map data, listed in its comment |
 | [to-do](to-do.html) | A trailer whose title cards are a to-do list: a felt pen crosses out the picture, the sound and the music, each gone when the pen lifts, and then ten seconds of silence; cut with `to-do.cut.json`; the page makes its own sound |
 | [words-gone-by](words-gone-by.html) | An upright cut for the phone, 77 s down to 35: the words are painted on a road that rolls under the picture, and a lit sign counts them as they go by; clear of the buttons phone apps lay on top; cut with `words-gone-by.cut.json`; the page makes its own sound |
+| [after-midnight](after-midnight.html) | A night of neon: pictures held and smeared like long exposures, coloured light on people and room, flat cards with letters too big for them, a small white subtitle |
 
 ## Tricks to lift out
 
@@ -71,6 +72,8 @@ Small pieces that work in any design.
   `loud-tiles`, `stage.draw`.
 - Everything, footage too, on 12 drawings a second for a handmade feel:
   `paper-collage`, `drawing`.
+- Step printing: each picture held for four frames and exposed for all of them, so that what moves
+  smears and what stands stays sharp, while the voice runs on: `after-midnight`, `BEAT` and the shader.
 - Grow a line for as long as someone speaks: `documentary-names`, `grow`.
 - Notes that come on words and number themselves, in the note and in the caption, straight from
   the HTML: `footnotes`, `data-on` and `data-till`.
@@ -90,6 +93,7 @@ Small pieces that work in any design.
 - A stop that hits: drive everything from one number that is still moving fast in
   its last frame: `racing-clock`, `minutesLeft`.
 - Hard cuts a few frames apart, with words that never move: `archive-flicker`, `CUTS`.
+- A camera still whipping at the cut, smeared inside the same exposure: `after-midnight`, `whip`.
 - A cut every quarter second that nobody tires of, because one line never moves:
   `one-horizon`, `CUTS`.
 - Swap everything but the middle: a ring closes in and stops at the pupil they all share:
@@ -247,6 +251,7 @@ Small pieces that work in any design.
 - Light a room by multiplying the footage with the glow and adding it back: each surface
   answers in its own colour. For a cut-out do it on a black canvas of its own, or a line
   grows round people: `ribbon-of-light`, `relit`.
+- Three coloured lights on a whole shot, one of them passing by: `after-midnight`, `left`, `right` and `pass`.
 - One height map for a whole wall, so one low lamp lights plaster, gilt, paint and steel
   alike, and window light over all of it: `framed-on-a-wall`, `relief` and `#light`.
 - Cut paper with real thickness: the pile drawn once as colour, once as height:
@@ -261,6 +266,8 @@ Small pieces that work in any design.
   with the wall's writing under it (`through-the-letters`), concrete with a wet foot and
   foam (`out-of-the-sea`), chipped enamel (`standing-letters`).
 - Projected light that breaks where it crosses the window bars: `light-behind`, the shader.
+- Another place behind a window: signs and passing lights for the glass, the bars left as they are, the
+  person cut out moment by moment inside the smear: `after-midnight`, `street`.
 - A fixed mesh over digits that race, which puts them behind glass: `racing-clock`.
 - Words exposed into the film itself, under its dust and scratches: `archive-flicker`, `title`.
 - Mirrors that dim, slip and ghost at every turn: `kaleidoscope`, `through` and `seen`.
@@ -312,6 +319,8 @@ Small pieces that work in any design.
 - Flat shapes cut by hand, no two copies alike, with grain that goes along, a pale edge and real
   holes: `open-secret`, `cut`, `lay` and `hole`.
 - Film grain that does not smear under motion blur: `one-word-lit`, `#grain`.
+- Two grains, the negative's held with its picture and the print's new in every frame: `after-midnight`,
+  the end of the shader.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the

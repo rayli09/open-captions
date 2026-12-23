@@ -1,0 +1,12 @@
+[
+  {"clip": "mute.mp4", "from": 0.5, "to": 2.1},
+  {"clip": "motion-gva.mp4", "from": 0.3, "to": 1.6, "words": "motion-gva.words.json", "show": {"clip": "mute.mp4", "from": 0.5}},
+  {"clip": "motion-gva.mp4", "from": 2.2, "to": 3.3, "words": "motion-gva.words.json", "show": {"clip": "mute.mp4", "from": 6.1}},
+  {"clip": "motion-gva.mp4", "from": 3.3, "to": 4.75, "words": "motion-gva.words.json", "show": {"clip": "mute.mp4", "from": 0.5}},
+  {"clip": "mute.mp4", "from": 7.5, "to": 9.0},
+  {"clip": "mute.mp4", "from": 9.0, "to": 11.2},
+  {"clip": "mute.mp4", "from": 11.5, "to": 12.5},
+  {"clip": "motion-gva.mp4", "from": 40.1, "to": 42.7, "words": "motion-gva.words.json", "show": {"clip": "mute.mp4", "from": 34.25}},
+  {"clip": "motion-gva.mp4", "from": 74.2, "to": 76.8, "words": "motion-gva.words.json"},
+  {"clip": "motion-gva.mp4", "from": 76.8, "to": 78.4, "words": "motion-gva.words.json", "show": {"clip": "mute.mp4", "from": 0.5}}
+]
