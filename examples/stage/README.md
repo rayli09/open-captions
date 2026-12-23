@@ -105,6 +105,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [one-lamp](one-lamp.html) | Opening titles made from one key and one lamp: the cast are the people through whose hands the key went; needs no footage |
 | [one-breath](one-breath.html) | Three times "it's fine." with one brush, one breath to each: lightly, then so hard that it spits, then until nothing is left; and once, quietly, "it's not."; needs no footage; the page makes its own sound |
 | [mind-the-gap](mind-the-gap.html) | A family as a metro map in enamel: lines are people, stations are what happened, the captions are the loudspeaker's, and the child's line turns out to be the stitch between two parted parents; the page makes its own sound; needs no footage |
+| [the-rest-is-a-drawing](the-rest-is-a-drawing.html) | An app doing one job for somebody who needs a ladder, and only what one looks at is finished: the rest of its five screens is a pencil sketch, notes and arrows too, and colour, type and glass fill in stroke by stroke where the camera looks; for a product before there is a product; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -273,6 +274,8 @@ Small pieces that work in any design.
   fill the picture: `effortless`, `shot`.
 - The sky as a flat disc with the pole in the middle, so that trails are circles, and a horizon that
   bends as in a dome: `same-five-stars`, `point` and `ground`.
+- While the camera hurries, let the drawing go soft and pale, or every dark line that rushes by is a flash:
+  `the-rest-is-a-drawing`, `rush`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -574,6 +577,8 @@ Small pieces that work in any design.
   shadows: `one-lamp`, `shade`.
 - Ink that knows when it came: the picture of the strokes keeps amount and time, so wet ink shows the window
   and dry ink has crept into the paper: `one-breath`, `foot`, `inked` and `paper`.
+- One drawing in two worlds: the same code runs twice a frame, once in colour, once in red for lines and green for
+  tone, and a shader makes graphite of the second and lets the first in along its hatching: `the-rest-is-a-drawing`, `sheet`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
