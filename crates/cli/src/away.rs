@@ -13,17 +13,10 @@ use open_captions_stage::{chrome, Stage};
 
 const HOME: &str = ".cache/open-captions";
 /// A connection that says nothing for a minute, though ssh asks, is dead. The other side
-/// answers for itself, however slow the render or long the wait.
-const SSH: [&str; 8] = [
-    "-o",
-    "BatchMode=yes",
-    "-o",
-    "ConnectTimeout=10",
-    "-o",
-    "ServerAliveInterval=15",
-    "-o",
-    "ServerAliveCountMax=3",
-];
+/// answers for itself, however slow the render or long the wait. All of one render goes
+/// through one connection: a busy Mac turns some away when several knock at once.
+const SSH: &str = "-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 \
+     -o ServerAliveCountMax=3 -o ControlMaster=auto -o ControlPersist=60";
 /// What ssh ends with when the fault is the connection's, not the command's.
 const LOST: i32 = 255;
 
@@ -103,13 +96,17 @@ pub fn render(host: &str, stage: &Stage, out: &Path, options: &[String]) -> Resu
         None => "",
     };
     let options: Vec<String> = options.iter().map(|o| quote(o)).collect();
-    // One render at a time there; the lock goes when its holder does.
+    // Three renders at a time there, which is what keeps twelve cores busy; the rest
+    // wait. A lock goes when its holder does, and 75 is what lockf says of a taken one.
     let script = format!(
         "cd {HOME} && read -r stage && printf '%s\\n' \"$stage\" > jobs/{job}/stage/stage.json && out=jobs/{job}/$$.mp4 && \
-         export PATH=/opt/homebrew/bin:/usr/local/bin:$PATH OPEN_CAPTIONS_FONTS=$PWD/fonts {browser} && \
-         {{ lockf -kst0 lock true || echo 'waiting: it is rendering something else' >&2; }} && \
-         {{ lockf -k lock nice ./oc render jobs/{job}/stage $out {} >/dev/null && cat $out; code=$?; \
-         rm -f $out; exit $code; }}",
+         export PATH=/opt/homebrew/bin:/usr/local/bin:$PATH OPEN_CAPTIONS_FONTS=$PWD/fonts {browser} || exit 1; \
+         code=75; until \
+         for lock in lock lock2 lock3; do \
+         lockf -kst0 $lock nice ./oc render jobs/{job}/stage $out {} >/dev/null; code=$?; [ $code = 75 ] || break; done; \
+         [ $code != 75 ]; do \
+         [ $said ] || echo 'waiting: it is rendering three others' >&2; said=1; sleep 2; done; \
+         [ $code = 0 ] && cat $out; rm -f $out; exit $code",
         options.join(" ")
     );
     let part = out.with_extension("part");
@@ -154,14 +151,21 @@ pub fn stop_with_sender() {
 
 fn ssh(host: &str) -> Command {
     let mut ssh = Command::new("ssh");
-    ssh.args(SSH).arg(host);
+    ssh.args(SSH.split_whitespace()).args(["-S", &shared()]);
+    ssh.arg(host);
     ssh
+}
+
+/// Where the programs that share this render's connection meet.
+fn shared() -> String {
+    let name = format!("oc-{}", std::process::id());
+    std::env::temp_dir().join(name).display().to_string()
 }
 
 fn send(host: &str, from: &[&Path], to: &str, options: &[&str]) -> Result<(), String> {
     let done = Command::new("rsync")
         .arg("-aL")
-        .args(["-e", &format!("ssh {}", SSH.join(" "))])
+        .args(["-e", &format!("ssh {SSH} -S '{}'", shared())])
         .args(options)
         .arg("--")
         .args(from)
