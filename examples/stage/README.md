@@ -62,6 +62,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [after-midnight](after-midnight.html) | A night of neon: pictures held and smeared like long exposures, coloured light on people and room, flat cards with letters too big for them, a small white subtitle |
 | [same-clay](same-clay.html) | One lump of clay, in two colours, is pressed into BAD, NOT BAD, ALMOST and at last GOOD; nothing is added, and how far the colours have run together shows how often it was tried; needs no footage; the page makes its own sound |
 | [now-here](now-here.html) | Real type, set backwards, prints WE ARE NOWHERE; one blank piece of metal is dropped in and it prints WE ARE NOW HERE, and that piece is the only one that leaves no mark; needs no footage; the page makes its own sound |
+| [late-edition](late-edition.html) | A small newspaper loses the moon: five front pages are set in metal, printed, folded and piled up, the headline shrinks from edition to edition, and the truth is four lines at the foot of the last; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -162,6 +163,8 @@ Small pieces that work in any design.
 - Fly from the whole world into one valley in a single move, the middle going as fast as the scale
   allows, and never quite stopping: `one-valley`, `STOPS` and `camera`.
 - Bend a whole picture into another shape with one formula, not a cross-fade: `log-of-a-film`, `frame`.
+- Focus that arrives after the camera does: it feels like a hand, and keeps racing small type from flickering:
+  `late-edition`, `hunting`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -341,6 +344,10 @@ Small pieces that work in any design.
   `peeling`.
 - Blur, focus and soft shadow in one go: many plain pictures of one frame, each from its own point of the
   lens, the lamp and the moment, added up: `now-here`, `PASSES`.
+- One list of letters, printed and cast: the ink on the paper and the raised metal, back to front, come from
+  the same plan, so they cannot disagree: `late-edition`, `plan`, `print` and `forme`.
+- Paper that turns over and folds, as one line of points with a length that never changes: `late-edition`,
+  `leaf` and `fold`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
