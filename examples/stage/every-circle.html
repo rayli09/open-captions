@@ -17,8 +17,10 @@
   what is outside the pupil swells or turns. All cuts fall on a sixteenth note, 4 frames, and
   on 2 where it runs fastest. A hit is one white frame and three that fade. Drawing all
   sixteen once, on one big sheet, is what makes the zoom and the tiles cheap.
-  It flashes: white hits, and up to twelve cuts a second. That can harm people with
-  photosensitive epilepsy, so warn viewers, or slow the 2-frame cuts and drop `HITS`.
+  Safe to watch: twelve cuts a second, but never more than three flashes, which is what can
+  harm people with photosensitive epilepsy. The order does it, not the speed: dark circles stand
+  next to dark ones and bright next to bright, so the light rises and falls only a few times. Any
+  new order, in `CUTS`, `ZOOM` or `LOUD`, has to be measured again.
   Fonts: Hoefler Text, Impact (both come with macOS). 1920x1080, 24 fps, shutter 180, samples 12.
   The clip only gives the length and the music, 90 beats a minute with hits at 1.33 s, 11.33 s
   and 14.33 s:
@@ -43,8 +45,8 @@
   const CUTS = [
     [0, "lens", "cut"], [32, "iris", "cut"], [43, "turbine", "in"], [52, "rose", "in"],
     [64, "dawn", "out"], [76, "dome", "in"], [84, "coil", "in"], [92, "eclipse", "cut"], [100, "sunflower", "in"], [108, "wood", "in"], [116, "city", "cut"], [122, "dial", "in"],
-    [132, "dahlia", "cut"], [136, "weave", "cut"], [140, "sparks", "cut"], [144, "turbine", "cut"], [148, "dome", "cut"], [152, "lens", "cut"], [156, "rose", "cut"],
-    [160, "coil", "cut"], [162, "sunflower", "cut"], [164, "dawn", "cut"], [166, "iris", "cut"], [168, "city", "cut"], [170, "wood", "cut"], [172, "eclipse", "cut"], [174, "dial", "cut"],
+    [132, "dahlia", "cut"], [136, "lens", "cut"], [140, "eclipse", "cut"], [144, "dawn", "cut"], [148, "city", "cut"], [152, "weave", "cut"], [156, "sunflower", "cut"],
+    [160, "wood", "cut"], [162, "dial", "cut"], [164, "dome", "cut"], [166, "rose", "cut"], [168, "turbine", "cut"], [170, "iris", "cut"], [172, "sparks", "cut"], [174, "coil", "cut"],
     [176, "dahlia", "cut"],
     [320, "hole", "cut"], [344, "iris", "cut"], [376, "turbine", "in"], [388, "lens", "in"],
   ].map(([at, name, how]) => ({ at, how, ...world(name) }));
@@ -55,9 +57,9 @@
     ["Around every circle another can be drawn.", 196, 270], ["Every end is a beginning.", 326, 416],
   ];
   // Words as big as the frame, windows on to the circles.
-  const LOUD = [["THERE", 272, 280, 0], ["IS", 280, 288, 5], ["NO", 288, 296, 10], ["END", 296, 320, 14]];
+  const LOUD = [["THERE", 272, 280, 1], ["IS", 280, 288, 5], ["NO", 288, 296, 7], ["END", 296, 320, 11]];
   // From which frame a new circle is drawn round the last, for how long, and how many.
-  const ZOOM = { from: 186, to: 320, order: ["dahlia", "dial", "iris", "sparks", "rose", "turbine", "sunflower", "coil", "wood", "city", "weave", "dawn", "dome", "lens"] };
+  const ZOOM = { from: 186, to: 320, order: ["dahlia", "dawn", "coil", "sparks", "city", "iris", "lens", "rose", "weave", "wood", "turbine", "dial", "dome", "sunflower"] };
   // Frames of white, and what is ringed in red pen.
   const HITS = [[32, 1], [64, .3], [132, .35], [272, .2], [344, 1], [376, .3]];
   const PEN = [{ from: 78, to: 92, x: 960, y: 540, r: 262 }, { from: 146, to: 160, x: 960, y: 540, r: 330 }, { from: 177, to: 192, x: 960, y: 540, r: 215 }];

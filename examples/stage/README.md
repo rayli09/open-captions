@@ -99,6 +99,8 @@ Small pieces that work in any design.
 - Swap everything but the middle: a ring closes in and stops at the pupil they all share:
   `every-circle`, `pair`.
 - A hit is one white frame and three that fade: `every-circle`, `HITS`.
+- Twelve cuts a second that never flash: pictures in the order of their light, dark beside dark and bright
+  beside bright: `every-circle`, `CUTS`.
 - Three torn frames that hide any cut: bend the picture after its scan lines are on, so the
   lines ripple too: `torn-signal`, `show`.
 - Cut nine tenths of the way in one frame, and let only the last tenth take time: `one-dot`, `land`.
