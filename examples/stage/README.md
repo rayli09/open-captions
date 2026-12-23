@@ -87,6 +87,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [when-you-have-said-it](when-you-have-said-it.html) | One sentence of a long talk becomes a poster: the talk is printed between letters pulled as long as it is, the sheet is folded so that all of it goes into the fold, and what is left is taped to the wall; needs no footage; the page makes its own sound |
 | [true-as-you-read](true-as-you-read.html) | Release notes that come true on the page they are written on: it opens as a bare web page of 1994, "New typeface" sets it in one, dark mode comes at sunset, undo goes back to the first frame, and "20 times faster" plays it all again; needs no footage; the page makes its own sound |
 | [only-the-code-knew](only-the-code-knew.html) | Three lines of code read aloud, and one number followed through them: each word of the code lights up as it is said, 32 lamps under every line hold the bits it has just made, and a counter says what the code takes them for; a 4 goes in, for one line it is a senseless billion, and it comes out as very nearly a half; needs no footage |
+| [she-would-know](she-would-know.html) | A conversation with an assistant as a play for two chairs and a lamp: what the person says is a shadow on the lit table, and when the lamp answers the table goes dark and its words are the only light; asked to write to a sister it only asks back, then holds the light while a hand writes; for any talk between two unequal voices; needs no footage; the page makes its own sound |
 | [eleven-millimetres](eleven-millimetres.html) | A chip as a city at night: a captain talks us down over downtown, which is eight cores, a dark district that is switched off to keep the place cool, and suburbs where every house is one light, on or off; we land on the bus, a lamp goes on, and the whole city is eleven millimetres wide; needs no footage |
 | [leaving-out-leaving](leaving-out-leaving.html) | Every um, restart and slip kept: a sentence is written along its own tape, an editor cuts the slips out and plays what was meant, and then the pieces from the bench are joined and played as well; needs no footage; the page makes its own sound |
 | [since-this-morning](since-this-morning.html) | A page of comics that is one house in twelve panels: an old man looks for his glasses from morning till night, everybody can see where they are, and a cat walks back through the gutters to the first panel; needs no footage; the page makes its own sound |
@@ -524,6 +525,9 @@ Small pieces that work in any design.
   `only-the-code-knew`, `panel`.
 - One function that prints a shape a little beside its black line with dots for shade, or as ink alone, or as blue
   pencil, so that a panel can be drawn, inked and printed from the same code: `since-this-morning`, `S`.
+- Words as a slide in a lamp: one picture makes the shadows on the table, the light on the cup and the shafts in the
+  air over each letter, in a small path tracer: `she-would-know`, `gobo` and `thrown`.
+- A hand and pen seen only as their shadow, sharp at the nib and softer the higher it is: `she-would-know`, `hands`.
 - The text on the screen is the only lamp of a room: `last-two-here`, `lit` and `lampAt`.
 - The lamps go down for a big camera move, so that one lit thing is seen first and a hundred white sheets do not flicker
   past: `one-cat`, `lit`.
@@ -568,6 +572,8 @@ Small pieces that work in any design.
   up the outline behind a wet edge: `guides-and-handles`, `handles` and `flood`.
 - Turn one person's lamp down instead of laying a veil over them: `documentary-names`, the shader.
 - One outline whose corner turns into a tail, handed on to the last bubble: `two-person-chat`, `shape`.
+- Handwriting that is really written: one path a letter, a time for every point of it, and the pen, its shadow and its
+  scratch all follow that: `she-would-know`, `HAND` and `TRACE`.
 - A letter that slants from the loudness at its start to that at its end: `voice-weight`, `cut`.
 - Find where a word stands in a set line and hang a second line on it, both as large as the
   frame allows: `where-they-cross`, `measure`.
