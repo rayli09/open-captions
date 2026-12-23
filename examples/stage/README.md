@@ -76,6 +76,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [one-sheet](one-sheet.html) | One strip of paper says I WILL NOT FORGET YOU; folding parts of it away makes it say the whole story first, from YOU to I WILL FORGET YOU, and the last fold that opens is NOT; needs no footage; the page makes its own sound |
 | [one-thing-leads](one-thing-leads.html) | A small board that says hi. falls against a larger one, and so on, each 1.7 times as large, up to marry me. and yes.; behind that a very small one is standing already; needs no footage; the page makes its own sound |
 | [pop-up-book](pop-up-book.html) | A pop-up book called A FIELD GUIDE: a field, in it a house, around it a street, around that a city; then the leaves go back, and there is a field; needs no footage; the page makes its own sound |
+| [candle-clock](candle-clock.html) | A table of contents that is the timeline: the whole talk is printed round a candle, which burns as fast as the talk goes; a nail falls into the dish at the head of every chapter, and when it is over it is morning; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -161,6 +162,8 @@ Small pieces that work in any design.
 - Thousands of small sounds, one for each thing that lands, written straight into one buffer: `home-is-delayed`, `CLACKS`.
 - A chain that cannot come apart: the last thing is worked out first, and everything before it lies on the
   one it hit: `one-thing-leads`, `angles` and `on`.
+- One curve that answers "how much is left now", asked by the light, the wax, the chapter marks, the camera
+  and the words, so that nothing can get out of step: `candle-clock`, `level`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -425,6 +428,8 @@ Small pieces that work in any design.
 - A day that goes across one flat object, as window light with a colour for each hour: `home-is-delayed`, `LIGHT`.
 - A pop-up that folds as paper does: one angle for each leaf, and what is glued between two leaves stays
   parallel to both: `pop-up-book`, `leaf` and `sheets`.
+- Wax that glows from inside, because every point is lit by its distance from the flame and red light reaches
+  farthest, and a flame with no surface, added up along the way through it: `candle-clock`, `waxLight` and `fire`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
