@@ -100,6 +100,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [are-you-up](are-you-up.html) | A voice message at a quarter past two: every version that is deleted slides off the phone and lies on the bed as light, still to be read; what is sent is "You up?"; needs no footage; the page makes its own sound |
 | [same-five-stars](same-five-stars.html) | A planetarium show: five real stars are an M at six in the evening and a W at six in the morning, and then the lights go up and the sky was a ceiling; needs no footage |
 | [late-for-lunch](late-for-lunch.html) | A nature film in one drop of rain: a water bear is after her lunch, the sea dries up, nine years go by, and it rains; needs no footage |
+| [only-the-cards](only-the-cards.html) | A silent shadow film shown twice: the pictures are the same, but strips are pasted over the title cards, and the romance is a robbery; needs no footage |
 
 ## Tricks to lift out
 
@@ -213,6 +214,8 @@ Small pieces that work in any design.
   the star, the higher the note: `same-five-stars`, `pitch`.
 - Feet stand still while they carry, so the way drives the legs, and each step plucks the next note
   of the tune: `late-for-lunch`, `WAY` and `TUNE`.
+- Find pictures that can be read two ways, and change only the words between them: `only-the-cards`,
+  `CARDS`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -347,6 +350,8 @@ Small pieces that work in any design.
   `worse-and-better`, `machine` and `copied`.
 - Letters eaten from their edges inward, hairlines first, by the distance to the edge: `hardly`,
   `edges`.
+- A printed card changed by hand: strips of other paper, a little crooked, over the words that had
+  to go: `only-the-cards`, `board`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -547,6 +552,8 @@ Small pieces that work in any design.
   glass in the sea, ink in the air: `late-for-lunch`, `shore` and `sea`.
 - An animal you can see through: its skin shines at the edge, and the ray goes on and gathers what
   is inside: `late-for-lunch`, `skin` and `her`.
+- Paper figures with pins in their joints, moved on every second frame, with the light coming
+  through what is cut out: `only-the-cards`, `limb` and `cut`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
