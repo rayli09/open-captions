@@ -70,6 +70,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [said](said.html) | Ink falls into clear water, is the word SAID for two seconds and spreads until nobody can read it; you cannot take it back, and then the film runs backwards; needs no footage; the page makes its own sound |
 | [spinning-a-yarn](spinning-a-yarn.html) | A conversation of which only the sound exists: whoever speaks, their yarn writes the words, bigger when loud, higher when the voice is, and whoever listens lays a picture of it underneath; a laugh is loops by both, a cut in the recording is a seam in the cloth; for podcasts and calls; cut with `spinning-a-yarn.cut.json` |
 | [five-more-minutes](five-more-minutes.html) | Question and answer: a child on a swing asks why, and every WHY is pasted on a sunny brick wall as a wood-type bill, over the last one; the answers are small and calm, sunlight inside the parent's shadow; at dusk the child is the one who is asked; needs no footage; the page makes its own sound |
+| [one-thread](one-thread.html) | A lyric video: letters of thread wound round brass pins, each swinging for as long as its note is held; words, tune, spacing and camera from one table of syllables; the page plays the song; needs no footage |
 
 ## Tricks to lift out
 
@@ -78,6 +79,8 @@ Small pieces that work in any design.
 **Time**
 - Hang every move on a spoken word instead of a number, with `stage.cue`:
   `cursors-at-work`, `HANDS`.
+- A whole song in one table, each syllable with its notes and beats, that drives sound, letters, camera and
+  band alike: `one-thread`, `SONG`.
 - A loop nobody can find the start of: picture, sentence and light all have the same length, and the sound is
   written into a ring, echoes too: `the-day-goes-down`, `add`.
 - Make the first frame of a move already moved, so the hit lands on the voice:
@@ -118,6 +121,7 @@ Small pieces that work in any design.
 - Cut nine tenths of the way in one frame, and let only the last tenth take time: `one-dot`, `land`.
 - Sound made by the page from the same times as the picture, each kind of event with a sound of
   its own, so that both change together: `one-dot`, `stage.score`.
+- Strings plucked and bowed, tuned to a few cents, out of a loop of noise: `one-thread`, `pluck` and `bow`.
 - Moves that end on the beat instead of starting there, so that every rest is a finished poster:
   `two-inks`, `lands`.
 - Pieces pushed in at one speed that stop dead and lie still, and hard cuts closer: `open-secret`,
@@ -206,6 +210,7 @@ Small pieces that work in any design.
   `two-inks`, `register`.
 - Letters with no font, each a list of corners, cut anew every time: `open-secret`, `LETTERS` and
   `word`.
+- Letters as ways from pin to pin, wound in thread and let go again: `one-thread`, `A` and `run`.
 - Lines that all fill the width, each in the size that takes, with even gaps between the ink:
   `second-draft`, `fits` and `stack`.
 - A bar that strikes a word out, stands up as the caret and writes the next one: `second-draft`,
@@ -222,6 +227,8 @@ Small pieces that work in any design.
 - An alphabet bent from wire, a piece for each stroke, from SVG paths: `in-the-right-light`, `WIRE`.
 - Letters driven by the sound itself, a little before and after each one is said:
   `voice-weight`, `level`, `melody` and `swell`.
+- Letters wider the longer they are held and higher the higher they are sung: `one-thread`, where `s.x` and `y`
+  are set. One dying curve for the note and for its string: `ring`.
 - A line that takes most of the room while it is said, and gives it up after:
   `voice-weight`, `share`.
 - Take a font's curves apart and pull them into shape: `guides-and-handles`,
@@ -367,6 +374,7 @@ Small pieces that work in any design.
 - Flat shapes cut by hand, no two copies alike, with grain that goes along, a pale edge and real
   holes: `open-secret`, `cut`, `lay` and `hole`.
 - Film grain that does not smear under motion blur: `one-word-lit`, `#grain`.
+- The blur of a swinging string worked out in one go instead of sampled: `one-thread`, `pile`.
 - Two grains, the negative's held with its picture and the print's new in every frame: `after-midnight`,
   the end of the shader.
 - Clay: a ball, a cake and a letter are one shape at three points of its way, with finger marks laid on from
