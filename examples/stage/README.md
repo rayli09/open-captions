@@ -102,6 +102,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [late-for-lunch](late-for-lunch.html) | A nature film in one drop of rain: a water bear is after her lunch, the sea dries up, nine years go by, and it rains; needs no footage |
 | [only-the-cards](only-the-cards.html) | A silent shadow film shown twice: the pictures are the same, but strips are pasted over the title cards, and the romance is a robbery; needs no footage |
 | [your-turn](your-turn.html) | A dull book about the edges of lawns; when its leaves run, a letter i drawn in the corners hops, loses its dot, writes that it was here, and leaves the rest to you; needs no footage; the page makes its own sound |
+| [one-lamp](one-lamp.html) | Opening titles made from one key and one lamp: the cast are the people through whose hands the key went; needs no footage |
 
 ## Tricks to lift out
 
@@ -219,6 +220,7 @@ Small pieces that work in any design.
   `CARDS`.
 - A flip book that is one: every leaf has its own drawing, made anew by a hand that shakes, and one sees
   whichever leaf lies on top: `your-turn`, `GO`, `drawing` and `curve`.
+- The teeth of the key are the tune, and the copy has one note wrong: `one-lamp`, `CUTS`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -357,6 +359,8 @@ Small pieces that work in any design.
   to go: `only-the-cards`, `board`.
 - A letter as a character, with hops, squeezes and a dot that can be lost: `your-turn`, `letter`, `hop` and
   `HOPS`.
+- One alphabet of single lines, stamped into metal and written as thin type: `one-lamp`, `ABC`,
+  `stamp` and `write`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -559,6 +563,8 @@ Small pieces that work in any design.
   is inside: `late-for-lunch`, `skin` and `her`.
 - Paper figures with pins in their joints, moved on every second frame, with the light coming
   through what is cut out: `only-the-cards`, `limb` and `cut`.
+- Twenty rays for each point, through an open lens to one narrow lamp, give true blur and soft
+  shadows: `one-lamp`, `shade`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
