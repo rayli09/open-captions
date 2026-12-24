@@ -129,6 +129,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [ran-it-to-say-it](ran-it-to-say-it.html) | A launch film for a running app, tall: at night somebody runs, up a dead end and back, all the way round the old town, up a street he has just come down, and the app has a dry word for each; the camera rises without a cut from one wet street to nearly three kilometres, and the run is handwriting, "sory"; the answer is "Two r's.", so he puts a mark under the line and runs the other one above it, and a second light comes to where he stands; distance, pace and clock are worked out from the line's length in metres; the whole town, its lamps and its river are made in the page, which also makes its own sound; needs no footage and a graphics card |
 | [one-word-a-day](one-word-a-day.html) | A launch film, upright, for a weather app that says one word a day: one window over a harbour, on which the weather writes the word itself, "Umbrella." wiped into steam, "Scarf." grown in frost, "Soup." in drops, "Hat." thrown by the sun onto the blind; one day the window is open and light and leaves come in, and a year later the umbrella is still on the sill; needs no footage; the page makes its own sound |
 | [snail-on-the-loading-bar](snail-on-the-loading-bar.html) | A launch film for a web host: a loading bar, and what one took for its end is a snail, whose trail the blue is; a nature film watches it ("Forthwith, a faster web host, presents: The average page. In its natural habitat."), from near, from below through the glass, and as a feeler touches 61 % and it hops to 62; a visitor's pointer gives up; the same page on the new host is there before the snail has turned its head; at 14:12, as promised, the snail arrives too; true speed, counted figures; needs no footage; the page makes its own sound |
+| [for-people-who-count-whales](for-people-who-count-whales.html) | A launch film for free computing time for small research, one loop without a seam: under the name "Free computing" from the first frame; a humpback made of 60,000 points of light, each somebody's sighting, comes so close that her eye looks back and a point has a date, "14 March, 06:20. One tail, from the ferry."; back again it is "One whale.", until the camera looks from above and there is a small orange one beside her that had only been heard, "Two whales. Count again."; the calf is there in every frame, behind her mother where the film starts; square; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -283,6 +284,9 @@ Small pieces that work in any design.
   `one-ring-each`, `answer`, `wall`, `wax`.
 - A touch that lands: the page bends the tip of the feeler as the shader does, and tries lengths until it meets
   the figure at the very moment it hops: `snail-on-the-loading-bar`, `tip` and `pose`.
+- An ending that undoes itself honestly: what is new at the end has been there from the first frame, hidden
+  behind something, and only the camera moves; so the loop has no seam and nothing is swapped:
+  `for-people-who-count-whales`, `VIEWS` and `stand`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -358,6 +362,9 @@ Small pieces that work in any design.
 - One move from 15 m to 2.8 km across without a cut: places, widths and angles as points in time, joined by a
   curve that never overshoots, the width by its logarithm so that the climb is even: `ran-it-to-say-it`,
   `glide`, `VIEW` and `camera`.
+- A swimming animal from one table of heights and widths and one wave that grows towards the tail, the same
+  bones in the shader and in the page, so that a label or the lens can hold on to a point of her skin:
+  `for-people-who-count-whales`, `SHAPE`, `pose`, `onHer` and `hold`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -813,6 +820,12 @@ Small pieces that work in any design.
   (`bend`), and covered with skin cells kept as slopes, so they stay round however near one goes (`cells`); a
   shell that winds and grows, with bands, growth lines and a worn tip (`shell`, `mats.shell`):
   `snail-on-the-loading-bar`.
+- A living body out of points: they are laid on the grids of her skin in an order in which any first part is
+  even, and each wakes only when enough light falls on it, so the light is drawn by how many are awake; behind
+  them the dark skin itself, so that nothing shines through: `for-people-who-count-whales`, `scatter`, `awake`
+  in `POINTS` and `SKIN`.
+- Light bent by waves, as bright lines on a back: where the surface is a lens, one over how far it spreads the
+  light, with no picture and in a loop: `for-people-who-count-whales`, `web`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
