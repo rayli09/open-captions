@@ -117,6 +117,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [read-the-small-print](read-the-small-print.html) | A launch film for insurance that covers AI agents, on one engraved certificate that asks to be read: its wavy lines are text, the hairline under one of them is text, and in the full stop of that, where the catch would be, it says "If it goes wrong, we pay."; one zoom of 80,000 times, all the way back, and a stamp; needs no footage; the page makes its own sound |
 | [further-back](further-back.html) | A launch film for version history: one shopping list and one slider, which ends at 3 March until the hand leans on it; behind that lies the same list on a screen of 1998, typed, in pencil on an envelope, with a quill, in wax, and at last pressed into wet clay, while the line at the side goes on saying dryly who changed what; restoring it changes one word; the page makes its own sound; needs no footage |
 | [we-have-your-brand](we-have-your-brand.html) | A launch film for a brand kit, as a ransom note: letters that each come from somewhere else and will not keep still, eighteen looks for any letter; eleven fonts, nineteen blues and four logos as evidence, counted; "USE ONE.", and letter after letter gives up; through the hole of the O into the product, which is one page; under a tube screen that switches itself off; the page makes its own sound; needs no footage |
+| [behind-the-cursor](behind-the-cursor.html) | A launch film for a clipboard: what the cursor copies gets up, shakes itself and walks after her, each in its own way (a web address crawls, a colour rolls over its corners, a plate goes on its fork and knife, "Supper" on its two p's), then all of them in line across an empty frame; on an empty page they hop into place and are an invitation, and the number at the cursor still says 1: the search for lasagne delivery; a loop with no seam; square; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -251,6 +252,11 @@ Small pieces that work in any design.
 - Two clocks: letters hold a look for some frames and then have another at once, one or two at a time, while
   camera and ground glide and know nothing of it; what settles comes 13 % too large and is right two frames
   later: `we-have-your-brand`, `dress`, `word` and `HITS`, which is the sound of the same moments.
+- A walk without a simulation: what is kept is a list of steps, made once at the start, from which any moment is
+  read, later for the far end of a thing, and one knock each for the sound; equal speed and a start 0.13 s apart
+  space a line evenly: `behind-the-cursor`, `go`, `gone`, `air`.
+- A way of walking for each thing, with feet that stay where they are put: a square over its corners, a table by
+  its edges, two letters for legs, a caterpillar: `behind-the-cursor`, `DRAW`, `feet`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -316,6 +322,8 @@ Small pieces that work in any design.
 - A dive through the hole of a letter into a page that has been lying there all along, sharp at every size since
   letter and page are drawn anew for each frame, and level with the screen when it lands: `we-have-your-brand`,
   `HOLE`, `cam` and `slab`.
+- Going back until a whole line is in the picture, and a little more for the one behind: the frame is worked out
+  from its two ends, not from a zoom: `behind-the-cursor`, `cam`, `lead`, `rear`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -739,3 +747,5 @@ Small pieces that work in any design.
   `rush`.
 - Browser shadows, borders and inset lines in a shader, checked against a real `<button>`:
   `all-this-for-a-button`, `soft`, `shape` and `FAT`.
+- What is pasted takes on the new colour exactly at the edge of the page, letter by letter, because it is drawn
+  once for each side: `behind-the-cursor`, `cloth`, `dye`.
