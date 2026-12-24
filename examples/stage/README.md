@@ -132,6 +132,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [for-people-who-count-whales](for-people-who-count-whales.html) | A launch film for free computing time for small research, one loop without a seam: under the name "Free computing" from the first frame; a humpback made of 60,000 points of light, each somebody's sighting, comes so close that her eye looks back and a point has a date, "14 March, 06:20. One tail, from the ferry."; back again it is "One whale.", until the camera looks from above and there is a small orange one beside her that had only been heard, "Two whales. Count again."; the calf is there in every frame, behind her mother where the film starts; square; the page makes its own sound; needs no footage |
 | [nothing-is-on-fire](nothing-is-on-fire.html) | A launch film for server monitoring as a guided meditation: we lie on our back under a plaster rose with a smoke alarm in it, whose green light breathes; light off the water comes to rest and is 214 squares of sun, the servers, of which one has a moment; a passing car brings a thought and takes it away; then the green light misses a breath, and it is only the battery; needs no footage; the page makes its own sound |
 | [two-shapes-forty-verbs](two-shapes-forty-verbs.html) | A launch film for a courier whose mark is a verb: a disc and a square, and a sentence whose end keeps changing, "Trundle is a courier", collects, carries, meets a dog, loses it, looks for it with the square's corners sticking out behind it, apologises; then the frame is the middle of a sheet on which forty verbs run at once, all come home to the mark, and the square "arrives. between 8 and 6"; a loop without a seam; the page makes its own sound; needs no footage |
+| [it-fits-in-finnish](it-fits-in-finnish.html) | A launch film for software that translates software: one small dialog asks in fourteen languages whether to delete the photo of a dachshund, eastwards round the earth in one and the same minute; the box takes the room each language needs, the dog is as long as the sentence, and somebody always presses Keep; sun, moon and clocks are true; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -300,6 +301,8 @@ Small pieces that work in any design.
 - Forty loops of 1, 2 or 4 beats counted back from the moment they must be home, a little later towards the
   middle, so that they all end at rest in a wave: `two-shapes-forty-verbs`, `HOME` and `lag`; what leaves one
   cell on the right comes into the next on the left.
+- A spring without memory: every change adds its own answer to all before it, so any moment can be asked for
+  alone, and a button can give a tenth of a second after its label: `it-fits-in-finnish`, `answer` and `follow`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -493,6 +496,9 @@ Small pieces that work in any design.
   when it is whole its line gets four times as wide and the lens closes by more than a stop (`whole`, `dim`).
 - One word in the line is the thing itself: "it" slides out with the parcel, falls with it, turns over with it:
   `two-shapes-forty-verbs`, `it` in `VERBS`, and `set`.
+- Any line of type flows into any other, whatever the script: both are kept as distances to their edges, and
+  these are mixed in a wave from the side where one begins to read; for Arabic and Thai too, where letters
+  cannot be taken one by one: `it-fits-in-finnish`, `field` and `flow`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -903,3 +909,6 @@ Small pieces that work in any design.
   one an eclipse with a corona and the small one a tick: `totality`, `task` and `corona`.
 - Two inks and their true overprint from one `multiply` on a clear sheet of their own, without a seam at the
   edges, with the type in that third ink: `two-shapes-forty-verbs`, `shapes` and `INK`.
+- One flat colour for a place and an hour, from how high the sun really stands there, others in the evening than
+  in the morning, with the moon where it belongs and its right phase: `it-fits-in-finnish`, `stands`, `LIGHT`
+  and `whereAt`.
