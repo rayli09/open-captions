@@ -39,6 +39,18 @@ oc styles
 
 Each line prints the name, font, size, colour, how the spoken word stands out, and the box if it has one.
 
+## examples
+
+Search the finished pages by what they are for, how they tell it and how they look. Without words it lists the labels; with a page's name it prints that page's notes:
+
+```bash
+oc examples launch paper no footage
+oc examples monday-by-itself
+oc stage shot --size 1920x1080 --length 26 --example monday-by-itself
+```
+
+The last line starts a new stage from a copy of the page.
+
 ## burn
 
 Put captions on a video in one step, drawn by Chrome. To change the look itself, use `oc stage --style` and edit its page:
