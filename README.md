@@ -67,6 +67,7 @@ oc see shot look.png --at 0.5,1.2             # look at any moment
 oc check shot                                 # can people read it, is it on time, what may they miss?
 oc render shot part.mp4 --from 8 --for 2      # two seconds of it, with their sound
 oc render shot out.mp4 --shutter 180          # finished video, with motion blur (slower)
+oc check shot --film out.mp4                  # the same check, much quicker once there is a film
 ```
 
 See something wrong while it plays? Right-click the spot, or press N, and say what you mean:

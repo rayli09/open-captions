@@ -286,6 +286,11 @@ pub enum Tools {
         /// Seconds between measurements
         #[arg(long, default_value_t = 0.2)]
         every: f64,
+        /// The page as `render` made it, all of it. What needs every frame (flashes, and when
+        /// nothing changes) is told from this film, and the page draws only what is measured:
+        /// much quicker for a page that is slow to draw
+        #[arg(long)]
+        film: Option<PathBuf>,
         /// The only Mac to measure on, as `render --on` has it
         #[arg(long, value_name = "HOST")]
         on: Option<String>,
@@ -757,6 +762,7 @@ pub fn run(tool: Tools) -> Result<(), String> {
             dir,
             page,
             every,
+            film,
             on,
         } => {
             // Nobody waits in line to hear that there is no such thing.
@@ -766,8 +772,8 @@ pub fn run(tool: Tools) -> Result<(), String> {
             let options = [format!("--page={page}"), format!("--every={every}")];
             away::share(
                 on.as_deref(),
-                || measure(&dir, &page, every),
-                |host| away::check(host, &dir, &options),
+                || measure(&dir, &page, every, film.as_deref()),
+                |host| away::check(host, &dir, film.as_deref(), &options),
             )
         }
         Tools::Play {
@@ -1335,17 +1341,17 @@ fn follow(
     Ok(())
 }
 
-fn measure(dir: &Path, page: &str, every: f64) -> Result<(), String> {
+fn measure(dir: &Path, page: &str, every: f64, film: Option<&Path>) -> Result<(), String> {
     if dir.is_file() {
         flashes(&check::flashes(dir)?, &[]);
         return Ok(());
     }
     let stage = Stage::open(dir)?;
-    let tenth = (stage.frames * 2).div_ceil(10);
     let found = meanwhile("still checking", || {
-        check::check(&stage, page, every, |done| {
-            if done % tenth == 0 {
-                eprintln!("{}% checked", done / tenth * 10);
+        check::check(&stage, page, every, film, |done, all| {
+            let tenths = |done: u32| done * 10 / all;
+            if tenths(done) > tenths(done - 1) {
+                eprintln!("{}% checked", tenths(done) * 10);
             }
         })
     })?;

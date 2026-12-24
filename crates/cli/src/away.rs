@@ -160,7 +160,7 @@ fn step_back() {
 pub fn render(host: &str, stage: &Path, out: &Path, options: &[String]) -> Result<(), Wrong> {
     let part = out.with_extension("part");
     let file = File::create(&part).map_err(|e| format!("writing {}: {e}", part.display()))?;
-    let done = work(host, stage, "render", options, file.into()).and_then(|()| {
+    let done = work(host, stage, None, "render", options, file.into()).and_then(|()| {
         Ok(std::fs::rename(&part, out).map_err(|e| format!("{}: {e}", out.display()))?)
     });
     if done.is_err() {
@@ -170,13 +170,19 @@ pub fn render(host: &str, stage: &Path, out: &Path, options: &[String]) -> Resul
 }
 
 /// The same for `check`, which only has something to say, and of a video too.
-pub fn check(host: &str, source: &Path, options: &[String]) -> Result<(), Wrong> {
-    work(host, source, "check", options, Stdio::inherit())
+pub fn check(
+    host: &str,
+    source: &Path,
+    film: Option<&Path>,
+    options: &[String],
+) -> Result<(), Wrong> {
+    work(host, source, film, "check", options, Stdio::inherit())
 }
 
 fn work(
     host: &str,
     source: &Path,
+    film: Option<&Path>,
     tool: &str,
     options: &[String],
     output: Stdio,
@@ -250,6 +256,10 @@ fn work(
         if let Some((clip, place)) = &clip {
             sends.push(s.spawn(move || send(host, &[clip], &format!("{place}/clip"), &[])));
         }
+        if let Some(film) = film {
+            let to = format!("jobs/{job}/film");
+            sends.push(s.spawn(move || send(host, &[film], &to, &[])));
+        }
         if !fonts.is_empty() {
             let fonts: Vec<&Path> = fonts.iter().map(PathBuf::as_path).collect();
             sends.push(s.spawn(move || send(host, &fonts, "fonts/", &[])));
@@ -274,7 +284,8 @@ fn work(
         Some(_) => "OPEN_CAPTIONS_CHROME=$PWD/chrome/chrome-headless-shell",
         None => "",
     };
-    let options: Vec<String> = options.iter().map(|o| quote(o)).collect();
+    let mut options: Vec<String> = options.iter().map(|o| quote(o)).collect();
+    options.extend(film.map(|_| format!("--film=jobs/{job}/film")));
     // A video is written there first and then comes over; what `check` says comes as it is said.
     let (out, video) = match tool {
         "render" => ("$out", ">/dev/null"),

@@ -28,6 +28,34 @@
     html[data-oc-mode="alone"] [data-oc-ink~="on"]:not([data-oc-ink~="clip"]) { background: none !important; }`;
   document.head.append(sheet);
 
+  // From here on nothing is drawn on a canvas: only what the page says counts. Canvases that
+  // are not on the page may be there to be read, and are drawn on.
+  window.__blind = () => {
+    const off = (type, names, here = () => true) => {
+      for (const name of names) {
+        const real = type.prototype[name];
+        if (real) type.prototype[name] = function (...args) { if (!here(this)) return real.apply(this, args); };
+      }
+    };
+    for (const type of [WebGLRenderingContext, WebGL2RenderingContext]) {
+      off(type, ["clear", "drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced",
+        "drawRangeElements", "blitFramebuffer"]);
+      // Pages look for black, to see that the graphics card did its work.
+      type.prototype.readPixels = (...args) => {
+        const pixels = args.find((arg) => ArrayBuffer.isView(arg));
+        pixels?.fill?.(pixels instanceof Float32Array ? 1 : 255);
+      };
+    }
+    off(CanvasRenderingContext2D, ["fill", "stroke", "fillRect", "strokeRect", "fillText", "strokeText", "drawImage",
+      "putImageData"], ({ canvas }) => canvas.isConnected);
+    const read = CanvasRenderingContext2D.prototype.getImageData;
+    CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+      const image = read.apply(this, args);
+      if (this.canvas.isConnected) image.data.fill(255);
+      return image;
+    };
+  };
+
   // The part of a box that scrolling and hiding ancestors let through.
   function seen(rect, el) {
     let [l, t, r, b] = [rect.left, rect.top, rect.right, rect.bottom];

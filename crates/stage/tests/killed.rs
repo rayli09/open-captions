@@ -102,7 +102,7 @@ fn a_call_does_not_wait_for_a_process_that_was_killed() {
     killed(&dir, false, draw);
     // The text goes on as one, though the page was opened again in the middle of it.
     let look = |stage: &Stage| {
-        let found = check(stage, "index.html", 0.1, |_| {})?;
+        let found = check(stage, "index.html", 0.1, None, |_, _| {})?;
         assert_eq!(found.text.len(), 1);
         Ok(())
     };

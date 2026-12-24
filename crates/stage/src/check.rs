@@ -118,25 +118,69 @@ const SMALL: f64 = 0.4;
 
 /// The flashes in a finished film, blurred and packed as it is.
 pub fn flashes(film: &Path) -> Result<Flashes, String> {
-    let info = video::probe(film)?;
-    let size = video::first(film)?.dimensions();
-    let half = (f64::from(size.0) * HALF).ceil() as u32;
-    let mut counter = Counter::new(info.fps(), size);
-    video::read(film, 0.0, f64::INFINITY, half, |_, picture| {
-        counter.see(&picture);
-        Ok(())
-    })?;
-    Ok(counter.found)
+    Ok(run(film)?.flashes.found)
 }
 
-/// Runs a page through and measures its text every `every` seconds. It goes through all
-/// frames twice, and tells `progress` how many of the two rounds are done.
+/// What is told from every frame, each half as large as it is.
+struct Frames {
+    flashes: Counter,
+    watch: Watch,
+}
+
+impl Frames {
+    fn new(fps: f64, size: (u32, u32)) -> Self {
+        Self {
+            flashes: Counter::new(fps, size),
+            watch: Watch::new(fps),
+        }
+    }
+
+    fn see(&mut self, half: &RgbImage) {
+        self.flashes.see(half);
+        let [w, h] = [half.width(), half.height()].map(|v| (f64::from(v) * SMALL).ceil() as u32);
+        self.watch.see(&imageops::thumbnail(half, w, h));
+    }
+}
+
+fn run(film: &Path) -> Result<Frames, String> {
+    let size = video::first(film)?.dimensions();
+    let half = (f64::from(size.0) * HALF).ceil() as u32;
+    let mut frames = Frames::new(video::probe(film)?.fps(), size);
+    video::read(film, 0.0, f64::INFINITY, half, |_, picture| {
+        frames.see(&picture);
+        Ok(())
+    })?;
+    Ok(frames)
+}
+
+/// Runs a page through and measures its text every `every` seconds. What needs every frame is
+/// told from `film`, the page rendered, if there is one: then only the frames that are measured
+/// are drawn. Tells `progress` how many are, and of how many.
 pub fn check(
     stage: &Stage,
     name: &str,
     every: f64,
-    mut progress: impl FnMut(u32),
+    film: Option<&Path>,
+    mut progress: impl FnMut(u32, u32),
 ) -> Result<Check, String> {
+    let mut notes = Vec::new();
+    if let Some(film) = film {
+        let long = video::probe(film)?.duration;
+        if (long - stage.duration()).abs() > 0.1 {
+            return Err(format!(
+                "{} is {long:.2}s long and the stage {:.2}s: it is no film of all of it",
+                film.display(),
+                stage.duration()
+            ));
+        }
+        let changed = |path: &Path| path.metadata().and_then(|about| about.modified()).ok();
+        if changed(film) < changed(&stage.dir.join(name)) {
+            notes.push(
+                "the film is older than the page: it may flash or stand still elsewhere"
+                    .to_string(),
+            );
+        }
+    }
     let footage = Arc::new(Footage::open(stage)?);
     let open = |footage: &Arc<Footage>| {
         let mut page = Page::on(stage, name, footage)?;
@@ -148,11 +192,20 @@ pub fn check(
     if !faults.is_empty() {
         return Err(broken(&faults));
     }
+    // What it says is asked of a page that draws nothing on its canvases, which is most of the
+    // work. One that cannot do without its pictures gets them back.
+    let blind = Cell::new(true);
+    page.chrome.run("__blind()")?;
     // Each page counts its blocks from nought.
     let opened = Cell::new(0);
     let anew = || {
         opened.set(opened.get() + 1);
-        open(&footage)
+        let mut page = open(&footage)?;
+        if blind.get() {
+            page.seek(0.0)?;
+            page.chrome.run("__blind()")?;
+        }
+        Ok(page)
     };
     let step = ((every * stage.fps()).round() as u32).max(1);
     let mut text: Vec<Text> = Vec::new();
@@ -162,25 +215,29 @@ pub fn check(
     let mut said: Vec<Said> = Vec::new();
     let mut told = false;
     let mut telling: Vec<Told> = Vec::new();
-    let mut notes = Vec::new();
     // What each text says, and for how long.
     let mut lives: Vec<Life> = Vec::new();
     let mut alive: Vec<usize> = Vec::new();
     // What is to be measured in which frame.
     let mut asked: Vec<Vec<Due>> = Vec::new();
-    // Moments to come back to once the whole page has been through.
-    let again = [1, 2, 3, 4, 5, 6, 7, 8].map(|n| stage.frames * n / 9);
-    let mut before = Vec::new();
     for frame in 0..stage.frames {
         let time = f64::from(frame) / stage.fps();
-        let (blocks, words, shot) = surely(&mut page, anew, |page| {
-            page.seek(time)?;
+        let says = |page: &mut Page| {
+            // Nobody looks, so nothing waits for the screen.
+            let moved = page.chrome.run(&format!("__seek({time}, true)"));
+            moved.map_err(|e| format!("at {time:.3}s: {e}"))?;
             let mut blocks: Vec<Block> = read(page, "__blocks()")?;
             blocks.iter_mut().for_each(|b| b.id += opened.get() * ANEW);
             let words: Vec<Drawn> = read(page, "__said()")?;
-            let shot = again.contains(&frame).then(|| page.shot(time));
-            Ok((blocks, words, shot.transpose()?))
-        })?;
+            Ok((blocks, words))
+        };
+        let (blocks, words) = match surely(&mut page, anew, says) {
+            Err(_) if blind.replace(false) => {
+                page = anew()?;
+                surely(&mut page, anew, says)?
+            }
+            done => done?,
+        };
         told |= !words.is_empty();
         let mut tells: Vec<&str> = Vec::new();
         for word in words.iter().filter(|w| !w.drawn) {
@@ -211,7 +268,6 @@ pub fn check(
                 }),
             }
         }
-        before.extend(shot.map(|shot| (frame, shot)));
 
         let mut keys: Vec<Key> = Vec::new();
         for block in &blocks {
@@ -330,36 +386,39 @@ pub fn check(
         running = drew;
         alive = living;
         asked.push(due);
-        progress(frame + 1);
     }
     notes.extend(page.faults());
     let spoken = spoken(stage, &lives);
 
     let size = (stage.width, stage.height);
-    let mut flashes = Counter::new(stage.fps(), size);
-    let mut watch = Watch::new(stage.fps());
+    let mut frames = Frames::new(stage.fps(), size);
     let listening = {
         let (stage, name) = (stage.clone(), name.to_string());
         std::thread::spawn(move || viewer::silent(&stage, &name))
     };
+    let film = film.map(Path::to_path_buf);
+    let whole = film.is_none();
+    let playing = film.map(|film| std::thread::spawn(move || run(&film)));
+    let due: Vec<u32> = (0..stage.frames)
+        .filter(|frame| whole || !asked[*frame as usize].is_empty())
+        .collect();
+    let (mut done, all) = (0, due.len() as u32);
     share(
         stage,
-        &(0..stage.frames).collect::<Vec<_>>(),
+        &due,
         // So that each Chrome gets its share of the frames in which much is measured.
-        step.min(24) as usize,
+        if whole { step.min(24) as usize } else { 1 },
         open,
         |page, frame| {
             page.seek(f64::from(frame) / stage.fps())?;
-            let half = page.chrome.small(size, HALF)?.to_rgb8();
+            let half = whole.then(|| page.chrome.small(size, HALF));
+            let half = half.transpose()?.map(|half| half.to_rgb8());
             let due = &asked[frame as usize];
             let found = (!due.is_empty()).then(|| samples(page, stage, frame, due));
             Ok((half, found.transpose()?))
         },
         |frame, (half, found)| {
-            flashes.see(&half);
-            let [w, h] =
-                [half.width(), half.height()].map(|v| (f64::from(v) * SMALL).ceil() as u32);
-            watch.see(&imageops::thumbnail(&half, w, h));
+            half.iter().for_each(|half| frames.see(half));
             let (samples, blind) = found.unwrap_or_default();
             for ((_, life), found) in asked[frame as usize].iter().zip(samples) {
                 let Some((mut sample, area)) = found else {
@@ -377,7 +436,8 @@ pub fn check(
                 it.samples.push(sample);
             }
             notes.extend(blind.filter(|e| !notes.contains(e)));
-            progress(stage.frames + frame + 1);
+            done += 1;
+            progress(done, all);
             Ok(())
         },
     )?;
@@ -385,7 +445,11 @@ pub fn check(
     let (silent, wrong) = heard.map_err(|_| "listening stopped early".to_string())?;
     notes.extend(wrong);
     let (brief, small) = viewer::lines(lines(stage, &text, &lives, &spoken));
-    let (still, empty) = watch.done();
+    if let Some(playing) = playing {
+        let seen = playing.join();
+        frames = seen.map_err(|_| "reading the film stopped early".to_string())??;
+    }
+    let (still, empty) = frames.watch.done();
     let missed = Missed {
         brief,
         small,
@@ -394,9 +458,16 @@ pub fn check(
         silent,
     };
 
-    for (frame, first) in before.iter().rev() {
-        let time = f64::from(*frame) / stage.fps();
-        let second = surely(&mut page, anew, |page| page.shot(time))?;
+    // Moments a page of its own goes through, and back.
+    blind.set(false);
+    page = anew()?;
+    let again = [1, 2, 3, 4, 5, 6, 7, 8].map(|n| f64::from(stage.frames * n / 9) / stage.fps());
+    let mut before = Vec::new();
+    for time in again {
+        before.push((time, surely(&mut page, anew, |page| page.shot(time))?));
+    }
+    for (time, first) in before.iter().rev() {
+        let second = surely(&mut page, anew, |page| page.shot(*time))?;
         let pairs = first.as_raw().iter().zip(second.as_raw());
         let off = pairs.filter(|(a, b)| a.abs_diff(**b) > 8).count();
         if off * 10_000 > first.as_raw().len() {
@@ -441,7 +512,7 @@ pub fn check(
         text,
         words: words(stage, &said),
         unread: canvases > 0 && !told,
-        flashes: flashes.found,
+        flashes: frames.flashes.found,
         missed,
         notes,
     })
