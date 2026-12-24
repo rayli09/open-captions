@@ -42,9 +42,9 @@
   const OPS = ["source-over", "destination-out", "destination-in", "source-in", "source-atop", "destination-over", "lighter", "xor", "copy", "source-out", "destination-atop", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion"];
 
   const frame = new List();
-  let masks = 0, canvases = 0;
-  window.__frame = () => { const n = frame.n; frame.n = 0; masks = 0; return frame.data.subarray(0, n); };
-  window.__flush = (canvas) => { canvas.__context?.flush(); };
+  let canvases = 0;
+  // Hands over what is drawn so far. The chip has it in order; nobody waits for it.
+  const send = () => { if (frame.n) { const n = frame.n; frame.n = 0; native.submit(frame.data.subarray(0, n)); } };
 
   // ---- Colours ----
   const NAMES = { black: "#000", white: "#fff", red: "#f00", green: "#008000", blue: "#00f", transparent: "#0000", yellow: "#ff0", none: "#0000", gray: "#808080", grey: "#808080" };
@@ -184,7 +184,7 @@
   const UNSET = { ...font("10px Helvetica") };
 
   class Context2D {
-    #font = UNSET; #saved = []; #m = [1, 0, 0, 1, 0, 0]; #clip; #trace = new Trace(); #list = new List(); #readers = new Set(); #dashes = []; #again = false;
+    #font = UNSET; #saved = []; #m = [1, 0, 0, 1, 0, 0]; #clip; #trace = new Trace(); #list = new List(); #readers = new Set(); #dashes = []; #again = false; #lists = 0; #masks = 0;
     constructor(canvas) { this.canvas = canvas; this.id = canvases++; this.size(); }
     size() { check("canvas", { width: this.canvas.width, height: this.canvas.height }); this.#list.n = 0; this.#put(CLEAR, 4, this.canvas.width, this.canvas.height); this.#plain(); }
     #plain() { Object.assign(this, PLAIN); this.#font = UNSET; this.#saved = []; this.#dashes = []; this.#m = [1, 0, 0, 1, 0, 0]; this.#clip = { box: [0, 0, this.canvas.width, this.canvas.height], masks: [] }; this.#trace = new Trace(); }
@@ -195,7 +195,10 @@
     // What others have still to read from this canvas must be read before it changes.
     #before() { if (this.#readers.size) { for (const r of this.#readers) r.flush(); this.#readers.clear(); } }
     #put(...numbers) { const l = this.#list; l.room(numbers.length); l.data.set(numbers, l.n); l.n += numbers.length; }
-    flush() { if (this.#list.n) { frame.room(5); frame.data.set([TARGET, 5, this.id, this.canvas.width, this.canvas.height], frame.n); frame.n += 5; frame.add(this.#list); this.#list.n = 0; } }
+    flush() { if (this.#list.n) { frame.room(5); frame.data.set([TARGET, 5, this.id, this.canvas.width, this.canvas.height], frame.n); frame.n += 5; frame.add(this.#list); this.#list.n = 0; this.#lists++; this.#masks = 0; } }
+    // Somebody is about to draw this canvas, as it is now. taken: he has, on the chip.
+    give(reader) { this.flush(); if (reader) this.#readers.add(reader); else send(); }
+    get how() { return 0; }
 
     save() { check("save", { depth: this.#saved.length + 1 }); const s = { m: this.#m, clip: this.#clip, font: this.#font, dashes: this.#dashes }; for (const k in PLAIN) s[k] = this[k]; this.#saved.push(s); }
     restore() { const s = this.#saved.pop(); if (!s) return; this.#m = s.m; this.#clip = s.clip; this.#font = s.font; this.#dashes = s.dashes; for (const k in PLAIN) this[k] = s[k]; }
@@ -242,10 +245,11 @@
       const op = OPS.indexOf(this.globalCompositeOperation), { box, masks } = this.#clip, l = this.#list, n = 2 + HEAD + more;
       if (op < 0) missing("globalCompositeOperation", this.globalCompositeOperation);
       if (masks.length > 4) missing("clip", "more than four clips that are not rectangles");
+      for (const m of masks) if (m.list !== this.#lists) { m.list = this.#lists; const id = m.id = this.#masks++, { rule, v } = m; this.#put(MASK, 4 + v.length, id, rule === "evenodd" ? 1 : 0, ...v); }   // the clip's mask has to be in the same list
       const c = colour(style); l.room(n); const d = l.data; let i = l.n;
       d[i++] = code; d[i++] = n; d[i++] = c[0]; d[i++] = c[1]; d[i++] = c[2]; d[i++] = c[3] * this.globalAlpha; d[i++] = op;
       d[i++] = box[0]; d[i++] = box[1]; d[i++] = box[2]; d[i++] = box[3]; d[i++] = masks.length;
-      for (let k = 0; k < 4; k++) d[i++] = masks[k] ?? -1;
+      for (let k = 0; k < 4; k++) d[i++] = masks[k]?.id ?? -1;
       d[i] = d[i + 1] = 0; i += HEAD - 14; l.n += n; return i;
     }
     #box(b, style) {
@@ -280,7 +284,7 @@
       { const { frame, box, plain, sides } = this.#trace; if (plain && frame && !box && Math.min(sides.width, sides.height) < 2) refuse("clip", "a turned rectangle thinner than two pixels"); }
       const { box, masks: own } = this.#clip, t = this.#trace, b = t.box ?? (t.v.length ? null : [0, 0, 0, 0]);
       if (b) { this.#clip = { box: [Math.max(box[0], b[0]), Math.max(box[1], b[1]), Math.min(box[2], b[2]), Math.min(box[3], b[3])], masks: own }; return; }
-      this.#before(); const id = masks++; this.#put(MASK, 4 + t.v.length, id, rule === "evenodd" ? 1 : 0, ...t.v); this.#clip = { box, masks: [...own, id] };
+      this.#clip = { box, masks: [...own, { rule, v: t.v, list: -1 }] };
     }
     #pen() { const m = this.#m, k = this.#dashes; return [this.lineWidth, Math.max(0, CAPS.indexOf(this.lineCap)), Math.max(0, JOINS.indexOf(this.lineJoin)), this.miterLimit, this.lineDashOffset, m[0], m[1], m[2], m[3], k.length, ...k]; }
     #width() { const m = this.#m, w = this.lineWidth, a = w * Math.hypot(m[0], m[1]), b = w * Math.hypot(m[2], m[3]); check("lineWidth", { pixels: Math.min(a, b) }); check("lineWidth", { pixels: Math.max(a, b) }); check("lineCap", { value: this.lineCap }); check("lineJoin", { value: this.lineJoin }); check("miterLimit", { value: this.miterLimit }); if (this.#dashes.length) check("setLineDash", { count: this.#dashes.length }); if (this.lineDashOffset) check("lineDashOffset", { value: this.lineDashOffset }); }
@@ -345,9 +349,9 @@
       if (source === this) missing("drawImage", "a canvas drawn on itself");
       { const m = this.#m, [ox, oy] = this.#at(x, y), whole = (v) => Math.abs(v - Math.round(v)) < 1e-6, same = kind(m) === "plain" && Math.abs(m[0] - 1) < 1e-9 && w === sw && h === sh; check("drawImage", { size: same ? "as it is" : "scaled or turned", place: whole(ox) && whole(oy) && whole(sx) && whole(sy) ? "whole pixels" : "part pixels", width: Math.abs(sw), height: Math.abs(sh), mixing: this.globalCompositeOperation });
         if (sx < 0 || sy < 0 || sx + sw > from.width || sy + sh > from.height) refuse("drawImage", "a part that lies outside the picture"); if (!(w >= 0 && h >= 0 && sw >= 0 && sh >= 0)) refuse("drawImage", "a negative size"); }
-      source.flush(); source.#readers.add(this);
-      const m = this.#m, i = this.#head(IMAGE, 15, "#000"), d = this.#list.data;
-      d.set([source.id, sx, sy, sw, sh, x, y, w, h, ...m], i);
+      source.give(this);
+      const m = this.#m, i = this.#head(IMAGE, 17, "#000"), d = this.#list.data;
+      d.set([source.id, sx, sy, sw, sh, x, y, w, h, ...m, source.how, from.height], i);
     }
     getImageData() { missing("getImageData"); }
     putImageData() { missing("putImageData"); }
@@ -371,12 +375,18 @@
     constructor() { super("canvas"); }
     get width() { return this.#w; } set width(v) { this.#w = v | 0; this.__context?.reset(); }
     get height() { return this.#h; } set height(v) { this.#h = v | 0; this.__context?.reset(); }
-    getContext(kind) { if (kind !== "2d") missing(kind); check("canvas", { width: this.#w, height: this.#h }); return this.__context ??= new Context2D(this); }
+    getContext(kind, asked) {
+      const known = { "2d": 0, webgl: 1, "experimental-webgl": 1, webgl2: 2 }[kind]; if (known === undefined) return kind === "bitmaprenderer" ? missing(kind) : null;
+      check("canvas", { width: this.#w, height: this.#h });
+      if (!this.__context) { this.__kind = known; this.__context = known ? window.__inside.webgl(this, known, asked) : new Context2D(this); }
+      return this.__kind === known ? this.__context : null;
+    }
   }
   window.window = window; window.self = window;
-  window.HTMLCanvasElement = Canvas; window.HTMLImageElement = class {}; window.WebGLRenderingContext = class {}; window.WebGL2RenderingContext = class {};
+  window.HTMLCanvasElement = Canvas; window.HTMLImageElement = class {}; 
   window.OffscreenCanvas = function (w, h) { const c = new Canvas(); c.width = w; c.height = h; return c; };
   for (const name of ["Path2D", "ImageData"]) window[name] = class { constructor() { missing(name === "ImageData" ? "createImageData" : name); } };
+  window.location = { pathname: "/index.html", href: "http://stage.localhost/index.html", origin: "http://stage.localhost", search: "", hash: "" };
   window.performance = {};
   window.CSSStyleSheet = class { replaceSync() {} };
   window.requestAnimationFrame = (fn) => { Promise.resolve().then(fn); return 0; };
@@ -406,5 +416,17 @@
     }
     return scripts.join("\n;\n");
   };
-  window.__picture = () => { picture.__context.flush(); return picture.__context.id; };
+  // The page's picture at this moment, and all that was drawn handed over.
+  let whole = null;
+  window.__picture = () => {
+    let shown = picture.__context;
+    if (shown.how) { whole ??= new Canvas(); whole.width = picture.width; whole.height = picture.height; const c = whole.__context ??= new Context2D(whole); c.drawImage(picture, 0, 0); shown.shown(); shown = c; }
+    shown.flush(); send(); return shown.id;
+  };
+  const same = (from) => from instanceof Canvas ? from.__context : null;
+  window.__inside = { refuse, missing, check, frames: {
+    canvas: () => canvases++, send,
+    picture(from) { const c = same(from); return c && { id: c.id, how: c.how, give: () => c.give(null), taken() {} }; },
+    pixels: () => missing("texImage2D", "a picture as numbers"),
+  } };
 })();

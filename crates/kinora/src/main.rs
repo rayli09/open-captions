@@ -8,35 +8,54 @@ mod mac;
 mod path;
 mod stroke;
 
-use std::{process::ExitCode, time::{Duration, Instant}};
+use std::{cell::RefCell, process::ExitCode, time::{Duration, Instant}};
+
+/// The engine and what it has done so far. The page calls it while it draws, as often as it has to.
+#[derive(Default)]
+struct Drawing { engine: engine::Engine, reading: Duration, handing: Duration, shapes: usize, edges: usize }
+thread_local! { static DRAWING: RefCell<Drawing> = RefCell::default(); }
+
+/// Takes a list of canvas.js's. 0: all went well.
+#[unsafe(no_mangle)]
+extern "C" fn kinora_submit(list: *const f32, n: usize) -> i32 {
+    let list = unsafe { std::slice::from_raw_parts(list, n) };
+    DRAWING.with_borrow_mut(|d| {
+        let t = Instant::now();
+        let read = d.engine.read(list);
+        d.reading += t.elapsed();
+        let t = Instant::now();
+        let e = &d.engine;
+        let done = read.and_then(|()| mac::submit(&e.edges, &e.shapes, &e.passes, e.used as u32));
+        d.handing += t.elapsed();
+        d.shapes += e.shapes.len() / engine::SHAPE;
+        d.edges += e.edges.len() / engine::EDGE;
+        i32::from(done.is_err())
+    })
+}
 
 fn run(stage: &str, out: &str, stage_js: &str) -> Result<(), mac::Failed> {
     let start = Instant::now();
     let stage_js = std::fs::read_to_string(stage_js).map_err(|e| { eprintln!("{stage_js}: {e}"); mac::Failed })?;
     mac::gpu(include_str!("draw.metal"))?;
-    let about = mac::page(stage, &stage_js, concat!("globalThis.__proven = ", include_str!("proven.json"), ";\n", include_str!("canvas.js")))?;
+    let about = mac::page(stage, &stage_js, concat!("globalThis.__proven = ", include_str!("proven.json"), ";\n", include_str!("canvas.js"), "\n;globalThis.__gl = ", include_str!("gl.json"), ";\n", include_str!("gl.js")))?;
     mac::video(out, &about)?;
     let ready = start.elapsed();
-    let (mut engine, mut list) = (engine::Engine::default(), Vec::new());
-    let (mut script, mut drawing, mut hand_over, mut shapes, mut edges) = (Duration::ZERO, Duration::ZERO, Duration::ZERO, 0, 0);
+    let (mut page, mut show) = (Duration::ZERO, Duration::ZERO);
     for f in 0..about.frames {
         let t = Instant::now();
-        let shown = mac::draw(f64::from(f) / about.fps, &mut list)?;
-        script += t.elapsed();
+        let shown = mac::draw(f64::from(f) / about.fps)?;
+        page += t.elapsed();
         let t = Instant::now();
-        engine.read(&list)?;
-        drawing += t.elapsed();
-        let t = Instant::now();
-        mac::frame(f, &engine.edges, &engine.shapes, &engine.passes, engine.used as u32, shown)?;
-        hand_over += t.elapsed();
-        shapes += engine.shapes.len() / engine::SHAPE;
-        edges += engine.edges.len() / engine::EDGE;
+        mac::show(f, shown)?;
+        show += t.elapsed();
     }
     let [waiting, chip, writer, tail] = mac::finish()?.map(Duration::from_secs_f64);
-    for (name, time) in [("getting ready", ready), ("page's script", script), ("engine", drawing), ("handing to the chip", hand_over), ("  of that, waiting", waiting), ("tail of the video", tail), ("chip's own drawing", chip), ("writer's queue", writer), ("whole", start.elapsed())] {
-        eprintln!("{name:20} {:6} ms", time.as_millis());
-    }
-    eprintln!("{} frames, {shapes} shapes, {edges} edges", about.frames);
+    DRAWING.with_borrow(|d| {
+        for (name, time) in [("getting ready", ready), ("page's script", page.saturating_sub(d.reading + d.handing)), ("engine", d.reading), ("handing to the chip", d.handing + show), ("  of that, waiting", waiting), ("tail of the video", tail), ("chip's own drawing", chip), ("writer's queue", writer), ("whole", start.elapsed())] {
+            eprintln!("{name:20} {:6} ms", time.as_millis());
+        }
+        eprintln!("{} frames, {} shapes, {} edges", about.frames, d.shapes, d.edges);
+    });
     Ok(())
 }
 

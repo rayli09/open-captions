@@ -1,15 +1,14 @@
 // What macOS only offers through Objective-C or blocks, behind plain C calls for Rust:
 // JavaScriptCore, Core Text, Metal and VideoToolbox. No drawing decisions are made here.
+#import "mac.h"
 #import <AVFoundation/AVFoundation.h>
 #import <CoreText/CoreText.h>
 #import <ImageIO/ImageIO.h>
-#import <JavaScriptCore/JavaScriptCore.h>
-#import <Metal/Metal.h>
 #import <VideoToolbox/VideoToolbox.h>
 #include <mach/mach_time.h>
 
 static NSString *text(const uint8_t *p, size_t n) { return [[NSString alloc] initWithBytes:p length:n encoding:NSUTF8StringEncoding]; }
-static int wrong(NSString *what) { fprintf(stderr, "%s\n", what.UTF8String); return -1; }
+int wrong(NSString *what) { fprintf(stderr, "%s\n", what.UTF8String); return -1; }
 double mac_now(void) { static mach_timebase_info_data_t b; if (!b.denom) mach_timebase_info(&b); return mach_absolute_time() * 1e-9 * b.numer / b.denom; }
 
 // ---- Fonts ----
@@ -96,8 +95,13 @@ int64_t mac_outline(int f, uint32_t glyph, float *out, size_t room) {
 
 // ---- The page ----
 static NSString *stills; static double fps_;
-static JSContext *page; static JSValue *seek, *picture, *take; static NSString *fault;
-static id<MTLDevice> gpu;
+JSContext *page; static JSValue *seek, *picture; static NSString *fault;
+id<MTLDevice> gpu;
+int kinora_submit(const float *list, size_t n);   // main.rs: the engine
+static JSValueRef submit(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) {
+  JSObjectRef o = (JSObjectRef)v[0]; const float *list = (float *)((char *)JSObjectGetTypedArrayBytesPtr(c, o, NULL) + JSObjectGetTypedArrayByteOffset(c, o, NULL));
+  if (kinora_submit(list, JSObjectGetTypedArrayLength(c, o, NULL)) && !fault) fault = @"the engine could not draw this"; return JSValueMakeUndefined(c);
+}
 int mac_page(const uint8_t *dir, size_t dn, const uint8_t *stage_js, size_t sn, const uint8_t *canvas_js, size_t cn, float *about, size_t about_n) { @autoreleasepool {
   NSString *folder = text(dir, dn), *(^read)(NSString *) = ^(NSString *p) { return [NSString stringWithContentsOfFile:p encoding:NSUTF8StringEncoding error:nil]; };
   NSData *raw = [NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:@"stage.json"]]; if (!raw) return wrong(@"no stage.json in this folder");
@@ -105,37 +109,33 @@ int mac_page(const uint8_t *dir, size_t dn, const uint8_t *stage_js, size_t sn, 
   double fps = [rate[0] doubleValue] / [rate[1] doubleValue], frames = [s[@"frames"] doubleValue];
   NSDictionary *clip = @{@"words": s[@"words"], @"width": s[@"width"], @"height": s[@"height"], @"footage": @{@"width": s[@"footage"][0], @"height": s[@"footage"][1]}, @"fps": @(fps), @"frames": s[@"frames"], @"duration": @(frames / fps), @"layers": @[], @"look": NSNull.null, @"tracks": @{}, @"sound": NSNull.null};
   about[0] = [s[@"width"] floatValue]; about[1] = [s[@"height"] floatValue]; about[2] = fps; about[3] = frames;
-  page = [JSContext new]; page.exceptionHandler = ^(JSContext *c, JSValue *e) { fault = [NSString stringWithFormat:@"%@ (%@)", e, e[@"stack"]]; };
+  page = [JSContext new]; page.exceptionHandler = ^(JSContext *c, JSValue *e) { fault = [NSString stringWithFormat:@"%@ (line %@:%@, %@)", e, e[@"line"], e[@"column"], e[@"stack"]]; };
   JSValue *native = [JSValue valueWithNewObjectInContext:page]; page[@"native"] = native;
   native[@"face"] = ^(NSString *family, int weight, int italic) { return face(family, weight, italic); };
   native[@"shape"] = ^(int f, double size, NSString *t, double gap) { return shape(f, size, t, gap); };
-  [page evaluateScript:text(canvas_js, cn)];
+  native[@"submit"] = [JSValue valueWithJSValueRef:JSObjectMakeFunctionWithCallback(page.JSGlobalContextRef, NULL, submit) inContext:page]; gl_page(native);
+  [page evaluateScript:text(canvas_js, cn)]; if (fault) return wrong(fault);
   NSString *json = [[NSString alloc] initWithData:[NSJSONSerialization dataWithJSONObject:clip options:0 error:nil] encoding:NSUTF8StringEncoding];
   // The footage is left out: a page that asks for it is refused.
   [page evaluateScript:[text(stage_js, sn) stringByReplacingOccurrencesOfString:@"__CLIP__" withString:json]];
   JSValue *code = [page[@"__page"] callWithArguments:@[read([folder stringByAppendingPathComponent:@"index.html"]) ?: @""]];
   if (!fault) [page evaluateScript:code.toString];
   if (fault) return wrong(fault);
-  seek = [page evaluateScript:@"((t) => { globalThis.__fault = null; __seek(t).then(() => {}, (e) => { __fault = `${e.message}\\n${e.stack}`; }); })"]; picture = page[@"__picture"]; take = page[@"__frame"];
+  seek = [page evaluateScript:@"((t) => { globalThis.__fault = null; __seek(t).then(() => {}, (e) => { __fault = `${e.message}\\n${e.stack}`; }); })"]; picture = page[@"__picture"];
   return 0;
 } }
-// Moves the page to a time and copies out what it drew. Gives how many numbers that is, which may be more than there is room for.
-static JSValueRef list; static float *list_at; static size_t list_n;
-int64_t mac_draw(double time, uint32_t *canvas) { @autoreleasepool {
+// Moves the page to a time, which hands what it draws to the engine. canvas: the one that is the picture.
+int mac_draw(double time, uint32_t *shown) { @autoreleasepool {
   [seek callWithArguments:@[@(time)]];
   JSValue *bad = page[@"__fault"]; if (bad.isString) fault = bad.toString;
+  if (!fault) *shown = [picture callWithArguments:@[]].toUInt32;
   NSString *said = [page evaluateScript:@"__console()"].toString; if (said.length) fprintf(stderr, "%s\n", said.UTF8String);
   // What lies outside the proven ranges (src/proven.json): a video stops here, a folder of pictures tells and goes on.
   NSString *no = [page evaluateScript:@"__refused()"].toString; for (NSString *l in no.length ? [no componentsSeparatedByString:@"\n"] : @[]) fprintf(stderr, "refused %05.0f %s\n", round(time * fps_), l.UTF8String);
   if (no.length && !stills) return -1;
-  if (fault) { wrong([NSString stringWithFormat:@"at %.3f s: %@", time, fault]); if (!stills) return -1; fault = nil; }   // a folder of pictures shows how far each got
-  *canvas = [picture callWithArguments:@[]].toUInt32;
-  JSValue *l = [take callWithArguments:@[]]; if (fault) return wrong(fault);
-  JSContextRef c = page.JSGlobalContextRef; JSObjectRef o = (JSObjectRef)l.JSValueRef;
-  list_at = (float *)((char *)JSObjectGetTypedArrayBytesPtr(c, o, NULL) + JSObjectGetTypedArrayByteOffset(c, o, NULL)); list_n = JSObjectGetTypedArrayLength(c, o, NULL);
-  return list_n;
+  if (fault) { wrong([NSString stringWithFormat:@"at %.3f s: %@", time, fault]); if (!stills) return -1; fault = nil; *shown = [picture callWithArguments:@[]].toUInt32; }   // a folder of pictures shows how far each got
+  return 0;
 } }
-void mac_take(float *out, size_t n) { memcpy(out, list_at, MIN(n, list_n) * sizeof(float)); }
 
 // ---- The graphics chip ----
 #define ALIVE 8
@@ -143,10 +143,12 @@ enum { SHEET_W = 4096, SHEET_H = 16384, LETTERS = 4096 };
 typedef struct { uint32_t canvas, width, height, clear, first, count; int32_t source; uint32_t sampled; } Pass;
 static id<MTLCommandQueue> queue; static id<MTLRenderPipelineState> edge_way, shape_way, four_way, split_way, mean_way; static id<MTLComputePipelineState> plane_way;
 static id<MTLTexture> sheet, letters; static NSMutableDictionary<NSNumber *, id<MTLTexture>> *canvases;
-static id<MTLBuffer> kept[ALIVE][2]; static int turn; static dispatch_semaphore_t room; static double gpu_time;
+static id<MTLBuffer> kept[ALIVE]; static size_t kept_n; static int turn; static dispatch_semaphore_t room; static double gpu_time, wait_time; static _Atomic int failed;
+static id<MTLCommandBuffer> work;   // what is drawn and not yet sent off
+id<MTLSharedEvent> drawn; uint64_t sent;
 
 int mac_gpu(const uint8_t *source, size_t n) { @autoreleasepool {
-  gpu = MTLCreateSystemDefaultDevice(); queue = [gpu newCommandQueue]; canvases = [NSMutableDictionary new]; room = dispatch_semaphore_create(ALIVE - 1);
+  gpu = MTLCreateSystemDefaultDevice(); queue = [gpu newCommandQueue]; canvases = [NSMutableDictionary new]; drawn = [gpu newSharedEvent]; room = dispatch_semaphore_create(ALIVE - 1);
   NSError *e; id<MTLLibrary> lib = [gpu newLibraryWithSource:text(source, n) options:nil error:&e]; if (!lib) return wrong(e.localizedDescription);
   MTLRenderPipelineDescriptor *d = [MTLRenderPipelineDescriptor new];
   d.vertexFunction = [lib newFunctionWithName:@"edge_vertex"]; d.fragmentFunction = [lib newFunctionWithName:@"edge_fragment"];
@@ -193,7 +195,7 @@ int mac_keep(const uint8_t *bytes, int w, int h, int32_t *place, size_t n) {
   place[0] = x; place[1] = y; x += w; row = MAX(row, h); return 0;
 }
 // Empties the letter sheet, once no frame that is still being drawn reads it.
-void mac_new_letters(void) { for (int i = 1; i < ALIVE; i++) dispatch_semaphore_wait(room, DISPATCH_TIME_FOREVER); for (int i = 1; i < ALIVE; i++) dispatch_semaphore_signal(room); x = y = row = 0; }
+void mac_new_letters(void) { mac_commit(); for (int i = 1; i < ALIVE; i++) dispatch_semaphore_wait(room, DISPATCH_TIME_FOREVER); for (int i = 1; i < ALIVE; i++) dispatch_semaphore_signal(room); x = y = row = 0; }
 static int ink_of(int f, double size, float a, float b, float c, float d, uint32_t glyph, float sub_x, float sub_y, int32_t *where) {
   static uint32_t *ground; static CGContextRef draw; enum { N = 320 };
   if (!draw) { ground = calloc(N * N, 4); CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB(); draw = CGBitmapContextCreate(ground, N, N, 8, N * 4, rgb, kCGBitmapByteOrder32Host | (CGBitmapInfo)kCGImageAlphaNoneSkipFirst); CGColorSpaceRelease(rgb);
@@ -225,7 +227,7 @@ int mac_ink(int f, double size, uint32_t glyph, uint8_t *out, size_t room, int32
 
 // ---- The video ----
 static AVAssetWriter *writer; static AVAssetWriterInput *track; static AVAssetWriterInputPixelBufferAdaptor *into; static CVMetalTextureCacheRef cache;
-static dispatch_queue_t order; static double wait_time, write_time; static _Atomic int failed;
+static dispatch_queue_t order; static double write_time;
 int mac_video(const uint8_t *path, size_t n, uint32_t w, uint32_t h, double fps) { @autoreleasepool {
   NSString *out = text(path, n); fps_ = fps; order = dispatch_queue_create("frames", DISPATCH_QUEUE_SERIAL);
   if (![out.pathExtension isEqual:@"mp4"]) { stills = out; [NSFileManager.defaultManager createDirectoryAtPath:out withIntermediateDirectories:YES attributes:nil error:nil]; return 0; }
@@ -249,11 +251,13 @@ static void save(id<MTLTexture> t, NSString *path) {
   CGImageDestinationRef d = CGImageDestinationCreateWithURL((CFURLRef)[NSURL fileURLWithPath:path], CFSTR("public.png"), 1, NULL); CGImageDestinationAddImage(d, i, NULL); if (!CGImageDestinationFinalize(d)) failed = 1;
   CFRelease(d); CGImageRelease(i); CGContextRelease(c); CGColorSpaceRelease(rgb); free(raw); dispatch_semaphore_signal(hands); } });
 }
-static id<MTLTexture> canvas(uint32_t number, uint32_t w, uint32_t h) {
-  id<MTLTexture> t = canvases[@(number)]; if (t && (!w || (t.width == w && t.height == h))) return t;
-  MTLTextureDescriptor *d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm width:w height:h mipmapped:NO]; d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead; d.storageMode = stills ? MTLStorageModeShared : MTLStorageModePrivate;
+static id<MTLTexture> made(uint32_t number, uint32_t w, uint32_t h, MTLPixelFormat form) {
+  id<MTLTexture> t = canvases[@(number)]; if (t && (!w || (t.width == w && t.height == h))) return t; if (!w) return nil;
+  MTLTextureDescriptor *d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:form width:w height:h mipmapped:NO]; d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead; d.storageMode = stills ? MTLStorageModeShared : MTLStorageModePrivate;
   return canvases[@(number)] = [gpu newTextureWithDescriptor:d];
 }
+id<MTLTexture> canvas(uint32_t number, uint32_t w, uint32_t h) { return made(number, w, h, MTLPixelFormatBGRA8Unorm); }
+id<MTLTexture> gl_canvas(uint32_t number, uint32_t w, uint32_t h) { return made(number, w, h, MTLPixelFormatRGBA8Unorm); }
 // Four colours a pixel, which are never written to memory.
 static NSArray<id<MTLTexture>> *four(NSUInteger w, NSUInteger h) {
   static NSMutableDictionary<NSNumber *, NSArray *> *made; if (!made) made = [NSMutableDictionary new];
@@ -261,17 +265,30 @@ static NSArray<id<MTLTexture>> *four(NSUInteger w, NSUInteger h) {
   MTLTextureDescriptor *d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm width:w height:h mipmapped:NO]; d.usage = MTLTextureUsageRenderTarget; d.storageMode = MTLStorageModeMemoryless;
   return made[key] = @[[gpu newTextureWithDescriptor:d], [gpu newTextureWithDescriptor:d], [gpu newTextureWithDescriptor:d], [gpu newTextureWithDescriptor:d]];
 }
-static id<MTLBuffer> fill(int slot, const void *p, size_t n) {
-  if (kept[turn][slot].length < n) kept[turn][slot] = [gpu newBufferWithLength:n * 2 + 4096 options:MTLResourceStorageModeShared];
-  memcpy(kept[turn][slot].contents, p, n); return kept[turn][slot];
+// Work on the chip that is still open. WebGL's own is waited for first.
+static id<MTLCommandBuffer> opened(void) {
+  if (!work) { double t = mac_now(); dispatch_semaphore_wait(room, DISPATCH_TIME_FOREVER); wait_time += mac_now() - t; turn = (turn + 1) % ALIVE; kept_n = 0; work = [queue commandBuffer]; }
+  if (gl_sent > gl_awaited) { gl_awaited = gl_sent; [work encodeWaitForEvent:gl_drawn value:gl_sent]; }
+  return work;
 }
-// One whole frame: the edges, the shapes, the video's planes. edges: 12 numbers each. shapes: 52 each.
-int mac_frame(int64_t frame, const float *edges, size_t en, const float *shapes, size_t sn, const uint32_t *passes, size_t pn, uint32_t used, uint32_t shown) { @autoreleasepool {
-  double t = mac_now(); dispatch_semaphore_wait(room, DISPATCH_TIME_FOREVER); wait_time += mac_now() - t; if (failed) return wrong(@"a frame failed");
-  turn = (turn + 1) % ALIVE; id<MTLBuffer> eb = fill(0, edges, en * 4), sb = fill(1, shapes, sn * 4); id<MTLCommandBuffer> work = [queue commandBuffer];
+void mac_commit(void) {
+  if (!work) return;
+  [work encodeSignalEvent:drawn value:++sent];
+  [work addCompletedHandler:^(id<MTLCommandBuffer> w) { if (w.error) { wrong(w.error.description); failed = 1; } gpu_time += w.GPUEndTime - w.GPUStartTime; dispatch_semaphore_signal(room); }];
+  [work commit]; work = nil;
+}
+// Numbers for the chip, kept until its work is done. from: where they begin in the buffer.
+static id<MTLBuffer> fill(const void *p, size_t n, size_t *from) {
+  if (kept[turn].length < kept_n + n) { kept[turn] = [gpu newBufferWithLength:(kept_n + n) * 2 + 4096 options:MTLResourceStorageModeShared]; kept_n = 0; }
+  *from = kept_n; memcpy((char *)kept[turn].contents + kept_n, p, n); kept_n = (kept_n + n + 255) & ~255; return kept[turn];
+}
+// What the engine made of a list: the edges, the shapes. edges: 12 numbers each. shapes: 52 each.
+int mac_submit(const float *edges, size_t en, const float *shapes, size_t sn, const uint32_t *passes, size_t pn, uint32_t used) { @autoreleasepool {
+  if (failed) return wrong(@"a frame failed");
+  opened(); size_t ef, sf; id<MTLBuffer> eb = fill(edges, en * 4, &ef), sb = fill(shapes, sn * 4, &sf);
   if (used) {
     MTLRenderPassDescriptor *d = [MTLRenderPassDescriptor new]; d.colorAttachments[0].texture = sheet; d.colorAttachments[0].loadAction = MTLLoadActionClear; d.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0); d.colorAttachments[0].storeAction = MTLStoreActionStore; d.renderTargetWidth = SHEET_W; d.renderTargetHeight = used;
-    id<MTLRenderCommandEncoder> r = [work renderCommandEncoderWithDescriptor:d]; float size[2] = {SHEET_W, used}; [r setRenderPipelineState:edge_way]; [r setVertexBuffer:eb offset:0 atIndex:0]; [r setVertexBytes:size length:8 atIndex:1];
+    id<MTLRenderCommandEncoder> r = [work renderCommandEncoderWithDescriptor:d]; float size[2] = {SHEET_W, used}; [r setRenderPipelineState:edge_way]; [r setVertexBuffer:eb offset:ef atIndex:0]; [r setVertexBytes:size length:8 atIndex:1];
     if (en) [r drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4 instanceCount:en / 12]; [r endEncoding];
   }
   const Pass *p = (const Pass *)passes; size_t n = pn * 4 / sizeof(Pass);
@@ -283,26 +300,28 @@ int mac_frame(int64_t frame, const float *edges, size_t en, const float *shapes,
     if (sampled) for (k = 0; k < 4; k++) { c = d.colorAttachments[k]; c.texture = four(to.width, to.height)[k]; c.storeAction = MTLStoreActionDontCare; c.loadAction = p[i].clear ? MTLLoadActionClear : MTLLoadActionDontCare; c.clearColor = MTLClearColorMake(0, 0, 0, 0); }
     id<MTLRenderCommandEncoder> r = [work renderCommandEncoderWithDescriptor:d]; float size[2] = {to.width, to.height};
     if (sampled && !p[i].clear) { [r setRenderPipelineState:split_way]; [r drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3]; }
-    [r setRenderPipelineState:sampled ? four_way : shape_way]; [r setVertexBuffer:sb offset:0 atIndex:0]; [r setVertexBytes:size length:8 atIndex:1]; [r setFragmentBuffer:sb offset:0 atIndex:0]; [r setFragmentTexture:sheet atIndex:0]; [r setFragmentTexture:letters atIndex:1];
+    [r setRenderPipelineState:sampled ? four_way : shape_way]; [r setVertexBuffer:sb offset:sf atIndex:0]; [r setVertexBytes:size length:8 atIndex:1]; [r setFragmentBuffer:sb offset:sf atIndex:0]; [r setFragmentTexture:sheet atIndex:0]; [r setFragmentTexture:letters atIndex:1];
     for (k = i; k < end; k++) { if (p[k].source >= 0) [r setFragmentTexture:canvases[@(p[k].source)] atIndex:2]; if (p[k].count) [r drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4 instanceCount:p[k].count baseInstance:p[k].first]; }
     if (sampled) { [r setRenderPipelineState:mean_way]; [r drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3]; }
     [r endEncoding]; i = end;
   }
-  id<MTLTexture> made = canvases[@(shown)]; CVPixelBufferRef image = NULL; CVMetalTextureRef light = NULL, tint = NULL;
-  if (!stills) {
-    if (CVPixelBufferPoolCreatePixelBuffer(NULL, into.pixelBufferPool, &image)) return wrong(@"no room for a frame of video"); size_t w = CVPixelBufferGetWidth(image), h = CVPixelBufferGetHeight(image);
-    CVMetalTextureCacheCreateTextureFromImage(NULL, cache, image, NULL, MTLPixelFormatR8Unorm, w, h, 0, &light); CVMetalTextureCacheCreateTextureFromImage(NULL, cache, image, NULL, MTLPixelFormatRG8Unorm, w / 2, h / 2, 1, &tint);
-    id<MTLComputeCommandEncoder> c = [work computeCommandEncoder]; [c setComputePipelineState:plane_way]; [c setTexture:made atIndex:0]; [c setTexture:CVMetalTextureGetTexture(light) atIndex:1]; [c setTexture:CVMetalTextureGetTexture(tint) atIndex:2]; [c dispatchThreads:MTLSizeMake(w / 2, h / 2, 1) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)]; [c endEncoding];
-  }
-  [work commit];
-  if (stills) { [work waitUntilCompleted]; if (work.error) wrong(work.error.description); gpu_time += work.GPUEndTime - work.GPUStartTime; save(made, [stills stringByAppendingPathComponent:[NSString stringWithFormat:@"%05lld.png", frame]]); dispatch_semaphore_signal(room); return 0; }
+  return 0;
+} }
+// A canvas becomes a frame of the video, or a picture in the folder.
+int mac_show(int64_t frame, uint32_t shown) { @autoreleasepool {
+  id<MTLTexture> made = canvases[@(shown)]; opened(); id<MTLCommandBuffer> mine = work;
+  if (stills) { mac_commit(); [mine waitUntilCompleted]; save(made, [stills stringByAppendingPathComponent:[NSString stringWithFormat:@"%05lld.png", frame]]); return 0; }
+  CVPixelBufferRef image = NULL; CVMetalTextureRef light = NULL, tint = NULL;
+  if (CVPixelBufferPoolCreatePixelBuffer(NULL, into.pixelBufferPool, &image)) return wrong(@"no room for a frame of video"); size_t w = CVPixelBufferGetWidth(image), h = CVPixelBufferGetHeight(image);
+  CVMetalTextureCacheCreateTextureFromImage(NULL, cache, image, NULL, MTLPixelFormatR8Unorm, w, h, 0, &light); CVMetalTextureCacheCreateTextureFromImage(NULL, cache, image, NULL, MTLPixelFormatRG8Unorm, w / 2, h / 2, 1, &tint);
+  id<MTLComputeCommandEncoder> c = [mine computeCommandEncoder]; [c setComputePipelineState:plane_way]; [c setTexture:made atIndex:0]; [c setTexture:CVMetalTextureGetTexture(light) atIndex:1]; [c setTexture:CVMetalTextureGetTexture(tint) atIndex:2]; [c dispatchThreads:MTLSizeMake(w / 2, h / 2, 1) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)]; [c endEncoding];
+  mac_commit();
   dispatch_async(order, ^{ @autoreleasepool {
-    [work waitUntilCompleted]; if (work.error) { wrong(work.error.description); failed = 1; } gpu_time += work.GPUEndTime - work.GPUStartTime; dispatch_semaphore_signal(room);
-    double t = mac_now(); while (!track.readyForMoreMediaData) usleep(200);
+    [mine waitUntilCompleted]; double t = mac_now(); while (!track.readyForMoreMediaData) usleep(200);
     if (![into appendPixelBuffer:image withPresentationTime:CMTimeMakeWithSeconds(frame / fps_, 90000)]) { wrong(writer.error.description); failed = 1; }
     write_time += mac_now() - t; CFRelease(light); CFRelease(tint); CVPixelBufferRelease(image);
   } });
-  return 0;
+  return failed ? wrong(@"a frame failed") : 0;
 } }
 // times: waiting for a free slot, the chip's drawing, the writer's queue, the last frames of video.
 int mac_finish(double *times, size_t n) {

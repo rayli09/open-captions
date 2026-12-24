@@ -17,7 +17,7 @@ struct Shape {
     float2 shift;         // canvas to mask sheet
     uint kind, op;        // kind: 0 rectangle, 1 path, 2 path even-odd, 3 letter, 4 picture, 5 to 12: an outlined letter, by lightness, 13: a letter from its distance field, 14: an oval, 15: a frame, 16: a part of a circle
     float4 cuts[4];       // clips that are paths: shift x y, rule, unused
-    uint cut_count, smooth, pad0, pad1;
+    uint cut_count, smooth, how, pad1;   // how: 1 a picture without holes, 2 one whose colours are not multiplied by alpha
 };
 
 struct EdgeOut { float4 at [[position]]; float2 a [[flat]]; float2 b [[flat]]; float2 shift [[flat]]; float exact [[flat]]; };
@@ -348,7 +348,10 @@ static Put put(constant Shape &s, float2 at, texture2d<float> masks, texture2d<f
         own = in0.x * in0.y * in1.x * in1.y;
         constexpr sampler linear(filter::linear, address::clamp_to_edge, coord::pixel);
         q = clamp(q, s.source.xy + .5, s.source.zw - .5);
-        source = s.colour.a * (s.smooth ? picture.sample(linear, q) : picture.read(uint2(q)));
+        source = s.smooth ? picture.sample(linear, q) : picture.read(uint2(q));
+        if (s.how & 1) source.a = 1;
+        if (s.how & 2) source.rgb *= source.a;
+        source *= s.colour.a;
     }
     else if (s.kind == 13) own = from_field(letters, float2(s.image0.x * at.x + s.image0.z * at.y + s.image1.x, s.image0.y * at.x + s.image0.w * at.y + s.image1.y), s.source, 0);
     else if (s.kind == 14) own = oval(at, float2x2(s.image0.xy, s.image0.zw), s.image1.xy, s.source, four);

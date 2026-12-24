@@ -6,15 +6,15 @@ use std::ptr::from_mut;
 unsafe extern "C" {
     fn mac_gpu(code: *const u8, n: usize) -> i32;
     fn mac_page(dir: *const u8, dn: usize, stage: *const u8, sn: usize, canvas: *const u8, cn: usize, about: *mut f32, an: usize) -> i32;
-    fn mac_draw(time: f64, canvas: *mut u32) -> i64;
-    fn mac_take(out: *mut f32, n: usize);
+    fn mac_draw(time: f64, canvas: *mut u32) -> i32;
     fn mac_outline(face: i32, glyph: u32, out: *mut f32, room: usize) -> i64;
     fn mac_letter(face: i32, size: f64, a: f32, b: f32, c: f32, d: f32, glyph: u32, light: u32, sub_x: f32, sub_y: f32, place: *mut i32, n: usize) -> i32;
     fn mac_ink(face: i32, size: f64, glyph: u32, out: *mut u8, room: usize, place: *mut i32, n: usize) -> i32;
     fn mac_keep(bytes: *const u8, w: i32, h: i32, place: *mut i32, n: usize) -> i32;
     fn mac_new_letters();
     fn mac_video(path: *const u8, n: usize, w: u32, h: u32, fps: f64) -> i32;
-    fn mac_frame(frame: i64, edges: *const f32, en: usize, shapes: *const f32, sn: usize, passes: *const u32, pn: usize, used: u32, shown: u32) -> i32;
+    fn mac_submit(edges: *const f32, en: usize, shapes: *const f32, sn: usize, passes: *const u32, pn: usize, used: u32) -> i32;
+    fn mac_show(frame: i64, shown: u32) -> i32;
     fn mac_finish(times: *mut f64, n: usize) -> i32;
 }
 
@@ -39,13 +39,10 @@ pub fn page(dir: &str, stage_js: &str, canvas_js: &str) -> Result<About, Failed>
     Ok(About { width: a[0] as u32, height: a[1] as u32, fps: f64::from(a[2]), frames: a[3] as u32 })
 }
 
-/// Moves the page to a time, copies what it drew into the list and gives the canvas that is the picture.
-pub fn draw(time: f64, list: &mut Vec<f32>) -> Result<u32, Failed> {
+/// Moves the page to a time, which hands what it draws to `kinora_submit`, and gives the canvas that is the picture.
+pub fn draw(time: f64) -> Result<u32, Failed> {
     let mut canvas = 0;
-    let n = usize::try_from(unsafe { mac_draw(time, from_mut(&mut canvas)) }).map_err(|_| Failed)?;
-    list.resize(n, 0.);
-    unsafe { mac_take(list.as_mut_ptr(), n) };
-    Ok(canvas)
+    check(unsafe { mac_draw(time, from_mut(&mut canvas)) }).map(|_| canvas)
 }
 
 /// A letter's outline, 64 units to the em, y down.
@@ -96,9 +93,12 @@ pub fn video(path: &str, about: &About) -> Result<(), Failed> {
     check(unsafe { mac_video(path.as_ptr(), path.len(), about.width, about.height, about.fps) }).map(drop)
 }
 
-pub fn frame(number: u32, edges: &[f32], shapes: &[f32], passes: &[u32], used: u32, shown: u32) -> Result<(), Failed> {
-    check(unsafe { mac_frame(number.into(), edges.as_ptr(), edges.len(), shapes.as_ptr(), shapes.len(), passes.as_ptr(), passes.len(), used, shown) }).map(drop)
+pub fn submit(edges: &[f32], shapes: &[f32], passes: &[u32], used: u32) -> Result<(), Failed> {
+    check(unsafe { mac_submit(edges.as_ptr(), edges.len(), shapes.as_ptr(), shapes.len(), passes.as_ptr(), passes.len(), used) }).map(drop)
 }
+
+/// A canvas becomes this frame of the video.
+pub fn show(frame: u32, canvas: u32) -> Result<(), Failed> { check(unsafe { mac_show(frame.into(), canvas) }).map(drop) }
 
 /// Seconds: waiting for a free slot, the chip's drawing, the writer's queue, the last frames of video.
 pub fn finish() -> Result<[f64; 4], Failed> {

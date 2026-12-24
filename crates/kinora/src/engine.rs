@@ -391,7 +391,7 @@ impl Engine {
     fn image(&mut self, style: Style, g: &[f32]) {
         let source = g[0] as i32;
         if source != self.source { self.begin(0, 0, false, source); }
-        let (sx, sy, sw, sh, x, y, w, h, m) = (g[1], g[2], g[3], g[4], g[5], g[6], g[7], g[8], Matrix::at(&g[9..]));
+        let (sx, sy, sw, sh, x, y, w, h, m, how) = (g[1], g[2], g[3], g[4], g[5], g[6], g[7], g[8], Matrix::at(&g[9..]), g[15] as u32);
         let det = m.a * m.d - m.b * m.c;
         if det == 0. || w == 0. || h == 0. { return; }
         let own = bounds(&[0., x, y, 1., x + w, y, 1., x + w, y + h, 1., x, y + h], m);
@@ -399,7 +399,12 @@ impl Engine {
         let (u, v) = (sw / w, sh / h);
         let (a, b, c, d) = (m.d / det * u, -m.b / det * v, -m.c / det * u, m.a / det * v);
         let (e, f) = (sx - x * u - a * m.e - c * m.f, sy - y * v - b * m.e - d * m.f);
-        self.shape(style, self.reach(style, own), Kind::Picture, own, (0., 0.), [a, b, c, d, e, f, sx, sy, sx + sw, sy + sh]);
+        // WebGL's rows run upwards.
+        let up = how & 1 == 1;
+        let (b, d, f, top, foot) = if up { (-b, -d, g[16] - f, g[16] - sy - sh, g[16] - sy) } else { (b, d, f, sy, sy + sh) };
+        let before = self.shapes.len();
+        self.shape(style, self.reach(style, own), Kind::Picture, own, (0., 0.), [a, b, c, d, e, f, sx, top, sx + sw, foot]);
+        if self.shapes.len() > before { self.shapes[before + 50] = f32::from_bits(how >> 1); }
     }
 
     /// One frame's list. What it makes is in edges, shapes and passes.
@@ -427,12 +432,13 @@ impl Engine {
             match code {
                 1 => {
                     self.target = n[0] as u32;
+                    self.masks.clear();
                     self.canvas = Area { x0: 0., y0: 0., x1: n[1], y1: n[2] };
                     self.begin(0, 0, false, -1);
                 }
                 2 => self.begin(n[0] as u32, n[1] as u32, true, -1),
                 7 => {
-                    // Numbered as the page made them; canvases may be drawn in another order.
+                    // Numbered from 0 in every stretch for one canvas.
                     let (id, even_odd, verbs) = (n[0] as usize, n[1] > 0., &n[2..]);
                     let bounds = bounds(verbs, Matrix::STILL);
                     let own = bounds.whole().meet(self.canvas);

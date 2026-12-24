@@ -7,6 +7,7 @@
     ... tests/proof.py values random --seed 9000 --count 300 --shrink        some of it, other drawings, failures cut down
 
 Parts: features  the drawings made by hand in tests/features.html
+       shaders   what pages do with WebGL, tests/shaders.html
        values    one picture for every value of every range in src/proven.json
        video     a video with one unproven thing in it must not be written
        kept      drawings that once failed, tests/kept.json
@@ -104,11 +105,13 @@ def judged(title, names, marks, no):
     told(title, names, marks, no, wrong)
     return wrong
 
-def features(kinora):
-    html = (ROOT / "tests/features.html").read_text(); all = re.findall(r'^    "([a-z-]+)": \(\)', html, re.M)
-    folder = stage("features", html, len(all)); mine, _, no, _ = ours(folder, kinora)
-    names = {f"{i:05}": (name, "any", 0) for i, name in enumerate(all)}
-    return judged("features", names, look(names, mine, key(folder, len(all)), no), no)
+def features(kinora, page="features", expect="any"):
+    html = (ROOT / f"tests/{page}.html").read_text(); all = re.findall(r'^    "([a-z-]+)": \(\)', html, re.M)
+    folder = stage(page, html, len(all)); mine, _, no, _ = ours(folder, kinora)
+    names = {f"{i:05}": (name, expect, 0) for i, name in enumerate(all)}
+    return judged(page, names, look(names, mine, key(folder, len(all)), no), no)
+
+def shaders(kinora): return features(kinora, "shaders", "proven")
 
 def filled(page, **what):
     html = (ROOT / "tests" / page).read_text().replace("{/*PROVEN*/}", (ROOT / "src/proven.json").read_text())
@@ -258,8 +261,9 @@ def shrink(kinora, bad, rounds=20, tries=500):
 if __name__ == "__main__":
     ask = argparse.ArgumentParser(); ask.add_argument("parts", nargs="*"); ask.add_argument("--seed", type=int, default=1); ask.add_argument("--count", type=int, default=300)
     ask.add_argument("--shrink", action="store_true"); ask.add_argument("--kinora", default="target/release/kinora")
-    a = ask.parse_args(); do = a.parts or ["features", "values", "video", "kept", "random", "teeth", "pages"]; begun, wrong = time.time(), []
+    a = ask.parse_args(); do = a.parts or ["features", "shaders", "values", "video", "kept", "random", "teeth", "pages"]; begun, wrong = time.time(), []
     print(chrome()[1])
+    if (made := run("cargo", "build", "--release", "--offline", cwd=ROOT / "tools/answer-key")).returncode: raise SystemExit(made.stderr)   # it holds a copy of stage.js
     if a.kinora == "target/release/kinora" and (made := run("cargo", "build", "--release", "--offline")).returncode: raise SystemExit(made.stderr)
     for part in do:
         t = time.time()
