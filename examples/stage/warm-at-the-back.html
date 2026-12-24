@@ -526,7 +526,7 @@
   // walks round; then water, one drop at a time, off the glass.
   stage.score((audio) => {
     const RATE = audio.sampleRate, any = dice(12), END = stage.duration;
-    const gain = (v, to) => { const g = audio.createGain(); g.gain.value = v; g.connect(to); return g; }, all = gain(1.55, audio.destination);
+    const gain = (v, to) => { const g = audio.createGain(); g.gain.value = v; g.connect(to); return g; }, all = gain(1.55, audio.destination); all.gain.setValueAtTime(1.55, END - .7); all.gain.linearRampToValueAtTime(0, END);
     const hall = audio.createConvolver(), long = audio.createBuffer(2, RATE * 3.2, RATE); for (let c = 0; c < 2; c++) { const d = long.getChannelData(c); let low = 0; for (let i = 0; i < d.length; i++) { low += (any() * 2 - 1 - low) * .30; d[i] = low * Math.exp(-i / RATE * 2.3) * Math.min(1, i / 400); } } hall.buffer = long; hall.connect(gain(.42, all));
     const hiss = audio.createBuffer(2, RATE * 6, RATE); for (let c = 0; c < 2; c++) { const d = hiss.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = any() * 2 - 1; }
     const filter = (type, f, q, to) => { const b = audio.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; };
