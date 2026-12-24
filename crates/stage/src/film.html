@@ -33,22 +33,36 @@
 
   const how = { codec: "avc1.640033", width: film.width, height: film.height,
     hardwareAcceleration: "prefer-hardware", bitrateMode: "quantizer", avc: { format: "annexb" } };
+  let address = "", without = true;
+  const load = async () => {
+    await new Promise((done) => {
+      page.onload = done;
+      page.src = address;
+    });
+    // Without a transform of its own, Chrome draws a canvas in the page's corner here,
+    // wherever it is.
+    const style = page.contentDocument.createElement("style");
+    style.textContent = ":where(canvas) { transform: translateZ(0) }";
+    page.contentDocument.head.prepend(style);
+  };
   // Gives whether this Chrome and this computer can do it.
   window.__open = async (name) => {
     if (!pen.drawElementImage || !film.requestPaint || !window.VideoEncoder) return false;
     if (!(await VideoEncoder.isConfigSupported(how)).supported) return false;
-    await new Promise((done) => {
-      page.onload = done;
-      page.src = name;
-      film.append(page);
-      document.body.append(film);
-    });
+    address = name;
+    film.append(page);
+    document.body.append(film);
+    await load();
     return true;
   };
   window.__lost = () => page.contentWindow.__lost();
 
   async function draw(time) {
-    await page.contentWindow.__place(time);
+    if (!await page.contentWindow.__place(time, without)) {
+      without = false;
+      await load();
+      await page.contentWindow.__place(time, without);
+    }
     await new Promise((done, fail) => {
       painted = { done, fail };
       film.requestPaint();

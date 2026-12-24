@@ -455,14 +455,11 @@ ${code}`);
     await document.fonts.ready;
   }
 
-  // The same, for `film.html`, which waits for the screen itself. The page goes without
-  // its layers until it asks for one.
-  window.__place = async (to) => {
-    lean = !asked;
-    try { await move(to, true); } catch (e) { if (!lean || !asked) throw e; }
-    if (lean && asked) {
-      lean = false;
-      await move(to, true);
-    }
+  // The same, for `film.html`, which waits for the screen itself. False if the page asked
+  // for a layer and was to go without: it stopped halfway, and has to be loaded again.
+  window.__place = async (to, without) => {
+    lean = without;
+    try { await move(to, true); } catch (e) { if (!asked) throw e; }
+    return !asked;
   };
 })();

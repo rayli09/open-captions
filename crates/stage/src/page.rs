@@ -173,8 +173,8 @@ impl Page {
     /// Whether Chrome can make the video of this page by itself. Looked at in a few
     /// places: its pictures have to be those on the screen.
     fn films(&mut self, name: &str) -> Result<bool, String> {
-        let times =
-            [1, 3, 5].map(|part| f64::from(self.stage.frames * part / 6) / self.stage.fps());
+        let times = [1, 3, 5, 7, 9, 11]
+            .map(|part| f64::from(self.stage.frames * part / 12) / self.stage.fps());
         let mut screen = Vec::new();
         for time in times {
             screen.push(self.shot(time)?);

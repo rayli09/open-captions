@@ -604,6 +604,23 @@ fn a_film_shows_what_the_screen_shows() {
             String::new(),
             format!("{bar} if (stage.frame === 4) d.drawImage(stage.image('plate'), 0, 0);"),
         ),
+        // It is wanted for something that is made once.
+        (
+            "once",
+            String::new(),
+            "if (!window.made) { made = true;
+             c.getContext('2d').drawImage(stage.image('plate'), 0, 0); }"
+                .to_string(),
+        ),
+        // A canvas that is not in the corner.
+        (
+            "beside",
+            "<canvas id=b width=90 height=70 style='position:absolute; left:120px; top:60px'></canvas>"
+                .to_string(),
+            "const d = b.getContext('2d'); d.fillStyle = '#3c5'; d.fillRect(0, 0, 90, 70);
+             d.fillStyle = '#fff'; d.fillRect(0, stage.frame * 4, 90, 9);"
+                .to_string(),
+        ),
     ];
     for (name, more, script) in pages {
         let (stage, folder) = stage(
