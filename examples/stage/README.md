@@ -161,6 +161,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [drew-this](drew-this.html) | A trailer for a whole reel of finished work: title cards that look like a page nobody has styled, "A web page drew this.", and each click on the blue link is a cut to the next shot, faster and faster; needs the videos of thirteen of these pages, cut with `drew-this.cut.json` |
 | [pictures-that-rhyme](pictures-that-rhyme.html) | A launch loop for a search that finds pictures by their shape: three small windows on a nearly white page, twelve pictures that have nothing to do with each other (yellow paint, the sea, a fern in blueprint, a petal, an engraved section of the ground, the moon, an X-ray of a fish, a cloud in newsprint, a record, sand, ice, a stamp), changed together twice a second; a fine line is drawn through all three, and every picture has its own edge there; the pictures go, "Lookalike" stands on the line, "finds pictures that rhyme" under it, the line runs out and the film begins again; the page makes its own sound; needs no footage and a graphics card |
 | [somebody-should](somebody-should.html) | A launch film for a thing with which people who cannot program make a small app: the name is written by its own rolling o, one line says what it is, and one goes in through the o; eight questions a word at a time over things from very near, whose last word drips, runs over, hops, ripens or is forgotten; a planet that is a pea on the kitchen floor; two dozen worlds from nearer still (milk as ice, a biscuit as a dry lake, a bus route as a town at night), each with the name of the tool somebody made there; "Somebody should fix that." until somebody did; every picture drawn from heights with one light; the page makes its own sound; needs no footage; no film made yet, sound not measured |
+| [say-it-then-turn-it](say-it-then-turn-it.html) | A launch film for a tool that makes things and then gives you dials for them: one button becomes the box one types in, the paper turns to night at the word "Dark", and a chart of the sky over Whitby on 23 January 1991 puts itself together; the hour, the size of the names and night or paper are turned from very near and the whole picture answers; a tide clock in six paints, a folded sheet with two plates like old lithographs, a slide whose bars fall to beans, a menu of ways out; then thirty-six finished works on one wall, some of them still moving, which stands on a mantelpiece, which is the mark; one camera without a cut that stands still where there is something to see; the page makes its own sound; needs no footage and a graphics card |
 
 ## Tricks to lift out
 
@@ -398,6 +399,12 @@ Small pieces that work in any design.
   change together: `somebody-should`, `ASKED` and `plan`.
 - A way in through a letter, with edges that bend and blur, and the first word already standing there:
   `somebody-should`, `ring` and the paper in `FILM`.
+- A waiting word that does the work it names: "Finding north", "Placing stars", "Joining them up":
+  `say-it-then-turn-it`, `skyAt` and `waiting`.
+- A wall of still pictures that is alive: only what moves in a work is drawn over its picture:
+  `say-it-then-turn-it`, `MOVES`.
+- A dial one can hear: a tick each time the value passes a step, whatever the ease of the hand:
+  `say-it-then-turn-it`, `ratchet`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -491,6 +498,10 @@ Small pieces that work in any design.
 - Black bars that turn out to be a card with a slot: slot, distance and lens are chosen so that it fits the
   frame exactly, and a shifted lens keeps the horizon low without tilting: `spent-on-the-servers`, `shift`,
   `glass` and `shot`.
+- One camera for a whole product film: a list of rests (`VIEWS`: from, to, where, how wide) and one path between
+  them that rises, travels and sinks: `say-it-then-turn-it`, `view` and `fly`.
+- A wall that is the logo: the windows stand on a shelf that is there all the time and only comes into the
+  picture when one is far enough away: `say-it-then-turn-it`, `MARK`, `STAND` and `wall`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -659,6 +670,8 @@ Small pieces that work in any design.
 - A name whose own letter is the pen, each letter being two small things before it is a letter:
   `somebody-should`, `named`, `FIRST` and `ICONS`.
 - An o pulled open into brackets round a line: `somebody-should`, `brackets` and `label`.
+- laid out once at 50 px and enlarged with a lean of 1 in 20,000: `say-it-then-turn-it`, `text`.
+- A headline that is really set again while its size is dragged: `say-it-then-turn-it`, `heading` and `wrap`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -1198,6 +1211,14 @@ Small pieces that work in any design.
 - Dry earth, rust on enamel, a lit timetable behind rain, all pale: `somebody-should`, `soil`, `stain`, `sign`.
 - Old things that look photographed: worn on every edge, dirt in the grooves, crazed varnish, a narrow black
   shade where wood meets wood, and the nearest one out of focus and cut by the frame: `somebody-should`, `four`.
+- Colour lithographs without a scan: reliefs under one lamp, parted into four inks a little out of register, the
+  three colours almost flat and only the black with the grain of the stone (grain in all four looks like noise
+  from near): `say-it-then-turn-it`, `RELIEF`, `LAMP` and `PRINT`.
+- A costly picture in cheap steps: height worked out once into a texture, light and shadow only read it, and one
+  step is done in each frame before it is wanted; a frame asked for alone does what is left:
+  `say-it-then-turn-it`, `STEPS` and `finish`.
+- Slopes without steps: noise added and a flat tone taken off again, two draws for the whole picture:
+  `say-it-then-turn-it`, `noise`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
@@ -1264,3 +1285,13 @@ Small pieces that work in any design.
 - A search that is true: one table of things with their properties, remarks that are filters over it, and a
   plate that counts what still faces us, checked before the first frame: `the-blue-door`, `DOORS`, `REMARKS`,
   `LEFT` and `count`.
+- An interface that is sharp at every zoom: lines that are one pixel from afar and four from very near (`thin`),
+  edges on whole pixels only where the camera stands (`Q`), shadows cut in nine from one picture:
+  `say-it-then-turn-it`, `box`, `rule`, `cast` and `look`.
+- One outline through four forms, button, box, slip, tile, so that nothing is ever swapped:
+  `say-it-then-turn-it`, `firstAct`; small box, bare paper, panel, and the words on the paper shrink to the
+  labels of the dials: `popover`.
+- A star chart, places from memory, that turns as a whole with the hour, and has its own drawing for night and
+  for paper: `say-it-then-turn-it`, `sky`, `spot`, `wanderers`.
+- Names on a map that do not fight: the lesser fades where two meet, and each breaks the lines behind it:
+  `say-it-then-turn-it`, `room` in `sky` and `halo` in `text`.
