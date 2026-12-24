@@ -128,6 +128,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [warm-at-the-back](warm-at-the-back.html) | A launch film for a server that heats: a black slab, one line of cold light and solemn numbers, then one walk round it with no cut while morning comes, and it stands in a greenhouse in the snow with twenty-three tomatoes at its warm back, four of them in beta; steamed panes with drops that run, light through leaves and fruit, plants that move in the air of the fans, all traced in one shader; the page makes its own sound; needs no footage |
 | [ran-it-to-say-it](ran-it-to-say-it.html) | A launch film for a running app, tall: at night somebody runs, up a dead end and back, all the way round the old town, up a street he has just come down, and the app has a dry word for each; the camera rises without a cut from one wet street to nearly three kilometres, and the run is handwriting, "sory"; the answer is "Two r's.", so he puts a mark under the line and runs the other one above it, and a second light comes to where he stands; distance, pace and clock are worked out from the line's length in metres; the whole town, its lamps and its river are made in the page, which also makes its own sound; needs no footage and a graphics card |
 | [one-word-a-day](one-word-a-day.html) | A launch film, upright, for a weather app that says one word a day: one window over a harbour, on which the weather writes the word itself, "Umbrella." wiped into steam, "Scarf." grown in frost, "Soup." in drops, "Hat." thrown by the sun onto the blind; one day the window is open and light and leaves come in, and a year later the umbrella is still on the sill; needs no footage; the page makes its own sound |
+| [snail-on-the-loading-bar](snail-on-the-loading-bar.html) | A launch film for a web host: a loading bar, and what one took for its end is a snail, whose trail the blue is; a nature film watches it ("Forthwith, a faster web host, presents: The average page. In its natural habitat."), from near, from below through the glass, and as a feeler touches 61 % and it hops to 62; a visitor's pointer gives up; the same page on the new host is there before the snail has turned its head; at 14:12, as promised, the snail arrives too; true speed, counted figures; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -280,6 +281,8 @@ Small pieces that work in any design.
 - One object through every change without a cut: the label is the button and opens over the frame, the playing
   record draws back into a wall of its copies, the one that stays is the full stop and then comes up to the eye:
   `one-ring-each`, `answer`, `wall`, `wax`.
+- A touch that lands: the page bends the tip of the feeler as the shader does, and tries lengths until it meets
+  the figure at the very moment it hops: `snail-on-the-loading-bar`, `tip` and `pose`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -801,6 +804,15 @@ Small pieces that work in any design.
 - A bright view filmed from a dim room: everything outside far out of focus, each glint a disc as wide as the
   blur and cut towards the corners, the sun falling in past the phone, the glow running over the frame; flat
   houses can no longer be told: `one-word-a-day`, `glints`, `DISCS`, `beam` in `SILL` and `spill` in `CAMERA`.
+- Focus, soft shadows, dark hollows and motion blur in one go, without a ray: a frame is 64 plain pictures (128
+  where the blur is wide) of a net laid over each other, each from another point of the lens, the window, the
+  room and the shutter: `snail-on-the-loading-bar`, `take`.
+- the shadow map also says how deep a point lies behind the skin, so thin edges and feelers glow and thick parts
+  do not: `snail-on-the-loading-bar`, `behind` and `mats.body`.
+- An animal from a formula: a distance is made into a net once (`body`, `skin`), bent on the graphics card
+  (`bend`), and covered with skin cells kept as slopes, so they stay round however near one goes (`cells`); a
+  shell that winds and grows, with bands, growth lines and a worn tip (`shell`, `mats.shell`):
+  `snail-on-the-loading-bar`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
