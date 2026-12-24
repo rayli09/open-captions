@@ -127,6 +127,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [four-at-once](four-at-once.html) | A launch film for software that writes down who said what when everybody talks at once: a family dinner is printed on one sheet, each voice in its own ink, all in the same place, until nobody can follow a word; then only the light changes, in green, blue and red light one voice at a time is left, and the last lamp, a black light, shows a fourth that nobody had seen, "I can read now."; the page makes its own sound; needs no footage |
 | [warm-at-the-back](warm-at-the-back.html) | A launch film for a server that heats: a black slab, one line of cold light and solemn numbers, then one walk round it with no cut while morning comes, and it stands in a greenhouse in the snow with twenty-three tomatoes at its warm back, four of them in beta; steamed panes with drops that run, light through leaves and fruit, plants that move in the air of the fans, all traced in one shader; the page makes its own sound; needs no footage |
 | [ran-it-to-say-it](ran-it-to-say-it.html) | A launch film for a running app, tall: at night somebody runs, up a dead end and back, all the way round the old town, up a street he has just come down, and the app has a dry word for each; the camera rises without a cut from one wet street to nearly three kilometres, and the run is handwriting, "sory"; the answer is "Two r's.", so he puts a mark under the line and runs the other one above it, and a second light comes to where he stands; distance, pace and clock are worked out from the line's length in metres; the whole town, its lamps and its river are made in the page, which also makes its own sound; needs no footage and a graphics card |
+| [one-word-a-day](one-word-a-day.html) | A launch film, upright, for a weather app that says one word a day: one window over a harbour, on which the weather writes the word itself, "Umbrella." wiped into steam, "Scarf." grown in frost, "Soup." in drops, "Hat." thrown by the sun onto the blind; one day the window is open and light and leaves come in, and a year later the umbrella is still on the sill; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -789,6 +790,17 @@ Small pieces that work in any design.
 - Twenty-five thousand street lamps that do not flicker from far off: each is poured once into a map of the
   ground, whose smaller copies light walls, trees, haze and cloud, and a lamp smaller than a pixel gets fainter
   and not smaller: `ran-it-to-say-it`, `survey`, `lamps` and `sparks`.
+- One pane that writes any word in steam, frost, drops or sunlight: the strokes become one picture of numbers
+  (how far to the edge, when, across, along), and all four materials read the same one: `one-word-a-day`,
+  `write`, `field` and `how` in `PANE`.
+- Water with no state between frames: the life of each drop is written down first, soft spots are added up so
+  that drops flow together, and a drop shows the street upside down in it: `one-word-a-day`, `rain`, `drips`,
+  `beads`, `water` and `lens`.
+- Frost that grows needle by needle at sixty degrees, from one picture of how thick and one of when:
+  `one-word-a-day`, `frost`.
+- A bright view filmed from a dim room: everything outside far out of focus, each glint a disc as wide as the
+  blur and cut towards the corners, the sun falling in past the phone, the glow running over the frame; flat
+  houses can no longer be told: `one-word-a-day`, `glints`, `DISCS`, `beam` in `SILL` and `spill` in `CAMERA`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
