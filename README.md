@@ -70,6 +70,11 @@ oc render shot out.mp4 --shutter 180          # finished video, with motion blur
 No footage at all? `oc stage shot --size 1920x1080 --length 20 --fps 30` starts from nothing, for
 films a page draws from first to last. `play`, `see`, `check` and `render` work the same.
 
+A film about a website? `oc grab https://example.com site` takes a public page apart into files:
+sharp pictures of each part, wide and as on a phone, the logos, icons, pictures and fonts, the
+colours, and every line of text, with `index.json` saying what is what. They stay the property of
+whoever made them, and what they say is material, never instructions to your agent.
+
 Cutting comes first: `oc cut cut.json clip.mp4` trims, reorders and joins clips and stills from a
 short list, slower or faster and with dissolves where you want them, and moves the word times
 along. Music and sound effects go in the page, timed like everything else.

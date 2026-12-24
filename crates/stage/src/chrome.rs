@@ -1,7 +1,9 @@
 //! Headless Chrome over its debugging pipe: calls go in, replies and events
-//! come out. The only place it can reach is the stage's own server.
+//! come out. The only place it can reach is the stage's own server or, for `grab`,
+//! what a guarded way out lets through.
 
 use std::io::{BufRead, BufReader, Write};
+use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -16,6 +18,8 @@ use crate::server::{Serve, Server, KEY};
 const ORIGIN: &str = "http://stage.localhost";
 /// A busy Mac may need minutes for one picture.
 const PATIENCE: Duration = Duration::from_secs(300);
+/// The same for a page from the web, which may be stuck for good.
+const WEB_PATIENCE: Duration = Duration::from_secs(60);
 /// How often a call that waits looks whether what it waits for is still there.
 const GLANCE: Duration = Duration::from_secs(2);
 /// What a call says that waited for a picture the graphics card will never give.
@@ -27,8 +31,12 @@ pub struct Chrome {
     messages: Receiver<Value>,
     session: Option<String>,
     next: u64,
-    pub server: Server,
-    loaded: bool,
+    /// The stage's files. None for a page from the web.
+    server: Option<Server>,
+    patience: Duration,
+    /// What a page from the web asked for and got, for `grab` to take.
+    pub(crate) events: Vec<Value>,
+    pub(crate) loaded: bool,
     profile: PathBuf,
     /// The process that draws for the page.
     painter: Option<u64>,
@@ -92,14 +100,59 @@ fn playwright() -> Option<PathBuf> {
 }
 
 impl Chrome {
+    /// For a stage: pages see its server and nothing else.
     pub fn open(width: u32, height: u32, serve: Serve) -> Result<Self, String> {
+        let server = Server::open(serve)?;
+        let flags = [
+            format!("--window-size={width},{height}"),
+            // Pages are agent-written code: they get the stage and nothing else.
+            "--no-proxy-server".to_string(),
+            format!(
+                "--host-resolver-rules=MAP stage.localhost {}, MAP * ~NOTFOUND",
+                server.address
+            ),
+        ];
+        let key = json!({KEY: server.key});
+        let mut chrome = Self::start(&flags, Some(server), PATIENCE)?;
+        chrome.call(
+            "Network.enable",
+            json!({"maxTotalBufferSize": 0, "maxResourceBufferSize": 0, "maxPostDataSize": 0}),
+        )?;
+        chrome.call("Network.setExtraHTTPHeaders", json!({"headers": key}))?;
+        chrome.call(
+            "Emulation.setDeviceMetricsOverride",
+            json!({"width": width, "height": height, "deviceScaleFactor": 1, "mobile": false}),
+        )?;
+        Ok(chrome)
+    }
+
+    /// For a page from the web, which it reaches through this proxy alone.
+    pub(crate) fn online(proxy: SocketAddr) -> Result<Self, String> {
+        let flags = [
+            format!("--proxy-server=http://{proxy}"),
+            // Even what is on this computer goes through it, and is refused there.
+            "--proxy-bypass-list=<-loopback>".to_string(),
+            "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1".to_string(),
+        ];
+        let mut chrome = Self::start(&flags, None, WEB_PATIENCE)?;
+        chrome.call(
+            "Network.enable",
+            json!({"maxTotalBufferSize": 400 << 20, "maxResourceBufferSize": 40 << 20}),
+        )?;
+        chrome.call("Network.setBypassServiceWorker", json!({"bypass": true}))?;
+        chrome.browser(|chrome| {
+            chrome.call("Browser.setDownloadBehavior", json!({"behavior": "deny"}))
+        })?;
+        Ok(chrome)
+    }
+
+    fn start(flags: &[String], server: Option<Server>, patience: Duration) -> Result<Self, String> {
         static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let profile = std::env::temp_dir().join(format!(
             "open-captions-chrome-{}-{}",
             std::process::id(),
             COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ));
-        let server = Server::open(serve)?;
         // Chrome reads its pipe from descriptor 3 and writes to 4.
         let mut child = Command::new("sh")
             .args([
@@ -109,7 +162,6 @@ impl Chrome {
             .arg(find()?)
             .args(["--headless=new", "--remote-debugging-pipe"])
             .arg(format!("--user-data-dir={}", profile.display()))
-            .arg(format!("--window-size={width},{height}"))
             .args([
                 "--no-first-run",
                 "--no-default-browser-check",
@@ -129,14 +181,9 @@ impl Chrome {
                 // Pictures are asked for, not timed: no waiting for a screen.
                 "--disable-gpu-vsync",
                 "--disable-frame-rate-limit",
-                // Pages are agent-written code: they get the stage and nothing else.
-                "--no-proxy-server",
                 "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
             ])
-            .arg(format!(
-                "--host-resolver-rules=MAP stage.localhost {}, MAP * ~NOTFOUND",
-                server.address
-            ))
+            .args(flags)
             .arg("about:blank")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -166,6 +213,8 @@ impl Chrome {
             session: None,
             next: 0,
             server,
+            patience,
+            events: Vec::new(),
             loaded: false,
             profile,
             painter: None,
@@ -184,16 +233,6 @@ impl Chrome {
         chrome.session = attached["sessionId"].as_str().map(str::to_string);
         chrome.call("Page.enable", json!({}))?;
         chrome.call("Runtime.enable", json!({}))?;
-        chrome.call(
-            "Network.enable",
-            json!({"maxTotalBufferSize": 0, "maxResourceBufferSize": 0, "maxPostDataSize": 0}),
-        )?;
-        let key = json!({KEY: chrome.server.key});
-        chrome.call("Network.setExtraHTTPHeaders", json!({"headers": key}))?;
-        chrome.call(
-            "Emulation.setDeviceMetricsOverride",
-            json!({"width": width, "height": height, "deviceScaleFactor": 1, "mobile": false}),
-        )?;
         let all = chrome.browser(|chrome| chrome.call(PROCESSES, json!({})))?;
         chrome.painter = painter(&all);
         Ok(chrome)
@@ -217,7 +256,7 @@ impl Chrome {
 
     pub fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
         let id = self.send(method, params)?;
-        let deadline = Instant::now() + PATIENCE;
+        let deadline = Instant::now() + self.patience;
         loop {
             let message = self.receive(deadline, method)?;
             if message["id"].as_u64() == Some(id) {
@@ -237,7 +276,7 @@ impl Chrome {
             let now = Instant::now();
             if now >= deadline {
                 self.answers = false;
-                let long = PATIENCE.as_secs();
+                let long = self.patience.as_secs();
                 return Err(format!("the page did not answer within {long}s ({what})"));
             }
             if self.session.is_some() && self.asked.is_none() && now - self.looked >= GLANCE {
@@ -275,7 +314,26 @@ impl Chrome {
         now != self.painter
     }
 
+    /// Takes in what happens on the page for a while.
+    pub(crate) fn listen(&mut self, long: Duration) -> Result<(), String> {
+        let end = Instant::now() + long;
+        loop {
+            let left = end.saturating_duration_since(Instant::now());
+            match self.messages.recv_timeout(left) {
+                Ok(message) if self.asked.is_some() && message["id"].as_u64() == self.asked => {
+                    self.asked = None;
+                }
+                Ok(message) => self.handle(message)?,
+                Err(RecvTimeoutError::Timeout) => return Ok(()),
+                Err(RecvTimeoutError::Disconnected) => return Err("Chrome closed".to_string()),
+            }
+        }
+    }
+
     fn handle(&mut self, message: Value) -> Result<(), String> {
+        if self.server.is_none() {
+            return self.handle_web(message);
+        }
         let params = &message["params"];
         match message["method"].as_str() {
             Some("Network.requestWillBeSent") => {
@@ -318,10 +376,30 @@ impl Chrome {
         Ok(())
     }
 
+    fn handle_web(&mut self, message: Value) -> Result<(), String> {
+        let method = message["method"].as_str().unwrap_or("");
+        match method {
+            "Inspector.targetCrashed" => return Err("the page crashed".to_string()),
+            "Page.loadEventFired" => self.loaded = true,
+            // Nothing goes on until it is answered, and the answer is no.
+            "Page.javascriptDialogOpening" => {
+                self.send("Page.handleJavaScriptDialog", json!({"accept": false}))?;
+            }
+            "Network.requestWillBeSent"
+            | "Network.responseReceived"
+            | "Network.loadingFinished"
+            | "Network.loadingFailed"
+            | "CSS.fontsUpdated" => self.events.push(message),
+            _ => {}
+        }
+        Ok(())
+    }
+
     /// What went wrong on the page since the last call: script errors, blocked
     /// and missing files.
     pub fn faults(&mut self) -> Vec<String> {
-        self.faults.extend(self.server.missing());
+        self.faults
+            .extend(self.server.iter().flat_map(Server::missing));
         std::mem::take(&mut self.faults)
     }
 
@@ -331,7 +409,7 @@ impl Chrome {
         if let Some(error) = shown["errorText"].as_str() {
             return Err(format!("opening {path}: {error}"));
         }
-        let deadline = Instant::now() + PATIENCE;
+        let deadline = Instant::now() + self.patience;
         while !self.loaded {
             let message = self.receive(deadline, "loading the page")?;
             self.handle(message)?;
@@ -341,10 +419,19 @@ impl Chrome {
 
     /// Runs a script and waits for its promise.
     pub fn run(&mut self, script: &str) -> Result<Value, String> {
-        let done = self.call(
-            "Runtime.evaluate",
-            json!({"expression": script, "awaitPromise": true, "returnByValue": true}),
-        )?;
+        self.evaluate(json!({"expression": script}))
+    }
+
+    /// The same beside the page's own scripts, which it cannot be fooled by: a world is
+    /// what `Page.createIsolatedWorld` gives.
+    pub(crate) fn run_apart(&mut self, world: &Value, script: &str) -> Result<Value, String> {
+        self.evaluate(json!({"expression": script, "contextId": world}))
+    }
+
+    fn evaluate(&mut self, mut ask: Value) -> Result<Value, String> {
+        ask["awaitPromise"] = json!(true);
+        ask["returnByValue"] = json!(true);
+        let done = self.call("Runtime.evaluate", ask)?;
         if done["exceptionDetails"].is_object() {
             return Err(error_text(&done["exceptionDetails"]));
         }
@@ -377,15 +464,20 @@ impl Chrome {
     }
 
     fn shoot(&mut self, part: Option<([u32; 4], f64)>) -> Result<DynamicImage, String> {
+        let png = self.png(part)?;
+        image::load_from_memory_with_format(&png, image::ImageFormat::Png)
+            .map_err(|e| format!("reading the screenshot: {e}"))
+    }
+
+    /// The same as a file: enough to see whether two pictures are the same.
+    pub(crate) fn png(&mut self, part: Option<([u32; 4], f64)>) -> Result<Vec<u8>, String> {
         let mut ask = json!({"format": "png", "optimizeForSpeed": true});
         if let Some(([x, y, w, h], scale)) = part {
             ask["clip"] = json!({"x": x, "y": y, "width": w, "height": h, "scale": scale});
         }
         let shot = self.call("Page.captureScreenshot", ask)?;
-        let png = STANDARD
+        STANDARD
             .decode(shot["data"].as_str().unwrap_or(""))
-            .map_err(|e| format!("reading the screenshot: {e}"))?;
-        image::load_from_memory_with_format(&png, image::ImageFormat::Png)
             .map_err(|e| format!("reading the screenshot: {e}"))
     }
 
