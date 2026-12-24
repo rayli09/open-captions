@@ -131,6 +131,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [snail-on-the-loading-bar](snail-on-the-loading-bar.html) | A launch film for a web host: a loading bar, and what one took for its end is a snail, whose trail the blue is; a nature film watches it ("Forthwith, a faster web host, presents: The average page. In its natural habitat."), from near, from below through the glass, and as a feeler touches 61 % and it hops to 62; a visitor's pointer gives up; the same page on the new host is there before the snail has turned its head; at 14:12, as promised, the snail arrives too; true speed, counted figures; needs no footage; the page makes its own sound |
 | [for-people-who-count-whales](for-people-who-count-whales.html) | A launch film for free computing time for small research, one loop without a seam: under the name "Free computing" from the first frame; a humpback made of 60,000 points of light, each somebody's sighting, comes so close that her eye looks back and a point has a date, "14 March, 06:20. One tail, from the ferry."; back again it is "One whale.", until the camera looks from above and there is a small orange one beside her that had only been heard, "Two whales. Count again."; the calf is there in every frame, behind her mother where the film starts; square; the page makes its own sound; needs no footage |
 | [nothing-is-on-fire](nothing-is-on-fire.html) | A launch film for server monitoring as a guided meditation: we lie on our back under a plaster rose with a smoke alarm in it, whose green light breathes; light off the water comes to rest and is 214 squares of sun, the servers, of which one has a moment; a passing car brings a thought and takes it away; then the green light misses a breath, and it is only the battery; needs no footage; the page makes its own sound |
+| [two-shapes-forty-verbs](two-shapes-forty-verbs.html) | A launch film for a courier whose mark is a verb: a disc and a square, and a sentence whose end keeps changing, "Trundle is a courier", collects, carries, meets a dog, loses it, looks for it with the square's corners sticking out behind it, apologises; then the frame is the middle of a sheet on which forty verbs run at once, all come home to the mark, and the square "arrives. between 8 and 6"; a loop without a seam; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -290,6 +291,15 @@ Small pieces that work in any design.
   `for-people-who-count-whales`, `VIEWS` and `stand`.
 - One curve of breath that the lamp, the camera, the water and the bowl all read, so that leaving one breath out
   is the loudest thing in the film: `nothing-is-on-fire`, `breath`, `BREATHS` and `MISSED`.
+- A table with one line for each small act: its word, its beats, what two shapes do, what one hears. Each line
+  gives only what has changed since the mark and has to begin and end there, so any can follow any and all can
+  loop; the page stops if one does not: `two-shapes-forty-verbs`, `VERBS`, `SHOTS`.
+- Classic moves for flat shapes that keep their area: a jump with crouch, stretch and give, a square over its
+  corners, there and back: `two-shapes-forty-verbs`, `leap`, `roll`, `hit`, `away`; height is that of the lowest
+  point, so nothing ever sinks or floats after a turn: `part`.
+- Forty loops of 1, 2 or 4 beats counted back from the moment they must be home, a little later towards the
+  middle, so that they all end at rest in a wave: `two-shapes-forty-verbs`, `HOME` and `lag`; what leaves one
+  cell on the right comes into the next on the left.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -481,6 +491,8 @@ Small pieces that work in any design.
 - A word hidden in a town: the strokes are laid first, as avenues that go on past the end of the letter, and
   river, ring, quarters and side streets are grown round them: `ran-it-to-say-it`, `LEGS`, `plan` and `town`;
   when it is whole its line gets four times as wide and the lens closes by more than a stop (`whole`, `dim`).
+- One word in the line is the thing itself: "it" slides out with the parcel, falls with it, turns over with it:
+  `two-shapes-forty-verbs`, `it` in `VERBS`, and `set`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -889,3 +901,5 @@ Small pieces that work in any design.
   once for each side: `behind-the-cursor`, `cloth`, `dye`.
 - A list whose round boxes are suns, and a task is done when the moon is in front; the same rule makes the large
   one an eclipse with a corona and the small one a tick: `totality`, `task` and `corona`.
+- Two inks and their true overprint from one `multiply` on a clear sheet of their own, without a seam at the
+  edges, with the type in that third ink: `two-shapes-forty-verbs`, `shapes` and `INK`.
