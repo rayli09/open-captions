@@ -138,6 +138,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [monday-by-itself](monday-by-itself.html) | A launch film for a scheduler of routine jobs, as a musical box: the brass cylinder is the week, every pin a job engraved with its hour, every tooth it plucks that job done; on Friday the tune stops short of its last note, the cylinder unrolls into a calendar, one pin is added ("17:00 Thank everyone") and Friday comes home; Sunday has no pins and a whole-bar rest, then Monday starts by itself and the film runs into its own beginning; one table gives cylinder, comb, engraving, sound and times; needs no footage; the page makes its own sound |
 | [one-hour-in-common](one-hour-in-common.html) | A launch film for shared documents across time zones, as a love story between two carets: "Pancakes for one", written from Málaga and Auckland, where eight in the morning is eight in the evening, in the light of both places at once; a recipe for one needs half an egg, and "What do I do with the other half?" is held until it is morning over there; then the two clocks show the same city, one light falls on the whole page, and it takes one egg; the page makes its own sound; needs no footage |
 | [the-way-out](the-way-out.html) | A launch film for a billing tool one can really leave: "Cancel" in golden leaves in the middle of a clipped maze, signs at the corners that say what such pages say, a bench in loving memory of a free trial; then shears one only knows by their shadow cut one straight path from the button to the gate, hedge after hedge, 36 m instead of 710; and he comes back in for lunch; needs no footage; the page makes its own sound |
+| [ninety-four-words](ninety-four-words.html) | A launch film for an editor that cuts, in type alone on flat green: a mail of exactly 94 words loses its hedges, which shuffle out small past the row below, its greetings, which bow, "circle back", which rolls off as a wheel, an apology that comes back once, and "key deliverables", which two short words have to carry; the rest closes up round the corners of the lines and grows, until the five words that stood there from the first frame walk together, "I miss working with you."; the count in the corner is true, and the page stops if it is not; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -322,6 +323,9 @@ Small pieces that work in any design.
 - Two clocks and two skies from one list of world time, through the browser's own time zones and the height of
   the sun, so that hours can run, stand or jump and light, clock and ticking stay right: `one-hour-in-common`,
   `HOURS`, `world`, `sun` and `light`.
+- Words that move to another line without fading: the lines are one long tape, so a word goes out on the left
+  and comes in on the right one line higher; the foremost starts first, and who comes too near is pushed along:
+  `ninety-four-words`, `place` and `stand`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -526,6 +530,11 @@ Small pieces that work in any design.
 - Carets with a character, by timing alone: they are thin walls on the paper that sink to blink and lie flat to
   sleep; one types in bursts, the other with two fingers: `one-hour-in-common`, `caret`, `HANDS`, `type` and
   `back`.
+- A stage for words: one table with every phrase, the group it leaves with and its part in it, another with when
+  each group goes and how, and manners of one or two lines each, a bow made of slant, a line that bends into a
+  wheel, a load that sags between two short words: `ninety-four-words`, `MAIL`, `GROUPS`, `MANNERS`.
+- Text that sets itself again at the largest size that fits each time words have gone, first as a full block
+  with its commas hanging outside, later with an even right edge: `ninety-four-words`, `lay` and `SETTINGS`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
