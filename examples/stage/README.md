@@ -153,6 +153,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [it-cannot-do-that](it-cannot-do-that.html) | A launch film for a writing machine that is praised for what it lacks: on a ferry bench in the sun, keynote words ask "Mail?" along a side with no sockets, "Notifications?" at a corner with no lamp, and each time its screen of electronic ink is wiped and answers "It cannot do that."; to "Dark mode?" it says "It is dark at night." and shuts; meanwhile somebody writes on it, a gull's shadow reads along, and when the page is whole the writer has a question too: "Can you make it any good?" "It cannot do that. You did."; needs no footage; the page makes its own sound |
 | [kept-like-flowers](kept-like-flowers.html) | A launch film, upright, for a tool that keeps what one finds on the web, as a herbarium: a recipe grows a flower with a step on every petal, is picked with its links as roots, pressed, strapped down and labelled "Looking for: a dentist"; a sentence is a long grass, a chair too dear has gone to seed, a map is a leaf; years later a poppy of four sunsets falls out of the album onto a page that says "Not found."; the plants are painted once and lit in one pass; the page makes its own sound; needs no footage |
 | [how-hard-to-hold](how-hard-to-hold.html) | A launch film for a skin for robot hands: a white hand takes a brick, an egg, a raspberry and a soap bubble at the same spot of a green set, and the force beside them falls from 25 N to 0.001 N; the bubble goes, 0 N, and a pink and yellow moth sits down on the open finger by itself, still 0 N; every force is worked out from weight and friction, the bubble's from the true shape of its film, and the page stops if a figure is not what the sums give; the page makes its own sound; needs no footage |
+| [everything-but-the-bird](everything-but-the-bird.html) | A launch film for headphones with a dial for the street: the street lies there as a green carpet in which every thread is as long as its place is loud, the drill a forest of needles, the tram a cliff with windows, the neighbour's opinion a volcano; the dial clicks, and one source after the other sinks into the pile with its name and its decibels, the neighbour comes up once more, and then only a robin stands there, 44, which was behind the tram the whole time; its song runs through the wool in rings, a second one answers from far off; "Bird not included."; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -372,6 +373,11 @@ Small pieces that work in any design.
   list: `the-blue-door`, `tick`, `way` and `leaving`; those that stay close ranks: `hung` and `place`.
 - A ring put down on china, that runs round on its edge until it lies, and taps from the same turn:
   `written-inside-the-ring`, `settle`, `tilted`.
+- One table of sources that is sound, picture and caption at once: `level` in decibels is the length of the
+  threads, the figure in the caption and its size in pixels, and the volume and dullness of the voice:
+  `everything-but-the-bird`, `SOURCES`, `level`, `label`, and `street` in `stage.score`.
+- A song that travels: the list of notes one hears runs outwards over the ground as rings, each as late as it is
+  far away: `everything-but-the-bird`, `SONG`, `sung` and the end of `land`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -1092,6 +1098,13 @@ Small pieces that work in any design.
   `outside`.
 - Fur, down, a berry's hairs and a moth's feelers from one ribbon that turns to whoever looks, camera or lamp,
   so that all of them throw shadows: `how-hard-to-hold`, `hair`, `moth` and `down`.
+- A carpet of 490,000 threads with no mesh: a small picture holds how long each thread is and which wool, and a
+  ray steps from thread to thread, whole blocks at a time where nothing is tall; forms get true sides of
+  standing yarn, windows go by height, and fluff is only that every ray meets a slightly thinner or thicker
+  thread: `everything-but-the-bird`, `land`, `rug` and `wool`.
+- A small bird in one formula: egg shapes that melt into each other, plumage by place, a throat and a beak that
+  open with each note, and a head that does not turn but has turned: `everything-but-the-bird`, `robinAt`,
+  `feathers` and `glance`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
