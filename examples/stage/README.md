@@ -119,6 +119,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [we-have-your-brand](we-have-your-brand.html) | A launch film for a brand kit, as a ransom note: letters that each come from somewhere else and will not keep still, eighteen looks for any letter; eleven fonts, nineteen blues and four logos as evidence, counted; "USE ONE.", and letter after letter gives up; through the hole of the O into the product, which is one page; under a tube screen that switches itself off; the page makes its own sound; needs no footage |
 | [behind-the-cursor](behind-the-cursor.html) | A launch film for a clipboard: what the cursor copies gets up, shakes itself and walks after her, each in its own way (a web address crawls, a colour rolls over its corners, a plate goes on its fork and knife, "Supper" on its two p's), then all of them in line across an empty frame; on an empty page they hop into place and are an invitation, and the number at the cursor still says 1: the search for lasagne delivery; a loop with no seam; square; the page makes its own sound; needs no footage |
 | [totality](totality.html) | A launch film for a dark mode, given out as an eclipse: a garden planner lies under a tree, today's list says that it gets dark in here at 14:06, all the spots of sun on the page turn into crescents, the hens on the plan walk home, and the round box of the task is ticked by the moon, which stays; the page makes its own sound; needs no footage |
+| [fast-from-here](fast-from-here.html) | A launch film for a router for AI models: a block of cast concrete in a red court reads FAST, under "Engineering wants the AI model that is"; a quarter round it the same block reads CHEAP, under "Finance wants the AI model that is"; in the evening two lamps throw both words on the two walls at once, and in the morning Legal has seen it from above and asks what it is; real geometry, checked by the page; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -325,6 +326,8 @@ Small pieces that work in any design.
   `HOLE`, `cam` and `slab`.
 - Going back until a whole line is in the picture, and a little more for the one behind: the frame is worked out
   from its two ends, not from a zoom: `behind-the-cursor`, `cam`, `lead`, `rear`.
+- A walk round a thing that is flat as a sign at both ends and deep in the middle: low and very far away where
+  it has to line up, higher and nearer on the way: `fast-from-here`, `place`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -425,6 +428,9 @@ Small pieces that work in any design.
 - Any material on any letter: a look gets a letter that can only be filled and stroked, from a font or from a
   path, so blackletter from a broad pen, tape, brush, foil, cut paper and halftone all take the same alphabet:
   `we-have-your-brand`, `STUFF`, `printed`, `drawn`, `BONES` and `NIB`.
+- One solid that is two words: each piece is what two letters share, one pushed through from the front and one
+  from the side, and the page proves that it is in one piece and shows both letters whole; a word with fewer
+  letters uses one of them twice: `fast-from-here`, `LETTERS`, `away`, `PAIRS` and `solid`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -705,6 +711,8 @@ Small pieces that work in any design.
 - A dark mode without a cut or an inversion: the page is light on paint plus a page that shines by itself and
   always did, and an eye that opens as the light goes brings it out: `totality`, `SHOW`, `opened`, `DAY` and
   `LIT`.
+- Concrete that keeps the boards it was poured between, with fins, air holes, rain and a red foot, and troweled
+  plaster beside it that colours its shade: `fast-from-here`, `poured`, `render` and `ground`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
