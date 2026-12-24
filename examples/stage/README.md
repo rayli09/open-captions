@@ -57,7 +57,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [the-day-goes-down](the-day-goes-down.html) | A loop with no seam: a sentence without an end on stairs that only go down and come back to the top, with one ball, one day and one scale that falls for ever; the page makes its own sound; needs no footage |
 | [if-in-life](if-in-life.html) | A game of go played by the rules, in which white's stones say LIFE and black's last moves take it letter by letter; the two lines are inked on the front of the board; the page makes its own sound; needs no footage |
 | [cut-open](cut-open.html) | A machine sawn open: from the Enter key through cable, glass, hall and cupboard into the chip and back with the first word, as one drawing to one scale, seventy metres to a millimetre; every part is sawn open in front of you, a red thread carries the question and the edge of the sheet is a ruler; colour only where the camera rests; the page makes its own sound; needs no footage |
-| [paper-strips](paper-strips.html) | Lines typed onto paper over hard cuts; one opening stays and its endings are swapped |
+| [paper-strips](paper-strips.html) | Lines typed onto strips of paper over hard cuts, one word through a dozen printed pages, and one opening whose endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
 | [one-valley](one-valley.html) | A map you fly into: from the countries that make chips to the one town whose quartz they need, on paper with real mountains under a low lamp; needs free map data, listed in its comment |
@@ -230,7 +230,7 @@ Small pieces that work in any design.
 - Sound that stops dead, echo and all, by shutting one gain that everything goes through, while the
   room may go on under a black picture: `to-do`, `door` in `stage.score`.
 - A counter with no keyframes, which is how many words have begun: `words-gone-by`, `said`.
-- One word through a dozen printed typefaces, pinned at its middle: `paper-strips`, `clip`.
+- One word through a dozen printed typefaces, pinned at its middle: `paper-strips`, `pages`, `NAMED` and `page`.
 - Slices of the frame that slide in from both sides and meet on the word:
   `sliced-titles`, `pile`.
 - Stop motion without a camera: twelve drawings a second, each held for two frames, new dents while a hand
@@ -743,7 +743,7 @@ Small pieces that work in any design.
 - A moving thing blurred at no cost, by giving each ray of a pixel its own moment: `the-day-goes-down`, `balls`.
 - Cut paper with real thickness: the pile drawn once as colour, once as height:
   `sliced-titles`, `paper` and `rostrum`.
-- Labels with one end lifting off its shadow, in CSS alone: `paper-strips`, `.strip`.
+- White paper that is seen on white: creases, a shade where it bends, a hair of shadow: `paper-strips`, `strip` and `bent`.
 - One relief of tooth, glue ripples and folds shared by every scrap: `paper-collage`, `relief`.
 - A magazine page: shade at the fold, type showing through, fine screens: `quiet-pages`, `.sheet`.
 - Paint as a map of thickness and wetness, so that strokes shine wet and dull as they
@@ -759,7 +759,8 @@ Small pieces that work in any design.
 - Words exposed into the film itself, under its dust and scratches: `archive-flicker`, `title`.
 - Mirrors that dim, slip and ghost at every turn: `kaleidoscope`, `through` and `seen`. Things on a light table, lit from
   behind and sharp at one height: its `SPECIMENS`, `photo` and `near`.
-- One frame as newspaper dots, two inks, a scan or chalk: `paper-strips`, `press`.
+- Ink that creeps into the fibres of its paper, with the back showing through: `paper-strips`, `print`. A lens and a woven
+  microphone made in a shader, lit, dirty and sharp at one depth: its `PICTURES`.
 - Black and white where one ink keeps its colour, told from skin by how much violet it has for its
   brightness: `to-do`, `violet` in the shader. The picture goes darker while words are on it: `dim`.
 - A felt pen of forty hairs, each running dry by itself: `to-do`, `pen`.
