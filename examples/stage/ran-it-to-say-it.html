@@ -3,7 +3,7 @@
 <!--
   A launch film for Errand, a running app that does not exist. Half past ten at night, a wet street, somebody runs. "Errand. For runs with a point." "No route set."
   He goes up a dead end and back, once all the way round the old town, up a street he has just come down, and the app has a dry
-  word for each. The camera rises the whole time, and from nearly three kilometres up the run is handwriting: sory. The line grows as broad as a pen, the town goes darker, everything else leaves the screen: "Oh." Ines, who
+  word for each. The camera rises the whole time, and from three kilometres up the run is handwriting: sory. The line grows as broad as a pen, the town goes darker, everything else leaves the screen: "Oh." Ines, who
   lives there somewhere, answers: "Two r's." So he goes out again, puts a mark under the line as one corrects by hand, and runs the
   other r above it. That makes 13.0 km. Then a second light sets out from the other side of town, straight to where he stands. "Both runs paused."
   Suits a product that draws where one has been: runs, rides, walks, deliveries. It wants one short word, somebody it is for,
@@ -27,7 +27,7 @@
   Wet tar and water hold lamps upside down. The line lies on the ground and shows through where a house is in front of it, more so with height.
   Each frame is twelve exposures at twelve moments and places on the lens (`shoot`): edges, motion and depth at once, so no --shutter is needed;
   twice as many while the climb is fast. The line and the points are the app's and are drawn at one moment, always sharp.
-  The word: `whole` runs from 0 to 1 as he finishes; by it the line gets four times as wide and a glow (`strip`, `round`; the brighter of two is kept, so a street run twice
+  The word: `whole` runs from 0 to 1 as he finishes; by it the line gets nearly three times as wide and a glow (`strip`, `round`; the brighter of two is kept, so a street run twice
   glows once), and `dim` closes the lens by more than a stop. The camera stands dead still then (`sway`).
   The wet street: cars almost black, seen by what they mirror; tar darker where it is wet, with a lamp and a little sky in it; paint read four times and cut sharp (`paintAt`).
   Sound (`stage.score`): his feet, at the pace at which he is drawn, lost with height; wind; one wooden note for whatever the app says; a held note for each
@@ -169,7 +169,6 @@
     // The church and the lit pitches first, they need their room.
     const [cx, cy] = SQUARE; house(cx + 4, cy + 3, 34, 13, .35, 17, 9, 3, 99); house(cx + 4 - 21 * Math.cos(.35), cy + 3 - 21 * Math.sin(.35), 8, 8, .35, 41, 17, 3, 99); house(cx + 10, cy + 5, 9, 25, .35, 16, 8, 3, 99);
     for (const s of [...streets].sort((a, b) => a.c - b.c || (a.k === "word" ? -1 : 0))) {
-      if (s.k === "quay" && 0) continue;
       const p = s.p, mid = p[p.length >> 1], cellN = cellOf(...mid), away = Math.hypot(mid[0], mid[1] - 200), old = s.c === 2, mood = hash2(cellN, 3), inner = away < 1500 + 900 * mood, slab = !inner && mood > .62, villa = !inner && mood < .35;
       for (const side of [-1, 1]) {
         let i = 0, u = 0, left = among(2, 9); const step = (d) => { while (d > 0) { if (i >= p.length - 1) return false; const l = Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]), r = l - u; if (d < r) { u += d; return true; } d -= r; i++; u = 0; } return true; };
@@ -325,7 +324,7 @@
       vec3 a = mix(walk, yard, smoothstep(-e, e, k.g)); float road = smoothstep(e, -e, k.r); a = mix(a, vec3(.20, .195, .18), mid * smoothstep(.30 + e, .30 - e, k.r) * (1. - road)); a = mix(a, tar, road);
       // Shadow at the foot of the houses, and leaves in the gutter.
       a *= 1. - .45 * smoothstep(-1.6, 0., k.g) * (1. - road); a = mix(a, vec3(.10, .080, .036) * (.4 + tooth), close * .45 * road * smoothstep(-.7, -.1, k.r) * smoothstep(.55, .75, noise(q * 3.1)));
-      for (int i = 0; i < 4; i++) { vec2 r = q - pitch[i].xy; if (dot(r, r) > 5000.) continue; float s = sin(pitch[i].z), o = cos(pitch[i].z); r = vec2(r.x * o + r.y * s, r.y * o - r.x * s); vec2 g = abs(r); float on = step(g.x, 55.) * step(g.y, 37.); vec3 grass = vec3(.045, .115, .035) * (.9 + .2 * step(.5, fract(r.x / 13.))); float w = max(.12, px * .6), l = min(min(abs(g.x - 52.5) + step(34., g.y) * 9., abs(g.y - 34.) + step(52.5, g.x) * 9.), min(g.x, abs(length(r) - 9.15))); l = min(l, max(abs(max(g.x - 52.5 + 16.5, 0.) - 0.) * 0. + abs(g.x - 36.), (g.y - 20.) * 9.)); l = min(l, max(abs(g.y - 20.), (36. - g.x) * 9.) + step(52.5, g.x) * 9.); grass = mix(grass, vec3(.62), smoothstep(w * 1.6, w * .6, l) * min(1., .24 / w)); a = mix(a, grass, on); }
+      for (int i = 0; i < 4; i++) { vec2 r = q - pitch[i].xy; if (dot(r, r) > 5000.) continue; float s = sin(pitch[i].z), o = cos(pitch[i].z); r = vec2(r.x * o + r.y * s, r.y * o - r.x * s); vec2 g = abs(r); float on = step(g.x, 55.) * step(g.y, 37.); vec3 grass = vec3(.045, .115, .035) * (.9 + .2 * step(.5, fract(r.x / 13.))); float w = max(.12, px * .6), l = min(min(abs(g.x - 52.5) + step(34., g.y) * 9., abs(g.y - 34.) + step(52.5, g.x) * 9.), min(g.x, abs(length(r) - 9.15))); l = min(l, max(abs(g.x - 36.), (g.y - 20.) * 9.)); l = min(l, max(abs(g.y - 20.), (36. - g.x) * 9.) + step(52.5, g.x) * 9.); grass = mix(grass, vec3(.62), smoothstep(w * 1.6, w * .6, l) * min(1., .24 / w)); a = mix(a, grass, on); }
       vec3 L = lit(q, px);
       if (legs > .01) { vec2 r = q - him.xy; if (dot(r, r) < 400.) for (int i = 0; i < 4; i++) { vec4 s = sources[i]; if (s.w <= 0.) continue; float l = length(q - s.xy) / s.z, f = pow(1. + l * l * .85, -2.) * smoothstep(4.6, 2.6, l) * s.w; if (f < 1e-3) continue; float v = past(vec3(q, .01), s.xyz); L = max(L * .06, L - sourcetint[i] * f * (1. - v) * legs); } }
       L += torch(p); c = vec4(a * (L + SKY * 1.6), 0.);
@@ -354,7 +353,7 @@
         float tone = hash(seed * 7.1); a = tone < .3 ? vec3(.34, .29, .22) : tone < .5 ? vec3(.25, .24, .23) : tone < .7 ? vec3(.24, .125, .085) : tone < .85 ? vec3(.36, .33, .29) : vec3(.27, .21, .13); if (kind == 4.) a = mix(a, vec3(.27, .27, .26), .6);
         a *= .80 + .26 * fbm(vec2(u * .5, z * .35) + seed * 50.) + .14 * (close > 0. ? noise(vec2(u, z) * 7.) : .5); 
         vec2 street = kerb(p.xy + m.xy * 3.5); float faces = smoothstep(1., -1., street.y);
-        L = lit(p.xy + m.xy * 3.2, max(px, 3.)) * mix(1., exp(-max(z - 5.5, 0.) / 4.8), 1.) * (.18 + .30 * faces);
+        L = lit(p.xy + m.xy * 3.2, max(px, 3.)) * exp(-max(z - 5.5, 0.) / 4.8) * (.18 + .30 * faces);
         if (kind == 5.) { a *= .6; L *= .0; } else if (kind == 3.) { L += vec3(1., .74, .42) * 6.5 * exp(-z / 30.) * (.8 + .4 * noise(vec2(u * .7, z * .2))); float w = abs(fract(u / 5.) - .5); a = mix(vec3(.36, .33, .27), vec3(.03), mid * smoothstep(.12, .09, w) * step(3., z) * step(z, size.z * .62)); }
         else {
           float floorh = kind == 2. ? 2.8 : 3.2, base = shop > .5 ? 4.1 : kind == 1. ? .6 : 1.1, bays = max(1., floor(wide / (kind == 2. ? 2.4 : 2.9))), bay = wide / bays, fx = (u + wide * .5) / bay, fz = (z - base) / floorh, col = floor(fx), row = floor(fz); vec2 g = vec2(fract(fx), fract(fz));
@@ -524,7 +523,7 @@
       gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); lines(); const ghost = .62 * soft(ramp(high, 90, 900)); if (ghost > 0) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, ghost); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.depthFunc(gl.GREATER); gl.depthMask(false); lines(); gl.depthFunc(gl.LEQUAL); }
       gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); if (pen > .01) { const x = more(mid), ends = (halo) => { round(world.line, ran(mid) - .3, INK, halo); if (x > 0) round(world.v, Math.min(x, MORE_V.far), INK, halo); if (x > MORE_V.far) round(world.r, x - MORE_V.far, INK, halo); if (hers(mid) > 0) round(world.hers, hers(mid), PALE, halo); }; gl.blendEquation(gl.MAX); lines(pen); ends(pen); gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); ends(0); }
       // The point: himself, once he is too small to see; and hers.
-      gl.blendFunc(gl.ONE, gl.ONE); const dot = soft(ramp(high, 60, 220)), size = (r) => r * 2 * c.tan / W * c.far, spot = (p, v, ink = INK) => { if (v <= 0) return; ribbon; blob.use(u).set({ lens: sharp.m, frame: [W, H], place: [p[0], p[1], lift], radius: mix(5, 11, dot) + 8 * pen, ink: big(ink, expose), show: v, solid: 0 }); cover(); }; gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); spot(RUN.place(ran(mid)), now < TOP + .05 ? dot : 1 - ramp(now, TOP + .05, TOP + .35)); const x = more(mid); if (x > 0) spot(x < MORE_V.far ? MORE_V.place(x) : MORE_R.place(x - MORE_V.far), 1); const h = hers(mid); if (now > ANSWER) spot(HERS.place(h), soft(ramp(now, ANSWER, ANSWER + .25)), PALE);
+      gl.blendFunc(gl.ONE, gl.ONE); const dot = soft(ramp(high, 60, 220)), size = (r) => r * 2 * c.tan / W * c.far, spot = (p, v, ink = INK) => { if (v <= 0) return; ribbon; blob.use(u).set({ lens: sharp.m, frame: [W, H], place: [p[0], p[1], lift], radius: mix(5, 11, dot) + 8 * pen, ink: big(ink, expose), show: v, solid: 0 }); cover(); }; gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); spot(RUN.place(ran(mid)), now < TOP + .05 ? dot : 1 - ramp(now, TOP + .05, TOP + .35)); const x = more(mid); if (x > 0) spot(x < MORE_V.far ? MORE_V.place(x) : MORE_R.place(x - MORE_V.far), soft(ramp(now, AGAIN[0], AGAIN[0] + .2))); const h = hers(mid); if (now > ANSWER) spot(HERS.place(h), soft(ramp(now, ANSWER, ANSWER + .25)), PALE);
       onto(world.sum); gl.blendFunc(gl.ONE, gl.ONE); add.use({ now: world.now, share: 1 / passes }); cover(); gl.disable(gl.BLEND);
     }
     // Glow.
@@ -544,7 +543,7 @@
   const FACE = "Avenir Next Condensed", type = (s, w = 600) => `${w} ${s}px "${FACE}"`, hour = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(Math.floor(m % 60)).padStart(2, "0")}`;
   const minutes = (t) => { const d = (t < AGAIN[0] ? ran(t) - FROM : RUN.far - FROM + more(t)) / 1000, dog = 1.9 * ramp(t, ...DOG), rest = 14 * ramp(t, REPLY + .3, AGAIN[0]); return { d, m: START + d * PACE + dog + rest + 3 * ramp(t, AGAIN[3], ANSWER) + hers(t) / 1000 * PACE }; };
   const LOOP = Math.round((RUN.ends.o - RUN.ends.bridge) / 1000 * PACE), LINE = "For runs with a point.";
-  const SAYS = [[.0, 3.3, "No route set."], [6.2, 7.35, "Dead end."], [7.4, 9.1, "Dog. 2 minutes."], [9.5, 11.0, `You were here ${LOOP} minutes ago.`], [11.4, 13.0, "Wrong way again?"], [REPLY, ANSWER, "Two r’s.", "Ines"], [ANSWER, MEET, "Ines started a run."], [MEET, 99, "Both runs paused."]];
+  const SAYS = [[.0, 3.3, "No route set."], [6.2, 7.35, "Dead end."], [7.4, 9.1, "Dog. 2 minutes."], [9.5, 11.35, `You were here ${LOOP} minutes ago.`], [11.4, 13.0, "Wrong way again?"], [REPLY, ANSWER, "Two r’s.", "Ines"], [ANSWER, MEET, "Ines started a run."], [MEET, 99, "Both runs paused."]];
   // While the word is read for the first time there is nothing else on the screen, not even the app.
   const alone = (t) => soft(ramp(t, 13.25, 13.8)) * (1 - soft(ramp(t, REPLY - .3, REPLY)));
   function words(t) {
