@@ -663,6 +663,59 @@ fn check_measures_what_can_be_seen() {
 }
 
 #[test]
+fn check_tells_what_someone_may_miss() {
+    let page = |more: &str| {
+        format!(
+            "<body style='margin:0;background:#123;color:#fff;font:700 24px sans-serif'>
+             <style>p{{position:absolute;margin:0;white-space:nowrap}}</style>
+             <p id=a style='top:10px'>All your orders in one quiet place</p>
+             <p id=b style='top:50px'>This one stays for a while</p>
+             <p id=c style='top:90px;font-size:3px'>Terms and conditions apply</p>
+             <p id=d style='top:130px'>7</p><canvas id=e width=320 height=40 style='position:absolute;top:140px'></canvas>
+             <script>stage.draw(t => {{
+               const pen = e.getContext('2d'), typed = 'Typed by hand'.slice(0, Math.round((t - .8) * 10));
+               pen.clearRect(0, 0, 320, 40);
+               pen.fillStyle = '#fff';
+               pen.font = '700 24px sans-serif';
+               if (typed && t >= .8 && t < 3) stage.says(typed, () => pen.fillText(typed, 4, 28));
+               a.hidden = !(t >= .4 && t < .8);
+               b.hidden = !(t >= .8 && t < 3);
+               c.hidden = !(t >= .8);
+               d.hidden = !(t >= .4 && t < 1);
+               d.textContent = String(Math.round(t * 1000));
+             }}); {more}</script>"
+        )
+    };
+    let folder = Folder(
+        std::env::temp_dir().join(format!("open-captions-test-{}-missed", std::process::id())),
+    );
+    let stage = Stage::blank(&folder.0, (320, 180), 7.0, "10", &[]).unwrap();
+    std::fs::write(stage.dir.join("index.html"), page("")).unwrap();
+    let missed = check(&stage, "index.html", 0.2, |_| {}).unwrap().missed;
+    let texts = |lines: &[open_captions_stage::viewer::Line]| -> Vec<String> {
+        lines.iter().map(|l| l.text.clone()).collect()
+    };
+    assert_eq!(texts(&missed.brief), ["All your orders in one quiet place"]);
+    assert!((missed.brief[0].to - missed.brief[0].from - 0.4).abs() < 0.01);
+    assert_eq!(texts(&missed.small), ["Terms and conditions apply"]);
+    assert!((5.5..7.5).contains(&missed.small[0].points), "{}", missed.small[0].points);
+    assert_eq!(missed.still, [(3.0, 7.0)]);
+    assert_eq!(missed.empty, Some(0.4));
+    assert!(missed.silent);
+
+    // A page that sounds, and says aloud what it shows.
+    let heard = "stage.score((audio) => { const o = audio.createOscillator(); o.connect(audio.destination); o.start(); });";
+    std::fs::write(stage.dir.join("index.html"), page(heard)).unwrap();
+    let words = "All your orders in one quiet place".split(' ').enumerate();
+    let words: Vec<Word> = words
+        .map(|(n, w)| Word::new(w, 0.4 + n as f64 * 0.05, 0.45 + n as f64 * 0.05).unwrap())
+        .collect();
+    let stage = Stage::blank(&folder.0, (320, 180), 2.5, "10", &words).unwrap();
+    let missed = check(&stage, "index.html", 0.2, |_| {}).unwrap().missed;
+    assert!(missed.brief.is_empty() && missed.still.is_empty() && !missed.silent);
+}
+
+#[test]
 fn render_keeps_the_frames_in_order() {
     let (stage, folder) = stage(
         "render",

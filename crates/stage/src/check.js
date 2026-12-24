@@ -65,7 +65,7 @@
       range.selectNodeContents(node);
       const rects = [...range.getClientRects()].filter((r) => seen(r, parent));
       if (!rects.length) continue;
-      if (!blocks.has(owner)) blocks.set(owner, { text: "", box: null, last: null, ink: new Set() });
+      if (!blocks.has(owner)) blocks.set(owner, { text: "", box: null, size: 0, last: null, ink: new Set() });
       const block = blocks.get(owner);
       if (block.last && apart(block.last, rects[0], parent)) block.text += " ";
       block.last = rects.at(-1);
@@ -75,11 +75,13 @@
         const b = (block.box ??= [r.left, r.top, r.right, r.bottom]);
         b[0] = Math.min(b[0], r.left); b[1] = Math.min(b[1], r.top);
         b[2] = Math.max(b[2], r.right); b[3] = Math.max(b[3], r.bottom);
+        // A line is some 1.2 times as high as its type, however the page has scaled it.
+        block.size = Math.max(block.size, Math.min(r.height, r.width * 2) / 1.2);
       }
     }
-    return [...blocks].map(([owner, { text, box }]) => {
+    return [...blocks].map(([owner, { text, box, size }]) => {
       if (!ids.has(owner)) ids.set(owner, ids.size);
-      return { id: ids.get(owner), text: text.replace(/\s+/g, " ").trim(), box };
+      return { id: ids.get(owner), text: text.replace(/\s+/g, " ").trim(), box, size };
     });
   };
 

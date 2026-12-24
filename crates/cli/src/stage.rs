@@ -14,6 +14,7 @@ use open_captions_stage::look::{Area, Look, Stretch};
 use open_captions_stage::notes::{self, Act, Note, State, Who};
 use open_captions_stage::speech;
 use open_captions_stage::video::Quality;
+use open_captions_stage::viewer::{self, Missed};
 use open_captions_stage::{
     captions, cut, fonts, grab, guard, letters, matte, page, probe, room, track, Shutter, Stage,
 };
@@ -264,6 +265,12 @@ pub enum Tools {
     /// comes and goes, or a strong red, over more than a quarter of what the eye takes in at
     /// once, taken as 341x256 of a picture whose longer side is 1024. Large letters that race
     /// or jump make flashes too. More than three in a second can cause seizures.
+    ///
+    /// Last, what someone may miss who sees the film once, on a phone: text that goes before
+    /// a quick reader is through (text that is also said aloud is not counted), type that is
+    /// under 8 points there, three seconds or more in which nothing changes, a first frame
+    /// with nothing in it, a film without sound. These are findings to weigh, not faults: a
+    /// held shot or silence may be just what is meant.
     Check {
         dir: PathBuf,
         /// The page in the stage folder
@@ -1296,10 +1303,56 @@ fn measure(dir: &Path, page: &str, every: f64) -> Result<(), String> {
             over.iter().map(flashing).collect::<Vec<_>>().join("\n  ")
         ),
     }
+    missed(&found.missed);
     for note in &found.notes {
         println!("note: {note}");
     }
     Ok(())
+}
+
+/// What there is to weigh for someone who sees the film once.
+fn missed(found: &Missed) {
+    let mut told = Vec::new();
+    if found.silent {
+        told.push("no sound".to_string());
+    }
+    if let Some(until) = found.empty {
+        told.push(format!("the first frame is empty, and so is all until {until:.2}s"));
+    }
+    for (from, to) in &found.still {
+        told.push(format!("nothing changes {from:.2}-{to:.2}s, for {:.1}s", to - from));
+    }
+    let start = |text: &str| -> String {
+        let more = text.chars().count() > 60;
+        text.chars().take(60).chain(more.then_some('…')).collect()
+    };
+    for line in found.brief.iter().take(3) {
+        told.push(format!(
+            "brief: {:?} {:.2}-{:.2}s, {} letters in {:.2}s",
+            start(&line.text),
+            line.from,
+            line.to,
+            line.letters(),
+            line.to - line.from
+        ));
+    }
+    if found.brief.len() > 3 {
+        told.push(format!("brief: {} more", found.brief.len() - 3));
+    }
+    if !found.small.is_empty() {
+        let such = found.small.iter().take(3).map(|line| {
+            format!("{:?} at {:.2}s is {:.1}", start(&line.text), line.from, line.points)
+        });
+        told.push(format!(
+            "small: {} texts under {} points, such as {}",
+            found.small.len(),
+            viewer::SMALL,
+            such.collect::<Vec<_>>().join(", ")
+        ));
+    }
+    if !told.is_empty() {
+        println!("seen once, on a phone:\n  {}", told.join("\n  "));
+    }
 }
 
 fn flashing(found: &Flashing) -> String {

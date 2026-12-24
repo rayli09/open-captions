@@ -64,7 +64,7 @@ oc matte shot                                 # cut the people out, so words can
 oc play shot                                  # a link: plays with sound, updates on every save
 oc play shot --wait                           # what people marked on the picture while watching
 oc see shot look.png --at 0.5,1.2             # look at any moment
-oc check shot                                 # can people read it, and is it on time?
+oc check shot                                 # can people read it, is it on time, what may they miss?
 oc render shot out.mp4 --shutter 180          # finished video, with motion blur (slower)
 ```
 

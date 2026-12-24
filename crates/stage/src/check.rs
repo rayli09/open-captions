@@ -1,6 +1,6 @@
 //! Facts about a page's text, measured from what it paints: how much of each
 //! piece of text can be seen, how it stands out, and when words appear beside
-//! when they are said. It judges nothing.
+//! when they are said. Also what `viewer` finds. It judges nothing.
 
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
@@ -17,6 +17,7 @@ use crate::footage::Footage;
 use crate::look::{faces, Area};
 use crate::matte::blur;
 use crate::page::{share, surely, Page};
+use crate::viewer::{self, Line, Missed, Watch};
 
 pub struct Check {
     pub text: Vec<Text>,
@@ -24,6 +25,7 @@ pub struct Check {
     /// The page has canvases drawn by script and never said what words are in them.
     pub unread: bool,
     pub flashes: Flashes,
+    pub missed: Missed,
     pub notes: Vec<String>,
 }
 
@@ -77,6 +79,8 @@ struct Block {
     text: String,
     #[serde(rename = "box")]
     area: [f64; 4],
+    /// Of its largest type, in pixels.
+    size: f64,
 }
 
 /// Words the page put on a canvas.
@@ -256,9 +260,11 @@ pub fn check(
                     says: says.clone(),
                     from: time,
                     to: time,
+                    size: 0.0,
                 });
             }
             lives[life].to = time;
+            lives[life].size = lives[life].size.max(block.map_or(0.0, |b| b.size));
             living.push(life);
             if new || frame % step == 0 {
                 let nth = match word {
@@ -278,6 +284,11 @@ pub fn check(
 
     let size = (stage.width, stage.height);
     let mut flashes = Counter::new(stage.fps(), size);
+    let mut watch = Watch::new(stage.fps());
+    let listening = {
+        let (stage, name) = (stage.clone(), name.to_string());
+        std::thread::spawn(move || viewer::silent(&stage, &name))
+    };
     share(
         stage,
         &(0..stage.frames).collect::<Vec<_>>(),
@@ -293,6 +304,7 @@ pub fn check(
         },
         |frame, (small, found)| {
             flashes.see(&small);
+            watch.see(&small);
             let (samples, blind) = found.unwrap_or_default();
             for ((_, life), found) in asked[frame as usize].iter().zip(samples) {
                 let Some((mut sample, area)) = found else {
@@ -304,12 +316,27 @@ pub fn check(
                 if it.drawn && area[2] * area[3] >= it.area[2] * it.area[3] {
                     it.area = area;
                 }
+                // Capitals and most letters with a tail are some 0.75 of their type.
+                let high = f64::from(area[3].min(area[2] * 2)) / 0.75;
+                lives[*life].size = lives[*life].size.max(high);
                 it.samples.push(sample);
             }
             notes.extend(blind.filter(|e| !notes.contains(e)));
             Ok(())
         },
     )?;
+    let heard = listening.join();
+    let (silent, wrong) = heard.map_err(|_| "listening stopped early".to_string())?;
+    notes.extend(wrong);
+    let (brief, small) = viewer::lines(lines(stage, &text, &lives, &spoken));
+    let (still, empty) = watch.done();
+    let missed = Missed {
+        brief,
+        small,
+        still,
+        empty,
+        silent,
+    };
 
     for (frame, first) in before.iter().rev() {
         let time = f64::from(*frame) / stage.fps();
@@ -345,6 +372,7 @@ pub fn check(
         words: words(stage, &said),
         unread: canvases > 0 && !told,
         flashes: flashes.found,
+        missed,
         notes,
     })
 }
@@ -364,6 +392,87 @@ struct Life {
     says: String,
     from: f64,
     to: f64,
+    /// Of its type, in pixels.
+    size: f64,
+}
+
+/// Each text from when to when it could be read, and whether it was also said. A text that
+/// is typed, or a number that runs, is one: the longest it says.
+fn lines(
+    stage: &Stage,
+    text: &[Text],
+    lives: &[Life],
+    spoken: &[Option<f64>],
+) -> Vec<(Line, bool)> {
+    /// What changes again this soon was on its way to something else.
+    const PASSING: f64 = 0.12;
+    let frame = 1.0 / stage.fps();
+    // Chains of lives, and how long the one that names each lasted.
+    let mut chains: Vec<(usize, Line, bool, f64)> = Vec::new();
+    for (life, said) in lives.iter().zip(spoken) {
+        let long = life.to + frame - life.from;
+        let line = Line {
+            text: life.says.clone(),
+            from: life.from,
+            to: life.to + frame,
+            points: viewer::points(stage, life.size),
+        };
+        let goes_on = |(entry, had, _, lasted): &&mut (usize, Line, bool, f64)| {
+            let (a, b) = (&had.text, &life.says);
+            let typed = a.starts_with(b.as_str()) || b.starts_with(a.as_str());
+            // Drawn words are new ones with every letter that is typed.
+            let next = (life.from - had.to).abs() < 0.5 * frame;
+            let runs = || number(a).is_some_and(|shape| number(b) == Some(shape));
+            let passes = *lasted < PASSING || long < PASSING;
+            next && typed
+                || *entry == life.entry && life.from - had.to < 0.1 && (typed || runs() || passes)
+        };
+        match chains.iter_mut().rev().find(goes_on) {
+            Some((_, had, was_said, lasted)) => {
+                let (now, then) = (life.says.chars().count(), had.text.chars().count());
+                if *lasted < PASSING && long >= PASSING || now > then && long >= PASSING {
+                    had.text = line.text;
+                    *lasted = long;
+                }
+                had.to = line.to;
+                had.points = had.points.max(line.points);
+                *was_said |= said.is_some();
+            }
+            None => chains.push((life.entry, line, said.is_some(), long)),
+        }
+    }
+    let seen = |sample: &Sample| {
+        sample.contrast.is_some_and(|(typical, _)| typical > 1.3)
+            && sample
+                .letters
+                .as_ref()
+                .is_none_or(|l| l.visible > 0.3 && l.opacity > 0.2)
+    };
+    let mut found = Vec::new();
+    for (entry, mut line, said, _) in chains {
+        let samples = text[entry].samples.iter();
+        let during = samples.filter(|s| s.time >= line.from - 0.001 && s.time < line.to);
+        let during: Vec<(f64, bool)> = during.map(|s| (s.time, seen(s))).collect();
+        // It came and went somewhere between two looks: it gets the benefit of that.
+        let (first, last) = (
+            during.iter().position(|s| s.1),
+            during.iter().rposition(|s| s.1),
+        );
+        match (first, last) {
+            (Some(first), Some(last)) => {
+                if first > 0 {
+                    line.from = during[first - 1].0;
+                }
+                if let Some(after) = during.get(last + 1) {
+                    line.to = after.0;
+                }
+            }
+            _ if during.is_empty() => {}
+            _ => continue,
+        }
+        found.push((line, said));
+    }
+    found
 }
 
 /// When each begins to be said, where most of its words are said one after another.

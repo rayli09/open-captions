@@ -32,6 +32,7 @@ mod server;
 pub mod speech;
 pub mod track;
 pub mod video;
+pub mod viewer;
 #[cfg(target_os = "macos")]
 mod vision;
 
