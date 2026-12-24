@@ -264,7 +264,7 @@
       vec2 q = vec2(a.x / (ring[k].w * 2. * PI) + .5, .5 - a.y / BAND); ink = 0.; if (q.y < 0. || q.y > 1.) return 0.;
       vec4 c = k == 0 ? textureLod(cut, q, 0.) : textureLod(cut2, q, 0.); float d;
       if (k == 0) {
-        float old = (c.r - .5) * 2. * RANGE, new_ = (c.g - .5) * 2. * RANGE, gone = smoothstep(roll - .25, roll + .25, a.x), done = 0.;
+        float old = (c.r - .5) * 2. * RANGE, new_ = (c.g - .5) * 2. * RANGE, gone = smoothstep(roll - .25, roll + .25, a.x) * (roll > -50. ? step(a.x, ${(CUT[0].stop[0] + 1).toFixed(2)}) : 1.), done = 0.;
         if (nib > 0.) { for (int i = 0; i < 27; i++) if (a.x >= mark[i].x && a.x < mark[i].y) { int four = int(c.b * 3.999), own = i + (four - i % 4 + 5) % 4 - 1; done = smoothstep(0., .08, nib - float(own) - (c.b * 4. - float(four)) / .98); break; } if (nib > 26.5) done = 1.; }
         float a1 = smoothstep(-.02, .15, old) * (1. - gone), a2 = smoothstep(-.02, .15, new_) * done; ink = max(a1, a2); return ink * .15;
       }
@@ -482,7 +482,7 @@
 
     // Somebody mutters behind a hand: one breath for each syllable of "She knows about the boat".
     [[0, .09, 122, 480], [.12, .15, 131, 560], [.30, .06, 118, 620], [.38, .13, 126, 700], [.54, .06, 112, 560], [.62, .20, 101, 500]].forEach(([d, long, f, mouth]) => { const at = NEW + .1 + d, out = line([[at, 0], [at + .025, .30], [at + long * .7, .24], [at + long, 0]], filter("lowpass", 820, .5, both(1)));
-      const o = tone(f, at, at + long + .02, filter("bandpass", mouth, 2.2, out), "sawtooth"); o.connect(filter("bandpass", mouth * 2.1, 4, gain(.4, out))); o.frequency.linearRampToValueAtTime(f * .93, at + long); });
+      const o = tone(f, at, at + long + .02, filter("bandpass", mouth, 2.2, out), "sawtooth"); o.connect(filter("bandpass", mouth * 2.1, 4, gain(.4, out))); o.frequency.setValueAtTime(f, at); o.frequency.linearRampToValueAtTime(f * .93, at + long); });
 
     // The ball: it rumbles as fast as it rolls, and scratches where it writes. Both are read off the picture's own path.
     { const from = ROLL, to = FLAT, g = gain(0, both(1)), b = filter("bandpass", 900, 1.4, g); noise(from, to + .05, b); for (let t = from; t <= to; t += 1 / 60) { const p = pen(t).bead, q = pen(t + 1 / 60).bead, v = hypot(p[0] - q[0], p[1] - q[1]) * 60; g.gain.linearRampToValueAtTime(min(.42, v * .010), t); b.frequency.linearRampToValueAtTime(500 + 24 * v, t); } g.gain.linearRampToValueAtTime(0, to + .04); ping(FLAT, .025, .8, .4); }
