@@ -62,7 +62,7 @@
     if (pull.x > 0.) { float d = abs(p.x - pull.y), y = p.y + (noise(p * .006) - .5) * 60.; h += pull.x * exp(-d / pull.z) * smoothstep(0., 46., d) * pow(.5 + .5 * cos(TAU * y / pull.w), 2.); }
     return h - texture(press, board(p) / size).r;
   }`;
-  const shader = (type, code) => { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) + code.split("\n").map((l, i) => i + 1 + " " + l).slice(0, 0).join("\n")); return s; };
+  const shader = (type, code) => { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
   const program = (vert, frag) => { const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, vert)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, frag)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const at = {}; return { p, at: (n) => at[n] ??= gl.getUniformLocation(p, n) }; };
   const FLAT = `#version 300 es
   void main() { gl_Position = vec4(vec2(gl_VertexID % 2, gl_VertexID / 2) * 4. - 1., 0, 1); }`;
@@ -361,7 +361,7 @@
       [[-596, -388, .8], [436, -386, 2.3], [-598, 386, -.8], [436, 388, 3.9]].forEach(([x, y, a], i) => { const k = ramp(t, .9 + i * .15, 1.0 + i * .15); if (k > 0) pin(x, y, a, { z: 16, down: k }); }); } },
     { from: 8.1, name: "cut", draw(t) {
       const beat = 1.35, snip = t * beat, x = mix(250, -310, (Math.floor(snip) + soft(ramp(snip % 1, .25, .85))) / (2.1 * beat)); S.cam = [-60 - 36 * t, 372, 2.0]; sheetOf(); S.crease = [10, -9999, 0, 0]; pattern(0, 0, 0); S.slit[1] = [x, 440, 30, 0];
-      draw("chalk", (g) => { g.beginPath(); g.moveTo(-900, 440); g.lineTo(x, 440); g.stroke(); }, 6); for (const px of [-590, -130, 130, 410]) pin(px, 372, 1.2, { z: 16 }); shears(x, 442, .40, .04 + .13 * (.5 + .5 * Math.cos(TAU * ramp(snip % 1, 0, 1)))); } },
+      draw("chalk", (g) => { g.beginPath(); g.moveTo(-900, 440); g.lineTo(x, 440); g.stroke(); }, 6); for (const px of [-590, -130, 130, 410]) pin(px, 372, 1.2, { z: 16 }); shears(x, 442, .40, .04 + .13 * (1 - soft(ramp(snip % 1, .15, .75)) + soft(ramp(snip % 1, .78, 1)))); } },
     { from: 10.2, name: "baste", draw(t) { S.cam = [-240 + 6 * t, 100, 1.72]; S.front = -1e5; S.crease = [10, -9999, 0, 0]; garment({ open: 0, names: ramp(t, -.25, 1.4) * 6, values: ramp(t, .9, 2.0), sewing: ramp(t, .35, 2.45) * 1400 }); } },
     { from: 12.8, name: "let out", draw(t) {
       const o = .035 * out(ramp(t, 1.35, 1.5)) + .965 * heavy(ramp(t, 1.6, 2.3)), push = ROOM * o; S.cam = [mix(-80, 95, heavy(ramp(t, 1.5, 2.4))), 0, mix(1.27, 1.17, heavy(ramp(t, 1.5, 2.4)))]; S.front = -1e5; S.crease = [10, -9999, 0, 0]; S.pull = [17 * (1 - out(ramp(t, 1.35, 1.9))), SEAM, 150, 116];
@@ -382,7 +382,7 @@
       T("Boats", LEFT + 42, -270, 100, "left", 700); R(-222, -348, 300, 104, 8); T("search", -200, -282, 40); T("Open", HOLE.x - 95, -285, 44, "right"); R(HOLE.x - 62, -304, 124, 8, 4); g.beginPath(); g.arc(HOLE.x, -300, 52, 0, TAU); g.setLineDash([7, 6]); g.stroke(); g.setLineDash([]);
       for (const [s, a] of [["Boat", LEFT + 42], ["Out", COLS.out], ["Back", COLS.back], ["Paid", COLS.paid]]) T(s, a, -160, 36, a === LEFT + 42 ? "left" : "center"); for (let k = 0; k < 5; k++) { L(LEFT + 40, LINE(k), RIGHT - 40, LINE(k)); R(LEFT + 42, ROWY(k) - 31, 186, 62, 3); }
       for (const [a, b, c] of [[LEFT, ROWY(1), 1], [LEFT, ROWY(3), 1], [RIGHT, ROWY(1), -1], [RIGHT, ROWY(3), -1]]) { g.beginPath(); g.moveTo(a, b - 13); g.lineTo(a + 20 * c, b); g.lineTo(a, b + 13); g.fill(); }
-      T("TABLE", -98, 40, 74, "center", 700); T("cut 1", -98, 92, 44, "center"); L(-98, 130, -98, 330, -98, 130, -108, 152, -98, 130, -88, 152, -98, 330, -108, 308, -98, 330, -88, 308); T("grain", -80, 246, 34); T("seam allowance 12 px", LEFT + 60, LOW - 28, 34); }, 2);
+      T("TABLE", -98, 40, 74, "center", 700); T("cut 1", -98, 92, 44, "center"); L(-98, 130, -98, 330, -98, 130, -108, 152, -98, 130, -88, 152, -98, 330, -108, 308, -98, 330, -88, 308); T("grain", -80, 246, 34); T("seam allowance 14 px", LEFT + 60, LOW - 28, 34); }, 2);
   }
 
   // ---- What one hears: cloth, chalk, paper, steel, and a few plucked threads. All of it hangs on the times above. ----
