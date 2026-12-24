@@ -23,9 +23,8 @@
   The story is a ring with no seam: desk, page and name on one straight line, then the desk again, and the film begins 0.5 s into it
   (`BEGIN`), so the end is the start. She has one thing behind her there already: it is left over from the last time round.
   Letters that cross the frame flicker, so the camera (`cam`) goes along or stands, she leaves on the right, and after the cut comes
-  in on the left; the long ones wait outside the frame and leap. The finished film has 3 flashes a second at most. `oc check`, which
-  counts without the blur of the shutter, says 4 at two places: where the table and "Supper" drop out of their windows (2.9 to 5 s), and
-  where the letters at the end of the line come in on the left as the camera goes back (8 to 9.3 s).
+  in on the left; the long ones wait outside the frame and leap. `check` still counts 3 flashes in a second, the most allowed: from 2.9 s,
+  where the table and "Supper" drop out of their windows.
   Fonts: Superclarendon and Helvetica Neue, which come with macOS, and IBM Plex Mono (OFL). 1080x1080, 24 s at 60 fps, shutter
   90, samples 8. The page makes the sound. Needs no footage:
     oc stage shot --size 1080x1080 --length 24 --fps 60
@@ -131,7 +130,7 @@
   let cloth = false; const dye = (colour) => cloth ? CREAM : colour;
 
   // The places on the page.
-  const SLOT = { supper: { x: PX + 345, y: PY + 218, k: 1.66 }, plate: { x: PX + 345, y: PY + 448, k: 2.45 }, table: { x: PX + 62, y: PY + 682, k: 1.22 }, address: { x: PX + PW - 62, y: PY + 682, k: 1.12 }, url: { x: PX + 345, y: PY + 884, k: 570 / by.url.long }, pill: { x: PX + 480, y: PY + 816 } };
+  const SLOT = { supper: { x: PX + 345, y: PY + 218, k: 1.66 }, plate: { x: PX + 345, y: PY + 448, k: 2.45 }, table: { x: PX + 62, y: PY + 682, k: 1.22 }, address: { x: PX + PW - 62, y: PY + 687.4, k: 1.12 }, url: { x: PX + 345, y: PY + 884, k: 570 / by.url.long }, pill: { x: PX + 480, y: PY + 816 } };
 
   // Letters: out of the window, along the ground, into the page. `walked` says how one is held while walking.
   function letters(a, t, colour, walked, slot, { late = 0, long = .34, high = 90, scale = 1 } = {}) {
