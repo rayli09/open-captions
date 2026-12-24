@@ -109,6 +109,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [the-rest-is-a-drawing](the-rest-is-a-drawing.html) | An app doing one job for somebody who needs a ladder, and only what one looks at is finished: the rest of its five screens is a pencil sketch, notes and arrows too, and colour, type and glass fill in stroke by stroke where the camera looks; for a product before there is a product; needs no footage; the page makes its own sound |
 | [open-at-nine](open-at-nine.html) | The window of a clockmaker, where nineteen stopped clocks are each right twice a day, and the camera is there when they are; needs no footage |
 | [blue-and-yellow](blue-and-yellow.html) | A launch film for a colour tool: on a screen, blue dragged over yellow is grey, #808080; the same two bars again in wet paint under a knife, and the last word of the sentence is another one; then a slider, a painting whose grass turns green, and a paint maker's chart in which grey is discontinued; the mixing is worked out as paint does it, and the page stops if its claim is not so; the page makes its own sound; needs no footage |
+| [plus-one](plus-one.html) | Seven years of one small wish on the forum of a calendar app, scrolled faster and faster through every +1, "bump" and "any news?" until it stops at one word, "Done.", and a small switch that puts the month below it right; three stories run down the thread, and the one who asked first has the last line; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -233,6 +234,8 @@ Small pieces that work in any design.
   from that one hour: `open-at-nine`, `STOPS` and `hour`.
 - A stroke that grows under a knife with no state between frames: the board is kept before and after, with the
   moment each point was laid: `blue-and-yellow`, `freeze`, `here` and `moves` (the shutter, inside the shader).
+- A thumb on a page: every flick takes hold in a twentieth of a second and dies away, a new one may start on top
+  of the last, and a long run stops dead when the thumb is laid on it: `plus-one`, `FLICKS`, `RUN` and `glide`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -381,6 +384,7 @@ Small pieces that work in any design.
   `stamp` and `write`.
 - Handwriting that is a voice: a phrase is one line with a time, a width and a direction at every point, and
   `voice` says how hard the brush is pressed: `one-breath`, `SAID`, `HAND` and `STROKES`.
+- The shorter a post, the larger it is set, so a long thread gets a beat: `plus-one`, `SIZES`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -667,3 +671,6 @@ Small pieces that work in any design.
   goes in: `only-the-code-knew`, `X`, `STEPS` and `READ`.
 - One floor plan in millimetres drawn twice, as a city from the air and as the thing on the desk beside a ruler:
   `eleven-millimetres`, `CITY`.
+- Dark type that races over a light page without flashing: paler the faster and the larger it is, and blurred
+  along its way by laying the picture over itself six times, which makes 64 copies: `plus-one`, `pale` and
+  `rush`.
