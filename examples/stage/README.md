@@ -122,6 +122,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [fast-from-here](fast-from-here.html) | A launch film for a router for AI models: a block of cast concrete in a red court reads FAST, under "Engineering wants the AI model that is"; a quarter round it the same block reads CHEAP, under "Finance wants the AI model that is"; in the evening two lamps throw both words on the two walls at once, and in the morning Legal has seen it from above and asks what it is; real geometry, checked by the page; needs no footage; the page makes its own sound |
 | [made-to-measure](made-to-measure.html) | A launch film for software cut for one team: off the peg it comes in two sizes, small business and enterprise, and Dora and Finn have four kayaks and a swan, so their tool is chalked, pinned, cut, basted, let out by two columns nobody else needs, ironed, and then used, still cloth; at the end the label in the collar gives the size as a name; the page makes its own sound; needs no footage |
 | [the-fan-in-the-basement](the-fan-in-the-basement.html) | A launch film told as a small, very serious investigation: a fan has been running in a basement since 1974 and nobody knows what it cools; archive film, a switch marked DO NOT TURN OFF, bills, a board with red marker, then software that reads every meter; when the fan is switched off, the hum and the trembling of the whole film stop with it; rooms, paper and the view from above are all drawn; the page makes its own sound; needs no footage |
+| [the-other-sock](the-other-sock.html) | A launch film for a tool that finds the people a customer list has twice: 812 knitted socks with names sewn on, seen from straight above, from one stitch up to the whole field; they sort themselves by colour, the paler, shrunken sock goes under the other because it is the same man, two that differ only in the heel are father and son and stay two, and the last of the 811 is a test; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -267,6 +268,8 @@ Small pieces that work in any design.
   `the-fan-in-the-basement`, `speed`.
 - A wheel at full speed that needs twelve pictures only, and turns so that its blades drift slowly instead of
   flickering: `the-fan-in-the-basement`, `TURNS`, `NEED`.
+- Hundreds of things that change places as if wind went over them, each with its own start, path, lift and
+  shadow, worked out from the time alone: `the-other-sock`, `lies` and `crowdAt`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -738,6 +741,10 @@ Small pieces that work in any design.
   and bloom: `the-fan-in-the-basement`, `survey`, `shade`, `ABOVE`, `FAROFF`.
 - Heavy light in eight tiles with one dot read back after each, so that the card is never busy for long and is
   not taken away: `the-fan-in-the-basement`, `handful`.
+- A sock knitted from some thirty numbers, stitch by stitch, with ribs, heel, toe, stripes, dots, diamonds and
+  little figures, sharp from the whole field down to one thread because nothing is kept as a picture:
+  `the-other-sock`, `lie`, `stitch`, `dyed` and `height`.
+- A woven name tape, letters built up thread by thread and sewn on by hand: `the-other-sock`, `tape`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
