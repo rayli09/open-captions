@@ -475,6 +475,23 @@ fn slips_in_the_timeline_are_told() {
     }
 }
 
+/// A scene that starts at a frame's time is on in that frame.
+#[test]
+fn a_frame_has_the_same_time_everywhere() {
+    let folder = Folder(
+        std::env::temp_dir().join(format!("open-captions-test-{}-times", std::process::id())),
+    );
+    let stage = Stage::blank(&folder.0, (32, 18), 1.0, "24", &[]).unwrap();
+    let page = "<body style='margin:0'><script>stage.draw(t => {
+        document.body.style.background = t >= Math.round(t * 24) / 24 ? '#fff' : '#000';
+    })</script>";
+    std::fs::write(stage.dir.join("index.html"), page).unwrap();
+    let mut page = Page::open(&stage, "index.html").unwrap();
+    let late = |frame: &u32| page.frame(*frame, Shutter::OFF).unwrap().get_pixel(9, 9).0[0] < 250;
+    let late: Vec<u32> = (0..24).filter(late).collect();
+    assert_eq!(late, [0; 0], "these frames are drawn a moment too early");
+}
+
 #[test]
 fn the_shutter_blurs_what_moves() {
     let (stage, _folder) = stage(

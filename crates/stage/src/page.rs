@@ -170,7 +170,8 @@ impl Page {
     /// The picture of one frame, its motion blurred by the shutter.
     pub fn frame(&mut self, frame: u32, shutter: Shutter) -> Result<RgbImage, String> {
         let step = 1.0 / self.stage.fps();
-        let start = f64::from(frame) * step;
+        // Not frame * step: that can be a hair early, before what starts at this frame.
+        let start = f64::from(frame) / self.stage.fps();
         let first = self.shot(start)?;
         if shutter.angle <= 0.0 || shutter.samples < 2 {
             return Ok(first);
