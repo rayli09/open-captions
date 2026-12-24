@@ -58,7 +58,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [if-in-life](if-in-life.html) | A game of go played by the rules, in which white's stones say LIFE and black's last moves take it letter by letter; the two lines are inked on the front of the board; the page makes its own sound; needs no footage |
 | [cut-open](cut-open.html) | A machine sawn open: from the Enter key through cable, glass, hall and cupboard into the chip and back with the first word, as one drawing to one scale, seventy metres to a millimetre; every part is sawn open in front of you, a red thread carries the question and the edge of the sheet is a ruler; colour only where the camera rests; the page makes its own sound; needs no footage |
 | [paper-strips](paper-strips.html) | Lines typed onto strips of paper over hard cuts, one word through a dozen printed pages, and one opening whose endings are swapped |
-| [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
+| [ribbon-of-light](ribbon-of-light.html) | Notes pile up in a dark room, and a ribbon of light turns them to smoke, draws one card and goes round one word |
 | [cursors-at-work](cursors-at-work.html) | Named cursors type, carry in and swap the words on a whiteboard, and draw the whole plan |
 | [one-valley](one-valley.html) | A map you fly into: from the countries that make chips to the one town whose quartz they need, on paper with real mountains under a low lamp; needs free map data, listed in its comment |
 | [to-do](to-do.html) | A trailer whose title cards are a to-do list: a felt pen crosses out the picture, the sound and the music, each gone when the pen lifts, and then ten seconds of silence; cut with `to-do.cut.json`; the page makes its own sound |
@@ -722,10 +722,10 @@ Small pieces that work in any design.
 - A planet under heaped clouds, from one height map that is searched along the ground from
   the tops down: `torn-signal`, `heap` and `planet`.
 - A ribbon that is only the past of one moving point, passes behind people and lights
-  their clothes: `ribbon-of-light`, `head`, `ribbon` and `lit`.
+  their clothes: `ribbon-of-light`, `PATH`, `head` and `ribbon`. Notes of frosted glass that leave as smoke: its `glass` and `smoke`.
 - Light a room by multiplying the footage with the glow and adding it back: each surface
-  answers in its own colour. For a cut-out do it on a black canvas of its own, or a line
-  grows round people: `ribbon-of-light`, `relit`.
+  answers in its own colour. Daylight footage graded down to an evening, where dark and pale
+  skin keep their light alike: `ribbon-of-light`, `evening` and `warm`.
 - Three coloured lights on a whole shot, one of them passing by: `after-midnight`, `left`, `right` and `pass`.
 - Any drawing, picture or footage in characters, each chosen because its strokes fall where the picture's
   do: `plain-characters`, `picture`.
