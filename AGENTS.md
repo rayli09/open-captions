@@ -11,6 +11,8 @@ type that lives in the shot. All Rust; Chrome draws, ffmpeg reads and writes.
   headless Chrome frame by frame. Agent docs for the page live in
   `src/page.html`, its runtime is `src/stage.js`, and `src/captions.html` is the
   page every look fills in
+- `crates/kinora` — our own renderer for canvas pages, only a little faster than Chrome
+  now; not in `oc` or the workspace. Its own `AGENTS.md` says how to work on it
 - `crates/cli` — the `oc` command; `examples/showcase.rs` redraws the README's
   picture of the looks
 - `examples/stage/` — finished pages, to learn from; its README indexes them and
@@ -26,7 +28,8 @@ type that lives in the shot. All Rust; Chrome draws, ffmpeg reads and writes.
 - `cargo run --release -p open-captions-cli -- --help`
 
 Rendering is fast because a page that says `data-under` never sees the footage and
-is drawn only when it changes. After touching `page.rs`, `over.rs` or `stage.js`,
+is drawn only when it changes, and every other page is encoded inside Chrome (`film.html`).
+After touching `page.rs`, `film.rs`, `over.rs`, `film.html` or `stage.js`,
 time a 60 s 1080x1920 `burn`: 8 to 14 s on an M2 Max.
 
 This is a toolchain for agents. Dynamic captions stay an open canvas: tools
