@@ -514,8 +514,10 @@ Small pieces that work in any design.
   holes: `open-secret`, `cut`, `lay` and `hole`.
 - Film grain that does not smear under motion blur: `one-word-lit`, `#grain`.
 - The blur of a swinging string worked out in one go instead of sampled: `one-thread`, `pile`.
-- Thick glossy lines that grow along any route: straight pieces and round corners with a running length, cut off where
-  the end has got to, with colour, edge, shadow and mirrored lamps all from one distance: `mind-the-gap`, `pieces` and `enamel`.
+- Glossy lines that grow along any route: straight pieces and round corners with a running length, cut off where the
+  end has got to, with colour, edge and shadow all from one distance: `mind-the-gap`, `pieces` and `enamel`.
+- Old enamel: colour as glass over white, deep where it lies thick; one tile of orange peel that breaks up what it
+  mirrors; scratches, chips, rust and dirt drawn once, before the first frame: `mind-the-gap`, `glass`, `worn` and `marks`.
 - Two grains, the negative's held with its picture and the print's new in every frame: `after-midnight`,
   the end of the shader.
 - Clay: a ball, a cake and a letter are one shape at three points of its way, with finger marks laid on from
