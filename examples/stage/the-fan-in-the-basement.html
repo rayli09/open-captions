@@ -28,9 +28,9 @@
   The figures: 1.1 kW, day and night, 4 March 1974 to 30 September 2025, is 497,350 kWh on 207 quarterly bills; the pence for
   each ten years are our own round figures, near what offices in Britain paid, not quoted from anybody. 4 March 1974 was a
   Monday, 28 June 1991 a Friday. Whatfor, County Electricity and Harrow Lane are invented; Gerald too.
-  Needs no footage. 1920x1080, 43 s, 30 fps, no shutter: what moves is blurred by the page. Fonts: Avenir Next, Helvetica Neue and
+  Needs no footage. 1920x1080, 44 s, 30 fps, no shutter: what moves is blurred by the page. Fonts: Avenir Next, Helvetica Neue and
   Courier New, which come with macOS, Inter and Inter Display (OFL).
-    oc stage shot --size 1920x1080 --length 43
+    oc stage shot --size 1920x1080 --length 44
   Left as they are, if `oc check` says so:
   low contrast in the first tenth of a second of each word, which is its fade, and of the words that lie over a lamp, the wires of
   the guard or the bricks: they are large and heavy, with a soft shadow where it helps. The words in the interface are part of a
@@ -368,7 +368,7 @@ ${code}`);
       float slope = dot(q.yz - vec2(.018, .102), normalize(vec2(.102, .082))), back = dot(q.yz - vec2(.018, -.095), normalize(vec2(.03, -.1))); float side = max(max(slope, back), max(-q.y + .006, q.y - .106)); vec2 e = max(vec2(side, abs(q.x) - w) + .016, 0.); float body = length(e) + min(max(side, abs(q.x) - w) + .016, 0.) - .016; 
       body = melt(body, box(q - vec3(0, .013, 0), vec3(.105, .008, .101), .008), .02); add(body * .85, 10);
       vec3 c = vec3(abs(q.x), q.yz); add(rod(c, vec3(.058, .1, -.045), vec3(.058, .128, -.052), .007), 10); add(rod(c, vec3(.058, .1, .012), vec3(.058, .124, .02), .007), 10); add(box(c - vec3(.058, .106, -.018), vec3(.012, .012, .05), .006), 10);
-      vec3 f = q - vec3(0, .062, .0585); float s = sin(.893), k = cos(.893); f = vec3(f.x, f.y * k - f.z * s * 0. - 0., f.z); { vec2 t = q.yz - vec2(.0645, .0645); vec2 nn = normalize(vec2(.102, .082)), tt = vec2(nn.y, -nn.x); f = vec3(q.x, dot(t, tt), dot(t, nn)); }
+      vec3 f; { vec2 t = q.yz - vec2(.0645, .0645); vec2 nn = normalize(vec2(.102, .082)), tt = vec2(nn.y, -nn.x); f = vec3(q.x, dot(t, tt), dot(t, nn)); }
       add(drum(f, .049, .006, .002), 11); { float a = atan(f.y, f.x), r = length(f.xy); float g = clamp(floor((a + .25) / .4712 + .5), -1., 8.) * .4712 - .25; vec2 hole = vec2(cos(g), sin(g)) * .035; float wheel = max(drum(f - vec3(0, 0, .011), .0455, .0022, .001), -(length(f.xy - hole) - .0084)); add(wheel, 12); add(drum(f - vec3(0, 0, .012), .019, .004, .0015), 13); add(rod(f, vec3(.036, -.03, .008), vec3(.045, -.036, .017), .0016), 14); }
       vec3 h = q - vec3(0, .143, -.016); h.y += ring * .5; h.xy *= rot(ring * 3.); { float bend = .012 - h.x * h.x * 1.6; vec3 g = h - vec3(0, bend, 0); float mid = length(vec2(length(max(abs(g) - vec3(.075, .0, .0), 0.)), 0.)) - mix(.0135, .0165, smoothstep(.0, .08, abs(h.x))); vec3 u = vec3(abs(h.x) - .092, h.y + .014, h.z); u.xy *= rot(-.28); float cup = can(u - vec3(0, -.008, 0), .0235, .013) - .006; add(melt(mid, cup, .022) * .85, 10); }
       return D;
@@ -405,7 +405,7 @@ ${code}`);
       else if (id == 12) { m.paint = vec3(.014); m.shine = .06; m.rough = .05; }
       else if (id == 14) { m.paint = vec3(.4); m.shine = .5; m.rough = .16; }
       else if (id == 15 || id == 16) { m.paint = id == 16 ? vec3(.03, .05, .09) : vec3(.74, .73, .67) * (.86 + .2 * fog(p * 30.)); vec3 c = mugAt(p); if (id == 15) { float chip = smoothstep(.7, .72, fog(p * 75.) + .13 * smoothstep(.012, .0, min(c.y, .088 - c.y)) - .02); m.paint = mix(m.paint, vec3(.03), chip); if (length(c.xz) < .0403 && c.y > .066) m.paint *= mix(vec3(.75, .55, .33), vec3(1), smoothstep(.0725, .08, c.y)); } m.shine = .05; m.rough = .04; }
-      else if (id == 17) { vec2 c = mugAt(p).xz; float r = length(c), k = 6.2832 / .0088; m.paint = vec3(.1, .035, .01); m.shine = .035; m.rough = .0; float s = wave * (.62 * sin(k * r) * (1. - .45 * r / .04) + .22 * sin(k * .5 * (c.x + .6 * c.y)) + .16 * sin(k * .62 * (c.x * .5 - c.y))); s += wave * .0; vec2 g = r > 1e-5 ? c / r : vec2(0); n = normalize(vec3(-g.x * s, 1, -g.y * s)); n = normalize(n - vec3(g.x, 0, g.y) * .5 * smoothstep(.0365, .0395, r)); }
+      else if (id == 17) { vec2 c = mugAt(p).xz; float r = length(c), k = 6.2832 / .0088; m.paint = vec3(.1, .035, .01); m.shine = .035; m.rough = .0; float s = wave * (.62 * sin(k * r) * (1. - .45 * r / .04) + .22 * sin(k * .5 * (c.x + .6 * c.y)) + .16 * sin(k * .62 * (c.x * .5 - c.y))); vec2 g = r > 1e-5 ? c / r : vec2(0); n = normalize(vec3(-g.x * s, 1, -g.y * s)); n = normalize(n - vec3(g.x, 0, g.y) * .5 * smoothstep(.0365, .0395, r)); }
       else if (id == 18) { m.paint = dot(n, d) > 0. ? vec3(.8) : vec3(.06, .1, .085); vec3 s = p - vec3(.592, 1.215, -.03); s.xy *= rot(-.18); float r = .032 + .07 * smoothstep(.07, -.05, s.y); if (abs(s.y) < .056 && length(s.xz) < r && length(p - vec3(.592, 1.2, -.03)) < .14) { m.paint = vec3(.8, .76, .68); m.glow = vec3(1, .72, .4) * 1.4; } m.shine = .07; m.rough = .14; }
       else if (id == 19) { m.paint = vec3(.8); m.glow = vec3(1, .76, .46) * 9.; }
       else if (id == 20) { m.paint = vec3(.2, .27, .23) * (.75 + .4 * fog(p * 20.)); m.paint *= 1. - .3 * smoothstep(.62, .7, fog(p * 16.)); }
@@ -565,7 +565,7 @@ ${code}`);
   const R3 = "#c0201a";
   function plan(g) {                                                      // the drawing: every machine has a pipe that goes somewhere, and one has not
     const [x, y, w, h] = PLAN; g.save(); g.translate(x, y); g.rotate(-.012); g.save(); g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 18; g.shadowOffsetX = 6; g.shadowOffsetY = 9; g.fillStyle = "#dcd9cd"; g.fillRect(0, 0, w, h); g.restore();
-    g.strokeStyle = "rgba(30,34,44,.85)"; g.fillStyle = "#23262e"; g.lineWidth = 4; g.strokeRect(22, 22, w - 44, h - 44); g.lineWidth = 9; g.strokeRect(54, 60, w - 260, h - 150); for (const u of [w / 3 * 1, w / 3 * 2 / 1.4 + 210]) { }
+    g.strokeStyle = "rgba(30,34,44,.85)"; g.fillStyle = "#23262e"; g.lineWidth = 4; g.strokeRect(22, 22, w - 44, h - 44); g.lineWidth = 9; g.strokeRect(54, 60, w - 260, h - 150);
     for (let i = 0; i < 46; i++) { g.lineWidth = 1.6; g.beginPath(); g.moveTo(w - 206, 60 + i * 7); g.lineTo(w - 190, 52 + i * 7); g.stroke(); }
     g.lineWidth = 7; g.beginPath(); g.moveTo(300, 60); g.lineTo(300, 150); g.moveTo(300, 210); g.lineTo(300, 225); g.moveTo(54, 225); g.lineTo(200, 225); g.moveTo(262, 225); g.lineTo(560, 225); g.moveTo(560, 60); g.lineTo(560, 225); g.stroke();
     const box = (a, b, c, d, s) => { g.lineWidth = 3; g.strokeRect(a, b, c, d); g.textBaseline = "middle"; text(g, s, a + c / 2, b + d / 2 + 1, `500 19px ${HEL}`, "#23262e", "center", .5); g.textBaseline = "alphabetic"; };
@@ -716,7 +716,7 @@ ${code}`);
   const AIR = once(() => target(1920, 1080));
   const aloft = (middle, across, up, turned_, t) => { const { far, near } = land(); draw(ABOVE, AIR(), { tone: far.tone, high: far.high, toneNear: near.tone, highNear: near.high, nearby: NEARBY.map((v) => v / LANDPX), middle, across, up, turned_, sunny: SUN, long_: LONG }); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, new Float32Array(4)); draw(FAROFF, SHOWN(), { seen: AIR(), drift: t * 1.3, blur: 3.1 }); return SHOWN(); };
   // ---------------------------------------------------------------- the program: every machine of the building, and what it is for
-  const each = (n, fn) => Array.from({ length: n }, (_, i) => fn(i + 1)), floors = (n) => n > 1 ? `floors 1 to ${n}` : "floor 1";
+  const each = (n, fn) => Array.from({ length: n }, (_, i) => fn(i + 1));
   const MACHINES = [
     ...each(8, (n) => [`Air handler ${n}`, `Fresh air for floor ${n}`]),
     ["Boiler 1", "Heats floors 1 to 4"], ["Boiler 2", "Heats floors 5 to 8"], ["Boiler 3", "Hot water"], ["Clock 1", "Tells the time in the hall"], ["Clock 2", "Tells it on floor 8"], ["Compressor 1", "Opens the car park gate"], ["Compressor 2", "Shuts it again"],
@@ -764,8 +764,8 @@ ${code}`);
   const screen = (make) => { face.setTransform(1, 0, 0, 1, 0, 0); face.textBaseline = "alphabetic"; const r = make(face); faceTex = picture(face.canvas, faceTex); return r; };
   const FACE = [1.2, .75, 2.4, 1.5];
   // ---------------------------------------------------------------- the cut: when each shot begins, in seconds
-  const AT = { corridor: 0, fan: 2.2, wall: 3.7, still: 5.1, taped: 6.7, switch_: 8.3, phone: 9.5, office: 10.4, date: 11.2, mug: 12.1, bill: 13.1, sum: 13.8, board: 15.3, plan: 16.2, all: 17, gap: 18.6, above: 18.8, list: 21.6, card: 24, button: 27.3, stop: 29.1, tea: 34.2, ring: 36.6, end: 39.8, over: 43 };
-  const CLICK = 28.6, STOPPED = 32.3, TURNS = 5.5;                        // turns a second, while it runs: 66 degrees a frame, so its five blades seem to drift back by six
+  const AT = { corridor: 0, fan: 2.2, wall: 3.7, still: 5.1, taped: 6.7, switch_: 8.3, phone: 9.5, office: 10.4, date: 11.2, mug: 12.1, bill: 13.1, sum: 13.8, board: 15.3, plan: 16.2, all: 17, gap: 18.6, above: 18.8, list: 21.6, card: 24.6, button: 27.9, stop: 29.7, tea: 34.8, ring: 37.2, end: 40.4, over: 44 };
+  const CLICK = 29.2, STOPPED = 32.9, TURNS = 5.5;                        // turns a second, while it runs: 66 degrees a frame, so its five blades seem to drift back by six
   const order = Object.entries(AT).sort((a, b) => a[1] - b[1]);
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, x) => a + (b - a) * x, ramp = (t, a, b) => clamp((t - a) / (b - a)), soft = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, late = (x, n = 3) => 1 - (1 - clamp(x)) ** n;
   // How fast the blades go, 1 to 0, and how far they have come since they were switched off.
@@ -786,7 +786,7 @@ ${code}`);
   const PRINTS = () => ["corridor", "pipes", "bricks", "office", "print", "switch_", "phone", "tea"].map((n) => NEED[n]());
   // What each shot has to have in hand before it is drawn.
   const FIRST = { corridor: () => [NEED.corridor()], fan: (f) => [NEED.fan(f)], wall: (f) => [NEED.wall(f)], still: (f) => [NEED.close(f)], taped: () => [NEED.fan(2), NEED.pipes()], switch_: () => [NEED.switch_()], phone: () => [NEED.phone()], office: () => [NEED.office()], mug: (f) => [NEED.mug(f)], board: PRINTS, plan: PRINTS, all: PRINTS, stop: () => [NEED.stopped()], tea: () => [NEED.tea()], ring: (f) => [NEED.rung(rung(f))] };
-  const BLUR = .4, ROLL = [AT.list + .75, AT.list + 1.9], TYPES = [.2, .85, 1.5, 2.2].map((u) => AT.card + u);
+  const BLUR = .4, ROLL = [AT.list + 1.35, AT.list + 2.5], TYPES = [.2, .85, 1.5, 2.2].map((u) => AT.card + u);
 
   // ---------------------------------------------------------------- the voice: one word to a beat, each rises eight dots in three frames
   const W = sheet(1920, 1080); let wordsTex; const VOICE = '"Avenir Next"';
@@ -852,7 +852,7 @@ ${code}`);
     end(t, p) { screen((g) => last(g, t)); return [lay(faceTex, FACE, cameraAt({ at: [1.05, .74], across: 1.46 - .03 * p, pitch: .2, yaw: .12, roll: .0, lens: .016, sharp: [.9, .84] }), { own: 1, taps: 64, low: [.5, 6.5, .35], dim: 1.05 * soft(ramp(t, AT.end, AT.end + .2)) }), { ...GLASS, lines: 0, grain: .02, gain: 1.15 }]; },
   };
   const QUIET = { bw: 0, hard: .35, soft: 1.1, lines: 0, grain: .04, dust: 0, vig: .45, lift: .025, halo: .5, wear: 0, tape: 0 };
-  const RINGS = [[37.2, 37.6], [37.8, 38.2]], rung = (f) => RINGS.some(([a, b]) => f / 30 >= a && f / 30 < b) ? f % 2 ? 1 : -1 : 0;
+  const RINGS = [[37.8, 38.2], [38.4, 38.8]], rung = (f) => RINGS.some(([a, b]) => f / 30 >= a && f / 30 < b) ? f % 2 ? 1 : -1 : 0;
   const COPY = program("copy", `uniform sampler2D seen; void main() { colour = texture(seen, vec2(at.x, 1. - at.y)); }`), DISC = [130, 0, 700, 540];
   const merge = (base) => { gl.enable(gl.SCISSOR_TEST); const k = 2; gl.scissor(DISC[0] * k, DISC[1] * k, DISC[2] * k, DISC[3] * k); draw(COPY, SHOWN(), { seen: LIVE2() }); gl.disable(gl.SCISSOR_TEST); return SHOWN(); };
   // What the machine finds on the roof and under it: 212 marks, and the name of a few.
