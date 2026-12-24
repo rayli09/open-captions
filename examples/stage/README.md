@@ -150,6 +150,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [the-blue-door](the-blue-door.html) | A launch film for picture search in your own words: four hundred front doors, all different, and somebody who remembers one of them; with each remark all doors that do not fit turn round and are wall, 400, 61, 9, 2, 1, until one opens a hand's width and a cat comes out into the last sun and sits down; every remark is a true filter over one table, and the page stops if a figure is not so; the page makes its own sound; needs no footage |
 | [written-inside-the-ring](written-inside-the-ring.html) | A launch film for a ring that keeps one sentence, engraved inside where only you look: it lies on a wash basin beside a green soap and says "Don't mention the boat"; its full stop is a small green ball that rolls the old letters flat and writes the next line; the soap gets thinner, which is the clock; and at the end a second, larger ring answers, since size 62 has room for a comma; metal, water, soap and the light thrown by the ring are traced; the page makes its own sound; needs no footage |
 | [knows-what-time-it-is](knows-what-time-it-is.html) | A launch film for a lamp that takes over from the sun: one mint-green room, one day in seven seconds, and a cat that moves with the patch of sunlight; at seven in the evening the window has long been black, the patch lies on the floor as before, and the cat has not noticed; at eleven the lamp goes off and two eyes open; needs no footage; the page makes its own sound |
+| [it-cannot-do-that](it-cannot-do-that.html) | A launch film for a writing machine that is praised for what it lacks: on a ferry bench in the sun, keynote words ask "Mail?" along a side with no sockets, "Notifications?" at a corner with no lamp, and each time its screen of electronic ink is wiped and answers "It cannot do that."; to "Dark mode?" it says "It is dark at night." and shuts; meanwhile somebody writes on it, a gull's shadow reads along, and when the page is whole the writer has a question too: "Can you make it any good?" "It cannot do that. You did."; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -1062,6 +1063,14 @@ Small pieces that work in any design.
   `knows-what-time-it-is`, `POSES`, `cat`, `furry` and `coat`.
 - A bright patch of sun lights the whole room without speckles, when every point asks a point of the patch
   instead of looking for it by chance: `knows-what-time-it-is`, the end of `falls`.
+- Electronic ink to lay on any drawing: a black band wipes the page, every particle a little early or late,
+  typed letters darken singly, and the last page stays as a ghost under the next: `it-cannot-do-that`, `panel`
+  and `INK`.
+- Sand-blasted, dyed metal from noise in the normal alone, bare where it was cut after the dye, on a body of
+  rounded oblongs with exact normals, so no edge shows facets in close-up: `it-cannot-do-that`, `loft`, `shell`
+  and `shade`.
+- A visitor who is only a shadow: a flat drawing falls undistorted on one plane, wherever that stands, and runs
+  on from there along the sun over everything else: `it-cannot-do-that`, `gull`, `gullZ` and `leaf`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
