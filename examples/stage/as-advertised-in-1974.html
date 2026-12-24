@@ -11,7 +11,7 @@
   notes, anything shared or live): a year that would have been amazed does the talking.
   Why it works: not one claim in it is untrue, it is only said in the voice of another time. What
   moves is ink, not a screen laid on paper, so an ordinary update is worth looking at again. The
-  headline says all of it in the first second.
+  headline says all of it before anything has moved.
   Change first (all of it at the top of the script): the moments, `LOOK` to `LUNCH`; `SHOTS`, where
   the eye rests; the headline in `page`; `COLUMNS`, the copy, where "|" is a place a word may be
   broken; `DATES`, who does what in October (1 October 1974 was a Tuesday); `coupon`, in five states.
@@ -32,8 +32,8 @@
   electric piano whose figure comes back higher each time the page puts itself right.
   `check`: words that turn (the copy, the last line) are faint while their dots change, and the copy's lower half is
   out of focus on purpose; ink on a pink of dots under gloss stands at about 4 to 6 to 1, so what matters is large.
-  Needs: no footage. 1080x1920, 26 s, 30 a second, no shutter:
-    oc stage DIR --size 1080x1920 --length 26
+  Needs: no footage. 1080x1920, 31 s, 30 a second, no shutter:
+    oc stage DIR --size 1080x1920 --length 31
   Fonts, all of macOS: American Typewriter (itself of 1974), Iowan Old Style.
   After a film that showed a new gadget as a television of 1970: the skin of another year makes one
   look again. The page, the print, the words, Fixture and the Hallorans are our own, and invented.
@@ -52,7 +52,7 @@
   const PW = 1000, PH = 1480, CUT = { x: 690, y: 936, w: 250, h: 484, r: 25 };
 
   // WHEN, in seconds.
-  const LOOK = 2.7, BURST = 5.6, WINDOW = 7.1, MOVED = 8.9, COPY = 11.4, RIGHT = 12.9, WHOLE = 15.4, SNIP = 16.9, FREE = 19.2, PHONE = 20.35, SOON = 21.6, GRAN = 22.8, LUNCH = 23.9;
+  const LOOK = 3.5, BURST = 7.5, WINDOW = 9.9, MOVED = 11.7, COPY = 14.2, RIGHT = 16.4, WHOLE = 19.2, SNIP = 20.7, FREE = 23, PHONE = 24.15, SOON = 25.4, GRAN = 26.6, LUNCH = 27.7;
 
   // SHOTS: where the eye rests, from `a` to `b` while it does; between two rests it jumps.
   // x, y: the point of the page in the middle of the frame; near: pixels to a unit; turns in degrees; soft: how fast focus is lost up and down.
@@ -66,12 +66,12 @@
     { from: SNIP, to: SNIP + .92, cut: 1, a: { x: 742, y: 1262, near: 2, turn: 3 }, b: { x: 742, y: 1200, near: 2.06, turn: 2.4 } },
     { from: SNIP + .96, to: SNIP + 1.28, cut: 1, a: { x: 790, y: 1176, near: 2.08, turn: -4 }, b: { x: 797, y: 1172, near: 2.12, turn: -4.3 } },
     { from: SNIP + 1.32, to: SNIP + 1.94, cut: 1, a: { x: 812, y: 1140, near: 2.05, turn: 3 }, b: { x: 812, y: 1200, near: 2.1, turn: 2.4 } },
-    { from: SNIP + 1.98, to: 30, cut: 1, a: { x: 812, y: 1216, near: 2.2, turn: -1.5 }, b: { x: 806, y: 1190, near: 2.4, turn: .5 } },
+    { from: SNIP + 2, to: 32, cut: 1, a: { x: 812, y: 1216, near: 2.2, turn: -1.5 }, b: { x: 806, y: 1190, near: 2.4, turn: .5 } },
   ];
   for (const s of SHOTS) for (const q of [s.a, s.b]) q.up ??= 0, q.side ??= 0, q.soft ??= 0;
   const mixed = (a, b, k) => Object.fromEntries(Object.keys(a).map((n) => [n, n === "near" ? a.near * (b.near / a.near) ** k : mix(a[n], b[n], k)]));
   function camera(t) {
-    const i = SHOTS.findLastIndex((s) => t >= s.from - 1e-6), s = SHOTS[i], next = SHOTS[i + 1], rest = (s, t) => mixed(s.a, s.b, (t - s.from) / (Math.min(s.to, 27) - s.from));
+    const i = SHOTS.findLastIndex((s) => t >= s.from - 1e-6), s = SHOTS[i], next = SHOTS[i + 1], rest = (s, t) => mixed(s.a, s.b, (t - s.from) / (s.to - s.from));
     if (t <= s.to || !next || next.cut) return { ...rest(s, t), art: s.art ?? "page" };
     const k = ease((t - s.to) / (next.from - s.to));
     return { ...mixed(rest(s, s.to), next.a, k), art: (k < .12 ? s.art : k > .88 ? next.art : null) ?? "page" };
@@ -490,7 +490,7 @@
   })();
   const spot = (d) => { let i = WAY.findIndex((q) => q[2] >= d); i = i < 1 ? (i < 0 ? WAY.length - 1 : 1) : i; const a = WAY[i - 1], b = WAY[i], k = (d - a[2]) / (b[2] - a[2]); return [mix(a[0], b[0], k), mix(a[1], b[1], k), Math.atan2(b[1] - a[1], b[0] - a[0])]; };
   // CUTS: [from, start on the way, the snips]
-  const CUTS = [[0, -195, [[SNIP - .5, SNIP - .02], [SNIP + .04, SNIP + .34], [SNIP + .36, SNIP + .66], [SNIP + .68, SNIP + .96]]], [SNIP + .96, 575, [[SNIP + 1, SNIP + 1.36]]], [SNIP + 1.32, 860, [[SNIP + 1.34, SNIP + 1.66], [SNIP + 1.68, SNIP + 2.02]]], [SNIP + 1.98, 1290, [[SNIP + 2.02, SNIP + 2.4]]]];
+  const CUTS = [[0, -195, [[SNIP - .5, SNIP - .02], [SNIP + .04, SNIP + .34], [SNIP + .36, SNIP + .66], [SNIP + .68, SNIP + .96]]], [SNIP + .96, 575, [[SNIP + 1, SNIP + 1.36]]], [SNIP + 1.32, 860, [[SNIP + 1.34, SNIP + 1.66], [SNIP + 1.68, SNIP + 2.02]]], [SNIP + 2, 1290, [[SNIP + 2.02, SNIP + 2.4]]]];
   const layer = new OffscreenCanvas(W, H), over = layer.getContext("2d", { willReadFrequently: true });
   function cutting(t, cam) {
     if (t < SNIP - .95 || t >= FREE + .5) return;
@@ -521,10 +521,10 @@
   stage.draw((t) => {
     const frame = Math.round(t * stage.fps), a = camera(t), b = camera(t + .5 / stage.fps), s = state(t); told.clear();
     const tell = (name, words, from, to) => { if (t >= from && t < to) stage.says(words, () => told.add(name)); else told.add(name); };
-    tell("head", "The calendar the whole family can write in at the same time, from different rooms.", 0, LOOK); tell("shown", "Shown here as furniture. It is really software, which does not photograph.", LOOK, BURST); tell("burst", "Now in colour. Both of them.", BURST, WINDOW); tell("copy", "Dad sees the dentist on Thursday. Mum has been told.", COPY, WHOLE); tell("coupon", "Yes. I should like to join the Hallorans’ calendar.", FREE + 1, 30); tell("lunch", "Gran: Sunday lunch. All of you.", LUNCH + .8, 30);
+    tell("head", "The calendar the whole family can write in at the same time, from different rooms.", 0, LOOK); tell("shown", "Shown here as furniture. It is really software, which does not photograph.", LOOK, BURST); tell("burst", "Now in colour. Both of them.", BURST, WINDOW); tell("copy", "Dad sees the dentist on Thursday. Mum has been told.", COPY, WHOLE); tell("coupon", "Yes. I should like to join the Hallorans’ calendar.", FREE + 1, 99); tell("lunch", "Gran: Sunday lunch. All of you.", LUNCH + .8, 99);
     const fast = Math.hypot(a.x - b.x, a.y - b.y) * a.near > 4, art = a.art, free = t >= FREE;
     const both = (line) => [plate(art, line, s.now), s.then && plate(art, line, s.then)];
-    print(a, b, art, 0, { tone: both(0), line: both(1), grow: s.grow, wave: s.wave, soft: free ? .16 * run(t, FREE, FREE + 1) : a.soft, focus: free ? -1600 : art === "copy" ? 640 : H / 2, gloss: mix(-200, 1500, (t % 6.4) / 6.4), lifted: +free, seed: frame % 977, count: fast ? 22 : free || a.soft > .8 ? 15 : 9 });
+    print(a, b, art, 0, { tone: both(0), line: both(1), grow: s.grow, wave: s.wave, soft: free ? .16 * run(t, FREE, FREE + 1) : a.soft, focus: free ? -1600 : art === "copy" ? 640 : H / 2, gloss: mix(-700, 1700, ((t + 1.875) % 9) / 9), lifted: +free, seed: frame % 977, count: fast ? 22 : free || a.soft > .8 ? 15 : 9 });
     const dot = new Uint8Array(4); gl.readPixels(540, 960, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); if (gl.isContextLost() || !dot[3]) throw new Error("the graphics card gave an empty frame");
     out.setTransform(1, 0, 0, 1, 0, 0); out.drawImage(glass, 0, 0);
     if (t < LOOK || t >= WHOLE) { out.save(); lay(out, a, 262, -236); tea(out); out.restore(); }
@@ -578,7 +578,7 @@
     chord(WHOLE + .15, [36, 58, 62, 65, 69], .46, 2.2);
     chord(FREE + .5, [41, 57, 60, 64, 67], .42, 2.8); figure(SOON + .2, [69, 70, 72, 76], .2); chord(SOON + 1.05, [38, 57, 60, 65], .36, 2);
     figure(GRAN + .2, [70, 72, 74, 77], .2); chord(GRAN + 1.1, [43, 58, 62, 65], .32, 1.2);
-    chord(LUNCH + .45, [36, 58, 62, 64], .34, .9); figure(LUNCH + .62, [76, 74], .2); chord(LUNCH + 1.1, [29, 41, 57, 60, 64, 69], .5, 1.05 + end - LUNCH - 1.1 - .4);
+    chord(LUNCH + .45, [36, 58, 62, 64], .34, .9); figure(LUNCH + .62, [76, 74], .2); chord(LUNCH + 1.1, [29, 41, 57, 60, 64, 69], .5, end - LUNCH - 1.26);
     // The eye jumps: a fingertip on paper.
     for (const at of [LOOK, BURST, WINDOW, COPY, WHOLE]) { air(at - .1, .3, 1500, 4200, .8, .3, [[0, 0], [.4, 1], [.6, .4], [1, 0]]); ping(at + .16, 150, .1, .08); }
     // Dots: each one that turns is a grain of dry rain.
