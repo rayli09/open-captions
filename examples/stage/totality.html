@@ -338,6 +338,6 @@
     // Crickets, who believe it.
     const crickets = gain(0, near(.55, .3)); crickets.gain.setValueAtTime(0, DARK + 2.2); crickets.gain.linearRampToValueAtTime(1, DARK + 5); for (let t = DARK + 2.3; t < END - .3; t += .62 + any() * .05) for (let k = 0; k < 3; k++) whistle(t + k * .045, [[.034, 4350, 4300]], .020, crickets);
     // The door of the hen house, the tick, and one word from inside.
-    noise(HENS - .2, HENS - .1, filter("bandpass", 620, 2, hit(HENS - .17, .9, .018, near(.5, .3), .002))); whistle(HENS - .17, [[.07, 190, 140]], .25, near(.5, .3)); bell(HENS + .35, 69, .10, -.4); bell(HENS + .5, 74, .11, -.4); cluck(22.7, .15, .5, 270, .16); cluck(23.0, .11, .5, 235, .26);
+    noise(HENS - .2, HENS - .1, filter("bandpass", 620, 2, hit(HENS - .17, .9, .018, near(.5, .3), .002))); whistle(HENS - .17, [[.07, 190, 140]], .25, near(.5, .3)); bell(HENS + .7, 69, .10, -.4); bell(HENS + .85, 74, .11, -.4); cluck(22.7, .15, .5, 270, .16); cluck(23.0, .11, .5, 235, .26);
   });
 </script>
