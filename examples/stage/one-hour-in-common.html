@@ -186,7 +186,7 @@
   const VIEW = { x: 960, y: 540, w: 1920, tilt: 0, turn: 0, open: 2, fx: 0, fy: 0 };
   const shots = [
     [0, RUN2, (t) => { const p = ease(ramp(t, RUN1 + .15, NOTED + .2)), q = ramp(t, 0, RUN1); return { x: mix(mix(968, 960, q), 1430, p), y: mix(540, 716, p), w: mix(mix(1860, 1910, q), 950, p) - ramp(t, NOTED, RUN2) * 26, tilt: mix(4, 15, p), turn: mix(0, 4, p), open: mix(3, 9, p) }; }],
-    [RUN2, WIDE, (t) => { const c = caret("blue", RUN2 + .2), q = ramp(t, RUN2, WIDE); return { x: c.x + 16 - 8 * q, y: c.y + 23 - 9 * q, w: 286 - 22 * q, tilt: 34, turn: 9, open: 9 }; }],
+    [RUN2, WIDE, (t) => { const c = caret("blue", RUN2 + .2), q = ramp(t, RUN2, WIDE); return { x: c.x + 16 - 8 * q, y: c.y + 41 - 9 * q, w: 286 - 22 * q, tilt: 34, turn: 9, open: 9 }; }],
     [WIDE, LINE, (t) => { const p = ease(ramp(t, WIDE + .75, WIDE + 1.6)); return { x: mix(880, 580, p), y: mix(560, 733, p), w: mix(1760, 1084, p) - 20 * ramp(t, REPLY, LINE), tilt: mix(6, 12, p), turn: mix(0, -3, p), open: mix(3, 8, p) }; }],
     [LINE, NEAR, (t) => ({ x: 938, y: FIELDS.turn.y + 62, w: 806 - 26 * ramp(t, LINE, NEAR), tilt: 11, turn: -2, open: 7 })],
     [NEAR, MONDAYS, (t) => { const c = spot(FIELDS.turn, t, 24), q = ramp(t, NEAR, MONDAYS); return { x: c.x - 26 + 10 * q, y: c.y - 8, w: 316 - 16 * q, tilt: 46, turn: -20, open: 8 }; }],
