@@ -152,6 +152,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [knows-what-time-it-is](knows-what-time-it-is.html) | A launch film for a lamp that takes over from the sun: one mint-green room, one day in seven seconds, and a cat that moves with the patch of sunlight; at seven in the evening the window has long been black, the patch lies on the floor as before, and the cat has not noticed; at eleven the lamp goes off and two eyes open; needs no footage; the page makes its own sound |
 | [it-cannot-do-that](it-cannot-do-that.html) | A launch film for a writing machine that is praised for what it lacks: on a ferry bench in the sun, keynote words ask "Mail?" along a side with no sockets, "Notifications?" at a corner with no lamp, and each time its screen of electronic ink is wiped and answers "It cannot do that."; to "Dark mode?" it says "It is dark at night." and shuts; meanwhile somebody writes on it, a gull's shadow reads along, and when the page is whole the writer has a question too: "Can you make it any good?" "It cannot do that. You did."; needs no footage; the page makes its own sound |
 | [kept-like-flowers](kept-like-flowers.html) | A launch film, upright, for a tool that keeps what one finds on the web, as a herbarium: a recipe grows a flower with a step on every petal, is picked with its links as roots, pressed, strapped down and labelled "Looking for: a dentist"; a sentence is a long grass, a chair too dear has gone to seed, a map is a leaf; years later a poppy of four sunsets falls out of the album onto a page that says "Not found."; the plants are painted once and lit in one pass; the page makes its own sound; needs no footage |
+| [how-hard-to-hold](how-hard-to-hold.html) | A launch film for a skin for robot hands: a white hand takes a brick, an egg, a raspberry and a soap bubble at the same spot of a green set, and the force beside them falls from 25 N to 0.001 N; the bubble goes, 0 N, and a pink and yellow moth sits down on the open finger by itself, still 0 N; every force is worked out from weight and friction, the bubble's from the true shape of its film, and the page stops if a figure is not what the sums give; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -1082,6 +1083,15 @@ Small pieces that work in any design.
   high it stands (the higher wins), so petals darken over each other, print shows through them and raking light
   finds every vein: `kept-like-flowers`, `plate`, `petal`, `leaf`; the pass that lights up to six of them, with
   shadows coloured by the petals: `LIGHT`, `above`.
+- A soap bubble in its true shape and colours: the film with the same pressure all over is solved between two
+  wet rings, drawn from that, and its pull is the figure on screen; its colours are a table of what a film of
+  each thickness does to each wave of light, and its top goes clear before it bursts: `how-hard-to-hold`,
+  `stretched`, `soap` and `soapTable`.
+- Something soft pressed against something hard, with no simulation: each point that would be inside the thing
+  is put back on its surface, and what gives way comes out at the sides: `how-hard-to-hold`, `press` and
+  `outside`.
+- Fur, down, a berry's hairs and a moth's feelers from one ribbon that turns to whoever looks, camera or lamp,
+  so that all of them throw shadows: `how-hard-to-hold`, `hair`, `moth` and `down`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
