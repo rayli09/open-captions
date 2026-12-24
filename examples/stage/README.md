@@ -143,6 +143,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [a-postcard-to-your-doctor](a-postcard-to-your-doctor.html) | A launch film for private e-mail: an ordinary e-mail is a postcard, so one goes to a doctor about a foot that has started to hum, and at every station somebody has read it and helped, in five handwritings, with stamps, a coffee ring and a voucher for socks, until there is hardly room for the address; then the same words in an envelope over the same four places, where all anybody can add is the time; the doctor has answered, and "We can't read it either."; needs no footage; the page makes its own sound |
 | [many-small-hands](many-small-hands.html) | A launch film for small agents that finish a report: ants take a printed page apart letter by letter, walk it round in rings until it is in order, and walk it back in as words, with the missing bar and a total that is right; the last one is late with the full stop, and when all have gone one comes back and turns "Stolen by ants" into "Tested by ants"; needs no footage; the page makes its own sound |
 | [ten-figures](ten-figures.html) | A launch film for a typeface of ten figures and no letters: it counts down from 9 to 0, and each figure stands in the same place at the same size while the world round it changes at every cut, from a shirt in the wind to skate lines in ice, the discs of a bus, a glass door, a wet road, enamel, a boat, a pool and a pitch; 0 is a candle on a cake, "She is 0 today", and then the ten stand together, each used once: 26.8, 7:05, 3.1 kg, 49 cm; the outlines of the typeface are a table in the page, free to lift; the page makes its own sound; needs no footage |
+| [herein-is-the-api](herein-is-the-api.html) | A launch film for documentation: an API reference as a book of about 1400, with a gilded G for GET and a hand in the margin at "required"; then a knight in the margin fetches what is asked for: GET /foes/dragon is a hole in the vellum, 404, in which an eye opens once he has gone; GET /foes/snail is 200 and "undefeated"; for DELETE /foes/snail he charges, the lance bends over the snail and breaks on its golden house, he climbs down and kneels: 409 Conflict; a hare in the border keeps the score; the whole opening with all its gold; "Last updated: this morning.", still being written; no font at all, textura and capitals are drawn by the page; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -341,6 +342,10 @@ Small pieces that work in any design.
 - A cut that is a match: the letter stays, the world changes, and at the end all the worlds run at once as tiles
   of one frame for the price of one, coming out of the dark so that nothing flashes: `ten-figures`, `grid`,
   `dawn` and `show`.
+- A blow as a list of drawings, ten a second: the point of the lance stands still while its middle rises and the
+  horse comes nearer, then it is two pieces; what falls (gold leaves, curls of the pen, chips) knows from the
+  start where it will lie, so any frame can be drawn alone; seven drawings from the saddle to the knees:
+  `herein-is-the-api`, `charge`, `rests`, `CHIPS`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -557,6 +562,10 @@ Small pieces that work in any design.
 - Ten figures drawn for this page, as a table of ten paths that SVG and canvas take as they are, with one rule
   of weight, one width and what is round a little taller: `ten-figures`, `FIGURES`; and a line of words that
   takes its figures from there: `words`.
+- A broad-pen alphabet with no font: a letter is only the way the middle of the nib goes, 26 small letters,
+  figures and brackets in five to ten points each, and a nib held at 40 degrees makes thick, thin and diamonds
+  by itself; it can stop in the middle of a stroke: `herein-is-the-api`, `HAND`, `edge` and `write`; painted
+  capitals from stems and bows: `BUILT`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -963,6 +972,12 @@ Small pieces that work in any design.
 - One drawing in ten materials from one picture of how far every point is from its edge: skate cuts along lines
   of equal distance, round wax lit through by its flame, mosaic cut along the outline, a glass door ground to a
   slope, painted grass, discs that turn over: `ten-figures`, `distances` and `PLACES`, one short shader each.
+- Gold leaf as a mirror: plaster from a blurred outline, sheets that lie a hair askew, cracks with red clay, and
+  a window that is moved through it, so that gold goes from brown to blazing and leads the eye:
+  `herein-is-the-api`, `relief`, `room` and `turn` in `SHOTS`.
+- Figures as a miniaturist paints them: a few points, a flat colour, hatching stroke by stroke, a contour with
+  the same nib as the writing, and a hand that shakes anew for each of ten drawings a second:
+  `herein-is-the-api`, `painter`, `horse`, `snail`; a border that grows, ivy wherever there is room: `spray`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
