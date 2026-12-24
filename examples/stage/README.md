@@ -137,6 +137,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [as-advertised-in-1974](as-advertised-in-1974.html) | A launch film, upright, for a calendar a whole family writes in, as a full-page magazine advertisement of October 1974, "shown here as furniture": the eye jumps from headline to picture to small print, and the print is alive, for "Dad: dentist" leaves Wednesday dot by dot and is printed on Thursday, and the copy puts itself right; then scissors cut out the coupon, which is as large as the telephone one is watching on, and Gran joins, with plans for Sunday; needs no footage; the page makes its own sound |
 | [monday-by-itself](monday-by-itself.html) | A launch film for a scheduler of routine jobs, as a musical box: the brass cylinder is the week, every pin a job engraved with its hour, every tooth it plucks that job done; on Friday the tune stops short of its last note, the cylinder unrolls into a calendar, one pin is added ("17:00 Thank everyone") and Friday comes home; Sunday has no pins and a whole-bar rest, then Monday starts by itself and the film runs into its own beginning; one table gives cylinder, comb, engraving, sound and times; needs no footage; the page makes its own sound |
 | [one-hour-in-common](one-hour-in-common.html) | A launch film for shared documents across time zones, as a love story between two carets: "Pancakes for one", written from Málaga and Auckland, where eight in the morning is eight in the evening, in the light of both places at once; a recipe for one needs half an egg, and "What do I do with the other half?" is held until it is morning over there; then the two clocks show the same city, one light falls on the whole page, and it takes one egg; the page makes its own sound; needs no footage |
+| [the-way-out](the-way-out.html) | A launch film for a billing tool one can really leave: "Cancel" in golden leaves in the middle of a clipped maze, signs at the corners that say what such pages say, a bench in loving memory of a free trial; then shears one only knows by their shadow cut one straight path from the button to the gate, hedge after hedge, 36 m instead of 710; and he comes back in for lunch; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -399,6 +400,9 @@ Small pieces that work in any design.
 - A swimming animal from one table of heights and widths and one wave that grows towards the tail, the same
   bones in the shader and in the page, so that a label or the lens can hold on to a point of her skin:
   `for-people-who-count-whales`, `SHAPE`, `pose`, `onHer` and `hold`.
+- A shutter inside the shader that stays open longer the faster the camera goes, so that hedges rushing past
+  smear and do not flicker, and that stays short round the one thing to look at: `the-way-out`, `place`,
+  `shutter` and `lane`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -898,6 +902,15 @@ Small pieces that work in any design.
 - Two lights that add up to white: the page is blue from one side, amber from the other and white only where
   both fall, and whatever stands up throws two shadows, each filled with the other light: `one-hour-in-common`,
   `falls`, `past` and `glow`.
+- Hedges, and words clipped as hedges, from one picture of distances for the whole ground, so that a ray crosses
+  it in a few long steps; near the eye the face is pushed in and out by a tile of single leaves: `the-way-out`,
+  `plan`, `leaves` and `green`.
+- Old teak: every piece of wood knows its number and which way its grain runs, and gets its own silver, cracks,
+  damp, moss, lichen and worn edges from that: `the-way-out`, `slat` and the branch `h.is == 6`.
+- A bitten sandwich from one formula, with holes in the crumb, a crust and filling, on creased paper:
+  `the-way-out`, `bread` and `sheet`.
+- Something huge that is never shown, only its shadow, which closes as each thing falls: `the-way-out`, `shears`
+  and `blades`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
@@ -958,3 +971,5 @@ Small pieces that work in any design.
   and `whereAt`.
 - Scissors that cut as real ones do: the blades cross further and further out while they shut, and only that
   point cuts; while they open, the pivot is pushed on: `as-advertised-in-1974`, `snips`, `scissors` and `WAY`.
+- A real maze, grown lane by lane from a number, with one row kept shut so that there is something to cut;
+  solved, measured, and the page stops if the measure is another: `the-way-out`, `shut`, `way` and `REAL`.
