@@ -166,8 +166,9 @@ picture, and light only where the word's own light would fall.
   - Light that is smoothed afterwards, or lands on a small map, needs far fewer rays than
     one gives it: a quarter to a third showed nowhere. `stage.rays` cleans with 6 to 8.
   - A tiny glint is taken for a speck and cleaned away: make it wider.
-  - Every Chrome of a render makes ready for itself, up to six side by side on one
-    graphics card. Half a minute there is minutes for the film.
+  - Up to six Chromes draw a film, and each would make ready for itself, all on one
+    graphics card. What takes a second or more goes into `stage.once`: one makes it, the
+    others get it (`lit-by-sound`, `lightOf`; `the-fan-in-the-basement`, `bake`).
   Put old and new side by side at several moments, small lights and shaded sides first.
 
 ## The limit

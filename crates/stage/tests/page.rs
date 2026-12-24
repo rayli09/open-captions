@@ -5,7 +5,7 @@ use std::process::Command;
 
 use open_captions::words::Word;
 use open_captions_stage::check::{self, check};
-use open_captions_stage::page::render;
+use open_captions_stage::page::{frames, render};
 use open_captions_stage::video::{self, Quality};
 use open_captions_stage::{Footage, Page, Shutter, Stage};
 
@@ -1304,4 +1304,27 @@ fn a_page_makes_its_own_sound() {
     assert!(open_captions_stage::page::score(&stage, "index.html")
         .unwrap()
         .is_none());
+}
+
+#[test]
+fn what_one_browser_made_ready_the_others_get() {
+    // By chance that no two browsers share, so that work done twice shows.
+    let page = "<style>body { margin: 0 }</style><canvas id=c width=64 height=64></canvas><script>
+        const pen = c.getContext('2d');
+        stage.draw(async () => {
+          const { name, much } = await stage.once('a colour/1', async () => ({
+            name: 'é', much: [crypto.getRandomValues(new Uint8Array(3)), new Float32Array([.5])] }));
+          if (name !== 'é' || much[1][0] !== .5 || !(much[1] instanceof Float32Array)) throw new Error('changed on its way');
+          pen.fillStyle = `rgb(${much[0].join(' ')})`; pen.fillRect(0, 0, 64, 64);
+        });</script>";
+    let (stage, _folder) = blank("shared", page);
+    let all: Vec<u32> = (0..6).collect();
+    let mut seen = Vec::new();
+    frames(&stage, "index.html", &all, Shutter::OFF, |_, shot| {
+        seen.push(*shot.get_pixel(9, 9));
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(seen.len(), 6);
+    assert!(seen.iter().all(|colour| *colour == seen[0]), "{seen:?}");
 }

@@ -488,7 +488,11 @@ ${code}`);
   const CLEANED = new Map();
   // A room, gathered once, cleaned and kept. `bake` does it ahead of the drawing, and lets the card breathe between two handfuls.
   const breath = () => new Promise((go) => { const c = new MessageChannel(); c.port1.onmessage = go; c.port2.postMessage(0); });
-  async function bake([name, room, look, rays, w = 960, h = 540]) { if (CLEANED.has(name)) return; const raw = target(w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, raw.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); for (let i = 0; i < rays; i += MANY) { handful(raw, room, look, i); await breath(); } keep(name, raw); }
+  async function bake([name, room, look, rays, w = 960, h = 540]) { if (CLEANED.has(name)) return;
+    // Every browser that draws the film needs it, and one of them works it out.
+    const all = await stage.once(`room ${name}`, async () => { await gathered(name, room, look, rays, w, h); const { f, t } = CLEANED.get(name), seen = new Float32Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, seen); CLEANED.delete(name); gl.deleteTexture(t); gl.deleteFramebuffer(f); return seen; });
+    const to = target(w, h); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.bindTexture(gl.TEXTURE_2D, to.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.FLOAT, all); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); CLEANED.set(name, to); }
+  async function gathered(name, room, look, rays, w, h) { const raw = target(w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, raw.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); for (let i = 0; i < rays; i += MANY) { handful(raw, room, look, i); await breath(); } keep(name, raw); }
   function keep(name, raw) { const to = target(raw.w, raw.h); draw(CLEAN, to, { seen: raw }); gl.finish(); gl.deleteTexture(raw.t); gl.deleteFramebuffer(raw.f); CLEANED.set(name, to); }
   function still(name, room, look, rays, w = 960, h = 540) { if (!CLEANED.has(name)) keep(name, gather(target(w, h), room, look, rays)); return CLEANED.get(name); }
   // The same picture as a print, black and white, for a wall or a page.

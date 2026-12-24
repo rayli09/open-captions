@@ -13,7 +13,8 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use image::DynamicImage;
 use serde_json::{json, Value};
 
-use crate::server::{Serve, Server, KEY};
+use crate::once;
+use crate::server::{Serve, Server, Take, KEY};
 
 const ORIGIN: &str = "http://stage.localhost";
 /// What a page calls to say that a long call goes on.
@@ -118,8 +119,8 @@ fn playwright() -> Option<PathBuf> {
 
 impl Chrome {
     /// For a stage: pages see its server and nothing else.
-    pub fn open(width: u32, height: u32, serve: Serve) -> Result<Self, String> {
-        let server = Server::open(serve)?;
+    pub fn open(width: u32, height: u32, serve: Serve, take: Take) -> Result<Self, String> {
+        let server = Server::taking(serve, take, once::MOST)?;
         let flags = [
             format!("--window-size={width},{height}"),
             // Pages are agent-written code: they get the stage and nothing else.
@@ -607,7 +608,7 @@ mod tests {
 
     #[test]
     fn a_reset_card_is_a_lost_page() {
-        let mut chrome = Chrome::open(64, 64, Box::new(|_| None)).unwrap();
+        let mut chrome = Chrome::open(64, 64, Box::new(|_| None), Box::new(|_, _| Err(String::new()))).unwrap();
         chrome.answers = false;
         assert_eq!(chrome.lost(), None);
         chrome.forget_resets();

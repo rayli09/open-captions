@@ -8,14 +8,14 @@ use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-/// Answers a path with a content type and a body.
-pub type Serve = Box<dyn Fn(&str) -> Option<(String, Arc<Vec<u8>>)> + Send + Sync>;
+/// A content type and a body.
+pub type Answer = (String, Arc<Vec<u8>>);
+
+/// Answers a path.
+pub type Serve = Box<dyn Fn(&str) -> Option<Answer> + Send + Sync>;
 
 /// Takes what is posted to a path. An error is told to the one who sent it.
-pub type Take = Box<dyn Fn(&str, &[u8]) -> Result<(String, Arc<Vec<u8>>), String> + Send + Sync>;
-
-/// The most that is taken at once.
-const MOST: usize = 1 << 20;
+pub type Take = Box<dyn Fn(&str, &[u8]) -> Result<Answer, String> + Send + Sync>;
 
 /// The header that carries the key.
 pub const KEY: &str = "x-stage";
@@ -29,8 +29,8 @@ pub struct Server {
 
 struct Shared {
     serve: Serve,
-    /// None where nothing may be written.
-    take: Option<Take>,
+    /// With the most that is taken at once. None where nothing may be written.
+    take: Option<(Take, usize)>,
     /// As a browser names this server.
     host: String,
     key: String,
@@ -40,16 +40,12 @@ struct Shared {
 }
 
 impl Server {
-    pub fn open(serve: Serve) -> Result<Self, String> {
-        Self::with(serve, None)
+    /// One that is written to as well, by its own pages only, and no more than `most` at once.
+    pub fn taking(serve: Serve, take: Take, most: usize) -> Result<Self, String> {
+        Self::with(serve, Some((take, most)))
     }
 
-    /// One that is written to as well, by its own pages only.
-    pub fn taking(serve: Serve, take: Take) -> Result<Self, String> {
-        Self::with(serve, Some(take))
-    }
-
-    fn with(serve: Serve, take: Option<Take>) -> Result<Self, String> {
+    fn with(serve: Serve, take: Option<(Take, usize)>) -> Result<Self, String> {
         let failed = |e| format!("serving the stage: {e}");
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).map_err(failed)?;
         let address = listener.local_addr().map_err(failed)?;
@@ -112,7 +108,7 @@ impl Shared {
             let path = line.split(' ').nth(1)?.to_string();
             let (path, query) = path.split_once('?').unwrap_or((&path, ""));
             let welcome = query == self.key;
-            let mut known = welcome;
+            let (mut known, mut keyed) = (welcome, false);
             let (mut host, mut origin, mut length) = (None, None, None);
             loop {
                 let mut header = String::new();
@@ -120,7 +116,8 @@ impl Shared {
                 let Some((name, value)) = header.trim_end().split_once(':') else {
                     break;
                 };
-                known |= name.eq_ignore_ascii_case(KEY) && value.trim() == self.key;
+                keyed |= name.eq_ignore_ascii_case(KEY) && value.trim() == self.key;
+                known |= keyed;
                 known |= name.eq_ignore_ascii_case("cookie")
                     && value.split(';').any(|c| c.trim() == self.cookie);
                 for (header, kept) in [
@@ -140,13 +137,14 @@ impl Shared {
             let text = |text: String| ("text/plain".to_string(), Arc::new(text.into_bytes()));
             let (code, (kind, body)) = if posted {
                 // A browser sends the cookie along from any other server on this computer,
-                // but never lies about which page is asking.
-                let own = host.as_ref() == Some(&self.host)
-                    && origin == Some(format!("http://{}", self.host));
-                let (Some(take), true) = (&self.take, own) else {
+                // but never lies about which page is asking. The header comes from our Chrome alone.
+                let own = keyed
+                    || host.as_ref() == Some(&self.host)
+                        && origin == Some(format!("http://{}", self.host));
+                let (Some((take, most)), true) = (&self.take, own) else {
                     return None;
                 };
-                let length = length.and_then(|l| l.parse().ok()).filter(|l| *l <= MOST)?;
+                let length = length.and_then(|l| l.parse().ok()).filter(|l| l <= most)?;
                 let mut body = vec![0; length];
                 from.read_exact(&mut body).ok()?;
                 match take(&path, &body) {
@@ -214,9 +212,12 @@ mod tests {
 
     #[test]
     fn only_who_has_the_key_is_answered() {
-        let server = Server::open(Box::new(|path| {
-            (path == "/a b").then(|| ("text/plain".to_string(), Arc::new(b"hello".to_vec())))
-        }))
+        let server = Server::with(
+            Box::new(|path| {
+                (path == "/a b").then(|| ("text/plain".to_string(), Arc::new(b"hello".to_vec())))
+            }),
+            None,
+        )
         .expect("a port");
         let ask = |key: &str| {
             let mut stream = TcpStream::connect(server.address).expect("it listens");
@@ -234,7 +235,7 @@ mod tests {
     }
     #[test]
     fn only_its_own_pages_write() {
-        let server = |take: Option<Take>| Server::with(Box::new(|_| None), take).expect("a port");
+        let server = |take: Option<(Take, usize)>| Server::with(Box::new(|_| None), take).expect("a port");
         let echo: Take = Box::new(|path, body| match path {
             "/in" => Ok(("text/plain".to_string(), Arc::new(body.to_vec()))),
             _ => Err("not here".to_string()),
@@ -251,7 +252,7 @@ mod tests {
             let _ = stream.read_to_string(&mut answer);
             answer
         };
-        let open = server(Some(echo));
+        let open = server(Some((echo, 5)));
         let host = open.address.to_string();
         let own = format!("Origin: http://{host}\r\n");
         let good = ask(&open, "/in", &host, &own, 5);
@@ -266,8 +267,11 @@ mod tests {
         let rebound = "Origin: http://a.example\r\n";
         assert_eq!(ask(&open, "/in", "a.example", rebound, 5), "");
         assert_eq!(ask(&open, "/in", "a.example", &own, 5), "");
-        assert_eq!(ask(&open, "/in", &host, &own, MOST + 1), "");
-        // Most servers take nothing.
+        assert_eq!(ask(&open, "/in", &host, &own, 6), "");
+        // Our own Chrome knows the server by another name, and sends the key itself.
+        let keyed = format!("Origin: http://stage.localhost\r\nX-Stage: {}\r\n", open.key);
+        assert!(ask(&open, "/in", "stage.localhost", &keyed, 5).ends_with("hello"));
+        // Some servers take nothing.
         let shut = server(None);
         let host = shut.address.to_string();
         let own = format!("Origin: http://{host}\r\n");

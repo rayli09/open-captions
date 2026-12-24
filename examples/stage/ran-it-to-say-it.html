@@ -484,8 +484,10 @@
   // Where the word is whole, the town goes a stop darker, and the line as broad and bright as a pen. It never is lit by anything: it is the app's.
   const whole = (t) => soft(ramp(t, 12.7, 13.95)), dim = (t) => 1 - .61 * whole(t) + .10 * soft(ramp(t, REPLY - .2, REPLY + .6)) + .22 * soft(ramp(t, 19.4, MEET));
   let world; const film = document.getElementById("film").getContext("2d");
-  function build() {
-    const T = town(), maps = survey(T); maps.paint = roadway(T);
+  // Every browser that draws the film needs the town, and one of them builds it.
+  async function build() {
+    const T = await stage.once("town", () => { const { houses, shops, lamps, trees, cars, water } = town(); return { houses: new Float64Array(houses), shops, lamps, trees, cars, streets, deep: water.v }; });
+    streets.splice(0, streets.length, ...T.streets); T.water = field(4, 90); T.water.v.set(T.deep); const maps = survey(T); maps.paint = roadway(T);
     const heads = T.lamps.map(([x, y, z, k, v, w, c]) => [x + Math.cos(w) * [1.5, 1.1, .2, 0][c], y + Math.sin(w) * [1.5, 1.1, .2, 0][c], z, k, v * [1.25, .78, .5, .32][c], c]), TINT = [[1, .40, .075], [.86, .95, 1], [1, .69, .36]];
     const lights = heads.flatMap(([x, y, z, k, v]) => [x, y, z, 0, ...TINT[k].map((q) => q * v * 62), .20]);
     const near = (x, y) => { let m = null, d = 1e9; for (const h of heads) { const q = (h[0] - x) ** 2 + (h[1] - y) ** 2; if (q < d) d = q, m = h; } return m; }, close = (x, y, r) => Math.abs(x - NEAR[0]) < r && Math.abs(y - NEAR[1]) < r;
@@ -562,7 +564,7 @@
     g.shadowBlur = 0;
   }
   const ready = Promise.all([500, 600, 700].map((w) => document.fonts.load(type(60, w))));
-  stage.draw(async (t) => { await ready; if (!world) build(); const frame = Math.floor(t * stage.fps + .01); shoot(frame / stage.fps, frame); film.drawImage(glass, 0, 0); words(frame / stage.fps + 1e-4); });
+  stage.draw(async (t) => { await ready; if (!world) await build(); const frame = Math.floor(t * stage.fps + .01); shoot(frame / stage.fps, frame); film.drawImage(glass, 0, 0); words(frame / stage.fps + 1e-4); });
 
   // ---------------------------------------------------------------- sound: one runner near, then the height, then the word
 

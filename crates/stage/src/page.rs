@@ -16,6 +16,7 @@ use crate::film::{self, film};
 use crate::footage::Footage;
 use crate::hear::Sound;
 use crate::look::Look;
+use crate::once::Hand;
 use crate::over::Patch;
 use crate::server::Serve;
 use crate::track::Tracks;
@@ -41,6 +42,13 @@ pub struct Page {
     pub(crate) stage: Stage,
     /// What was drawn last over footage that is not in the page.
     patch: Arc<Option<Patch>>,
+    hand: Hand,
+}
+
+impl Drop for Page {
+    fn drop(&mut self) {
+        self.hand.leave();
+    }
 }
 
 /// What runs before the page's own code, and gives it `stage`.
@@ -72,7 +80,10 @@ impl Page {
         if !stage.dir.join(name).is_file() {
             return Err(format!("no {name} in {}", stage.dir.display()));
         }
-        let mut chrome = Chrome::open(stage.width, stage.height, serve(stage, footage.clone()))?;
+        let (serve, hand) = serve(stage, footage.clone());
+        let made = hand.clone();
+        let take = Box::new(move |path: &str, body: &[u8]| made.put(path, body));
+        let mut chrome = Chrome::open(stage.width, stage.height, serve, take)?;
         let script = script(stage)?;
         chrome.call(
             "Page.addScriptToEvaluateOnNewDocument",
@@ -83,6 +94,7 @@ impl Page {
             chrome,
             stage: stage.clone(),
             patch: Arc::default(),
+            hand,
         })
     }
 
@@ -272,6 +284,8 @@ pub(crate) fn surely<T>(
             (Some(Loss::Card), Some(wait)) => std::thread::sleep(Duration::from_secs(wait)),
             _ => return Err(LOST.to_string()),
         }
+        // The new page may wait for what this one was making.
+        page.hand.leave();
         *page = again(&open)?;
     }
 }
@@ -567,10 +581,16 @@ pub fn sheet(shots: &[RgbImage], columns: u32) -> Option<RgbImage> {
     Some(out)
 }
 
-pub(crate) fn serve(stage: &Stage, footage: Arc<Footage>) -> Serve {
+/// The stage's files, and the part that who asks for them has in the shared work.
+pub(crate) fn serve(stage: &Stage, footage: Arc<Footage>) -> (Serve, Hand) {
+    let hand = Hand::new(&footage.once);
+    let asks = hand.clone();
     let (stage, sound) = (stage.clone(), OnceLock::new());
     let root = stage.dir.clone();
-    Box::new(move |path| {
+    let serve: Serve = Box::new(move |path| {
+        if let Some(shared) = asks.get(path) {
+            return Some(shared);
+        }
         if let Some(frame) = path.strip_prefix("/layers/plate/") {
             let frame = frame.strip_suffix(".png")?.parse().ok()?;
             return match footage.file(frame) {
@@ -622,7 +642,8 @@ pub(crate) fn serve(stage: &Stage, footage: Arc<Footage>) -> Serve {
             _ => "application/octet-stream",
         };
         Some((kind.to_string(), Arc::new(std::fs::read(file).ok()?)))
-    })
+    });
+    (serve, hand)
 }
 
 #[cfg(test)]

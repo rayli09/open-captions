@@ -23,6 +23,8 @@ addEventListener('unhandledrejection', (e) => __faults.push(e.reason?.message ??
 
 /// Where the player reads notes and leaves them.
 const NOTES: &str = "/__notes";
+/// The most a note may weigh.
+const MOST: usize = 1 << 20;
 const JSON: &str = "application/json";
 
 pub struct Live {
@@ -37,7 +39,7 @@ struct Open {
 
 impl Open {
     fn of(stage: &Stage) -> Result<Self, String> {
-        let files = page::serve(stage, Arc::new(Footage::open(stage)?));
+        let files = page::serve(stage, Arc::new(Footage::open(stage)?)).0;
         Ok(Self {
             stage: stage.clone(),
             files: Arc::new(files),
@@ -125,7 +127,7 @@ impl Live {
             said["id"] = json!(id);
             Ok((JSON.to_string(), Arc::new(said.to_string().into_bytes())))
         });
-        let server = Server::taking(serve, take)?;
+        let server = Server::taking(serve, take, MOST)?;
         Ok(Self { server })
     }
 

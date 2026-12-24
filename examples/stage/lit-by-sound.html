@@ -349,7 +349,10 @@
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); [...sums, ...shape, spare].forEach((t) => gl.deleteTexture(t)); return kept;
   }
-  const lit = {}; const lightOf = (name) => (lit[name] ??= light(EYES[name]));
+  // Every browser that draws the film needs this light, and one of them works it out: eleven, eleven and ten bits a point, as the card keeps it.
+  const handed = (kept, layers) => { const f = gl.createFramebuffer(), out = []; gl.bindFramebuffer(gl.FRAMEBUFFER, f); for (let k = 0; k < layers; k++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, kept, 0, k); const all = new Uint32Array(W * H); gl.readPixels(0, 0, W, H, gl.RGB, gl.UNSIGNED_INT_10F_11F_11F_REV, all); out.push(all); } if (gl.getError()) throw new Error("this graphics card does not give its light back"); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); gl.deleteTexture(kept); return out; };
+  const lay = (all) => { const kept = flat(gl.R11F_G11F_B10F, W, H, all.length); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); all.forEach((one, k) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k, W, H, 1, gl.RGB, gl.UNSIGNED_INT_10F_11F_11F_REV, one)); return kept; };
+  const lit = {}; const lightOf = (name) => (lit[name] ??= stage.once(`light ${name}`, () => handed(light(EYES[name]), EYES[name].lights.length)).then(lay));
 
   // ---------------------------------------------------------------- words that shine: a sheet for each place in the room
 
@@ -501,8 +504,8 @@
     { const g = gain(); g.gain.setValueAtTime(0, RAIN); for (let t = RAIN; t <= END - .5; t += .25) g.gain.linearRampToValueAtTime(.30 * raining(t), t); g.gain.linearRampToValueAtTime(.24, END); g.connect(all); noise(RAIN, END).connect(filter("bandpass", 1900, .35)).connect(g); noise(RAIN, END).connect(filter("lowpass", 420)).connect(gain(.7)).connect(g); }
   });
 
-  stage.draw((t) => {
-    const near = t >= NEAR[0] && t < NEAR[1], eye = EYES[near ? "near" : "wide"], lights = lightOf(near ? "near" : "wide"); write(t);
+  stage.draw(async (t) => {
+    const near = t >= NEAR[0] && t < NEAR[1], eye = EYES[near ? "near" : "wide"], lights = await lightOf(near ? "near" : "wide"); write(t);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(show.made); seen(show, eye);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, lights); gl.uniform1i(show.at("lights"), 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, inked); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, sheet.canvas); gl.generateMipmap(gl.TEXTURE_2D); gl.uniform1i(show.at("sheet"), 1);

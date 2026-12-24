@@ -68,6 +68,59 @@
     return soon.get(frame);
   };
 
+  // Numbers in long arrays go as they are, the rest as text: its length, the text, the arrays.
+  function pack(what) {
+    const arrays = [], even = (n) => Math.ceil(n / 8) * 8;
+    let length = 0;
+    const text = JSON.stringify([what], (key, value) => {
+      if (ArrayBuffer.isView(value) && !(value instanceof DataView)) {
+        const at = length;
+        arrays.push(new Uint8Array(value.buffer, value.byteOffset, value.byteLength), new Uint8Array(even(value.byteLength) - value.byteLength));
+        length += even(value.byteLength);
+        return { __array: [value.constructor.name, at, value.length] };
+      }
+      const plain = typeof value === "object" ? value === null || Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype
+        : typeof value === "number" ? Number.isFinite(value) : typeof value === "string" || typeof value === "boolean";
+      if (!plain) throw new Error(`stage.once: ${key ? `"${key}"` : "this"} is ${value?.constructor?.name ?? typeof value} ${typeof value === "object" ? "" : String(value).slice(0, 40)}, and only numbers, text, lists, plain objects and typed arrays can be handed on`);
+      return value;
+    });
+    const words = new TextEncoder().encode(text), head = new Uint8Array(8 + even(words.length));
+    new DataView(head.buffer).setUint32(0, words.length);
+    head.set(words, 8);
+    return new Blob([head, ...arrays]);
+  }
+
+  function unpack(buffer) {
+    const words = new DataView(buffer).getUint32(0), start = 8 + Math.ceil(words / 8) * 8;
+    const text = new TextDecoder().decode(new Uint8Array(buffer, 8, words));
+    return JSON.parse(text, (key, value) => {
+      if (!value?.__array) return value;
+      const [kind, at, length] = value.__array;
+      return new window[kind](buffer, start + at, length);
+    })[0];
+  }
+
+  const shared = new Map();
+  async function once(name, make) {
+    const at = `/__once/${encodeURIComponent(name)}`, give = (body) => fetch(at, { method: "POST", body }).catch((e) => { throw new Error(`stage.once: "${name}" cannot be handed on, is it more than 1 GB? ${e.message}`); });
+    let answer, told;
+    do {
+      answer = await fetch(at).catch(() => null);
+      told = answer?.ok ? answer.headers.get("content-type") : "";
+    } while (told === "stage/wait");
+    if (told === "stage/made") return unpack(await answer.arrayBuffer());
+    // Where nobody shares, everyone makes their own.
+    if (told !== "stage/make") return make();
+    try {
+      const made = await make();
+      await give(pack(made));
+      return made;
+    } catch (e) {
+      await give("").catch(() => {});
+      throw e;
+    }
+  }
+
   window.stage = {
     ...clip,
     get time() { return time; },
@@ -104,6 +157,11 @@
         stills.set(key, load(file(name, frame)));
       }
       return stills.get(key);
+    },
+    // What every Chrome of a render needs: one makes it, and the others get it.
+    once(name, make) {
+      if (!shared.has(name)) shared.set(name, once(name, make));
+      return shared.get(name);
     },
     // These words are on a canvas now. If draw() puts them there, `check` can leave
     // it out to see what they change; it gives what draw() returns.

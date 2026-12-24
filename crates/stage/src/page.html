@@ -84,6 +84,17 @@
                                its own: `int stage_ray` says which ray of the point this
                                is, from 0. A picture that takes long is drawn in strips by
                                itself, so that the graphics card is never held for too long
+  await stage.once("lights", async () => ...)
+                               for what takes long to make ready and is the same for
+                               every frame. Up to six browsers draw a video, and each
+                               opens the page twice: this way one of them makes it and
+                               the others get it. It gives what the function gave:
+                               numbers, text, lists, plain objects and typed arrays
+                               (a WebGL picture as readPixels has it, laid into a
+                               texture again by whoever gets it). It must not depend on
+                               the time or on Math.random, nor leave anything behind
+                               that the page needs besides what it gives. A name for
+                               each thing: once(`room ${name}`, ...)
   stage.score(async (audio, voice) => ...)
                                makes the video's sound with Web Audio: music, effects,
                                anything timed from the same numbers as the picture.

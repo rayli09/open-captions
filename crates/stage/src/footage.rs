@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use image::{ImageFormat, RgbImage};
 
 use crate::clip::Stage;
+use crate::once::Once;
 use crate::video::{self, Info};
 
 /// Frames kept, so that pages which draw side by side share one pass.
@@ -21,6 +22,8 @@ const LEAD: u32 = 2;
 
 pub struct Footage {
     stage: Stage,
+    /// What else the pages that draw side by side share.
+    pub(crate) once: Arc<Once>,
     /// None where the stage has no clip.
     info: Option<Info>,
     open: Mutex<Open>,
@@ -37,6 +40,7 @@ impl Footage {
     pub fn open(stage: &Stage) -> Result<Self, String> {
         Ok(Self {
             stage: stage.clone(),
+            once: Arc::default(),
             info: stage.source.as_deref().map(video::probe).transpose()?,
             open: Mutex::default(),
         })
