@@ -116,6 +116,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [the-goldfish-remembers](the-goldfish-remembers.html) | A launch film for a memory for assistants: a goldfish passes the same plaster castle and thinks "Oh, a castle.", three times; an assistant says the same hello three days running; then a switch goes over, the fish comes round again and knows the castle, and asks how your driving test was; bowl, water, light on the sill and fish are traced; needs no footage; the page makes its own sound |
 | [read-the-small-print](read-the-small-print.html) | A launch film for insurance that covers AI agents, on one engraved certificate that asks to be read: its wavy lines are text, the hairline under one of them is text, and in the full stop of that, where the catch would be, it says "If it goes wrong, we pay."; one zoom of 80,000 times, all the way back, and a stamp; needs no footage; the page makes its own sound |
 | [further-back](further-back.html) | A launch film for version history: one shopping list and one slider, which ends at 3 March until the hand leans on it; behind that lies the same list on a screen of 1998, typed, in pencil on an envelope, with a quill, in wax, and at last pressed into wet clay, while the line at the side goes on saying dryly who changed what; restoring it changes one word; the page makes its own sound; needs no footage |
+| [we-have-your-brand](we-have-your-brand.html) | A launch film for a brand kit, as a ransom note: letters that each come from somewhere else and will not keep still, eighteen looks for any letter; eleven fonts, nineteen blues and four logos as evidence, counted; "USE ONE.", and letter after letter gives up; through the hole of the O into the product, which is one page; under a tube screen that switches itself off; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -247,6 +248,9 @@ Small pieces that work in any design.
   `LAND`.
 - A slider whose wipe is its own way between two notches, so two ages meet in the middle of a word, and an end
   stop that gives a little, springs back and then moves along: `further-back`, `HAND`, `pos` and `reached`.
+- Two clocks: letters hold a look for some frames and then have another at once, one or two at a time, while
+  camera and ground glide and know nothing of it; what settles comes 13 % too large and is right two frames
+  later: `we-have-your-brand`, `dress`, `word` and `HITS`, which is the sound of the same moments.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -309,6 +313,9 @@ Small pieces that work in any design.
 - One drawing from the whole sheet into a full stop and back, 80,000 times nearer, with nothing swapped: every
   word is placed by itself in double numbers, and a move keeps one point of the sheet still on the screen:
   `read-the-small-print`, `words`, `still` and `camera`.
+- A dive through the hole of a letter into a page that has been lying there all along, sharp at every size since
+  letter and page are drawn anew for each frame, and level with the screen when it lands: `we-have-your-brand`,
+  `HOLE`, `cam` and `slab`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -406,6 +413,9 @@ Small pieces that work in any design.
 - Doubts as comments typed behind a command and taken back: `friday-at-five`, `DOUBTS`.
 - Text that is honestly a line from far off, with as much ink in it as its letters hold, so nothing jumps when
   it turns into words: `read-the-small-print`, `MASS`, `hairline` and `along`.
+- Any material on any letter: a look gets a letter that can only be filled and stroked, from a font or from a
+  path, so blackletter from a broad pen, tape, brush, foil, cut paper and halftone all take the same alphabet:
+  `we-have-your-brand`, `STUFF`, `printed`, `drawn`, `BONES` and `NIB`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
