@@ -147,6 +147,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [same-door](same-door.html) | A launch film for a library of easing curves: one pink door is closed eight times in the same frame, seven times in the same 1.2 seconds, each time with another curve, and each time one knows who it was: "Somebody who lives here", "Somebody who used to", somebody with two soups; the light on the floor keeps the curve when the door has long been shut; the last one stops a hand's breadth short, and a voice from the dark asks for a bit more; the page makes its own sound; needs no footage |
 | [let-the-light-in](let-the-light-in.html) | A launch film for a calendar that protects free time: a full week seen from above throws shadows, tilts and is a town, one floor for every person for every hour, and dark at the bottom; the tool moves two meetings together, cuts one short and sends one away, the sun reaches the ground of Wednesday from two to four, and back up there it is an entry called "Nothing."; one table makes calendar, town and light, and the page stops if the sun does not do what is said; the page makes its own sound; needs no footage |
 | [your-year-from-the-side](your-year-from-the-side.html) | A launch film for a tool that turns tables into shapes: 365 rows of sleep, rain and coffee become 365 glass beads on pins, a cloud that turns; the camera goes to the wall, where the coloured shadow of the year falls together into a line and stops dead, "You sleep better when it rains", with axes and r = 0.84; except for fourteen nights in June, over which the shadow of a name is written in red; the rows are made by a rule in the page, and the page stops if they do not bear the words out; a loop; the page makes its own sound; needs no footage, but a graphics card |
+| [the-blue-door](the-blue-door.html) | A launch film for picture search in your own words: four hundred front doors, all different, and somebody who remembers one of them; with each remark all doors that do not fit turn round and are wall, 400, 61, 9, 2, 1, until one opens a hand's width and a cat comes out into the last sun and sits down; every remark is a true filter over one table, and the page stops if a figure is not so; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -362,6 +363,8 @@ Small pieces that work in any design.
   ones the words speak of: `your-year-from-the-side`, `line`, `RULE` and `ODD`.
 - A loop through an ordinary cut: the last seconds are the opening again on a clock that runs before nought, so
   the last frame meets the first: `your-year-from-the-side`, `now`.
+- Things that leave in a wave from the button that was pressed, on sixteenth notes, and are heard from the same
+  list: `the-blue-door`, `tick`, `way` and `leaving`; those that stay close ranks: `hung` and `place`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -1026,6 +1029,21 @@ Small pieces that work in any design.
   and `beyond`.
 - Focus, soft shadows, sky and blur in one: every frame is the average of 48 to 144 plain pictures, each from
   another point of the lens, the lamp, the sky and the shutter: `your-year-from-the-side`, `take` and `onDisc`.
+- Hundreds of detailed things for the price of one: each painted once as colour, height and gloss, then only
+  laid side by side, and one low sun lights the finished heights of the whole frame, so that whatever turns or
+  sticks out throws its shadow on its neighbours by itself: `the-blue-door`, `door`, `paint`, `tile` and
+  `light`.
+- An animal that is no figurine: soft shapes for the body, then a hundred thousand hairs that are found once a
+  frame in a small float picture (place, way, colour, sun) and drawn as thin strips; the outline breaks up by
+  itself, the bars go round the body, and the lids close over a ball: `the-blue-door`, `roots`, `hair`, `lids`
+  and `catAt`.
+- A shadow from something that is not in the height picture: the light pass asks the shapes themselves on the
+  way to the sun: `the-blue-door`, `light` and `sunOn`.
+- A room behind a door ajar, worked out per pixel with a true vanishing point, nine looks through a small circle
+  for being out of focus: `the-blue-door`, `hall`.
+- Roses from bud to open, each turned its own way, among leaves with teeth and a rib, only on the sheet for the
+  near look: `the-blue-door`, `climber`, `rose` and `leafOf`.
+- A dent is seen by its light, not by its cracks: `the-blue-door`, `hollow` in `door`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
@@ -1089,3 +1107,6 @@ Small pieces that work in any design.
 - A real maze, grown lane by lane from a number, with one row kept shut so that there is something to cut;
   solved, measured, and the page stops if the measure is another: `the-way-out`, `shut`, `way` and `REAL`.
 - The page works its own claim out and throws if it is not so: `let-the-light-in`, `sunny`, `free`.
+- A search that is true: one table of things with their properties, remarks that are filters over it, and a
+  plate that counts what still faces us, checked before the first frame: `the-blue-door`, `DOORS`, `REMARKS`,
+  `LEFT` and `count`.

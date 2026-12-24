@@ -1,0 +1,682 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  A launch film for picture search in your own words: Vaguely, a product that does not exist. Four hundred front doors, all different. Somebody
+  describes the one they mean, as people do: "the blue door", and 339 doors turn round and are wall; "we lived there one summer"; "with the dent
+  from the bike"; "and the cat flap somebody painted over". 400, 61, 9, 2, 1. The last one opens a hand's width. A cat comes out, since the flap is shut
+  for good, and in the hall behind him stands the bike. What is typed next is no search any more: "hello, you".
+  Suits anything that finds one among many by what is said about it: photo libraries, archives, shops, maps, flats, lost property.
+  Why it works: the product is in use from the first frame, and it is honest. Each door is a row in one table, each remark a filter over that table,
+  and the plate counts the doors that still face us; the page stops if a figure is not so. One can check it by eye: of the 61 blue ones, nine have
+  summer flowers, two of these a dent, one of these no way in for a cat. And the last remark is a thing no label would ever say, so the search ends in
+  a memory and not in a result.
+  Change first: `REMARKS` (what is said, when, and what it asks), `LEFT` (how many must remain) and `DOORS` (the table: kind, paint, month, dent, flap,
+  frame, number, what stands on the step). For things that are not doors: `door`, which draws one row. Then `hung`, where those that remain hang.
+
+  Craft: a door is painted once, by a grammar in centimetres (`door`: eleven kinds, six frames, three tops), as colour, height and gloss, at each size it will be
+  seen in (`paint`, two sheets). A frame only puts these sprites together with their heights (`tile`, `foot`) and then lights all of it at once (`light`): one low sun, shadows found by
+  walking towards it over the heights, hollows from the blurred heights, a street that paint and brass mirror (`street`). So a door that swings round throws
+  its shadow on its neighbours without anybody having drawn it, and 400 doors cost no more than one.
+  Paint has coats (in `door`): chips where hands, letters and shoes go, a ring of the older colour, runs under the flap that was painted over.
+  Doors leave as doors do: round, up and over, or behind a blind (`way`), in waves from the bell, on sixteenth notes (`tick`, `BEAT`); the same moments are heard.
+  The month is seen: snow and wreaths, daffodils, flowers, leaves. "One summer" keeps June to August. One red door has its wreath up in July; it is not blue.
+  The cat is soft shapes run together (`headD`, `bodyD`, `tailD`), worked out in depth in a picture of his own, twice as fine as the film (`skin`). On them stand 96,000 hairs: `roots`
+  finds once a frame where each one grows, how it lies, its colour from the pattern (`bodyCoat`: bars that go round him) and how much sun gets there, and `hair` draws it. That breaks up his
+  outline, and that is most of what makes him an animal; the rest is lids that close over a ball (`lids`), a body turned away from the head, and that he does little (`catAt`). `light` asks the
+  same shapes for his shadow. The hall is a small room in depth (`hall`): sun on the first tiles, a lamp out of sight, and the bike in half shadow, a little out of focus.
+  For the last shot the door is painted once more, larger, and there `climber` sets roses in bud, half open and open among leaves with teeth. The dent is a hollow and nothing else: sun and
+  street show it. The branch on the wall beside him comes in with the last move (`branch`), so that the picture has a right half.
+  The sun goes down while one remembers (`dusk`). Sound (`stage.score`): a latch and a thud for each of the 399, a bell a step lower for every remark, one lock,
+  and a tune of our own on a piano in the hall, muffled until the door is open.
+  What `check` says: every line has a contrast of 5 or more, its weakest part (a single letter as it is typed, under a leaf shadow) 3.9; at most two flashes in a second, as the doors close ranks after a wave.
+  Fonts: Seravek and Superclarendon, which come with macOS. 1920x1080, 26 s at 30 a second. Needs no footage. Render with --shutter 180 --samples 8: the shadows
+  are thrown a little differently for every sample, and their edges get soft only that way.
+    oc stage shot --size 1920x1080 --length 26
+  After Parallel's film for its image search (2026): a question, hundreds of pictures, the right one. The wall, the doors, the words, the light and the tune are this
+  page's own, and here nothing is typed that a machine would like to hear.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #8d8172; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script>
+  const W = 1920, H = 1080, BASE = 900, TAU = Math.PI * 2, { sin, cos, min, max, floor, abs, hypot, exp, log, sqrt, round, PI } = Math;
+  const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, p) => a + (b - a) * p, ramp = (t, a, b) => clamp((t - a) / (b - a));
+  const soft = (p) => { p = clamp(p); return p * p * (3 - 2 * p); }, softer = (p) => { p = clamp(p); return p ** 3 * (10 + p * (6 * p - 15)); };
+  const dice = (s) => () => (s = s * 16807 % 2147483647) / 2147483647;
+
+  // ---------------------------------------------------------------- what is said, and what it asks of a door
+
+  const hue = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), hi = max(r, g, b), lo = min(r, g, b), d = hi - lo; return { full: hi ? d / hi : 0, turn: !d ? 0 : 60 * (hi === r ? (g - b) / d + 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4) % 360 }; };
+  const isBlue = (hex) => { const h = hue(hex); return h.full > .24 && h.turn > 200 && h.turn < 240; };
+  const REMARKS = [
+    { say: "the blue door", from: 1.5, ring: 2.9, keep: (d) => isBlue(d.paint) && !d.half },
+    { say: "we lived there one summer", from: 6.0, ring: 7.6, keep: (d) => d.month >= 6 && d.month <= 8 },
+    { say: "with the dent from the bike", from: 10.0, ring: 11.5, keep: (d) => d.dent },
+    { say: "and the cat flap somebody painted over", from: 13.9, ring: 15.9, keep: (d) => d.flap === "painted over" },
+  ];
+  const LEFT = [400, 61, 9, 2, 1];
+  const HELLO = { say: "hello, you", from: 23.9 };
+
+  // ---------------------------------------------------------------- the table: four hundred doors
+
+  const KINDS = ["six panels", "four panels", "planks", "sixties", "shop", "garden gate", "nine panes", "stable", "porthole", "pair", "louvres"];
+  const FRAMES = ["architrave", "stone", "columns", "brick", "timber", "hood"], TOPS = ["none", "fanlight", "transom"];
+  const BLUES = ["#1c447c", "#2464ab", "#3280c2", "#84b0d4", "#5596c9", "#22528f", "#64a3d8", "#1c4f8a", "#386fa8", "#9cc2e0"], HERO = "#0f57bd";
+  const OTHERS = ["#a5281f", "#7d1f1c", "#c9452c", "#1f4d37", "#4d6e3d", "#8fa98d", "#5b7a4a", "#dba41f", "#e6c24c", "#d98a8b", "#e8bdb3", "#22201e", "#33302c", "#e8e2d4", "#d9cfb8", "#7c4a28", "#a26b3b", "#5a3520", "#d3652a", "#6d2433", "#8c867b", "#b8a98c", "#2f5a3f", "#b5382a", "#efe9dc", "#c98a3a"];
+  const TRIMS = ["#ece6d8", "#ddd3c0", "#cfc4b0", "#f0ebe0", "#b9ab95", "#a79a86"], BLOOMS = ["#d8283c", "#e8547c", "#f0e6e0", "#e86a3a", "#c23a8a", "#f2b8c6"];
+  const DOORS = (() => {
+    const any = dice(4711), pick = (a) => a[floor(any() * a.length)], out = [];
+    // Which are blue, where: spread evenly, then shaken.
+    const cells = Array.from({ length: 400 }, (_, i) => i), spread = cells.map((i) => ({ i, v: ((i % 40) * .7548776662 + floor(i / 40) * .5698402910) % 1 })).sort((a, b) => a.v - b.v).map((x) => x.i);
+    const blue = new Set(spread.slice(0, 61)), blues = spread.slice(0, 61).sort((a, b) => a - b), summer = new Set([3, 9, 16, 22, 29, 36, 43, 50, 57].map((k) => blues[k])), last = [...summer];
+    const HEROAT = last[5], OTHERAT = last[3];
+    for (const i of cells) {
+      const isB = blue.has(i), d = { i, col: i % 40, row: floor(i / 40), seed: any() };
+      let kind = pick(["six panels", "six panels", "four panels", "four panels", "planks", "planks", "sixties", "sixties", "shop", "garden gate", "nine panes", "nine panes", "stable", "porthole", "pair", "louvres"]);
+      if (isB && kind === "garden gate") kind = "planks";
+      const near = [out[i - 1]?.paint, out[i - 40]?.paint, out[i - 39]?.paint, out[i - 41]?.paint]; let paint; do paint = isB ? pick(BLUES) : pick(OTHERS); while (near.includes(paint));
+      d.kind = kind; d.paint = paint; do d.old = pick([...OTHERS, ...BLUES]); while (d.old === paint); d.sheen = .35 + .6 * any(); d.wear = any() ** 2;
+      d.month = isB ? (summer.has(i) ? 6 + floor(any() * 3) : pick([1, 2, 3, 4, 5, 9, 10, 11, 12])) : 1 + floor(any() * 12);
+      d.frame = pick(FRAMES); d.trim = d.frame === "timber" && any() < .5 ? paint : pick(TRIMS);
+      d.top = kind === "garden gate" || kind === "planks" && any() < .5 ? "arched" : d.frame === "columns" ? pick(["none", "transom"]) : d.frame === "hood" ? "none" : pick(["none", "fanlight", "fanlight", "transom", "transom"]);
+      d.lamp = kind !== "garden gate" && any() < .4; d.metal = pick(["brass", "brass", "brass", "iron", "chrome"]); d.box = ["shop", "garden gate", "louvres"].includes(kind) ? 0 : pick([1, 1, 1, 2, 3]);
+      d.knocker = ["six panels", "four panels", "planks", "nine panes", "stable"].includes(kind) ? pick([0, 1, 1, 2, 3]) : 0;
+      d.number = any() < .75 ? 1 + floor(any() ** 2 * 180) : 0; d.style = pick(["brass", "enamel", "enamel", "crooked", "painted"]); d.kick = any() < .35;
+      d.dent = !summer.has(i) && any() < .03; d.flap = any() < .07 && ["six panels", "four panels", "nine panes", "stable"].includes(kind) ? pick(["plain", "plain", "painted over"]) : "none";
+      if (summer.has(i) && d.flap === "painted over") d.flap = "plain";
+      d.half = !isB && any() < .02; if (d.half) while (isBlue(d.old)) d.old = pick(OTHERS); d.thing = pick(["", "", "", "", "milk", "milk", "boots", "scooter", "parcel", "ball", "broom", "umbrella", "note", "note"]);
+      d.wreath = d.month === 12 || (d.month === 1 && any() < .5); d.bloom = pick(BLOOMS); d.flowers = pick(["pots", "pots", "rose", "both"]); d.hinge = any() < .5 ? -1 : 1; d.ivy = any() < .12 && (d.month < 6 || d.month > 8);
+      out.push(d);
+    }
+    const put = (i, p) => Object.assign(out[i], p);
+    // The one with the wreath in July, and the one that somebody has only half painted.
+    const reds = out.filter((d) => !blue.has(d.i) && d.col > 17 && d.col < 23 && d.row > 3 && d.row < 7); put(reds[1].i, { paint: "#b5382a", kind: "four panels", month: 7, wreath: true, flowers: "pots", frame: "stone", top: "fanlight", half: false }); put(reds[9].i, { paint: "#2f5a3f", old: "#e6c24c", half: true, kind: "six panels", thing: "note", frame: "architrave", top: "transom", dent: false });
+    // Nine summers, no two alike; two of them with a dent; one of these with a flap that is painted over.
+    ["planks", "sixties", "nine panes", "six panels", "porthole", "four panels", "stable", "pair", "shop"].forEach((kind, k) => put(last[k], { kind, half: false, dent: false, flap: "none", ivy: false, lamp: k % 3 === 1, frame: ["brick", "timber", "stone", "architrave", "timber", "stone", "hood", "columns", "architrave"][k], trim: TRIMS[k % 4], top: ["arched", "transom", "fanlight", "fanlight", "none", "transom", "none", "transom", "transom"][k], paint: ["#22528f", "#84b0d4", "#3280c2", "#5596c9", "#9cc2e0", HERO, "#1c447c", "#2464ab", "#64a3d8"][k], bloom: BLOOMS[[0, 3, 1, 5, 0, 0, 2, 4, 3][k]], flowers: ["pots", "pots", "rose", "both", "pots", "rose", "pots", "rose", "pots"][k], thing: ["boots", "ball", "milk", "scooter", "broom", "milk", "", "umbrella", "note"][k] }));
+    put(OTHERAT, { dent: true, flap: "plain", old: "#e8e2d4", number: 27, style: "enamel", metal: "brass", box: 1, knocker: 1, kick: false, sheen: .7, wear: .35, hinge: -1 });
+    put(HEROAT, { dent: true, flap: "painted over", old: "#1f4d37", number: 0, metal: "brass", box: 1, knocker: 1, kick: false, sheen: .95, wear: .7, hinge: -1 });
+    // Every remark is a filter over what came before; if a figure on the plate were not so, the page would stop here.
+    let left = out; REMARKS.forEach((r, k) => { for (const d of left) if (!r.keep(d)) d.leaves = k; left = left.filter(r.keep); if (left.length !== LEFT[k + 1]) throw new Error(`${r.say}: ${left.length} doors, not ${LEFT[k + 1]}`); });
+    left[0].leaves = 9; return out;
+  })();
+  const LAST = DOORS.find((d) => d.leaves === 9);
+
+  // ---------------------------------------------------------------- where each door hangs, and when it goes
+
+  const TILE = [112, 210];      // one door with its piece of wall, in cm
+  const staying = [0, 1, 2, 3, 4].map((k) => DOORS.filter((d) => d.leaves >= k));
+  const hung = [
+    new Map(DOORS.map((d) => [d.i, [d.col * 48 + 24, (d.row + 1) * 90, 48 / 112]])),
+    (() => { const m = new Map(), rows = [15, 15, 16, 15], list = [...staying[1]].sort((a, b) => a.row - b.row || a.col - b.col); let at = 0; rows.forEach((n, r) => { list.slice(at, at += n).sort((a, b) => a.col - b.col).forEach((d, k) => m.set(d.i, [960 + (k - (n - 1) / 2) * 119, (r + 1) * 223 + 4, 1.055])); }); return m; })(),
+    new Map([...staying[2]].sort((a, b) => a.col - b.col).map((d, k) => [d.i, [960 + (k - 4) * 209, 690, 1.93]])),
+    new Map([...staying[3]].sort((a, b) => a.col - b.col).map((d, k) => [d.i, [k ? 1330 : 590, 899, 4.15]])),
+    new Map([[LAST.i, [960, 900, 4.15]]]),
+  ];
+  const BEAT = 60 / 132 / 4, TURN = .52;
+  for (const d of DOORS) if (d.leaves < 9) {
+    const [x, y] = hung[d.leaves].get(d.i), far = hypot(1590 - x, 1000 - y) / 1870, any = dice(d.i * 97 + 5); any(); any();
+    const ticks = [17, 9, 7, 0][d.leaves]; d.tick = round(far * ticks + (d.leaves === 0 ? (any() - .5) * 2.4 : (any() - .5) * 1.5)); d.tick = max(0, d.tick);
+    d.goes = REMARKS[d.leaves].ring + .16 + d.tick * BEAT; d.takes = d.leaves === 3 ? 1.15 : TURN * (d.leaves === 2 ? 1.35 : 1);
+    d.way = d.leaves === 3 ? "round" : ["round", "round", "round", "over", "blind"][floor(any() * 5)]; d.sense = any() < .5 ? -1 : 1;
+  }
+  const SLIDES = REMARKS.map((r, k) => { const end = max(...DOORS.filter((d) => d.leaves === k).map((d) => d.goes + d.takes)); return { at: end + (k === 3 ? .35 : .02), takes: [1.05, 1.05, 1.15, 1.3][k] }; });
+  const leaving = (d, t) => d.leaves > 3 ? 0 : clamp((t - d.goes) / d.takes);
+  // How far round it is, 0 to 1; the plate counts the doors that still show us their face.
+  const swung = (d, go) => d.way === "blind" ? softer(go * 1.02) : d.leaves === 3 ? stage.keys(go, [[0, 0], [.12, .02, "ease-in"], [.82, 1.012, "cubic-bezier(.45,0,.3,1)"], [1, 1, "ease-out"]]) : stage.keys(go, [[0, 0], [.72, 1.035, "cubic-bezier(.5,0,.45,1)"], [.87, .99, "ease-in-out"], [1, 1, "ease-in-out"]]);
+  const count = (t) => DOORS.filter((d) => { const go = leaving(d, t); return go <= 0 || go < 1 && swung(d, go) < .5; }).length;
+
+  // The first look is from near, at a few dozen; then two steps back, on the beat, until all four hundred are there. The last is near again.
+  const NEAR = 3.1, FOCUS = [20.5, 5.4], STEPS = [[0, NEAR], [1.3, 1.78], [1.3 + 4 * BEAT, 1]];
+  const PUSH = [17.7, 20.1], push = (t) => softer(ramp(t, ...PUSH));
+  function camera(t) { let z = 1; for (const [at, v] of STEPS) if (t >= at - 1e-4) z = v === 1 ? 1 : v * (1 - .012 * (t - at)); const k = (z - 1) / (NEAR - 1); return { z, x: mix(960, FOCUS[0] * 48, k), y: mix(450, FOCUS[1] * 90, k) }; }
+  function place(d, t) {
+    let at = hung[0].get(d.i);
+    for (let k = 0; k < 4 && d.leaves > k; k++) {
+      const { at: from, takes } = SLIDES[k]; if (t <= from) break; const to = hung[k + 1].get(d.i), late = k < 2 ? .22 * (d.seed) : k === 2 ? .1 * (d === LAST) : 0, p = (t - from - late * takes) / (takes * (1 - .22 * (k < 2)));
+      const px = softer(p * 1.25), py = softer(p * 1.25 - .25), ps = softer(p); at = [mix(at[0], to[0], px), mix(at[1], to[1], py), exp(mix(log(at[2]), log(to[2]), ps))];
+    }
+    if (t < 3) { const c = camera(t); at = [960 + (at[0] - c.x) * c.z, 450 + (at[1] - c.y) * c.z, at[2] * c.z]; }
+    if (d === LAST && t > PUSH[0]) { const p = push(t), q = softer(ramp(t, 19, 24.6)); at = [mix(at[0], 790, p) + 110 * q, 900, exp(mix(log(at[2]), log(8.6), p) + .31 * q)]; }
+    return at;
+  }
+  // The wall in the same view: its left foot and its scale. From the last move on it goes with the door.
+  function wallAt(t) {
+    if (t < 3) { const c = camera(t); return [960 - c.x * c.z, 450 + (900 - c.y) * c.z, c.z * 48 / 112]; }
+    if (t > SLIDES[3].at) { const [x, , s] = place(LAST, t), [x0, , s0] = hung[3].get(LAST.i); return [x - x0 / s0 * s, 900, s]; }
+    let z = 48 / 112; SLIDES.forEach((m, k) => { z = exp(mix(log(z), log(hung[k + 1].get(LAST.i)[2]), softer((t - m.at) / m.takes))); }); return [0, 900, z];
+  }
+
+  // ---------------------------------------------------------------- figures and small signs, for the shaders
+
+  const FACE = "Seravek", CW = 128, CH = 160;
+  function glyphs() {
+    const c = new OffscreenCanvas(1280, 800), g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, 1280, 800); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = `700 170px "Superclarendon"`; for (let n = 0; n < 10; n++) { g.save(); g.translate(n * CW + CW / 2, CH / 2 + 6); g.scale(.84, 1); g.fillText(n, 0, 0); g.restore(); }
+    const sign = (k, lines, size) => { lines.forEach((l, i) => { g.font = `700 ${size}px "${FACE}"`; g.fillText(l, 320 * 1 + (k % 2) * 640, 160 + floor(k / 2) * 160 + 80 + (i - (lines.length - 1) / 2) * size * 1.02, 600); }); };
+    sign(0, ["WET", "PAINT"], 76); sign(1, ["NO", "JUNK MAIL"], 72); sign(2, ["CLOSED"], 120); sign(3, ["BACK IN 5"], 110); sign(4, ["Bell broken.", "Knock."], 70); sign(5, ["TWO PINTS", "PLEASE"], 72);
+    return c;
+  }
+
+  // ---------------------------------------------------------------- a door, in centimetres: colour, height above the wall, gloss, and what shines from inside
+
+  const NOISE = `const float PI = 3.14159265;
+   
+    float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    vec2 hash2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
+    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+    float fbm(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; } return s; }
+    float sat(float x) { return clamp(x, 0., 1.); }
+    // The wall: lime plaster put on with a trowel. px is the size of a point in cm, so that nothing finer than the picture is worked out.
+    float wallHigh(vec2 p, float px) { float f = smoothstep(2.2, .5, px); vec2 w = p + 9. * vec2(noise(p * .05), noise(p * .05 + 40.)); float h = 1.1 * fbm(p * .012) + .55 * fbm(w * vec2(.045, .085));
+      h += f * (.26 * (1. - abs(2. * noise(w * vec2(.11, .22) + 3.) - 1.)) + .10 * fbm(p * .7)); if (px < .5) h += .035 * noise(p * 3.1) + .02 * noise(p * 7.); float c = abs(fbm(p * .021 + 23.7) - .5); h -= .28 * f * smoothstep(.0030 + px * .004, 0., c) * smoothstep(.58, .70, noise(p * .013 + 5.)); return h; }
+    vec3 wallTint(vec2 p, float px) { vec2 pr = mat2(.8, .6, -.6, .8) * p; float a = fbm(pr * .013 + 3.), b = fbm(p * vec2(.09, .03) + 20.); vec3 c = mix(vec3(.60, .515, .42), vec3(.70, .62, .53), a * 1.3); c *= .93 + .13 * b; return c * (1. - .10 * smoothstep(.55, .75, fbm(p * .05 + 60.)) * smoothstep(2., .6, px)); }
+  `;
+  const DOOR = `
+    uniform highp sampler2D table; uniform sampler2D glyphs;
+    vec4 T(int id, int k) { return texelFetch(table, ivec2(k, id), 0); }
+    struct Stuff { vec3 c; float a, h, g, m; }; Stuff s;      // colour; 0 wall, .5 thing, over .5 light; height in cm; gloss, over 1 metal; how much of it is the door's own paint
+    float px, yb, yt, seed; bool arch;
+    float box(vec2 p, vec2 c, vec2 b) { vec2 d = abs(p - c) - b; return length(max(d, 0.)) + min(max(d.x, d.y), 0.); }
+    float cover(float d) { return sat(.5 - d / px); }
+    void lay(float d, vec3 c, float h, float g) { float k = cover(d), j = px < .055 ? k / max(1e-4, k + min(1., s.a * 2.) * (1. - k)) : k; s.c = mix(s.c, c, j); s.h = mix(s.h, h, j); s.g = mix(s.g, g, j); s.a = mix(s.a, .5, k); s.m *= 1. - k; }
+    void coat(float d, vec3 c, float h, float g) { float k = cover(d); s.c = mix(s.c, c, k); s.h = mix(s.h, h, k); s.g = mix(s.g, g, k); s.a = mix(s.a, .5, k); s.m = mix(s.m, 1., k); }
+    void shine(float d, float a) { float k = cover(d); s.a = mix(s.a, .5 + .5 * a, k); }
+    float edge(float d, float w) { return smoothstep(0., 1., -d / w); }
+    float dome(float d, float r) { float x = sat(1. + d / r); return r * sqrt(max(0., 1. - x * x)); }
+    float gap(vec2 p) { float o = box(p, vec2(0, (14. + yb) * .5), vec2(34, (yb - 14.) * .5)); if (!arch || p.y < yb) return o; return (length((p - vec2(0, yb)) / vec2(34, 28)) - 1.) * 28.; }
+    float whole(vec2 p, float top) { float o = box(p, vec2(0, (14. + top) * .5), vec2(34, (top - 14.) * .5)); return o; }
+    float digit(vec2 u, float n) { if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) return 0.; return textureLod(glyphs, vec2((n + u.x) / 10., (1. - u.y) * .2), max(0., log2(px * 11.))).r; }
+    float sign_(vec2 u, float k) { if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) return 0.; return textureLod(glyphs, vec2((mod(k, 2.) + u.x) * .5, (1. + floor(k / 2.) + 1. - u.y) * .2), max(0., log2(px * 20.))).r; }
+    float tube(float x, float w) { return w * sqrt(max(0., 1. - x * x / (w * w))); }
+    float number(vec2 p, float n, float h, float crook) { float many = n < 10. ? 1. : n < 100. ? 2. : 3., w = h * .62, m = 0.; for (float i = 0.; i < many; i++) { float d = mod(floor(n / pow(10., many - 1. - i)), 10.); vec2 q = p - vec2((i - (many - 1.) * .5) * w, 0.); if (crook > .5 && i == many - 1.) { q -= vec2(.6, -.18 * h); float a = 2.7; if (d != 6. && d != 9.) a = .5; q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q; } m = max(m, digit(q / vec2(h * .8, h) + .5, d)); } return m; }
+
+    // A panel sunk in the leaf, with a raised field; a pane of glass, with what hangs behind it.
+    void panel(vec2 p, vec2 c, vec2 b) { float d = box(p, c, b); s.h += -1.7 * edge(d, 1.1) + .8 * edge(d, .5) * edge(-d - 2.0, .8) + 1.3 * edge(d + 4.2, 2.2); s.c *= 1. - .45 * exp(-pow(abs(d + 1.4) / (.35 + px), 2.)) * s.m; }
+    void pane(vec2 p, float d, float lamp, float pat) {
+      vec3 c = vec3(.035, .04, .045); float fold = .5 + .5 * sin(p.x * 1.9 + 2. * noise(p * vec2(.1, .02) + seed)); float a = .16;
+      if (pat < 1.) { c = mix(vec3(.36, .33, .28), vec3(.62, .58, .5), fold); a = .22 + .12 * fold; } else if (pat < 2.) { c = mix(vec3(.05), vec3(.2, .13, .07), noise(p * .15 + seed)); a = .35 * noise(p * .09 + seed * 9.); }
+      else if (pat < 3.) { vec2 q = p / 7.; q.y *= .8; vec2 i = floor(q + vec2(.5 * mod(floor(q.y), 2.), 0)); float r = hash(i + seed * 31.); c = r < .22 ? vec3(.24, .025, .02) : r < .42 ? vec3(.30, .17, .025) : r < .62 ? vec3(.025, .11, .05) : vec3(.20, .19, .15); c *= .7 + .6 * noise(p * .5 + r * 40.); vec2 f = fract(q + vec2(.5 * mod(floor(q.y), 2.), 0)); float l = min(min(f.x, 1. - f.x), min(f.y, 1. - f.y)) * 7.; c *= smoothstep(.2, .2 + .4 + px, l); a = .34; }
+      lay(d, c, s.h - 1.2, .95); shine(d, a * lamp);
+    }
+    // Leaves, petals and needles: one to a cell, two layers; 'what' says where they grow.
+    float grows(int what, vec2 p, vec4 a) {
+      if (what == 0) return sat(1.35 - length((p - a.xy) / a.zw));                                                             // a bush
+      if (what == 1) { float d = abs(gap(p) - 6.); float side = p.x < 8. + 30. * noise(vec2(p.y * .02, seed)) ? 1. : 0.; if (p.y < 18.) return 0.; return side * (1. - smoothstep(4., 8.5, d + 4. * noise(p * .09 + seed) - 1.)) * step(p.x < 0. ? 6. : yb - 26. * noise(vec2(seed * 50., 3.)), p.y); }      // a climber, up one side and over
+      if (what == 2) return sat(2.4 - abs(length(p - a.xy) - a.z) / a.w * 2.);                                                       // a wreath
+      if (what == 3) return .95 * smoothstep(a.y, a.x, p.y + 5. * noise(vec2(p.x * .09, seed * 40.)));                                                                    // litter
+      return .9;
+    }
+    void foliage(vec2 p, int what, vec4 a, float cell, vec3 c1, vec3 c2, vec3 bloom, float rate, float h0, float slim) {
+      for (int layer = 0; layer < 3; layer++) { vec2 q = p / cell + float(layer) * vec2(.37, .61) + seed * 7., i0 = floor(q);
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 i = i0 + vec2(x, y), r = hash2(i + float(layer) * 17.), c = i + .5 + (r - .5) * .9; vec2 at = (c - seed * 7. - float(layer) * vec2(.37, .61)) * cell; float who = hash(i * 1.7 + float(layer) * 5.3); float w = grows(what, at, a); if (w < .06 || who > w || at.y < .8 && what != 3) continue;
+          vec2 d = p - at; float up = h0 + float(layer) * cell * .32 + 1.5 * r.x, kind = hash(i + 91.3);
+          if (kind < rate && layer > 0) { float R = cell * (.70 + .30 * r.y), an = atan(d.y, d.x) + r.x * 6., l = length(d) / R, e = .88 + .09 * abs(cos(an * 2.5)); float k = (l - e) * R; vec3 pc = bloom * (.72 + .4 * smoothstep(.1, .9, l)) * (.85 + .3 * r.y); float leafed = fract(l * 2.6 - an * .159 + .12 * sin(an * 3.)); pc *= mix(.42, 1.12, smoothstep(.0, .55, leafed)); lay(k, pc, up + 1.6 + dome(k, R) * .5 + R * .16 * leafed, .22); }
+          else { float an = r.x * 6.283 + (what == 2 ? 0. : 0.), cs = cos(an), sn = sin(an); vec2 e = vec2(cs * d.x + sn * d.y, -sn * d.x + cs * d.y) / (cell * vec2(.72, .72 * slim)); float l = length(e), k = (l - 1. + .22 * abs(e.x)) * cell * .5 * slim; vec3 lc = mix(c1, c2, r.y); lc *= .78 + .3 * smoothstep(.0, .12, abs(e.y)) + .14 * sin(e.x * 14. + abs(e.y) * 9.); lay(k, lc, up + cell * .22 * (1. - l * l) + cell * .12 * e.x, .38); }
+        } }
+    }
+    // The climber seen from near: the same places, but leaves with teeth, a rib and light in them, and roses as bud, half open and open, each turned its own way
+    void rose(vec2 d, float R, vec3 bloom, float up, vec2 r, float stage) {
+      float a0 = r.x * 6.2832, tilt = mix(1., 1.75, r.y * r.y); vec2 ax = vec2(cos(a0), sin(a0)); vec3 tone = mix(bloom, bloom * vec3(1.15, .75, .85), r.y);
+      if (stage < .24) { vec2 q = vec2(dot(d, ax), dot(d, vec2(-ax.y, ax.x))) / (R * .62); for (float i = -1.; i < 2.; i++) { vec2 z = q - vec2(-.55, i * .42); z = mat2(cos(i * .5), -sin(i * .5), sin(i * .5), cos(i * .5)) * z; float k = (length(z * vec2(.95, 3.4)) - .95) * R * .25; lay(k, vec3(.075, .17, .05), up + 1.4, .3); } float k = (length(vec2(q.x - .15, q.y / (.62 - .20 * q.x))) - .95) * R * .55; float w = q.y + .28 * sin(q.x * 2.6 + r.x * 6.); lay(k, tone * mix(.45, 1.1, smoothstep(-.02, .22, abs(w - .08))) * (.75 + .35 * q.x), up + 1.6 + dome(k, R * .5) * .8, .3); return; }
+      float open_ = stage < .52 ? .62 : 1.; tilt = stage < .52 ? tilt * 1.25 : tilt; vec2 q = vec2(dot(d, ax), dot(d, vec2(-ax.y, ax.x)) * tilt);
+      for (float j = 0.; j < 5.; j++) { float many = j < 2. ? 5. : j < 4. ? 4. : 2., ring = R * (.60 - .135 * j) * open_, pr = R * (.47 - .068 * j) * mix(1.05, 1., open_); vec2 lean = vec2(0., (tilt - 1.) * R * .16 * j);
+        for (float i = 0.; i < many; i++) { float a = 6.2832 * (i + .5 * mod(j, 2.)) / many + r.x * 9. + j * .35 + .35 * sin(i * 7. + r.y * 40.), sz = pr * (.88 + .24 * fract(sin(i * 12.9 + j * 7.7 + r.x * 90.) * 43.7)); vec2 dir = vec2(cos(a), sin(a)), z = q - lean - dir * ring; float out_ = dot(z, dir) / sz, side = dot(z, vec2(-dir.y, dir.x)) / sz; float k = (length(vec2(side, out_ * (1. + .10 * side * side) + .10 * side * side)) - 1. - .035 * sin(side * 5. + r.x * 20.)) * sz / sqrt(tilt); if (k > px) continue;
+          float lip = smoothstep(.45, .95, out_), deep = smoothstep(-.9, .55, out_); vec3 c = tone * mix(.20, .92, deep) * (1. - .05 * j) + tone * lip * vec3(.35, .50, .50); c *= 1. + .05 * sin(side * 22. + out_ * 5.) * deep; lay(k, c, up + 1.2 + .55 * j * R * .3 + R * (.16 * deep + .16 * lip - .30 * lip * lip * (j < 2. ? 1. : 0.)), .26); } }
+      float k = length(q - vec2(0., (tilt - 1.) * R * .8)) - R * .13 * open_; lay(k, tone * .22, up + 1.4 + .8 * R, .2); }
+    void leafOf(vec2 d, float L, float a, vec2 r, float up) { vec2 q = vec2(cos(a) * d.x + sin(a) * d.y, -sin(a) * d.x + cos(a) * d.y); q.y += .10 * q.x * q.x / L * (r.x - .5) * 4.; float x = q.x / L, half_ = .52 * pow(sat(1. - x * x), .62) * (1. - .22 * x), teeth = fract(x * 7.5 + .3); float fold = mix(.80, 1.25, step(0., q.y) * r.y + (1. - step(0., q.y)) * (1. - r.y)), y = abs(q.y) / L * fold; float k = (y - half_ * (1. - .13 * teeth)) * L * .85; k = max(k, (abs(x) - 1.) * L); if (k > px) return;
+      float rib = smoothstep(.055, .012, y), v = abs(fract((x - y * .85) * 4.6) - .5), vein = smoothstep(.10, .02, .5 - v - .38) * smoothstep(half_, half_ * .5, y); vein = smoothstep(.42, .49, v); vec3 c = mix(vec3(.028, .085, .022), vec3(.095, .185, .045), r.y); c *= .88 + .25 * noise(q * 2.4 + r * 40.); c = mix(c, c * 1.7 + vec3(.03, .035, .0), max(rib, .55 * vein * smoothstep(half_, half_ * .7, y))); c = mix(c, vec3(.16, .055, .03), .55 * smoothstep(.10, .0, half_ - y) * step(.55, r.x)); float thin = smoothstep(.45, 1., r.x);
+      lay(k, mix(c, vec3(.17, .29, .045), thin * .6) * mix(.50, 1., smoothstep(0., -.16, k)), up + L * (.42 * y * (1. + r.x) - .20 * x * x - .05 * rib - .06 * vein * (1. - y)), .46); shine(k, .10 * thin * (1. - .6 * rib)); }
+    void climber(vec2 p, float cell, vec3 bloom, float rate, float h0) {
+      for (int layer = 0; layer < 3; layer++) { vec2 q = p / cell + float(layer) * vec2(.37, .61) + seed * 7., i0 = floor(q);
+        for (int pass_ = 0; pass_ < 2; pass_++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 i = i0 + vec2(x, y), r = hash2(i + float(layer) * 17.), c = i + .5 + (r - .5) * .9; vec2 at = (c - seed * 7. - float(layer) * vec2(.37, .61)) * cell; float who = hash(i * 1.7 + float(layer) * 5.3), w = grows(1, at, vec4(0)); if (w < .06 || who > w || at.y < .8) continue;
+          vec2 d = p - at; float up = h0 + float(layer) * cell * .32 + 1.5 * r.x; bool bloomer = hash(i + 91.3) < rate && layer > 0; vec2 r3 = hash2(i.yx + 41.); if (pass_ == 0 && !bloomer) { leafOf(d, cell * (.66 + .22 * r.y), r.x * 6.283, r3, up); if (r3.y > .4) leafOf(d - vec2(cos(r.x * 6.283 + 1.1), sin(r.x * 6.283 + 1.1)) * cell * .55, cell * .50, r.x * 6.283 + 1.1, r3.yx, up + .5); } if (pass_ == 1 && bloomer) rose(d, cell * (.74 + .26 * r.y), bloom, up, r3, hash(i + 13.7)); } } }
+
+    vec3 metalOf(float m) { return m < .5 ? vec3(.86, .56, .20) : m < 1.5 ? vec3(.055, .055, .06) : vec3(.72, .73, .75); }
+    float shiny(float m) { return m < 1.5 && m > .5 ? .45 : 1.85; }
+
+    void door(vec2 p, int id, int part) {
+      s = Stuff(vec3(.6, .5, .4), 0., 0., .1, 0.);
+      vec4 a = T(id, 0), b = T(id, 1), c = T(id, 2), d = T(id, 3), e = T(id, 4), f = T(id, 5), g = T(id, 6), q = T(id, 7);
+      vec3 paint = a.rgb, old = b.rgb, trim = c.rgb, bloom = q.rgb; int kind = int(a.w), frame = int(c.w), top = int(d.x); float wear = b.w, lampOn = d.y, letter = d.z, knock = d.w, metal = e.x, num = e.y, style = e.z, kick = e.w, month = f.x, thing = f.w; bool dent = f.y > .5; int flap = int(f.z);
+      float half_ = g.x, sheen = g.z, hinge = q.w; seed = g.y; int extra = int(g.w); bool wreath = (extra & 1) > 0, ivy = (extra & 2) > 0; int flowers = (extra >> 2) & 3;
+      arch = top == 3; yb = top == 0 ? 172. : 150.; yt = top == 0 ? 172. : top == 2 ? 175. : 179.;
+      vec3 M = metalOf(metal); float mg = shiny(metal); float o = gap(p), oo = top == 1 ? (p.y > 153. ? (length((p - vec2(0, 153)) / vec2(34, 27)) - 1.) * 27. : box(p, vec2(0, 83.5), vec2(34, 69.5))) : whole(p, yt); if (arch) oo = o;
+      vec3 M2 = M; bool summer = month >= 6. && month <= 8., winter = month >= 12. || month <= 2., autumn = month >= 9. && month <= 11.;
+      if (part != 1) {
+        // The frame round it
+        if (frame == 0) { float k = oo - 8.5; lay(k, trim, 2.2 * edge(k, .8) + 1.0 * edge(k + 3.2, 1.) - .8 * edge(oo - 2., .8), .4); }
+        else if (frame == 1) { float ww = p.y < yt - 14. ? 8. + 4.5 * step(.5, fract(p.y / 27.)) : 11.; float k = oo - ww; vec2 bl = vec2(sign(p.x), floor(p.y / 13.5)); if (p.y > yt - 14.) bl = vec2(floor(atan(p.x, p.y - yt + 30.) * 5. + .5), 40.); vec3 st = trim * (.74 + .28 * hash(bl + seed)); st *= .85 + .25 * fbm(p * .4 + seed * 50.); float jo = abs(fract(p.y / 13.5) - .5) * 13.5; jo = p.y > yt - 14. ? abs(fract(atan(p.x, p.y - yt + 30.) * 5. + .5) - .5) * 7. : 6.75 - jo; jo = min(jo, 99.); lay(k, st, 2.8 * edge(k, .7) - 1.1 * smoothstep(.9 + px * .3, .1, jo) + .25 * fbm(p * 1.3), .12); s.c *= 1. - .35 * smoothstep(.8 + px * .3, .1, jo) * cover(k); }
+        else if (frame == 2) { float k = box(p, vec2(0, yt * .5), vec2(45, yt * .5)); lay(k, trim, 2.4 * edge(k, .8), .35); float fx = abs(p.x) - 40.; float fl = box(vec2(fx, p.y), vec2(0, yt * .5 + 3.), vec2(4.2, yt * .5 - 9.)); lay(fl, trim, 3.6 + .9 * abs(sin(fx * 1.5)) , .35); fl = box(vec2(fx, p.y), vec2(0, 5), vec2(5.4, 5)); lay(fl, trim * .96, 5.2 * edge(fl, 1.), .35); fl = box(vec2(fx, p.y), vec2(0, yt - 2.), vec2(5.6, 2.4)); lay(fl, trim, 5.4 * edge(fl, 1.), .35);
+          k = box(p, vec2(0, yt + 5.), vec2(48, 5)); lay(k, trim, 5. * edge(k, .8) + 2.5 * smoothstep(yt + 6., yt + 9., p.y), .35); float tr = max(-(p.y - yt - 10.), (p.y - yt - 10.) * .96 + abs(p.x) * .30 - 15.5); lay(tr, trim * .97, 8. * edge(tr, 1.) - 3.5 * edge(tr + 3., 1.2), .35); }
+        else if (frame == 3) { float k = oo - 10.; vec2 bq = p.y < yb - 2. || top == 2 || top == 0 ? vec2((abs(p.x) - 34.) / 10., p.y / 4.4) : vec2((oo) / 10., atan(p.x, p.y - yb + 16.) * 11.); if ((top == 2 || top == 0) && p.y > yt) bq = vec2((p.y - yt) / 10., p.x / 4.6 + .5); float row = floor(bq.y); vec3 br = mix(vec3(.34, .115, .06), vec3(.46, .20, .11), hash(vec2(row, sign(p.x)) + seed)); br *= .8 + .4 * fbm(p * .8); float jy = min(fract(bq.y), 1. - fract(bq.y)) * 4.4, j = smoothstep(.6 + px * .4, .15, jy); br = mix(br, vec3(.5, .45, .38), j); lay(k, br, 1.6 * edge(k, .5) - .8 * j + .3 * fbm(p * 1.7), .1); }
+        else if (frame == 4) { float k = oo - 6.; lay(k, trim, 2.6 * edge(k, .5) - 1.2 * edge(oo - 1.6, .4) + .1 * noise(p * vec2(4., .3)), .45); k = box(p, vec2(0, yt + 8.), vec2(43, 2)); lay(k, trim * .95, 5. * edge(k, .5), .4); }
+        else { float k = oo - 5.; lay(k, trim, 2.2 * edge(k, .6), .4); float y = p.y - yt - 6.; k = max(max(-y, y - 17.), abs(p.x) - 50. + y * .55); float tx = p.x / 6. + .5 * floor(y / 5.); vec3 ti = mix(vec3(.30, .11, .06), vec3(.42, .20, .12), hash(vec2(floor(tx), floor(y / 5.)) + seed)); ti *= .75 + .5 * fract(y / 5.); lay(k, ti, 13. - y * .55 + 1.3 * abs(sin(tx * PI)) - 1.2 * fract(y / 5.), .2); k = box(p, vec2(0, yt + 5.), vec2(50, 1.4)); lay(k, trim, 14.5, .4); for (float sd = -1.; sd < 2.; sd += 2.) { vec2 z = p - vec2(sd * 43., yt - 3.); k = max(abs(z.x) - 2., max(z.y - 8., -z.y - 9.)); lay(k, trim * .95, 5. + .5 * z.y, .35); } }
+      }
+      float light = .35 + .65 * lampOn;
+      bool leafHere = part != 2;
+      if (part == 2) { float k = cover(oo + .01); if (top != 2 && top != 1) { s.a *= 1. - k; s.m = 0.; } else { s.a *= 1. - cover(o); } }
+      // What is over the leaf: a fan of glass, or a strip
+      if (part != 1 && top == 1) { float k = max(oo, 152. - p.y); vec2 z = (p - vec2(0, 153)) / vec2(34, 27); lay(k, trim, -2., .4); float r = length(z), an = atan(z.y, z.x), sp = abs(fract(an / PI * 5. ) - .5) / 5. * PI * r * 30.; sp = 3.1 * r * 1.0 - 0. - abs(fract(an / PI * 5.) - .5) * PI / 5. * r * 30.; float gl = max(max(k + 2.2, (.30 - r) * 27.), sp * 1. - (3.1 * r - 1.1)); gl = max(max(k + 2.2, (.32 - r) * 27.), 1.0 - (.5 - abs(fract(an / PI * 5.) - .5)) * PI / 5. * r * 30.); s.h = mix(s.h, -3., cover(gl)); pane(p, gl, light, 1.); if (fract(seed * 77.) < .5) { float w = (length(z) - .27) * 27.; pane(p, max(w, 155. - p.y), light, 2.); } }
+      if (part != 1 && top == 2) { float k = max(oo, yb - p.y); lay(k, trim, -2., .4); float bars = fract(seed * 13.) < .5 ? abs(fract(p.x / 17. + .5) - .5) * 17. : 9.; if (fract(seed * 13.) < .5) bars = abs(fract(p.x / 17.) - .5) * 17.; float gl = max(max(k + 2.2, yb + 4. - p.y), 1.0 - bars); if (fract(seed * 13.) >= .5) gl = max(k + 2.2, yb + 4. - p.y); pane(p, gl, light, fract(seed * 29.) < .4 ? 2. : 1.);
+        if (num > 0. && style > 2.5) { float n = number(p - vec2(0, yb + 14.), num, 13., 0.); s.c = mix(s.c, vec3(.8, .55, .18), n); s.a = mix(s.a, .5, n); s.g = mix(s.g, .5, n); } }
+      if (leafHere) {
+        // The leaf itself
+        vec3 P = paint; if (half_ > .5 && p.y < 86. + 7. * noise(p * vec2(.25, .03)) + 3. * noise(p * vec2(1.5, .1))) P = old;
+        coat(o, P, -6., sheen); float glassy = 0.; float wood = .3;
+        vec2 z = p; float yh = yb + (arch ? 8. : 0.);
+        if (kind == 0) { float t = yb - 14.; for (float i = -1.; i < 2.; i += 2.) { panel(p, vec2(i * 15., yb - 17.), vec2(10.5, 9.)); panel(p, vec2(i * 15., yb * .5 + 34. - (172. - yb) * .15), vec2(10.5, (yb - 104.) * .5 + 4.)); panel(p, vec2(i * 15., 45.), vec2(10.5, 21.)); } }
+        else if (kind == 1) { bool gz = fract(seed * 5.) < .45 && flap != 2; for (float i = -1.; i < 2.; i += 2.) { vec2 cc = vec2(i * 15., (yb + 88.) * .5), bb = vec2(10.5, (yb - 88.) * .5 - 8.); if (gz) { float k = box(p, cc, bb); s.h += .9 * edge(k - 1.6, .8) * s.m; pane(p, k, light, 2.); } else panel(p, cc, bb); panel(p, vec2(i * 15., 46.), vec2(10.5, 21.)); } }
+        else if (kind == 2) { float bx = (p.x + 34.) / 11.33, bi = floor(bx), bf = min(fract(bx), 1. - fract(bx)) * 11.33; s.h += (-.9 * smoothstep(.8, .1, bf) + .35 * (hash(vec2(bi, seed)) - .5)) * s.m; s.c *= 1. - .5 * smoothstep(.5 + px * .5, .0, bf) * s.m; s.c *= mix(1., .82 + .36 * hash(vec2(bi, seed * 3.)), s.m); wood = 1.; }
+        else if (kind == 3) { float v = fract(seed * 17.); if (v < .5) { float k = box(p, vec2(-hinge * -14., (yb + 30.) * .5), vec2(7., (yb - 30.) * .5 - 12.)); s.h += .8 * edge(k - 1.4, .6) * s.m; pane(p, k, light, 0.); s.h += cover(k) * .8 * abs(sin(p.x * 1.6)); s.c = mix(s.c, vec3(.30, .34, .30), .7 * cover(k)); } else for (float i = 0.; i < 4.; i++) { float k = box(p, vec2(0. , 74. + i * (yb - 84.) * .25), vec2(24. - (v > .75 ? i * 5. : 0.), 3.8)); s.h += .8 * edge(k - 1.2, .6) * s.m; pane(p, k, light, 1.); } }
+        else if (kind == 4) { float k = box(p, vec2(0, (yb + 62.) * .5), vec2(26., (yb - 62.) * .5 - 8.)); s.h += .8 * edge(k - 1.4, .6) * s.m; pane(p, k, max(light, .6), 1.); panel(p, vec2(0, 38.), vec2(25., 14.)); vec2 u = p - vec2(2., yb - 42.); float an = .05; u = mat2(cos(an), -sin(an), sin(an), cos(an)) * u; k = box(u, vec2(0), vec2(15., 7.)); lay(k, vec3(.86, .82, .72), s.h + 1.8, .3); float n = sign_(u / vec2(30., 9.) + .5, fract(seed * 7.) < .6 ? 2. : 3.) * cover(k); s.c = mix(s.c, vec3(.35, .05, .04), n); k = min(abs(u.x - (u.y - 7.) * .7) , abs(u.x + (u.y - 7.) * .7)) - .25; k = max(k, max(7. - u.y, u.y - 15.)); lay(k, vec3(.2), s.h + .5, .2); }
+        else if (kind == 5) { float bx = (p.x + 34.) / 8.5, bi = floor(bx), bf = abs(fract(bx) - .5) * 8.5; float holes = max(1.6 - (4.25 - bf) , 0.); float sl = bf - 3.3; float th = max(sl, o + 3.); if (part != 2) { float k = max(-sl, o + 3.); lay(k, vec3(.05, .09, .03), -14., .1); float keep = s.m; foliage(p, 4, vec4(0), 5., vec3(.05, .13, .03), vec3(.16, .26, .06), summer ? bloom : vec3(.3, .4, .1), summer ? .18 : .05, -14., .6); float in_ = cover(max(sl, o)); float top_ = cover(abs(p.y - 42.) - 4.), t2 = cover(abs(p.y - 118.) - 4.); float on = max(in_, max(max(top_, t2), 1. - cover(o + 3.)) * cover(o)); s.c = mix(s.c, P * (.85 + .25 * hash(vec2(bi, seed))), on); s.h = mix(s.h, -5. + 1.4 * max(top_, t2), on); s.g = mix(s.g, sheen, on); s.m = on * cover(o); if (on < .5) s.a = .5 * cover(o); } wood = 1.; }
+        else if (kind == 6) { for (float j = 0.; j < 3.; j++) for (float i = -1.; i < 2.; i++) { float hh = (yb - 92.) / 3.; float k = box(p, vec2(i * 17.5, 86. + hh * (j + .5)), vec2(7.6, hh * .5 - 1.2)); s.h += .7 * edge(k - 1., .6) * s.m; pane(p, k, light, 0. + step(.6, fract(seed * 3.))); } panel(p, vec2(0, 44.), vec2(26., 20.)); }
+        else if (kind == 7) { float bx = p.x / 11.33, bf = min(fract(bx), 1. - fract(bx)) * 11.33; s.h += -.8 * smoothstep(.8, .1, bf) * s.m; s.c *= 1. - .5 * smoothstep(.5 + px * .5, 0., bf) * s.m; float m = abs(p.y - 92.) - .7; float br = min(abs(abs(p.y - 92.) - 8.) - 4., min(abs(p.y - 24.) - 4., abs(p.y - yb + 9.) - 4.)); float dg = abs((p.y - 54.) - p.x * hinge * .82) * .77 - 3.6; dg = max(dg, max(28. - p.y, p.y - 80.)); br = max(min(br, dg), abs(p.x) - 32.); s.h += 1.6 * edge(br, .4) * s.m; s.h -= 3. * cover(m) * s.m; s.c *= 1. - .8 * cover(m); wood = 1.; }
+        else if (kind == 8) { float gy = fract(p.y / 9.) * 9.; s.h -= .8 * smoothstep(.9, .2, min(gy, 9. - gy)) * s.m; s.c *= 1. - .4 * smoothstep(.5 + px * .5, 0., min(gy, 9. - gy)) * s.m; float k = length(p - vec2(0, yb - 38.)) - 14.; coat(k - 3.5, vec3(.72, .73, .75), -6. + dome(k - 3.5, 3.4) * .7, 1.8); s.m *= 1. - cover(k - 3.5); s.h = mix(s.h, -6., cover(k)); pane(p, k, light, 1.); }
+        else if (kind == 9) { float m = abs(p.x) - .5; for (float i = -1.; i < 2.; i += 2.) { float k = box(p, vec2(i * 17., (yb + 74.) * .5 + 4.), vec2(9.5, (yb - 74.) * .5 - 10.)); s.h += .8 * edge(k - 1.4, .7) * s.m; pane(p, k, light, 0.); panel(p, vec2(i * 17., 44.), vec2(9.5, 20.)); } s.h -= 2.5 * cover(m) * s.m; s.c *= 1. - .85 * cover(m); }
+        else { float sl = fract(p.y / 5.); float k = box(p, vec2(0, (yb + 14.) * .5), vec2(26., (yb - 14.) * .5 - 8.)); float mid = abs(p.y - 92.) - 5.; k = max(k, -mid); float on = edge(k, .5) * s.m; s.h += on * (-2.4 + 2.2 * sl); s.c *= 1. - on * .5 * smoothstep(.75, 1., sl); }
+        // The weather board, and the shadow gap round the leaf
+        { float k = box(p, vec2(0, 18.), vec2(32.5, 2.6)); s.h += (2.6 - .35 * (p.y - 18.)) * edge(k, .4) * step(.5, s.m) * (kind == 5 ? 0. : 1.); float rim = o + .9; s.c *= 1. - .75 * smoothstep(0., .5, rim) * cover(o) ; s.h -= 1.5 * smoothstep(.0, .5, rim) * cover(o); }
+        float kx = -hinge * 27.5; vec2 kp = vec2(kx, 88.); float lb = letter == 1. ? 88. : letter == 2. ? 30. : 78.; if (kind == 6 || kind == 9 || kind == 7) { lb = 74.; } if (kind == 7) kp.y = 78.;
+        // Damage: knocked in, then what the paint did about it
+        float crack = 0., hollow = 0.; if (dent) { vec2 w = p - vec2(15.6, 52.5); float r = length(w * vec2(1., .94) + .22 * vec2(noise(p * .7), noise(p * .7 + 9.)) - .11), ho = exp(-pow(r / 2.55, 2.)); hollow = min(1., ho * 1.7) * s.m; s.h -= 2.7 * ho * s.m; s.h += .05 * exp(-pow((r - 4.6) / .8, 2.)) * s.m; s.c *= 1. - s.m * min(1., ho * 1.6) * (.16 + .62 * clamp(dot(w, vec2(-.42, .90)) / 2.4, -1., 1.));
+          float n = noise(p * 1.1 + 3.); crack = max(crack, cover(length((w - vec2(2.5, -2.7)) * vec2(.8, 1.2)) - .62 - .5 * n)); crack = max(crack, cover(length((w - vec2(3.7, -.9)) * vec2(1.3, .8)) - .30 - .35 * n)); crack = max(crack, cover(length(w - vec2(.4, -3.9)) - .18 - .30 * n));
+          vec2 v = w - vec2(3.3, -2.3); float along = v.x + .1 * v.y, sc = abs(v.y + .05 * v.x + .010 * v.x * v.x) - .34 * smoothstep(-.4, 1.2, along) * smoothstep(9.5, 2., along); sc = max(sc, max(-along, along - 9.)); crack = max(crack, cover(sc) * step(.30, noise(p * vec2(.8, 5.)))); s.h -= .22 * cover(sc - .1) * s.m; }
+        // Paint: brush, coats, chips with a ring of the older colour, dirt that gathers low
+        { float m = s.m; vec3 was = s.c; float vert = noise(p * vec2(3.2, .10) + seed * 40.) * .6 + noise(p * vec2(7., .22) + seed * 80.) * .4; s.h += m * (px < .055 ? .022 : .042) * vert * smoothstep(1.6, .4, px); s.c *= mix(1., .90 + .2 * fbm(p * vec2(.12, .05) + seed * 20.), m); if (wood > .5) s.h += m * .12 * noise(p * vec2(2.2, .07) + seed * 9.);
+          float low = exp(-max(0., p.y - 16.) / 9.), hand = exp(-dot(p - kp, p - kp) / 60.), slot = letter > 0. ? exp(-pow(box(p, vec2(0, lb - 3.), vec2(11., 3.)) / 3., 2.)) : 0., rim = smoothstep(-2.2, -.6, o);
+          float n = fbm(p * .55 + seed * 60.) * .7 + .3 * noise(p * 1.9 + seed * 33.); float w = wear * (.17 * low + .12 * hand + .10 * slot + .06 * rim + .012) - .02; float chip = smoothstep(-.012 - px * .015, .012 + px * .015, w - (n - .335) * .62 - .045), ring = smoothstep(-.012 - px * .015, .012 + px * .015, w - (n - .335) * .62 - .075);
+          chip = max(chip, crack); ring = max(ring, crack * step(.35, noise(p * 1.3 + 9.))); vec3 under = mix(old, vec3(.40, .27, .16) * (.7 + .5 * noise(p * vec2(3., .3))), ring); s.c = mix(s.c, under, chip * m); s.h -= m * (.10 * chip + .12 * ring); s.g = mix(s.g, .18, chip * m); s.g *= 1. - .48 * hollow;
+          float dirt = .30 * low * fbm(p * .3 + 5.) + .12 * smoothstep(.5, .8, fbm(p * vec2(.3, .05) + seed * 12.)); s.c = mix(s.c, vec3(.20, .15, .10), dirt * m); s.g *= 1. - .5 * dirt * m;
+          float cx = floor(p.x / 3.1), r = hash(vec2(cx, seed * 99.)), xx = (cx + .5 + .5 * (hash(vec2(cx, 7.)) - .5)) * 3.1; if (r < .22) { float yy = 24. + 110. * hash(vec2(cx, seed * 9.)), l = 4. + 7. * r; float k = length(vec2(p.x - xx, p.y - clamp(p.y, yy - l, yy))) - .32 - .22 * smoothstep(yy - l + 1.6, yy - l, p.y); s.h += m * dome(k, .5) * .55 * (1. - chip); } }
+        if (kick > .5 && kind != 5 && kind != 2) { float k = box(p, vec2(0, 24.), vec2(30., 6.)); vec3 kc = metalOf(metal == 1. ? 0. : metal); lay(k, kc * (.6 + .5 * fbm(p * vec2(.15, .8) + seed * 5.)), s.h + .6 * edge(k, .3) + .05 * noise(p * vec2(.4, 5.)), 1.55); }
+        if (kind == 2 || kind == 7) for (float i = 0.; i < 2.; i++) { float hy = i == 0. ? 44. : (kind == 7 ? 120. : yb - 24.); vec2 h = p - vec2(hinge * 33., hy); h.x *= -hinge; float k = max(abs(h.y) - 2.6 + h.x * .035, max(-h.x, h.x - 48.)); k = min(k, length((h - vec2(49., 0)) * vec2(.8, 1.)) - 3.2); lay(max(k, o), vec3(.045), s.h + 1.0 * edge(k, .5), .5); for (float j = 0.; j < 3.; j++) { float n = length(h - vec2(7. + j * 16., 0.)) - 1.2; lay(n, vec3(.06), s.h + dome(n, 1.2), .6); } }
+        // The cat flap: a frame with a clear leaf; or the same thing under two coats of the door's paint
+        if (flap > 0) { vec2 cc = vec2(-15., 40.); if (kind == 6) cc.x = -12.; float k = box(p, cc, vec2(9.0, 10.5)) - 1.; float base = -5.4; if (flap == 1) { lay(k, vec3(.80, .78, .72), base + 1.2 * edge(k, .5), .6); float k2 = box(p, cc - vec2(0, .5), vec2(6.2, 7.4)) - 1.6; lay(k2, vec3(.05, .045, .04), base - .8, .2); float k3 = box(p, cc - vec2(0, .9), vec2(5.8, 6.6)) - 1.4; lay(k3, vec3(.20, .19, .17) + .10 * noise(p * .5), base + .2, .95); shine(k3, .18 * light); lay(box(p, cc + vec2(0, -7.), vec2(2., .7)), vec3(.1), base + 1., .4); }
+          else { float in_ = cover(k); s.c = mix(s.c, paint * (.93 + .14 * fbm(p * vec2(.8, .2) + 2.)), in_ * .96); s.g = mix(s.g, sheen, in_); s.m = max(s.m, in_); float k2 = box(p, cc - vec2(0, .5), vec2(6.2, 7.4)) - 1.6; float cr = box(p, cc - vec2(0, .5), vec2(5.8, 7.0)) - 1.6; s.h = mix(s.h, base + 1.35 * edge(k, .9) - 1.15 * edge(k2, .8) + .5 * edge(cr, .7), in_); s.h += in_ * (px < .055 ? .4 : 1.) * (.16 * noise(p * vec2(2.4, .25) + 4.) + .10 * noise(p * vec2(.3, 3.))); s.h += .5 * dome(box(p, cc + vec2(0, -7.), vec2(1.6, .4)) - .5, .9);
+            float open_ = smoothstep(.55 + px * .3, .1, abs(cr + .15)) * step(.44, noise(p * .7 + 20.)); s.c *= 1. - .75 * open_ * in_; s.h -= .5 * open_ * in_;
+            for (float i = 0.; i < 9.; i++) { float r = hash(vec2(i, 5.)), r2 = hash(vec2(i, 8.)); vec2 at = vec2(cc.x - 9.4 + i * 2.35 + r - .5, i < 1. || i > 7. ? cc.y - 4. : cc.y - 10.6); float l = 1.5 + 6.5 * r2 * r2; float dr = length(vec2(p.x - at.x - .08 * sin(p.y * 2.), p.y - clamp(p.y, at.y - l, at.y))) - .32 - .30 * smoothstep(at.y - l + 1.3, at.y - l, p.y); float v = cover(dr); s.c = mix(s.c, paint * 1.04, v * .7); s.h += dome(dr, .65) * .75; s.g = mix(s.g, .95, v); } } }
+        // Letterbox, knob, lock, knocker, number, papers
+        if (letter > 0. && kind != 5 && kind != 4) { bool up = letter == 3. && kind != 6 && kind != 9; vec2 u = p - vec2(up ? -hinge * 24. : 0., lb); if (up) u = u.yx; if (kind == 9) u.x -= 17.; float ww = kind == 9 ? 7.5 : up ? 8. : 11.; float k = box(u, vec2(0), vec2(ww, 2.9)) - .5; float bh = -5.6; lay(k, M * (.75 + .3 * noise(p * 1.1)), bh + 1.1 * edge(k, .7), mg); float k2 = box(u, vec2(0), vec2(ww - 1.6, 1.7)); lay(k2 - .35, M * .16, bh + .2, .3); lay(k2, M * (.85 + .3 * noise(p * vec2(.5, 2.))), bh + 1.0 + .22 * u.y, mg); float w = cover(k2) * .5 * smoothstep(1., -1.5, u.y); s.c = mix(s.c, M * 1.15, w * .4); }
+        float knobStyle = fract(seed * 41.); if (kind != 5) { if (kind == 2 || kind == 7) { float k = abs(length(p - kp + vec2(0, 3.)) - 3.4) - .75; lay(k, vec3(.05), s.h + 1.4 + dome(k, .75), .55); k = length(p - kp) - 1.8; lay(k, vec3(.05), s.h + 2.2, .5); } else if (kind == 4 || knobStyle < .2 && flap == 0 || kind == 3) { float k = box(p, kp + vec2(0, kind == 3 ? 20. : 0.), vec2(.7, kind == 3 ? 26. : 9.)) - .7; lay(k, M, -1.6 + dome(k, 1.4), mg); } else { if (kind == 9) kp.x = 5.; float k = length(p - kp) - 4.2; lay(k, M * .8, -5.4 + .7 * edge(k, .7) - .3 * edge(k + 1.6, .5), mg); k = length(p - kp) - 3.2; lay(k, M, -4.6 + 2.3 * dome(k, 3.2) , mg); }
+          vec2 l = p - kp - vec2(0, kind == 3 ? -14. : 13.); if (kind == 9) l.x = p.x - kp.x; float k = length(l * vec2(1.15, 1.)) - 2.0; lay(k, M * .9, -5.3 + .8 * edge(k, .8), mg); k = min(length(l - vec2(0, .4)) - .55, box(l, vec2(0, -.5), vec2(.24, .8))); lay(k, vec3(.01), -6., .2); }
+        float ky = kind == 0 ? yb - 41. : kind == 6 ? 80. : yb - 22.; if (kind == 6) ky = 79.; if (knock > 0. && !wreath) { vec2 w = p - vec2(0, kind == 0 ? yb * .5 + 44. : kind == 6 ? 82. : ky - 8.); if (kind == 7) w.y = p.y - yb + 24.;
+          if (knock < 2.) { float k = length(w - vec2(0, 5.)) - 2.6; lay(k, M, -4.9 + dome(k, 2.6), mg); k = abs(length((w + vec2(0, 1.2)) * vec2(1., .86)) - 5.1) - .95; k = max(k, w.y - 5.); lay(k, M, -4.6 + 1.6 * dome(k, .95), mg); k = length(w + vec2(0, 7.2)) - 1.6; lay(k, M, -4.2 + 1.2 * dome(k, 1.6), mg); }
+          else if (knock < 3.) { float k = length(w * vec2(.9, .8) - vec2(0, 2.)) - 4.6; lay(k, M * (.7 + .4 * noise(w * vec2(1.2, 1.2) + 3.)), -5. + dome(k, 4.6) * .7 + .8 * noise(w * 1.1), mg); for (float i = -1.; i < 2.; i += 2.) { k = length(w - vec2(i * 1.7, 3.6)) - .55; lay(k, vec3(.03), s.h - .5, .3); } k = abs(length((w + vec2(0, 3.4)) * vec2(1., 1.1)) - 3.7) - .7; lay(k, M, -3. + 1.5 * dome(k, .7), mg); }
+          else { float k = max(abs(w.x) - 1.3 + .12 * w.y, abs(w.y) - 6.8); lay(k, M, -4.6 + dome(k, 1.3), mg); k = length(w - vec2(0, 6.4)) - 2.; lay(k, M, -4.8 + dome(k, 2.), mg); k = length(w + vec2(0, 6.8)) - 1.8; lay(k, M, -4.1 + dome(k, 1.8), mg); } }
+        if (num > 0. && kind != 5 && (style < .5 || style > 1.5 && (style < 2.5 || top != 2))) { vec2 w = p - vec2(0, kind == 0 ? yb - 34. : kind == 6 ? 72. : kind == 4 ? 57. : kind == 8 ? 92. : kind == 3 ? 62. : yb - 9.); if (kind == 0) w.y = p.y - 104. ; if (kind == 9) w.x -= -17., w.y = p.y - yb + 5.; if (kind == 6 && letter > 0.) w.y = p.y - 79.; float n = number(w, num, kind == 1 || kind == 9 ? 8. : 10., style > 1.5 && style < 2.5 ? 1. : 0.); s.c = mix(s.c, style > 2.5 ? vec3(.8, .75, .62) : M, n); s.h += n * .8; s.g = mix(s.g, style > 2.5 ? .4 : mg, n); s.m *= 1. - n; }
+        if (int(thing) == 8 || half_ > .5) { vec2 w = p - vec2(half_ > .5 ? 2. : -hinge * -10., half_ > .5 ? 100. : 104.); float an = .09 * (seed - .5) * 4.; w = mat2(cos(an), -sin(an), sin(an), cos(an)) * w; float k = box(w, vec2(0), half_ > .5 ? vec2(11., 7.) : vec2(9., 5.4)); lay(k, vec3(.88, .85, .74), s.h * 0. - 4.6 + .5 * noise(w * .2) + .06 * w.y * sin(w.x * .4), .15); float n = sign_(w / (half_ > .5 ? vec2(22., 11.) : vec2(18., 9.)) + .5, half_ > .5 ? 0. : fract(seed * 91.) < .6 ? 1. : 4.) * cover(k); s.c = mix(s.c, half_ > .5 ? vec3(.5, .04, .03) : vec3(.05, .05, .09), n * .92); k = box(w, vec2(0, half_ > .5 ? 7. : 5.4), vec2(2.4, 1.)); lay(k, vec3(.72, .66, .5), -4.3, .4); }
+        if (wreath && kind != 5) { vec4 w = vec4(0., yb - 34., 9.5, 4.2); foliage(p, 2, w, 2.6, vec3(.02, .09, .03), vec3(.06, .19, .05), vec3(.5, .02, .02), .07, -5., .34); vec2 r = p - w.xy + vec2(0, 9.5); float k = min(length((abs(r) - vec2(3.6, .8)) * vec2(.8, 1.2)) - 2.4, max(abs(r.x) - .8 - .22 * -r.y, max(r.y, -r.y - 8.))); lay(k, vec3(.55, .02, .02), 1.5 + dome(k, 1.4), .5); }
+        if (part == 1) { float k = cover(o); s.a *= k; if (o > px) s.a = 0.; }
+      }
+      if (part != 1) {
+        // A lamp at the side
+        if (lampOn > .5) { vec2 w = p - vec2(-hinge * -50., 138.); w.x = p.x - (hinge > 0. ? 49.5 : -49.5); float k = box(w, vec2(0, 9.), vec2(1., 3.)); lay(k, vec3(.04), 4., .4); k = max(abs(w.x) - 4.6 + .25 * w.y * -1. * .6, abs(w.y) - 6.); lay(k, vec3(.05), 7., .5); k = max(abs(w.x) - 3.4 + .15 * -w.y, abs(w.y) - 4.8); k = max(k, .45 - abs(w.x)); lay(k, vec3(.9, .7, .4), 6.4, .8); shine(k, 1.); k = max(abs(w.x) - 5.2 + (w.y - 6.) * 1.1, max(6. - w.y, w.y - 10.)); lay(k, vec3(.05), 7.5, .5); }
+        if (num > 0. && style > .5 && style < 1.5) { float sx = (lampOn > .5 ? -hinge : hinge) * 49.5; if (thing > 0.) sx = (lampOn > .5 ? -hinge : hinge) * 49.5; vec2 w = p - vec2(sx, 118.); float k = box(w, vec2(0), vec2(5., 4.2)) - .8; bool dk = fract(seed * 19.) < .5; lay(k, dk ? vec3(.015, .05, .035) : vec3(.82, .80, .74), 1. + 1.4 * edge(k, 1.6), .85); float n = number(w, num, num > 99. ? 5.4 : 7.2, 0.) * cover(k); s.c = mix(s.c, dk ? vec3(.85, .82, .72) : vec3(.02, .02, .025), n); }
+        // The step, hollowed by feet
+        { float dip = 1.5 * exp(-p.x * p.x / 260.); float k = max(abs(p.x) - 46., max(-p.y, p.y - 14. + dip)); vec3 st = mix(vec3(.36, .33, .29), vec3(.50, .46, .40), fbm(p * .35 + seed * 30.)); if (fract(seed * 63.) < .25) st = mix(vec3(.30, .09, .05), vec3(.36, .13, .08), fbm(p * .3)); float lip = smoothstep(8.6, 9.6, p.y); st *= 1. + .18 * lip * smoothstep(12.5, 13.5, p.y + dip); float tr = sat((p.y - 9.2) / (4.8 - dip)); st *= 1. - .25 * smoothstep(.7, 1., tr); lay(k, st, mix(15.5, 1., tr) + .5 * fbm(p * 1.1 + seed * 8.), .2 + .15 * lip); }
+        if (ivy) foliage(p, 1, vec4(0), 4.2, vec3(.03, .10, .03), vec3(.11, .20, .06), vec3(0), 0., 3., .85);
+        if (summer && flowers != 0 && px < .055) climber(p, 3.3, bloom, .20, 3.); else if (summer && flowers != 0) foliage(p, 1, vec4(0), 3.3, vec3(.030, .085, .022), vec3(.11, .20, .05), bloom, .20, 3., .62);
+        if (summer && flowers != 1 || month >= 3. && month <= 5.) for (float i = -1.; i < 2.; i += 2.) { if (int(thing) > 0 && i == hinge && int(thing) != 8) continue; vec2 w = p - vec2(i * 43., 1.); float k = max(abs(w.x) - 6.2 - .16 * w.y, max(-w.y, w.y - 13.)); vec3 clay = mix(vec3(.42, .16, .08), vec3(.52, .25, .14), fbm(p * .5)); lay(k, clay, 13. + tube(w.x, 8.6) * .95, .15); k = max(abs(w.x) - 9., abs(w.y - 13.) - 1.7); lay(k, clay * 1.05, 14.2 + tube(w.x, 9.2) * .95 + .6 * edge(k, .6), .15);
+          if (summer) { foliage(p, 0, vec4(i * 43., 24., 11.5, 10.), 4.0, vec3(.05, .15, .04), vec3(.17, .30, .08), bloom, .42, 20., .9); }
+          else for (float j = 0.; j < 9.; j++) { vec2 r = hash2(vec2(j, i + seed * 60.)); float x0 = (r.x - .5) * 11., h = 11. + 12. * r.y, lean = (r.x - .5) * 7.; vec2 v = w - vec2(x0, 14.); float u = sat(v.y / h); k = max(abs(v.x - lean * u * u) - .75 * (1.1 - u) - .15, max(-v.y, v.y - h)); lay(k, vec3(.07, .22, .05), 21. + 3. * r.x, .35); if (j > 3.) { vec2 fl = v - vec2(lean, h); float an = atan(fl.y, fl.x), l = length(fl); k = l - 2.9 - .7 * cos(an * 6.); lay(k, vec3(.80, .60, .05), 25. + r.y * 2. - .3 * l, .3); k = l - 1.2; lay(k, vec3(.72, .34, .02), 26.5 + r.y * 2., .3); } } }
+        if (autumn) { foliage(p, 3, vec4(2., 16., 0, 0), 3.6, vec3(.36, .12, .03), vec3(.48, .28, .05), vec3(0), 0., p.y > 13. ? 3. : 15.5, .7); if (fract(seed * 7.7) < .4) { vec2 w = p - vec2(hinge * 40., 9.); float k = (length(w / vec2(9.5, 7.5)) - 1.) * 7.5; lay(k, vec3(.72, .24, .03) * (.85 + .25 * abs(cos(w.x * .62))), 17. + dome(k, 7.5) + .8 * abs(cos(w.x * .62)), .4); k = box(w, vec2(.6, 8.), vec2(1., 2.)); lay(k, vec3(.18, .16, .05), 23., .2); } }
+        // Things on the step
+        { vec2 w = p - vec2(-hinge * 0. + hinge * 24., 9.); int th = int(thing);
+          if (th == 1 && px >= .055) for (float i = 0.; i < 2.; i++) { vec2 v = w - vec2(i * 7.5 - 1., i * -1.); float k = max(abs(v.x) - mix(3., 1.5, smoothstep(10., 14.5, v.y)), max(-v.y, v.y - 18.)); lay(k, vec3(.78, .76, .70) * (.62 + .38 * sqrt(max(0., 1. - pow(v.x / 3.2, 2.)))) * mix(1., .55, step(13.6, v.y)), 13.6 + tube(v.x, mix(3.1, 1.6, smoothstep(10., 14.5, v.y))) * .95, .8); k = max(abs(v.x) - 1.9, max(16.6 - v.y, v.y - 18.8)); lay(k, vec3(.66, .68, .72) * (.75 + .5 * noise(v * 2.3)), 14.6 + tube(v.x, 2.0) + .25 * noise(v * 3.), .8); }
+          if (th == 1 && px < .055) for (float i = 0.; i < 2.; i++) { vec2 v = w - vec2(i * 7.5 - 1., i * -1.); float y = v.y + .035 * (9.6 - v.x * v.x), hw = mix(3.05, 1.45, smoothstep(9.2, 14.2, v.y)); hw = mix(hw, 1.75, smoothstep(15.6, 16.2, v.y)); float k = max(abs(v.x) - hw + .35 * smoothstep(.5, 0., y), max(-y, v.y - 17.6)), x = v.x / hw; float full = 13.3 - .035 * (2. - v.x * v.x); vec3 milk = vec3(.74, .72, .66) * (.80 + .20 * sqrt(max(0., 1. - x * x))); milk = mix(milk, vec3(.76, .66, .46), smoothstep(9.8, 10.6, v.y)); vec3 glass = vec3(.13, .16, .19) + .25 * smoothstep(.75, .95, abs(x)); vec3 c = mix(milk, glass, smoothstep(full - .1, full + .1, v.y)); c *= 1. - .55 * smoothstep(.80, 1., abs(x)) * smoothstep(1., .9, abs(x) * .97); c += vec3(.5) * smoothstep(.10, .03, abs(x + .58)) * smoothstep(1.2, 2.4, v.y) * smoothstep(9., 7.5, v.y); c *= .72 + .28 * smoothstep(0., 1.1, y); lay(k, c, 16.2 + tube(v.x, hw * 1.03) * .95, .93);
+            k = max(abs(v.x) - 1.95, max(16.7 - v.y - .05 * (3.6 - v.x * v.x), v.y - 18.5 - .04 * (3.6 - v.x * v.x))); lay(k, vec3(.60, .63, .68) * (.62 + .5 * abs(fract(v.x * 1.7) - .5) + .25 * smoothstep(18.2, 18.6, v.y)), 17.2 + tube(v.x, 2.05) + .10 * abs(fract(v.x * 1.7) - .5), .75); }
+          if (th == 2) for (float i = 0.; i < 2.; i++) { vec2 v = w - vec2(i * 8.5 - 3., i * 1.2); vec3 bt = fract(seed * 51.) < .5 ? vec3(.07, .16, .07) : vec3(.55, .05, .04); float k = max(abs(v.x) - 3.3, max(-v.y, v.y - 20.)); k = min(k, max(length((v - vec2(2.2, 1.)) / vec2(1.5, 1.)) - 4., -v.y)); lay(k, bt, 14. + tube(v.x, 3.6) * edge(k, 1.2), .7); k = max(abs(v.y - 19.) - .8, abs(v.x) - 3.5); lay(k, vec3(.7, .66, .56), 17.8, .4); k = max(abs(v.y - .6) - .7, abs(v.x - 1.5) - 6.); lay(k, vec3(.7, .66, .56) * .6, 17., .3); }
+          if (th == 3) { vec2 v = p - vec2(hinge * 47., 0.); v.x *= -hinge; float an = .16; v = mat2(cos(an), sin(an), -sin(an), cos(an)) * v; vec3 sc = fract(seed * 23.) < .5 ? vec3(.62, .07, .06) : vec3(.75, .55, .06); float k = box(v, vec2(1., 32.), vec2(.8, 28.)); lay(k, sc, 19.5 + dome(k, .8), .8); k = box(v, vec2(1., 61.), vec2(8., .8)); lay(k, vec3(.6), 20.5, 1.7); for (float i = -1.; i < 2.; i += 2.) { k = box(v, vec2(1. + i * 7.4, 61.), vec2(2.2, 1.5)) - .3; lay(k, vec3(.03), 21.2, .3); } k = length(v - vec2(1., 5.)) - 5.; lay(k, vec3(.03), 20. + dome(k, 1.5), .3); k = length(v - vec2(1., 5.)) - 3.2; lay(k, vec3(.65), 20.5, 1.6); }
+          if (th == 4) { float k = box(w, vec2(0, 8.), vec2(12., 8.)); lay(k, vec3(.46, .31, .17) * (.9 + .15 * noise(p * vec2(.2, 2.))), 24., .15); k = max(k, abs(w.x) - .5); lay(k, vec3(.75, .68, .5), 24.5, .2); k = max(box(w, vec2(0, 8.), vec2(12., 8.)), abs(w.y - 8.) - .5); lay(k, vec3(.75, .68, .5), 24.5, .2); }
+          if (th == 5) { float k = length(w - vec2(0, 6.)) - 6.8; vec2 v = w - vec2(0, 6.); lay(k, mod(floor((atan(v.y, v.x) + .4) / PI * 3.), 2.) < 1. ? vec3(.72, .08, .06) : vec3(.82, .78, .68), 14. + dome(k, 6.8), .55); }
+          if (th == 6) { vec2 v = p - vec2(hinge * 46., 0.); v.x *= -hinge; v = mat2(cos(.1), sin(.1), -sin(.1), cos(.1)) * v; float k = box(v, vec2(0, 60.), vec2(.9, 50.)); lay(k, vec3(.50, .33, .17), 12. + dome(k, .9), .3); k = max(abs(v.x) - 7. + (v.y) * .16, max(-v.y - 1., v.y - 17.)); lay(k, vec3(.60, .43, .17) * (.65 + .5 * noise(v * vec2(2.4, .1))), 13.5 + .9 * noise(v * vec2(2.4, .1)), .15); k = max(k, abs(v.y - 15.) - 1.); lay(k, vec3(.5, .05, .04), 15., .3); }
+          if (th == 7) { vec2 v = p - vec2(hinge * 45., 8.); v.x *= -hinge; v = mat2(cos(.12), sin(.12), -sin(.12), cos(.12)) * v; float r = .8 + 4.2 * smoothstep(0., 9., v.y) * smoothstep(52., 36., v.y); float k = max(abs(v.x) - r, max(-v.y, v.y - 52.)); vec3 u = fract(seed * 15.) < .5 ? vec3(.04, .04, .05) : vec3(.30, .04, .07); lay(k, u * (.7 + .6 * abs(sin(v.x * 1.1 + v.y * .03))), 15. + dome(k, 4.5) + .8 * sin(v.x * 1.1 + v.y * .03), .4); k = abs(length(v - vec2(2.6, 60.)) - 2.8) - .7; k = v.y > 60. ? k : max(abs(v.x) - .7, max(51. - v.y, v.y - 60.)); lay(k, vec3(.42, .22, .10), 17., .6); } }
+        // Snow, on whatever stands out
+        if (winter) { vec3 snow = vec3(.80, .85, .92); float n = noise(vec2(p.x * .13, seed * 70.)) * 2.4 + noise(vec2(p.x * .5, seed * 30.)) * .9; float k = max(abs(p.x) - 47. + .7 * n, max(12.6 - .8 * n * step(.4, hash(vec2(floor(p.x * .3), seed))) - p.y, p.y - 14.6 - n)); lay(k, snow, 17. + dome(k, 2.), .3); float oy = frame == 2 ? yt + 10. : frame == 4 ? yt + 10. : frame == 5 ? -9. : top == 0 || top == 2 ? yt + 8.5 : -9.; float hw = frame == 2 ? 48. : frame == 4 ? 43. : 42.; if (oy > 0.) { k = max(abs(p.x) - hw + .6 * n, max(oy - p.y, p.y - oy - 1.2 - n)); if (frame == 2) k = max(abs(p.x) - 48., max(oy + max(0., 15.5 - .31 * abs(p.x)) - p.y, p.y - oy - max(0., 15.5 - .31 * abs(p.x)) - 1. - n)); lay(k, snow, 6. + dome(k, 1.6), .3); } if (frame == 5) { k = max(max(yt + 13. - p.y + n, p.y - yt - 24.5), abs(p.x) - 50. + (p.y - yt - 6.) * .55); lay(k, snow, 14. + dome(k, 1.5), .3); } }
+      }
+      s.g = clamp(s.g, 0., 2.);
+    }
+  `;
+
+  // ---------------------------------------------------------------- the machine
+
+  const canvas = document.getElementById("film"), gl = canvas.getContext("webgl2", { alpha: false, antialias: false, preserveDrawingBuffer: true });
+  if (!gl || !gl.getExtension("EXT_color_buffer_float")) throw new Error("needs WebGL 2 with float pictures"); gl.getExtension("OES_texture_float_linear");
+  const FULL = `#version 300 es\nvoid main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1); gl_Position = vec4(p * 4. - 1., 0., 1.); }`;
+  const QUAD = `#version 300 es
+    uniform vec3 hang, turn; uniform vec4 pivot, part_; out vec2 at; out float deep;      // hang: x, y, px per cm. turn: cos, sin, which way. part_: x0, y0, x1, y1 in cm
+    void main() { vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1); at = mix(part_.xy, part_.zw, c); vec2 r = at - pivot.xy; float z = 0.; vec2 q = at; if (turn.z < .5) { q.x = pivot.x + r.x * turn.x; z = r.x * turn.y; } else { q.y = pivot.y + r.y * turn.x; z = r.y * turn.y; }
+      deep = z; float w = 1. - z / 330.; vec2 mid = vec2(0., 100.); vec2 s = hang.xy + vec2(1, -1) * (mid + (q - mid) / w) * hang.z; gl_Position = vec4((s / vec2(${W}., ${H}.) * 2. - 1.) * vec2(1, -1) * w, 0., w); }`;
+  function program(vs, fs) {
+    const p = gl.createProgram(); for (const [type, code] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, "#version 300 es\nprecision highp float; precision highp int;\n" + fs]]) { const o = gl.createShader(type); gl.shaderSource(o, code); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o) + "\n" + code.split("\n").slice(0, 3)); gl.attachShader(p, o); }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const spots = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const u = gl.getActiveUniform(p, i), name = u.name.replace("[0]", ""); spots[name] = [gl.getUniformLocation(p, name), u.type]; }
+    return (values) => { gl.useProgram(p); let unit = 0; for (const [k, v] of Object.entries(values)) { if (!spots[k]) continue; const [l, type] = spots[k]; if (type === gl.SAMPLER_2D) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, v); gl.uniform1i(l, unit++); } else if (type === gl.INT) gl.uniform1i(l, v); else if (Array.isArray(v)) gl[`uniform${v.length}fv`](l, v); else gl.uniform1f(l, v); } };
+  }
+  function picture(w, h, inside, format, type, { mips = false, data = null, smooth = true } = {}) { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); if (data instanceof OffscreenCanvas) gl.texImage2D(gl.TEXTURE_2D, 0, inside, format, type, data); else if (data) gl.texImage2D(gl.TEXTURE_2D, 0, inside, w, h, 0, format, type, data); else gl.texStorage2D(gl.TEXTURE_2D, mips ? floor(Math.log2(max(w, h))) + 1 : 1, inside, w, h);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, !smooth ? gl.NEAREST : mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, smooth ? gl.LINEAR : gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return x; }
+  function board(w, h, high, mips) { const c = picture(w, h, gl.SRGB8_ALPHA8, 0, 0, { mips }), r = high && picture(w, h, high, 0, 0, { mips }), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, r, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); return { c, r, f, w, h, mip() { for (const t of [c, r]) { gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); } } }; }
+  const all = () => gl.drawArrays(gl.TRIANGLES, 0, 3), quad = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+  // ---------------------------------------------------------------- the doors are painted once, at the sizes they will be seen in
+
+  const lin = (hex) => [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+  const calm = (hex) => { const c = lin(hex), y = .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; return isBlue(hex) ? c : c.map((v) => mix(y, v, .84) * .92); };      // the chorus a little quieter than the blues
+  const rows = new Float32Array(400 * 32); for (const d of DOORS) rows.set([
+    ...calm(d.paint), KINDS.indexOf(d.kind), ...lin(d.old), d.wear, ...lin(d.trim), FRAMES.indexOf(d.frame), ["none", "fanlight", "transom", "arched"].indexOf(d.top), +d.lamp, d.box, d.knocker,
+    ["brass", "iron", "chrome"].indexOf(d.metal), d.number, ["brass", "enamel", "crooked", "painted"].indexOf(d.style), +d.kick, d.month, +d.dent, ["none", "plain", "painted over"].indexOf(d.flap), ["", "milk", "boots", "scooter", "parcel", "ball", "broom", "umbrella", "note"].indexOf(d.thing),
+    +d.half, d.seed, d.sheen, +d.wreath + 2 * d.ivy + 4 * ["pots", "rose", "both"].indexOf(d.flowers), ...lin(d.bloom), d.hinge], d.i * 32);
+  const table = picture(8, 400, gl.RGBA32F, gl.RGBA, gl.FLOAT, { data: rows, smooth: false });
+  const letters = (() => { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); const x = picture(1280, 800, gl.R8, gl.RED, gl.UNSIGNED_BYTE, { data: glyphs(), mips: true }); gl.generateMipmap(gl.TEXTURE_2D); return x; })();
+  const bake = program(FULL, NOISE + DOOR + `uniform vec4 where; uniform vec2 from; uniform int id, part; uniform float fine; layout(location = 0) out vec4 c; layout(location = 1) out vec4 r;      // where: x, y, px per cm
+    void main() { vec4 cs = vec4(0); vec2 rs = vec2(0); px = 1. / where.z / fine; float n = 0.; for (float j = 0.; j < fine; j++) for (float i = 0.; i < fine; i++) { vec2 p = (gl_FragCoord.xy - .5 + (vec2(i, j) + .5) / fine - where.xy) / where.z + from; door(p, id, part); float w = step(.01, s.a) + .001; cs += vec4(s.c * w, s.a); rs += vec2(s.h, s.g) * w; n += w; } c = vec4(cs.rgb / n, cs.a / fine / fine); r = vec4(rs / n, 0., 1.); }`);
+  const FAR = board(3240, 3600, gl.RG16F, true), CLOSE = board(2460, 2920, gl.RG32F, true), spots = new Map();
+  function paint(on, x, y, s, d, part = 0, fine = 2, box = [-56, 0, 56, 210]) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, on.f); const w = Math.ceil((box[2] - box[0]) * s), h = Math.ceil((box[3] - box[1]) * s); gl.viewport(x, y, w, h); gl.scissor(x, y, w, h); gl.enable(gl.SCISSOR_TEST);
+    bake({ table, glyphs: letters, where: [x, y, s, 0], from: [box[0], box[1]], id: d.i, part, fine }); all(); gl.disable(gl.SCISSOR_TEST); const bw = box[2] - box[0], bh = box[3] - box[1]; return { on, s, box, uv: [x / on.w, y / on.h, bw * s / on.w, bh * s / on.h], cm: [bw, bh] };
+  }
+  const wide = DOORS.map((d) => paint(FAR, d.col * 81 + 1, d.row * 149 + 1, .70, d, 0, 3)); gl.finish();
+  const nearby = DOORS.filter((d) => d.leaves > 0 || (abs(d.col + .5 - FOCUS[0]) < 8.2 && abs(d.row + .5 - FOCUS[1]) < 2.9)); if (nearby.length > 140) throw new Error(`${nearby.length} doors are too many for the sheet`); nearby.forEach((d, k) => { spots.set(d.i, [paint(FAR, (k % 20) * 162 + 2, 1494 + floor(k / 20) * 299, 1.40, d, 0, 2)]); }); gl.finish();
+  const HEROBOX = [-56, 0, 56, 150], TWO = 4.3;
+  staying[2].forEach((d, k) => { if (d.leaves === 2) spots.get(d.i).push(paint(CLOSE, 4 + k * 236, 4, 2.05, d, 0, 2)); });
+  staying[3].forEach((d, k) => spots.get(d.i).push(paint(CLOSE, 4 + k * 490, 440, TWO, d, 0, 2))); gl.finish();
+  const LEAF = [-36, 12, 36, 182], leaf = [paint(CLOSE, 2130, 4, TWO, LAST, 1, 2, LEAF), paint(CLOSE, 1000, 440, TWO, LAST, 2, 2)], big = [paint(CLOSE, 4, 1350, 10.4, LAST, 1, 2, [-36, 12, 36, 150]), paint(CLOSE, 762, 1350, 10.4, LAST, 2, 2, HEROBOX)]; gl.finish();
+  FAR.mip(); CLOSE.mip();
+
+  // ---------------------------------------------------------------- what is in the frame: colour, height in pixels, gloss
+
+  const KEEP = "layout(location = 0) out vec4 c; layout(location = 1) out vec4 r; void high(float h) { gl_FragDepth = clamp(.5 - h / 6000., 0., 1.); }\n";
+  const ground = program(FULL, NOISE + KEEP + `uniform vec3 wall; void main() { vec2 p = (gl_FragCoord.xy - vec2(wall.x, ${H}. - wall.y)) / wall.z; float px = 1. / wall.z; c = vec4(wallTint(p, px), 0.); r = vec4(wallHigh(p, px) * wall.z, .10, 0., 1.); gl_FragDepth = .9999; }`);
+  const tile = program(QUAD, NOISE + KEEP + `in vec2 at; in float deep; uniform sampler2D tint, relief; uniform vec4 uv, part_; uniform vec3 hang, turn, wall; uniform vec4 pivot; uniform vec2 cm, home; uniform float lamp, blind, solid, tiltx, crisp;
+    void main() { vec2 u = (at - part_.xy) / cm; vec4 b = texture(tint, uv.xy + u * uv.zw); vec2 q = texture(relief, uv.xy + u * uv.zw).rg; float m = smoothstep(.05, .45, b.a), glow = max(0., b.a - .5) * 2.; bool behind = turn.x < 0.;
+      vec2 w = turn.z < .5 ? vec2(pivot.x + (at.x - pivot.x) * sign(turn.x), at.y) : vec2(at.x, pivot.y + (at.y - pivot.y) * sign(turn.x)); w += home; float px = 1. / hang.z; vec3 wc = wallTint(w, px); float wh = wallHigh(w, px);
+      if (behind) m = 0.; if (crisp > 1.5 || crisp > .5 && abs(at.x) < 35. && at.y > 13.) { if (m < .5) discard; m = 1.; } if (m < .02 && solid < .5) discard;
+      vec3 col = mix(wc, b.rgb, m); float h = mix(wh, q.x + tiltx * at.x, m), g = mix(.10, q.y, m); glow *= m * lamp;
+      if (blind > 0.) { float low = mix(190., 1., blind), flat_ = smoothstep(.80, 1., blind); float in_ = smoothstep(.5, -.5, (abs(at.x) - 51.) / px) * smoothstep(-.5, .5, (at.y - low) / px); float rib = abs(sin((at.y - low) * PI / 7.)); float over = mix(in_, 1., flat_ * step(.999, 1.) * smoothstep(.80, .86, blind)); vec3 bc = wc * (1. - .42 * (1. - flat_) * smoothstep(.35, .0, rib)); float bh = wh + (1. - flat_) * (17. + 1.6 * rib); col = mix(col, bc, over); h = mix(h, bh, over); g = mix(g, .12, over); glow *= 1. - over; float bar = smoothstep(.5, -.5, (abs(at.y - low - 1.6) - 1.6) / px) * smoothstep(.5, -.5, (abs(at.x) - 51.) / px) * (1. - flat_); col = mix(col, vec3(.12, .11, .1), bar); h = mix(h, 20., bar); }
+      h = (h * abs(turn.x) + deep) * hang.z; high(h + .05); c = vec4(col, .5 * step(.02, m) + .5 * glow); if (behind) c.a = 0.; r = vec4(h, g, 0., 1.); }`);
+  const cave = program(QUAD, NOISE + KEEP + `in vec2 at; in float deep; uniform vec3 hang; uniform float lamp; void main() { vec2 d = abs(at - vec2(0, 104.)) - vec2(55., 103.); float px = 1. / hang.z, e = smoothstep(0., 26., -max(d.x, d.y)); vec2 q = vec2(at.x / 21., at.y / 7.); q.x += .5 * mod(floor(q.y), 2.); vec2 f = min(fract(q), 1. - fract(q)) * vec2(21., 7.); float j = smoothstep(.35, 1.1 + px, min(f.x, f.y)), rr = hash(floor(q)); vec3 c0 = mix(vec3(.30, .27, .22), mix(vec3(.34, .13, .07), vec3(.40, .18, .10), rr), j) * (.55 + .5 * fbm(at * .3)); float st = step(48., abs(at.x)); c0 = mix(c0, vec3(.24, .15, .08) * (.7 + .5 * noise(at * vec2(2., .08))), st);
+    float g = .85 * exp(-dot(at - vec2(8., 150.), at - vec2(8., 150.)) / 7000.); c = vec4(c0, .5 + .5 * lamp * g * mix(.5, 1., e)); float h = (-22. + 1.2 * j + .8 * rr * j + 6. * st) * hang.z; high(h); r = vec4(h, .1, 0., 1.); }`);
+  // The hall behind the last door, a room in depth: tiles that run back, paper, a lamp out of sight, the sun on the first tiles, and the bike that did it leaning in half shadow, a little out of focus
+  const hall = program(QUAD, NOISE + `layout(location = 0) out vec4 o; layout(location = 1) out vec4 r_; in vec2 at; uniform vec3 hang, sun; uniform vec4 guest; uniform float warm, throw_; const float BACK = -138., BIKE = -124.; const vec3 LAMP = vec3(2., 132., -62.);
+    vec4 bike(vec2 b) {      // the front of it, from the side; b from the hub
+      float l = length(b), an = atan(b.y, b.x), k, sf = .28; vec4 o = vec4(0); vec3 red = vec3(.40, .030, .020), steel = vec3(.50, .47, .42);
+      k = abs(fract(an / PI * 7. + .05 * step(0., sin(an * 14.))) - .5) / 7. * PI * l - .10; k = max(k, l - 19.); o = mix(o, vec4(steel * 1.2, .7), smoothstep(sf, -sf, k)); k = abs(l - 19.6) - .85; o = mix(o, vec4(steel * (.7 + .6 * smoothstep(-.8, .8, l - 19.6)), 1.), smoothstep(sf, -sf, k)); k = abs(l - 22.2) - 1.9; o = mix(o, vec4(vec3(.020) + .05 * smoothstep(1., -.5, abs(l - 22.8)) * smoothstep(-.4, 1., sin(an - .6)), 1.), smoothstep(sf, -sf, k));
+      k = max(abs(l - 25.6) - .75, -(b.y - b.x * .3 - 3.)); o = mix(o, vec4(red * (.7 + 1.1 * smoothstep(-.6, .6, l - 25.6)), 1.), smoothstep(sf, -sf, k)); vec2 d = normalize(vec2(-.24, 1.)); float al = dot(b, d), ac = dot(b, vec2(d.y, -d.x)); k = max(abs(ac) - 1.15, max(-al, al - 48.)); o = mix(o, vec4(red * (.45 + 1.4 * smoothstep(1.1, -.7, ac)), 1.), smoothstep(sf, -sf, k)); k = l - 2.0; o = mix(o, vec4(steel * (.35 + .6 * smoothstep(1., -1.5, b.x - b.y)), 1.), smoothstep(sf, -sf, k)); return o; }
+    vec3 paper(vec3 w) { vec3 c = mix(vec3(.40, .235, .10), vec3(.48, .30, .145), smoothstep(.3, .7, .5 + .5 * sin(w.x * .84))); vec2 f = fract(w.xy / vec2(7.48, 9.5)) - .5; c *= 1. - .30 * smoothstep(.26, .14, length(f * vec2(1.3, 1.) + .06 * sin(f.yx * 9.))); float sk = w.y - 14.4; if (sk < 15.) c = vec3(.46, .38, .27) * (1. - .55 * smoothstep(.9, 0., abs(sk - 14.)) - .30 * smoothstep(.7, 0., abs(sk - 11.5)));
+      vec3 to = LAMP - w; float e = 5200. / dot(to, to) * max(0., normalize(to).z * -1. * -1.); vec2 b = w.xy - vec2(43., 38.5); float sh = bike((b + vec2(-4.5, 5.5)) * 1.03).a * .5 + bike((b + vec2(-3.6, 4.6)) * 1.02).a * .5; vec3 L = vec3(1.25, .80, .42) * e * (1. - .62 * sh); return c * (L + vec3(.030, .034, .045)); }
+    vec3 look(vec2 a) { vec3 eye = vec3(0., 125., 330.), rd = normalize(vec3(a, 0.) - eye); float tw = (BACK - eye.z) / rd.z, tf = (14.4 - eye.y) / rd.y, tb = (BIKE - eye.z) / rd.z; vec3 w = eye + rd * min(tw, tf), c;
+      if (tw < tf) c = paper(w); else { vec2 q = vec2(w.x + 3., w.z) / 15.; vec2 i = floor(q), f = min(fract(q), 1. - fract(q)) * 15.; c = mod(i.x + i.y, 2.) < 1. ? vec3(.36, .235, .135) : vec3(.135, .040, .024); c *= .72 + .5 * noise(i * 3.7) + .16 * (noise(w.xz * .9) - .5); float gr = smoothstep(.15, .55, min(f.x, f.y)); c = mix(vec3(.05, .035, .025), c, gr);
+        vec3 to = LAMP - w; float e = 5200. / dot(to, to) * normalize(to).y; vec3 L = vec3(1.25, .80, .42) * e; float bs = bike(vec2(w.x - 43. + (w.z - BIKE) * .5, (w.z - BIKE) * -.3 - 20.)).a * smoothstep(40., 5., w.z - BIKE); L *= 1. - .5 * exp(-pow((w.z - BIKE - 3.) / 6., 2.)) * smoothstep(26., 6., abs(w.x - 43.)); 
+        float z = -w.z, x0 = w.x + sun.x / sun.z * z, in_ = smoothstep(-37., -28., x0) * smoothstep(34.5, 33., w.x); L += vec3(2.3, 1.15, .45) * .42 * in_ * smoothstep(24., 17., z); L += vec3(.16, .20, .30) * exp(-z / 26.);
+        float dg = length((w.xz - guest.xy) / vec2(8., 13.)); L *= 1. - guest.w * .72 * smoothstep(1.5, .35, dg); c *= L; vec3 rf = vec3(rd.x, -rd.y, rd.z), m = w + rf * ((BACK - w.z) / rf.z); c += .20 * gr * paper(m) * (.6 + .4 * noise(w.xz * .3)); }
+      vec3 wb = eye + rd * tb; if (tb < tf) { vec4 b = bike(wb.xy - vec2(43., 38.5)); float half_ = mix(.30, .95, smoothstep(26., -8., wb.x - 34. + .45 * (wb.y - 40.))); c = mix(c, b.rgb * vec3(1.35, .95, .60) * half_ * 1.25, b.a); } return c; }
+    void main() { float r = .16 + .62 * smoothstep(18., 44., at.y), a0 = hash(gl_FragCoord.xy + throw_ * 91.) * 6.2832; vec3 c = vec3(0); for (float i = 0.; i < 9.; i++) { float a = a0 + i * 2.4; c += look(at + r * sqrt((i + .5) / 9.) * vec2(cos(a), sin(a))); } c /= 9.; c *= .72 + .28 * smoothstep(34.2, 30., at.x);
+      c /= warm * mix(vec3(1.), vec3(1.0, .72, .40), .6); o = vec4(min(c, 1.), 1.); r_ = vec4(-60. * hang.z, .1, 0., 1.); gl_FragDepth = .9; }`);
+
+  // The foot of the wall, where one asks: a name, a slot, a bell, a plate. It never moves.
+  const FIELD = [430, 1508, 42, 138], BELL = [1602, 90], PLATE = [1762, 90, 104, 56];
+  const foot = program(FULL, NOISE + KEEP + `uniform sampler2D words; uniform float press;
+    float rr(vec2 p, vec2 c, vec2 b, float r) { vec2 d = abs(p - c) - b + r; return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r; }
+    float dome(float d, float r) { float x = sat(1. + d / r); return r * sqrt(max(0., 1. - x * x)); }
+    void main() { vec2 p = vec2(gl_FragCoord.x, 180. - gl_FragCoord.y); if (p.y < 0.) discard; vec4 w = texture(words, p / vec2(${W}., 180.));
+      vec3 col = vec3(.030, .029, .030) * (.8 + .45 * fbm(p * .012)); float h = 60. + .8 * fbm(p * vec2(.010, .03)) + .35 * noise(p * vec2(.03, .55)) + .5 * noise(p * .25), g = .42, a = 0.; h -= 26. * pow(sat(1. - p.y / 13.), 2.); float worn = smoothstep(.60, .66, fbm(p * vec2(.05, .11) + 4.) + .20 * smoothstep(16., 2., p.y)); col = mix(col, vec3(.40, .35, .29), worn * smoothstep(22., 4., p.y)); g = mix(g, .15, worn * smoothstep(22., 4., p.y));
+      col = mix(col, vec3(.86, .82, .70), w.r); h += .5 * w.r;
+      vec2 fc = vec2(${(FIELD[0] + FIELD[1]) / 2}., ${(FIELD[2] + FIELD[3]) / 2}.), fb = vec2(${(FIELD[1] - FIELD[0]) / 2}., ${(FIELD[3] - FIELD[2]) / 2}.); float d = rr(p, fc, fb, 14.); float br = d - 7.;
+      { float k = sat(.5 - br); col = mix(col, vec3(.80, .52, .19) * (.8 + .3 * noise(p * vec2(.05, .9))), k); g = mix(g, 1.72, k); h = mix(h, 61. + dome(br, 3.5) * 1.4, k); k = sat(.5 - d); float inn = smoothstep(0., 7., -d); col = mix(col, mix(vec3(.80, .76, .66), vec3(.86, .82, .72), noise(p * .02)), k); col *= 1. - .6 * k * (1. - inn); g = mix(g, .72, k); h = mix(h, 61. - 7. * inn + .10 * noise(p * .06), k); col = mix(col, vec3(.030, .032, .045), pow(w.g, .45) * .0 * k + smoothstep(0., 1., w.g) * k); }
+      { vec2 q = p - vec2(${BELL[0]}., ${BELL[1]}.); float l = length(q); float k = sat(.5 - (l - 50.)); vec3 br = vec3(.84, .55, .20) * (.8 + .3 * noise(vec2(atan(q.y, q.x) * 1.5, l * .7))); col = mix(col, br, k); g = mix(g, 1.85, k); float hh = 60. + 11. * smoothstep(50., 34., l) - 8. * smoothstep(33., 27., l) - 1.6 * smoothstep(3., 0., abs(l - 42.)); h = mix(h, hh, k); k = sat(.5 - (l - 21.)); col = mix(col, vec3(.84, .82, .76), k); g = mix(g, .97, k); h = mix(h, 66. - 6. * press + .62 * dome(l - 21., 21.), k); }
+      { vec2 q = p - vec2(${PLATE[0]}., ${PLATE[1]}.); float k0 = rr(p, vec2(${PLATE[0]}., ${PLATE[1]}.), vec2(${PLATE[2]}., ${PLATE[3]}.), 16.); float k = sat(.5 - k0); vec3 en = vec3(.84, .83, .78); float ch = 0.; for (float i = -1.; i < 2.; i += 2.) { float l = length(q - vec2(i * 90., 0.)); ch = max(ch, smoothstep(12., 9., l + 6. * noise(p * .3))); } ch = max(ch, smoothstep(3.6, 1.6, -k0 + 6. * fbm(p * .06 + 8.))); en = mix(en, vec3(.13, .05, .025), ch); en = mix(en, vec3(.02, .02, .03), w.b * (1. - ch)); float line = smoothstep(1.4, .6, abs(k0 + 9.)); en = mix(en, vec3(.02, .02, .03), line * (1. - ch)); col = mix(col, en, k); g = mix(g, mix(.93, .2, ch), k); vec2 z = q / vec2(${PLATE[2]}., ${PLATE[3]}.); h = mix(h, 60. + 8. * sat(1. - pow(abs(z.x), 5.)) * sat(1. - pow(abs(z.y), 3.)) - 1.2 * ch, k);
+        for (float i = -1.; i < 2.; i += 2.) { vec2 v = q - vec2(i * 90., 0.); float l = length(v); float s = sat(.5 - (l - 6.5)); col = mix(col, vec3(.80, .52, .20), s); g = mix(g, 1.8, s); h = mix(h, 70. + dome(l - 6.5, 6.5) * .5 - 1.6 * smoothstep(1.4, .6, abs(v.y * .8 - v.x * .6 * i)), s); } }
+      c = vec4(col, .5); r = vec4(h, g, 0., 1.); gl_FragDepth = 0.; }`);
+
+  // The cat, in centimetres: soft shapes run together, then hairs on them. He is drawn in a picture of his own, twice as fine as the film, with light worked out in depth.
+  const CAT = `uniform vec4 pose, face, set; uniform float roll_;      // sits 0 to 1, step, breath, tail; blink, ear, turn and lift of the head; x, z, turn of the body, lean
+    const float FLOOR = 14.4, SC = 1.06; const vec3 EYE = vec3(2.12, .42, 3.15);
+    vec3 turnCat(vec3 d) { float c = cos(set.z), s = sin(set.z); return vec3(c * d.x + s * d.z, d.y, -s * d.x + c * d.z); }
+    vec3 back(vec3 d) { float c = cos(set.z), s = sin(set.z); return vec3(c * d.x - s * d.z, d.y, s * d.x + c * d.z); }
+    vec3 toCat(vec3 w) { return turnCat(w - vec3(set.x, FLOOR, set.y)) / SC; }
+    vec3 fromCat(vec3 p) { return back(p) * SC + vec3(set.x, FLOOR, set.y); }
+    float smin(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
+    float ell(vec3 p, vec3 r) { float a = length(p / r), b = length(p / (r * r)); return a * (a - 1.) / b; }
+    float limb(vec3 p, vec3 a, vec3 b, float r1, float r2) { vec3 pa = p - a, ba = b - a; float h = sat(dot(pa, ba) / dot(ba, ba)); return length(pa - ba * h) - mix(r1, r2, h); }
+    vec3 headAt() { return mix(vec3(0., 19.4 + .3 * sin(pose.y * 2.), 11.), vec3(0., 25.3, 4.8) + turnCat(vec3(set.w * 4.5, -abs(set.w) * 1.5, 0.)), pose.x); }
+    mat3 headTurn() { float a = set.z + face.z, b = face.w, r = set.w + roll_; mat3 A = mat3(cos(a), 0, sin(a), 0, 1, 0, -sin(a), 0, cos(a)), B = mat3(1, 0, 0, 0, cos(b), sin(b), 0, -sin(b), cos(b)), C = mat3(cos(r), sin(r), 0, -sin(r), cos(r), 0, 0, 0, 1); return C * B * A; }
+    // How far the lids stand apart at this place: above nought is open
+    float lids(vec3 m) { vec3 e = m - EYE; float x = .980 * e.x + .20 * e.y, y = -.20 * e.x + .980 * e.y, c = 1. - x * x / 1.32; return min(mix(.60, -.42, face.x) * c - y, y - mix(-.62, -.38, face.x) * c); }
+    vec3 earAt(vec3 q) { vec3 m = vec3(abs(q.x), q.yz) - vec3(2.95, 3.05, -.9); float a = .30, w = .34 + (q.x < 0. ? .75 * face.y : .12 * face.y); m.xy = mat2(cos(a), sin(a), -sin(a), cos(a)) * m.xy; m.xy = vec2(m.x, m.y); m.xz = mat2(cos(w), -sin(w), sin(w), cos(w)) * m.xz; return m; }
+    float earWide(float y) { return 2.55 * pow(sat(1. - pow(sat((y + .6) / 6.1), 1.25)), .85); }
+    float headD(vec3 q) {
+      vec3 m = vec3(abs(q.x), q.yz), e = m - EYE; float d = ell(q - vec3(0, .75, -.6), vec3(4.75, 4.05, 5.2));
+      d = smin(d, ell(m - vec3(2.75, -1.25, .8), vec3(2.75, 2.45, 3.3)), 1.9); d = smin(d, ell(q - vec3(0, -.1, 3.5), vec3(1.45, 1.5, 2.3)), 1.5); d = smin(d, ell(m - vec3(1.0, -1.8, 4.75), vec3(1.42, 1.08, 1.35)), .9);
+      d = smin(d, ell(q - vec3(0, -.85, 5.55), vec3(.66, .52, .66)), .45); d = smin(d, ell(q - vec3(0, -2.9, 4.1), vec3(1.15, .8, 1.2)), .6);
+      d = smin(d, length(e) - 1.36, .5); d = max(d, -max(length(e) - 1.9, -lids(m))); d = min(d, length(e) - 1.25);
+      vec3 a = earAt(q); float w = earWide(a.y), sheet = a.z + .55 - .17 * a.x * a.x - .05 * a.y; float ear = max(max(abs(a.x) - w, abs(sheet) - .20 - .5 * sat(.12 - a.y * .1)), -a.y - 1.6); return smin(d, ear * .75, .8); }
+    float bodyD(vec3 p) {
+      float s = pose.x, g = 1. - s, gait = sin(pose.y), lift = max(0., cos(pose.y)), lift2 = max(0., -cos(pose.y)), br = pose.z; vec3 m = vec3(abs(p.x), p.yz), ha = headAt();
+      vec3 chest = mix(vec3(0, 12.4, 3.), vec3(0, 14.4, 1.8), s), hip = mix(vec3(0, 12.6, -15.), vec3(0, 7.2, -8.), s);
+      float d = ell(p - chest, mix(vec3(4.2, 5.2, 6.), vec3(4.6 + br, 6.9, 4.6 + br), s)); d = smin(d, ell(p - hip, mix(vec3(4.4, 5., 6.5), vec3(6.2, 6.8, 6.6), s)), 4.); d = smin(d, limb(p, chest + mix(vec3(0, 0, -3.), vec3(0, 1.6, -2.2), s), hip, 4.5 + .3 * s + br, 4.6 + 1.2 * s), 2.4);
+      d = smin(d, limb(p, chest + vec3(0, 3.4, .2), ha - vec3(0, 1.6, 2.2), 4.1, 3.5), 2.6);
+      d = smin(d, ell(m - mix(vec3(2.6, 11., 4.), vec3(3.2, 12.6, 2.6), s), vec3(1.9, 4.6, 2.6)), 1.6); if (s > .01) d = smin(d, ell(m - vec3(5.1, 5.6, -5.2), mix(vec3(1.), vec3(3.1, 5.3, 5.9), s)) + g * 6., 1.3);
+      for (float i = -1.; i < 2.; i += 2.) { float l = (i < 0. ? lift : lift2) * g; vec3 ft = vec3(i * mix(1.8, 1.95, s), .95 + 2.6 * l, mix(6. + i * gait * 4., 5.6, s)); d = smin(d, limb(p, vec3(i * 2.5, 11.5, mix(4.4, 3.4, s)), ft + vec3(0, .9, -.7), 2.0, 1.2), 1.1); d = smin(d, ell(p - ft - vec3(0, 0, .5), vec3(1.55, 1.05, 2.1)), .7);
+        l = (i < 0. ? lift2 : lift) * g; vec3 hf = vec3(i * mix(2.4, 5.3, s), .95 + 2.2 * l, mix(-16. - i * gait * 4., .2, s)); d = smin(d, ell(p - hf, vec3(1.55, 1.05, 3.)), .8); if (g > .01) d = smin(d, limb(p, vec3(i * 2.9, 9., -15.), hf, 2.5, 1.3), 1.2); }
+      return max(d, -p.y); }
+    vec3 tailAt(float u) { vec3 up = vec3(3.2 * sin(u * 3.6 + pose.w) * u, 14. + 19. * u, -20. - 3. * sin(u * 3.)); float a = -2.5 + u * 3.05; vec3 rd = vec3(-.5 + 9.3 * sin(a) * (1. - .16 * u), 1.75 + 1.3 * smoothstep(.84, 1., u) * max(0., pose.w), -2.6 - 11.2 * -cos(a) * (1. - .05 * u)); rd.x += 1.0 * smoothstep(.6, 1., u); return mix(up, rd, pose.x); }
+    float tailR(float u) { return 1.25 - .35 * u * u; }
+    float tailD(vec3 p) { float d = 1e3; vec3 a = tailAt(0.); for (float i = 1.; i < 17.; i++) { float u = i / 16.; vec3 b = tailAt(u); d = min(d, limb(p, a, b, tailR(u - .06), tailR(u))); a = b; } return d; }
+    float shape(vec3 p) { vec3 h = p - headAt(); float a = length(h) - 11., b = length(p - vec3(0, 11., mix(-6., -2., pose.x))) - mix(23., 16., pose.x); a = a > 4.6 ? a : headD(headTurn() * h); b = b > 4.6 ? b : min(bodyD(p), tailD(p)); return smin(a, b, 1.7); }
+    // Sun on him: his own shadow, worked out in depth; and hollows
+    float sunOn(vec3 p, vec3 to) { float o = 1., t = .7; for (int i = 0; i < 22; i++) { float d = shape(p + to * t); o = min(o, 5. * d / t + .25); if (o < 0. || t > 26.) break; t += clamp(d, .35, 3.); } return smoothstep(0., 1., o); }
+    // In the hall the sun reaches only what stands near the door
+    float inDoor(vec3 w, vec3 sun) { return w.z > 0. ? 1. : smoothstep(-39., -26., w.x + sun.x / sun.z * -w.z); }
+    float open3(vec3 p, vec3 n) { float o = 0.; for (float i = 1.; i < 5.; i++) { float r = i * i * .42; o += (r - max(0., shape(p + n * r))) / r * .30 / sqrt(i); } return sat(1. - o); }
+  `;
+  // His coat: ginger, bars that go round him and his legs, lines from the corner of the eye, an M on the brow, white where the milk goes
+  const COAT = `const vec3 GIN = vec3(.44, .195, .075), DARK = vec3(.185, .058, .020), PALE = vec3(.60, .38, .205), WHITE = vec3(.66, .61, .54);
+    vec3 headCoat(vec3 q) { vec3 m = vec3(abs(q.x), q.yz); float n = noise(q.xy * 1.1 + q.z) - .5, k = 0.; vec3 c = mix(GIN, PALE, .18 + .25 * n);
+      k = smoothstep(.45, .1, abs(m.x - .75 - .10 * (q.y - 1.5) + .3 * n) - .10) * smoothstep(1.3, 2.0, q.y); k = max(k, smoothstep(.45, .1, abs(m.x - 2.15 - .16 * (q.y - 1.5) + .4 * n) - .16) * smoothstep(1.45, 2.1, q.y)); k = max(k, .8 * smoothstep(.4, .1, m.x - .1) * smoothstep(2.6, 3.6, q.y));
+      float y = q.y + .36 * (m.x - 3.2) - .25; k = max(k, smoothstep(.42, .08, abs(y + .3 * n) - .06) * smoothstep(3.0, 3.6, m.x)); k = max(k, smoothstep(.45, .1, abs(y + 1.75 + .5 * n) - .10) * smoothstep(3.1, 4.0, m.x)); k = max(k, .8 * smoothstep(.45, .1, abs(y + 3.2 + .5 * n) - .10) * smoothstep(2.8, 3.8, m.x)); c = mix(c, DARK, k * .88);
+      vec2 e = (m.xy - EYE.xy) * vec2(.85, 1.15); c = mix(c, PALE, .75 * smoothstep(1.9, 1.15, length(e - vec2(-.15, 0.))) * smoothstep(1.6, .6, q.y - .4)); float z = min(ell(m - vec3(1.0, -2.0, 4.7), vec3(1.75, 1.45, 2.2)), ell(q - vec3(0, -3.3, 3.2), vec3(2.6, 1.7, 3.2))); z = min(z, ell(q - vec3(0, -.4, 5.3), vec3(.55, 1.5, 1.2))); c = mix(c, WHITE, smoothstep(.45, -.35, z + n)); return c; }
+    vec3 bodyCoat(vec3 p) { float n = noise(p.xy * .34 + p.z * .2) - .5, n2 = noise(p.yz * .8 + 9.) - .5, s = pose.x; vec3 m = vec3(abs(p.x), p.yz); vec3 a = normalize(mix(vec3(0, 0, -1.), vec3(0, -.62, -.78), s)); float along = dot(p, a), leg = smoothstep(9.5, 7.5, p.y) * smoothstep(1., 3., p.z + 20. * (1. - s) * 0.); float ha = length((p.yz - vec2(6.2, -4.6)) * vec2(1., .9)), hau = s * smoothstep(7.4, 6., ha) * smoothstep(2.5, 4., m.x); float f = mix(along * 1.62, ha * 1.75, hau); f = mix(f, p.y * 1.5, leg);
+      float k = smoothstep(.15, .75, sin(f + 2.6 * n + 1.4 * n2)) * (.55 + .7 * noise(p.xy * .5 + 40.)); vec3 c = mix(mix(GIN, PALE, .12 + .22 * n + .25 * smoothstep(12., 2., p.y)), DARK, sat(k) * .92); float bib = ell(p - mix(vec3(0, 14., 8.), vec3(0, 16.4, 5.6), s), vec3(3.0, 6.2, 4.2)); c = mix(c, WHITE, smoothstep(.7, -.5, bib + n * 1.8)); return mix(c, WHITE, smoothstep(2.9, 2.0, p.y + n * 1.4) * smoothstep(-6., -3., p.z + 14. * (1. - s))); }
+    vec3 tailCoat(float u) { return mix(mix(GIN, PALE, .15), DARK, smoothstep(-.1, .5, sin(u * 44.)) * .75 + .2 * smoothstep(.9, .98, u)); }
+    uniform vec3 sun, sunny, sky; uniform float shade, lampOn;
+    vec3 around(vec3 n, float ao) { return (sky * (.70 + .38 * n.y) + vec3(.30, .19, .10) * (.5 - .5 * n.y) * (sky.b + .5)) * ao; }
+    vec3 lamp(vec3 n, vec3 w) { vec3 to = vec3(2., 132., -62.) - w; return vec3(1.25, .80, .42) * 2600. / dot(to, to) * sat(dot(n, normalize(to)) * .7 + .3) * smoothstep(6., -14., w.z); }
+    float rim(vec3 n) { return pow(sat(1. - n.z), 2.5) * smoothstep(-.6, .4, n.y + .5) * lampOn; }
+  `;
+  const SEAT = `uniform vec4 rect; vec2 base() { float f = 1. / (1. - set.y / 330.); return vec2(set.x * f, 125. - 110.6 * f); }      // rect: the part of the door's plane that is his picture
+    vec2 seenAt(vec3 w) { float f = 1. / (1. - set.y / 330.); vec3 r = w - vec3(set.x, FLOOR, set.y); return base() + f * vec2(r.x, r.y - .34 * r.z); }
+    vec3 rayAt(vec2 at, float z) { float f = 1. / (1. - set.y / 330.); vec2 r = (at - base()) / f; return vec3(set.x + r.x, FLOOR + r.y + .34 * z, set.y + z); }
+  `;
+  const RD = "normalize(vec3(0., -.34, -1.))";
+  const skin = program(FULL, NOISE + CAT + COAT + SEAT + `uniform vec2 size; layout(location = 0) out vec4 o; layout(location = 1) out vec4 zed;
+    void main() { vec2 at = rect.xy + gl_FragCoord.xy / size * rect.zw; vec3 ro = toCat(rayAt(at, 20.)), rd = turnCat(${RD}); float t = 0., d = 1.; for (int i = 0; i < 70; i++) { d = shape(ro + rd * t) + .10; if (d < .015) break; t += d * .78; if (t > 62.) break; } if (d > .08) discard;
+      vec3 p = ro + rd * t, q = headTurn() * (p - headAt()), m = vec3(abs(q.x), q.yz); vec2 e = vec2(.06, 0.); vec3 n = normalize(vec3(shape(p + e.xyy) - shape(p - e.xyy), shape(p + e.yxy) - shape(p - e.yxy), shape(p + e.yyx) - shape(p - e.yyx)));
+      float dh = headD(q), db = bodyD(p), dt = tailD(p); vec3 c = dh < min(db, dt) ? headCoat(q) : dt < db ? DARK : bodyCoat(p); vec3 S = sunny * shade, nw = back(n); float g = 0.;
+      float lit = sunOn(p, turnCat(sun)) * inDoor(fromCat(p), sun), ao = open3(p, n), up = lids(m); vec3 ee = m - EYE; bool face_ = dh < .5 && q.z > 2.5;
+      if (face_) { c = mix(c, vec3(.045, .022, .016), smoothstep(-.20, -.06, up) * step(length(ee), 1.9)); float no = max(abs(q.x) - .64 - (q.y + .95) * .62, abs(q.y + .85) - .42); no = smoothstep(.10, -.10, no) * step(5., q.z); c = mix(c, vec3(.42, .15, .12), no); g = no * .35; float mo = min(max(abs(q.x) - .05, abs(q.y + 1.6) - .42), abs(length(vec2(m.x - .80, q.y + 1.35)) - 1.02) + step(-2.05, q.y) * 3.); c *= 1. - .6 * smoothstep(.14, .02, mo) * step(4., q.z); }
+      vec3 a = earAt(q); if (dh < .5 && a.y > 1.2 && q.y > 3. && a.z + .55 - .17 * a.x * a.x - .05 * a.y > 0. && abs(a.x) < earWide(a.y) - .25) { c = mix(vec3(.50, .24, .18), PALE, .25); c += vec3(.35, .10, .05) * lit * .5; }
+      vec3 col = c * (S * lit * sat((dot(nw, sun) + .15) / 1.15) + around(nw, ao) + lamp(nw, fromCat(p)) * ao) * .72 + g * S * lit * pow(max(0., dot(nw, normalize(sun + vec3(0, .3, 1.)))), 30.);
+      // The eye: a ball behind the lids; amber into green, a slit, the sun gone through it to the far side
+      if (face_ && up > 0. && length(ee) < 1.33) { mat3 T = headTurn(); { vec3 k = normalize(q - vec3(sign(q.x) * EYE.x, EYE.yz)), ga = normalize(vec3(0., .16, 1.)); vec2 u = vec2(k.x, k.y - ga.y); vec3 s = T * turnCat(sun), kw = back(transpose(T) * k); float l = length(u); vec3 ic = mix(vec3(.50, .33, .05), vec3(.20, .24, .06), smoothstep(.25, .78, l)); ic *= .65 + .5 * noise(vec2(atan(u.y, u.x) * 9., l * 3.)); ic *= smoothstep(.98, .72, l); ic *= .8 + 1.2 * sat(.35 - dot(normalize(u + .001), s.xy) * l * 1.2);
+          float pu = length(u * vec2(1. / .10, 1. / .60)) - 1.; ic = mix(ic, vec3(.003), smoothstep(.25, -.05, pu * .3)); float under = smoothstep(.0, .42, up); vec3 rf = reflect(${RD}, kw); col = ic * (S * lit * .62 + around(kw, 1.) * 1.9) * (.40 + .60 * under) + sky * .30 * smoothstep(.1, .8, rf.y) * under; col += vec3(2.4, 1.7, 1.0) * smoothstep(.975, .992, dot(normalize(rf), normalize(sun + vec3(.25, .25, .75)))); } }
+      col += c * vec3(1.6, .92, .40) * .30 * rim(nw); float z = fromCat(p).z; o = vec4(col, 1.); zed = vec4(z, 0., 0., 1.); gl_FragDepth = .5 - z / 200.; }`);
+  // Where each hair grows, once a frame: 400 by 240 of them. Hairs of the head hold on to the head, those of the body to the body.
+  const HAIRS = [400, 240];
+  const roots = program(FULL, NOISE + CAT + COAT + SEAT + `layout(location = 0) out vec4 A; layout(location = 1) out vec4 B; layout(location = 2) out vec4 C; layout(location = 3) out vec4 D;
+    vec3 bodyN(vec3 p) { vec2 e = vec2(.08, 0.); return normalize(vec3(bodyD(p + e.xyy) - bodyD(p - e.xyy), bodyD(p + e.yxy) - bodyD(p - e.yxy), bodyD(p + e.yyx) - bodyD(p - e.yyx))); }
+    vec3 headN(vec3 p) { vec2 e = vec2(.05, 0.); return normalize(vec3(headD(p + e.xyy) - headD(p - e.xyy), headD(p + e.yxy) - headD(p - e.yxy), headD(p + e.yyx) - headD(p - e.yyx))); }
+    void main() { ivec2 i = ivec2(gl_FragCoord.xy); float id = float(i.x + i.y * ${HAIRS[0]}), all_ = ${HAIRS[0] * HAIRS[1]}., k = float(i.y) / ${HAIRS[1]}.; vec2 r = hash2(vec2(i) + .5), r2 = hash2(vec2(i.yx) + 71.3); A = B = C = D = vec4(0); mat3 T = headTurn(), U = transpose(T); vec3 p, n, f, c; float len = 0., lift = .35;
+      if (id < 38.) {      // whiskers, and a few over the eyes
+        float sd = mod(id, 2.) * 2. - 1., j = floor(id / 2.); bool brow = j > 16.; vec3 q = brow ? vec3(sd * (1.9 + .25 * (j - 16.)), 2.0, 3.6) : vec3(sd * (1.25 + .28 * mod(j, 4.)), -1.35 - .30 * floor(j / 4.), 5.6 - .30 * mod(j, 4.)); vec3 w = brow ? vec3(sd * (.35 + .2 * r.x), 1., .5) : vec3(sd, .20 - .17 * floor(j / 4.) + .10 * (r.x - .5), .22 - .10 * mod(j, 4.)); p = U * q + headAt(); f = U * normalize(w); vec3 g = brow ? vec3(sd * .5, .2, -.3) : vec3(sd * .1, -.32, -.45);
+        A = vec4(fromCat(p), (brow ? 1.7 : 6.2 - .5 * mod(j, 4.) + r.y) * step(r2.x, brow ? 1. : .8)); B = vec4(back(f), 9.); C = vec4(vec3(.85, .82, .76), .8); D = vec4(back(U * g) * .5, 1.); return; }
+      if (k < .10) {      // tail
+        float u = pow(r.x, .85), an = r.y * 6.2832; vec3 a = tailAt(u), t = normalize(tailAt(u + .02) - tailAt(u - .02)), s1 = normalize(cross(t, vec3(.1, 1., .2))), s2 = cross(t, s1); n = cos(an) * s1 + sin(an) * s2; p = a + n * tailR(u); f = t; c = tailCoat(u + .012 * (r2.x - .5)); len = .95 * (1. - .45 * smoothstep(.8, 1., u)); lift = .40; if (p.y < .15) return; }
+      else if (k < .46) {      // head
+        bool ears = k < .16; vec3 o, d; if (ears) { o = vec3((r.x - .5) * 15., 2.4 + 7.6 * r.y, 9.); d = vec3(0, 0, -1.); } else { float z = mix(-.75, 1., r.x), a = r.y * 6.2832; d = -vec3(sqrt(1. - z * z) * vec2(cos(a), sin(a)), z); o = -d * 12.; } float t = 0., h = 1.; for (int j = 0; j < 46; j++) { h = headD(o + d * t); if (h < .02) break; t += h * .7; if (t > 14.) break; } if (h > .06) return; vec3 q = o + d * t, m = vec3(abs(q.x), q.yz); n = headN(q);
+        if (length(m - EYE) < 1.95 && lids(m) > -.13) return; float no = max(abs(q.x) - .68 - (q.y + .95) * .62, abs(q.y + .85) - .46); if (no < 0. && q.z > 5.) return; vec3 a = earAt(q); bool ear = a.y > .9 && q.y > 3.4, in_ = ear && a.y > 1.5 && a.z + .55 - .17 * a.x * a.x - .05 * a.y > 0. && abs(a.x) < earWide(a.y) - .3;
+        f = q - vec3(0, -.6, 6.2); f.y -= 1.6 * smoothstep(2.6, 4.2, m.x) * smoothstep(1.5, -.5, q.y); f = normalize(f); c = headCoat(q); float front = smoothstep(2.6, 5., q.z); len = mix(.70, .26, front) + .55 * smoothstep(3.4, 4.8, m.x) * smoothstep(1.2, -1., q.y) + .35 * smoothstep(-2.4, -3.4, q.y); lift = mix(.34, .20, front); if (ear) { f = normalize(vec3(sign(q.x) * .35, 1., -.1)); len = .34 * smoothstep(5.9, 4.2, a.y) + .04; lift = .28; c = mix(c, DARK, .25); } if (in_) { if (r2.y < .55 || a.y > 3.4) return; f = normalize(vec3(sign(q.x) * (.1 + .8 * r2.x), .8, .7)); len = 1.5 * (1. - .16 * a.y); lift = .55; c = mix(PALE, WHITE, .25) * .9; }
+        p = U * q + headAt(); n = U * n; f = U * f; if (bodyD(p) < -.4) return; }
+      else {      // body, as we see him
+        vec2 v = vec2(mix(-15., 15., r.x), mix(-7., mix(32., 25., pose.x), r.y)); vec3 o = turnCat(vec3(v.x, v.y + .34 * 18., 18.)), d = turnCat(${RD}); float t = 0., h = 1.; for (int j = 0; j < 46; j++) { h = bodyD(o + d * t); if (h < .03) break; t += h * .8; if (t > 56.) break; } if (h > .08) return; p = o + d * t; if (headD(T * (p - headAt())) < -.3) return; n = bodyN(p); float s = pose.x, leg = smoothstep(9., 6., p.y) * smoothstep(1.5, 3.5, p.z), paw = smoothstep(2.6, 1.6, p.y); f = mix(vec3(0, -.35, -1.), vec3(.10 * sign(p.x), -1., -.42), s); f = normalize(mix(f, vec3(0, -1., .1), leg)); if (paw > .5) f = normalize(vec3(0, -.3, 1.)); c = bodyCoat(p); float bib = smoothstep(2., -1., ell(p - mix(vec3(0, 13., 8.), vec3(0, 16., 5.), s), vec3(3.6, 5.6, 4.6))); len = mix(.95, .40, leg) + .65 * bib; len = mix(len, .26, paw); lift = mix(.36, .22, leg); }
+      vec3 tuft = vec3(noise(p.xy * 1.3 + p.z), noise(p.yz * 1.3 + 17.), noise(p.zx * 1.3 + 31.)) - .5; f += .75 * tuft + .30 * (vec3(r2, r.x) - .5); f = normalize(f - n * dot(f, n) * .9); len *= .65 + .65 * r2.x; vec3 dir = normalize(mix(f, n, lift)), nw = back(n);
+      float lit = sunOn(p + n * .25, turnCat(sun)) * inDoor(fromCat(p), sun) * sat((dot(nw, sun) + .28) / 1.28), ao = open3(p, n); c *= .80 + .42 * r2.y; A = vec4(fromCat(p), len * SC); B = vec4(back(dir), rim(nw)); float ll = lamp(nw, fromCat(p)).r; c *= 1. + ll * vec3(1.3, .55, .0); C = vec4(c, lit); D = vec4(back(f) * .45 + vec3(0, -.10, 0), ao * (1. + 2.2 * ll)); }`);
+  const hair = program(`#version 300 es
+    precision highp float; precision highp sampler2D; uniform sampler2D A, B, C, D; const float FLOOR = 14.4; uniform vec4 set, rect; uniform vec2 size; uniform vec3 sun, sunny, sky; uniform float shade; out vec3 tone; out float zz;
+    vec2 seenAt(vec3 w) { float f = 1. / (1. - set.y / 330.); vec3 r = w - vec3(set.x, FLOOR, set.y); return vec2(set.x * f, 125. - 110.6 * f) + f * vec2(r.x, r.y - .34 * r.z); }
+    void main() { ivec2 i = ivec2(gl_InstanceID % ${HAIRS[0]}, gl_InstanceID / ${HAIRS[0]}); vec4 a = texelFetch(A, i, 0), b = texelFetch(B, i, 0), c = texelFetch(C, i, 0), d = texelFetch(D, i, 0); if (a.w <= 0.) { gl_Position = vec4(3., 3., 0., 1.); return; }
+      bool whisk = b.w > 5.; float v = float(gl_VertexID >> 1) / 5., side = float(gl_VertexID & 1) * 2. - 1.; vec3 p = a.xyz + a.w * (b.xyz * v + d.xyz * v * v), T = normalize(b.xyz + 2. * v * d.xyz); vec2 s0 = seenAt(p), s1 = seenAt(p + T * .1), dir = normalize((s1 - s0) + 1e-5), pc = size / rect.zw; float w = whisk ? max(.34, .60 * (1.15 - v)) : 1.0 * pow(1. - v * .92, .6); vec2 s = (s0 - rect.xy) * pc + vec2(-dir.y, dir.x) * side * w;
+      float tl = dot(T, sun), sl = sqrt(max(0., 1. - tl * tl)); vec3 V = vec3(0., .32, .947), S = sunny * shade; float tv = dot(T, V), sp = pow(max(0., sl * sqrt(max(0., 1. - tv * tv)) - tl * tv), 18.); float deep = mix(.42, 1.18, pow(v, .7));
+      tone = whisk ? c.rgb * (S * .42 + sky) : c.rgb * (S * c.w * (.40 + .55 * sl) * .86 + (sky * .92 + vec3(.06, .04, .02)) * d.w) * deep + (c.rgb * .5 + .12) * S * c.w * sp * .16 * v + c.rgb * vec3(1.6, .92, .40) * b.w * .9 * v; zz = p.z; gl_Position = vec4(s / size * 2. - 1., -(p.z + .05) / 100., 1.); }`, `in vec3 tone; in float zz; layout(location = 0) out vec4 o; layout(location = 1) out vec4 zed; void main() { o = vec4(tone, 1.); zed = vec4(zz, 0., 0., 1.); }`);
+  const RECT = [34, 64], HIS = [850, 1600];
+  const him = (() => { const c = picture(...HIS, gl.RGBA16F, 0, 0, { mips: true }), z = picture(...HIS, gl.R32F, 0, 0, { smooth: false }), f = gl.createFramebuffer(), dz = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, dz); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, ...HIS); gl.bindFramebuffer(gl.FRAMEBUFFER, f); [c, z].forEach((x, k) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + k, gl.TEXTURE_2D, x, 0)); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, dz); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); return { c, z, f }; })();
+  const grown = (() => { const at = [0, 1, 2, 3].map(() => picture(...HAIRS, gl.RGBA32F, 0, 0, { smooth: false })), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); at.forEach((x, k) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + k, gl.TEXTURE_2D, x, 0)); gl.drawBuffers(at.map((_, k) => gl.COLOR_ATTACHMENT0 + k)); return { at, f }; })();
+  // He is laid into the lit picture, behind whatever stands nearer than he does
+  const laid = program(FULL, `uniform sampler2D c, z, relief; uniform vec4 rect; uniform vec3 door; uniform vec2 size; out vec4 o; void main() { vec2 p = gl_FragCoord.xy, u = ((p - door.xy) / door.z - rect.xy) / rect.zw; if (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) discard; vec4 k = textureLod(c, u, max(0., log2(size.x / rect.z / door.z) - .35)); if (k.a < .004) discard; float far = -999.; for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) far = max(far, texelFetch(z, clamp(ivec2(u * size) + ivec2(i, j), ivec2(0), ivec2(size) - 1), 0).r); float h = texelFetch(relief, ivec2(p), 0).r / door.z; o = k * smoothstep(-.35, .15, far - h); }`);
+  function drawCat(his, light_) { const more = { ...his, ...light_, size: HIS };
+    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, grown.f); gl.viewport(0, 0, ...HAIRS); roots(more); all();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, him.f); gl.viewport(0, 0, ...HIS); gl.enable(gl.DEPTH_TEST); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 1, [-999, 0, 0, 0]); gl.clear(gl.DEPTH_BUFFER_BIT); skin(more); all();
+    const [A, B, C, D] = grown.at; hair({ ...more, A, B, C, D }); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 12, HAIRS[0] * HAIRS[1]); gl.disable(gl.DEPTH_TEST); gl.bindTexture(gl.TEXTURE_2D, him.c); gl.generateMipmap(gl.TEXTURE_2D); }
+
+  // ---------------------------------------------------------------- one low sun over all of it, then the lens
+
+  const light = program(FULL, NOISE + CAT + `uniform float catOn; uniform sampler2D tint, relief, leaves; uniform vec3 sun, sunny, sky; uniform float reach, warm, sway, wz, throw_; uniform vec4 door, gleam; uniform vec2 foot_; uniform float branch; out vec4 o;
+    float H(vec2 p) { return texture(relief, p / vec2(${W}., ${H}.)).r; }
+    // The other side of the street, as paint and brass see it
+    vec3 street(vec3 r) { float y = r.y * 1.25 + .10, x = r.x; vec3 c = mix(vec3(1.0, .66, .38) * 1.25, sky * 2.1, smoothstep(.05, .85, y)); c = mix(c, vec3(1.7, 1.0, .5), .7 * exp(-pow(x + .75, 2.) * 6.) * smoothstep(-.1, .3, y)); float roof = .28 + .10 * step(.5, fract(x * 2.3)) + .06 * step(.8, fract(x * 7.1)); float in_ = smoothstep(.03, -.03, y - roof); vec2 w = fract(vec2(x * 7., y * 7.)); float win = step(.3, w.x) * step(w.x, .7) * step(.25, w.y) * step(w.y, .75); vec3 hs = mix(vec3(.13, .10, .09), vec3(.20, .13, .09), step(.5, fract(x * 1.15))); hs = mix(hs, vec3(.55, .42, .28), win * .7); c = mix(c, hs * (sky.b * 1.1 + .25), in_); c = mix(c, vec3(.16, .14, .125) * (sky.b + .4), smoothstep(.0, -.05, y)); return c; }
+    void main() { vec2 p = gl_FragCoord.xy; ivec2 i = ivec2(p); vec4 b = texelFetch(tint, i, 0); vec2 q = texelFetch(relief, i, 0).rg; float h = q.x, gloss = q.y;
+      float l = H(p - vec2(1, 0)), rr = H(p + vec2(1, 0)), d = H(p - vec2(0, 1)), u = H(p + vec2(0, 1)); float lim = 6.; vec2 a = vec2(abs(h - l) < abs(rr - h) ? mix(h - l, rr - h, .25) : mix(rr - h, h - l, .25), abs(h - d) < abs(u - h) ? mix(h - d, u - h, .25) : mix(u - h, h - d, .25)); a = clamp(a, -2.6, 2.6); vec3 n = normalize(vec3(-a, 1.));
+      vec3 v = normalize(vec3((vec2(${W / 2}., ${H / 2}.) - p) / 2600., 1.)); float metal = smoothstep(1., 1.3, gloss), g = gloss > 1. ? gloss - 1. : gloss, glow = max(0., b.a - .5) * 2.;
+      // Shadows: walk towards the sun over the heights
+      vec2 dir = normalize(sun.xy); float slope = sun.z / length(sun.xy), lit = 1., j = fract(52.9829 * fract(dot(p, vec2(.06711, .00584))) + throw_); for (float k = 0.; k < 40.; k++) { float x = (k + j) / 40.; float far = 1. + reach * x * x; float hh = textureLod(relief, (p + dir * far) / vec2(${W}., ${H}.), max(0., log2(far * .035))).r; lit = min(lit, 1. - sat((hh - h - far * slope) / (far * .075 + .7))); if (lit <= 0.) break; }
+      // Leaves between us and the sun, moving a little
+      vec2 lp = (p - vec2(foot_.x, ${H}. - foot_.y)) / wz; vec2 lq = lp * vec2(.0015, .00135) * pow(wz / 1.93, .35) + vec2(.13, .22); float s1 = textureLod(leaves, lq + sway * vec2(.012, .006), max(0., 1.8 + log2(wz * .3 + .001) * 0. )).r, s2 = textureLod(leaves, mat2(.8, .6, -.6, .8) * lq * .73 + .37 - sway * vec2(.009, .012), 2.6).r; float shade = 1. - gleam.w * (1. - (1. - .85 * s1) * (1. - .55 * s2)); 
+      if (branch > 0.) { if (p.y < 180.) { shade = mix(shade, 1., .55 * branch); lit = mix(lit, 1., .72 * branch); } else { vec2 c = (p - door.xy) / door.z, z = c - vec2(70., 58.); float bend = sway * .010; z = mat2(cos(bend), sin(bend), -sin(bend), cos(bend)) * z; vec2 at = mat2(.90, -.44, .44, .90) * z * .0034 + vec2(.355, .30); float s3 = smoothstep(.12, .62, textureLod(leaves, at, 1.2).r) * smoothstep(43., 56., c.x + .12 * (c.y - 40.)); shade = mix(shade, max(shade, .88), branch * smoothstep(40., 54., c.x)); shade *= 1. - .74 * s3 * branch; } }
+      // Hollows, at three sizes
+      float ao = 1.; for (float k = 2.; k < 7.; k++) { float m = textureLod(relief, p / vec2(${W}., ${H}.), k).r; ao *= 1. - .30 * sat((m - h) / (exp2(k) * 1.1)); } ao *= ao;
+      // The cat stands in the sun too: his shadow, and the dark where he touches
+      if (catOn > .5) { vec3 w = vec3((p - door.xy) / door.z, h / door.z); w.y += .34 * w.z; vec3 to = turnCat(sun), at = toCat(w); if (length(at - vec3(0, 14., 0)) < 95.) { float o = 1., t = .5; for (int k = 0; k < 26; k++) { float d = shape(at + to * t) - .35; o = min(o, 6. * d / t + .3); if (o < 0. || t > 90.) break; t += clamp(d, .4, 9.); } lit = min(lit, smoothstep(0., 1., o)); ao *= mix(.38, 1., smoothstep(-.3, 4., shape(at))); } }
+      float nl = max(0., dot(n, sun)); vec3 S = sunny * lit * shade; vec3 amb = sky * (.62 + .38 * n.y) + vec3(.20, .125, .07) * (.5 - .5 * n.y) * (sky.b + .3); vec3 paint = b.rgb;
+      vec3 c = paint * (1. - metal) * (S * nl + amb * ao);
+      vec3 r = reflect(-v, n); float fr = .04 + .96 * pow(1. - max(0., dot(n, v)), 5.); vec3 st = street(r); float see = smoothstep(.25, 1., g);
+      c += (1. - metal) * (fr * 1.5 * see) * st * mix(ao, 1., .4); vec3 hv = normalize(sun + v); float nh = max(0., dot(n, hv)), ro = mix(.55, .07, g), a2 = ro * ro * ro * ro, dd = nh * nh * (a2 - 1.) + 1.; float sp = a2 / (3.14159 * dd * dd) * .25; c += S * (1. - metal) * min(sp, 14.) * (.05 + .1 * see) * nl;
+      c += metal * paint * (st * mix(ao, 1., .3) * 1.15 + S * min(sp, 22.) * nl * 1.2 + S * nl * .25);
+      // What shines from inside; and what falls out through the gap of the last door
+      c = mix(c, paint * mix(vec3(1.), vec3(1.0, .72, .40), .6) * warm * glow + c * (1. - glow) , step(.001, glow));
+      if (gleam.z > 0.) { vec3 to = vec3(gleam.xy - p, -26. * door.z - h); to.y = clamp(gleam.y - p.y, -10. * door.z, 40. * door.z); float dist = length(to) / door.z; to = normalize(to); float back_ = max(0., dot(n, to) + .12); float below = p.y > ${H - BASE}. ? 1. : 0.; c += paint * vec3(1.6, .92, .40) * gleam.z * back_ * below * min(1., 60. / (30. + dist * dist * .55)) * (1. - metal * .5); 
+        vec2 tr = (p - vec2(gleam.x, ${H - BASE}.)) / door.z; float tread = smoothstep(8.8, 9.6, tr.y) * smoothstep(14.6, 13.4, tr.y); float beam = smoothstep(16. , 5., abs(tr.x + (14. - tr.y) * .35)); c += paint * vec3(1.6, .9, .4) * gleam.z * .55 * tread * beam * step(h, 17. * door.z); }
+      o = vec4(c, 1.); }`);
+  const film = program(FULL, NOISE + `uniform sampler2D seen; uniform float seed, bloom, aim; out vec4 o; void main() { vec2 p = gl_FragCoord.xy, u = p / vec2(${W}., ${H}.); vec3 c = texture(seen, u).rgb; vec3 c1 = textureLod(seen, u, 1.).rgb; c = mix(c, c1, .18);
+      vec3 b = vec3(0); for (float k = 3.; k < 8.; k++) b += textureLod(seen, u + (vec2(hash(p + k), hash(p.yx + k)) - .5) * exp2(k) / vec2(${W}., ${H}.), k).rgb; b /= 5.; c = mix(c, b, .055) + bloom * max(vec3(0), b - .62) * vec3(1., .72, .45); vec2 e = u - .5; if (p.y > 0.) c *= 1. - .55 * dot(e, e);
+      c *= 1.12; c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); float y = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(y), c, .93); c = pow(max(c, 0.), vec3(1. / 2.2)); c = c * .965 + vec3(.020, .018, .020);
+      vec2 gp = p + vec2(seed * 37., seed * 91.); float gr = (noise(gp * .62) + noise(gp * 1.13 + 40.) + hash(gp) * .6) / 2.6 - .5; c += gr * .055 * (.35 + 1.3 * y * (1. - y) * 2.); o = vec4(c, 1.); }`);
+
+  // The shadow of a tree nobody sees
+  const leaves = (() => { const N = 1024, c = new OffscreenCanvas(N, N), g = c.getContext("2d"), any = dice(31); g.fillStyle = "#000"; g.fillRect(0, 0, N, N); g.fillStyle = g.strokeStyle = "#fff"; g.lineCap = "round";
+    const twig = (x, y, a, l, w) => { if (w < .7) return; const x2 = x + cos(a) * l, y2 = y + sin(a) * l; g.lineWidth = w; for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x2 + ox, y2 + oy); g.stroke(); } if (w < 5) for (let i = 0; i < 9; i++) { const u = any(), b = a + (any() - .5) * 2.6, r = 13 + 11 * any(), px = x + (x2 - x) * u + cos(b) * r, py = y + (y2 - y) * u + sin(b) * r; for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { g.beginPath(); g.ellipse(px + ox, py + oy, r, r * .42, b, 0, 7); g.fill(); } } for (let i = 0; i < 3; i++) twig(x + (x2 - x) * (.5 + .5 * any()), y + (y2 - y) * (.5 + .5 * any()), a + (any() - .5) * 1.7, l * (.6 + .25 * any()), w * .55); };
+    twig(0, 90, .5, 260, 16); twig(430, 0, 1.2, 230, 13); twig(900, 420, 2.4, 240, 13); twig(60, 760, -.4, 230, 12); const x = picture(N, N, gl.R8, gl.RED, gl.UNSIGNED_BYTE, { data: c, mips: true }); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); return x; })();
+
+  // ---------------------------------------------------------------- the words at the foot
+
+  const typed = (() => { const list = []; for (const r of [...REMARKS, HELLO]) { const any = dice(r.say.length * 31), at = []; let t = r.from; for (const ch of r.say) { at.push(t); t += (.040 + .030 * any()) * (r === HELLO ? 1.7 : 1) + (ch === " " ? .025 : ch === "," ? .25 : 0); } list.push({ ...r, at, done: t }); } return list; })();
+  const band = new OffscreenCanvas(W, 180), pen = band.getContext("2d", { willReadFrequently: true }), bandTex = picture(W, 180, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, { data: band });
+  const PLACEHOLDER = "Find a picture by what you remember";
+  function words(t) {
+    const g = pen; g.globalCompositeOperation = "source-over"; g.fillStyle = "#000"; g.fillRect(0, 0, W, 180); g.globalCompositeOperation = "lighter"; g.textBaseline = "alphabetic"; g.textAlign = "left";
+    g.fillStyle = "#f00"; g.font = `600 82px ${FACE}`; stage.says("Vaguely", () => g.fillText("Vaguely", 78, 113));
+    const now = typed.findLast((r) => t >= r.from - .12), n = now ? now.at.filter((x) => x <= t + 1e-4).length : 0, y = 110, x0 = FIELD[0] + 34; g.font = `500 58px ${FACE}`; let end = x0;
+    if (!now) { g.fillStyle = "rgb(0,241,0)"; stage.says(PLACEHOLDER, () => g.fillText(PLACEHOLDER, x0, y)); } else if (n) { g.fillStyle = "#0f0"; const said = now.say.slice(0, n); stage.says(said, () => g.fillText(said, x0, y)); end = x0 + g.measureText(said).width; }
+    const idle = !now || t > now.done + .2, on = !idle || (t % 1.0) < .55; if (on) { g.fillStyle = "#0f0"; g.fillRect(end + (n ? 5 : -7), y - 48, 4, 62); }
+    g.fillStyle = "#00f"; g.textAlign = "center"; g.font = `800 74px ${FACE}`; const c = String(count(t)); stage.says(c, () => g.fillText(c, PLATE[0], PLATE[1] + 26));
+    gl.bindTexture(gl.TEXTURE_2D, bandTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, band);
+  }
+
+  // ---------------------------------------------------------------- a frame
+
+  const G = board(W, H, gl.RG32F, true); { const z = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, z); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, W, H); gl.bindFramebuffer(gl.FRAMEBUFFER, G.f); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, z); }
+  const seen = picture(W, H, gl.RGBA16F, 0, 0, { mips: true }), seenF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, seenF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, seen, 0);
+
+  const LOCK = 20.0, OPEN = 20.65, SWING = .56;
+  const { keys } = stage;
+  const sunAt = (t) => { const dusk = soft(ramp(t, 12, 23)), low = mix(.44, .30, dusk), az = mix(2.55, 2.72, dusk), c = sqrt(1 - low * low); return [cos(az) * c, sin(az) * c, low]; };
+  const guestAt = (t) => { if (t <= OPEN + .7) return [0, 0, 0, 0]; const { set } = catAt(t); return [set[0], set[1], 0, 1]; };
+  // He comes out, rubs along the stone, sits, and looks at us
+  function catAt(t) {
+    const O = OPEN, z = keys(t, [[O + .7, -62], [O + 1.45, -33, "ease-out"], [O + 1.85, -33], [O + 3.0, 4.2, "ease-in-out"]]), sit = softer(ramp(t, O + 2.45, O + 3.25)), breath = .13 * sin((t - 24) * 2.7);
+    const x = keys(t, [[O + 1.85, 33], [O + 3.0, 28.6, "ease-in-out"]]), turn = -.66 * softer(ramp(t, O + 2.2, O + 3.2)), lean = keys(t, [[O + 2.5, 0], [O + 3.15, -.30, "ease-in-out"], [O + 3.5, -.16, "ease-in-out"]]);
+    const blink = keys(t, [[O + 1.6, .1], [O + 1.7, 1], [O + 1.76, 1], [O + 1.92, .1], [O + 2.6, .15], [O + 3.0, .85, "ease-in-out"], [O + 3.3, .1, "ease-in-out"], [23.6, .1], [24.1, .34, "ease-in-out"], [24.75, .34], [25.15, 1, "ease-in-out"], [25.36, 1], [25.85, .36, "ease-in-out"]]);
+    const f = 1 / (1 - z / 330); return { pose: [sit, (z + 62) * .40, breath, sin(t * 2.1)], face: [blink, keys(t, [[24.25, 0], [24.32, 1, "ease-out"], [24.44, .9], [24.62, 0, "ease-in-out"]]), keys(t, [[O + 1.35, .20], [O + 1.6, -.35, "ease-in-out"], [O + 1.95, -.30], [O + 2.4, .05, "ease-in-out"], [23.6, -.10, "ease-in-out"], [24.1, 0, "ease-in-out"]]), keys(t, [[O + 2.4, .10], [O + 3.2, .34, "ease-in-out"]])], set: [x, z, turn, lean], roll_: 0, rect: [x * f - 18 + ((t * 480 * .618) % 1 - .5) * .05, 125 - 110.6 * f - 6 + ((t * 480 * .755) % 1 - .5) * .05, ...RECT] };
+  }
+  function draw(t) {
+    if (gl.isContextLost()) throw new Error("the graphics card was taken away");
+    words(t); const wall = wallAt(t), dusk = soft(ramp(t, 12, 23));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, G.f); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); ground({ wall }); all();
+    const hangs = (p, at, extra = {}) => { const [x, y, s] = at; tile({ tint: p.on.c, relief: p.on.r, uv: p.uv, part_: p.box, cm: p.cm, hang: at, wall, turn: [1, 0, 0], pivot: [0, 0, 0, 0], home: [(x - wall[0]) / wall[2], (wall[1] - y) / wall[2]], lamp: 1, blind: 0, solid: 0, tiltx: 0, crisp: 0, ...extra }); quad(); };
+    for (const d of DOORS) {
+      const go = leaving(d, t); if (go >= 1) continue; const at = place(d, t); if (at[0] < -60 * at[2] || at[0] > W + 60 * at[2] || at[1] < 0 || at[1] - 210 * at[2] > BASE) continue;
+      const lamp = d.leaves > 3 ? 1 : 1 - soft((t - d.goes + .12) / .16), px = at[2], list = [wide[d.i], ...(spots.get(d.i) || [])], p = list.find((q) => q.s >= px * .92) || list[list.length - 1], tiltx = (d.seed - .5) * .035;
+      if (d === LAST && t > SLIDES[3].at) {
+        const near = px > 6.05 ? 1 : 0, [lf, fr] = near ? big : leaf, a = -(d.hinge) * -SWING * keys(t, [[OPEN, 0], [OPEN + .22, .05, "ease-in"], [OPEN + 1.35, 1.05, "cubic-bezier(.3,0,.2,1)"], [OPEN + 1.9, 1, "ease-in-out"]]);
+        if (a !== 0) { hall({ hang: at, part_: [-35, 13, 35, 182], turn: [1, 0, 0], pivot: [0, 0, 0, 0], sun: sunAt(t), warm: mix(1.5, 2.1, soft(ramp(t, 12, 23))), throw_: (t * 240 * .618) % 1, guest: guestAt(t) }); quad(); } hangs(lf, at, { turn: [cos(a), sin(a), 0], pivot: [d.hinge * 34, 0, 0, 0], tiltx, crisp: near * 2 * +(a !== 0) }); hangs(fr, at, { crisp: near * +(a !== 0) }); continue;
+      }
+      if (!go) { hangs(p, at, { lamp, tiltx }); continue; }
+      cave({ hang: at, part_: [-56, 0, 56, 210], turn: [1, 0, 0], pivot: [0, 0, 0, 0], lamp: d.way === "blind" ? 0 : sin(PI * clamp(go * 1.15)) }); if (d.way !== "blind") quad();
+      if (d.way === "blind") { hangs(p, at, { lamp, solid: 1, blind: swung(d, go) }); continue; }
+      const a = PI * swung(d, go) * d.sense;
+      hangs(p, at, { lamp, solid: 1, turn: [cos(a), sin(a), d.way === "over" ? 1 : 0], pivot: [0, 105, 0, 0], tiltx });
+    }
+    const [hx, hy, hs] = place(LAST, t), his = t > OPEN + .7 && catAt(t);
+    foot({ words: bandTex, press: max(...REMARKS.map((r) => ramp(t, r.ring - .10, r.ring) * (1 - ramp(t, r.ring + .10, r.ring + .24)))) }); gl.depthFunc(gl.ALWAYS); all(); gl.depthFunc(gl.LEQUAL);
+    G.mip(); gl.disable(gl.DEPTH_TEST);
+
+    // The sun goes down while one remembers
+    const sun = sunAt(t);
+    const open = t > OPEN ? keys(t, [[OPEN, 0], [OPEN + 1.3, 1, "ease-out"]]) : 0;
+    const S = { sun, sunny: [mix(2.35, 2.55, dusk), mix(1.62, 1.28, dusk), mix(.96, .50, dusk)], sky: [mix(.24, .135, dusk), mix(.30, .20, dusk), mix(.43, .35, dusk)] };
+    if (his) drawCat(his, { ...S, shade: .92, lampOn: 1 });
+    gl.bindFramebuffer(gl.FRAMEBUFFER, seenF); gl.viewport(0, 0, W, H); light({ branch: soft(ramp(t, 19.2, 22.5)), ...(his || { pose: [0, 0, 0, 0], face: [0, 0, 0, 0], set: [0, 0, 0, 0], roll_: 0 }), ...S, catOn: his ? 1 : 0, throw_: (t * 240 * .618) % 1, tint: G.c, relief: G.r, leaves, reach: min(620, 90 * wall[2] + 40), warm: mix(1.5, 2.1, dusk), sway: sin(t * .9) + .4 * sin(t * 2.3), wz: wall[2], foot_: [wall[0], wall[1]], door: [hx, H - hy, hs, 0], gleam: [hx + 25 * hs, H - hy + 40 * hs, open, soft(ramp(t, 3.4, 9)) * mix(.72, .62, dusk)] }); all();
+    if (his) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); laid({ c: him.c, z: him.z, relief: G.r, rect: his.rect, door: [hx, H - hy, hs], size: HIS }); all(); gl.disable(gl.BLEND); }
+    gl.bindTexture(gl.TEXTURE_2D, seen); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); film({ seen, seed: floor(t * stage.fps + .01) % 97 + 1, bloom: .35 }); all(); gl.finish();
+    const one = new Uint8Array(4); gl.readPixels(120, 60, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); if (gl.isContextLost() || one[0] + one[1] + one[2] < 3) throw new Error("a black frame");
+  }
+  stage.draw(draw);
+
+  // ---------------------------------------------------------------- what is heard: every door that goes, from the same table
+
+  stage.score((audio) => {
+    const RATE = audio.sampleRate, any = dice(23), END = stage.duration;
+    const gain = (v, to) => { const g = audio.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, filter = (type, f, q, to) => { const b = audio.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; };
+    const cap = audio.createWaveShaper(); cap.curve = Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048 - 1) * 3, a = abs(x); return Math.sign(x) * (a < .45 ? a : .45 + .34 * Math.tanh((a - .45) / .34)); }); cap.connect(audio.destination); const all = gain(1.62 / 3, cap);
+    const make = (sec, f) => { const b = audio.createBuffer(1, Math.ceil(RATE * sec), RATE), d = b.getChannelData(0); let low = 0, lower = 0; for (let i = 0; i < d.length; i++) { const n = any() * 2 - 1; low += (n - low) * .30; lower += (low - lower) * .06; d[i] = f(i / RATE, n, low, lower); } return b; };
+    const street = audio.createConvolver(); { const b = audio.createBuffer(2, RATE * 1.3, RATE); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let l = 0; for (let i = 0; i < d.length; i++) { l += (any() * 2 - 1 - l) * .4; const t = i / RATE; d[i] = l * exp(-t * 6) * min(1, t * 90) * .5; } } street.buffer = b; } street.connect(gain(.34, all));
+    const play = (buffer, at, v, side = 0, speed = 1, to = all) => { const s = audio.createBufferSource(), p = audio.createStereoPanner(); s.buffer = buffer; s.playbackRate.value = speed; p.pan.value = side; const g = gain(v, p); s.connect(g); p.connect(to); if (to === all) p.connect(street); s.start(max(0, at)); };
+    // A latch; a door that falls to; a slat; a key.
+    const latch = make(.09, (t, n) => n * exp(-t * 420) * .8 + sin(TAU * 2350 * t) * exp(-t * 150) * .28 + (t > .028 ? (n * exp(-(t - .028) * 500) * .55 + sin(TAU * 1710 * t) * exp(-(t - .028) * 140) * .22) : 0));
+    const thud = [0, 1, 2, 3].map((k) => { const f = [74, 98, 124, 147][k]; return make(.42, (t, n, l, w) => sin(TAU * (f * t + 1.1 * (1 - exp(-t * 34)))) * exp(-t * (15 + 3 * k)) * .85 + l * exp(-t * 70) * .8 + w * exp(-t * 18) * 1.6 + sin(TAU * f * 3.76 * t) * exp(-t * 48) * .16); });
+    const slat = make(.03, (t, n, l) => (l * .8 + sin(TAU * 940 * t) * .3) * exp(-t * 210)), keyed = make(.05, (t, n, l) => (l * .7 + sin(TAU * 620 * t) * .22 + sin(TAU * 1490 * t) * .10) * exp(-t * 160));
+    for (const d of DOORS) if (d.leaves < 9) { const side = clamp((hung[d.leaves].get(d.i)[0] - 960) / 1150, -.85, .85), v = [.040, .10, .24, .80][d.leaves], beat = d.tick % 4, deep = d.leaves === 3 ? 0 : beat === 0 ? 0 : beat === 2 ? 1 : 2 + (d.i % 2);
+      play(latch, d.goes, v * .42, side, .85 + .3 * d.seed); if (d.way === "blind") { for (let i = 0; i < 9; i++) play(slat, d.goes + d.takes * (.18 + .066 * i), v * .5, side, .8 + .05 * i); play(thud[2], d.goes + d.takes * .82, v * .5, side, 1.2); } else play(thud[deep], d.goes + d.takes * (d.leaves === 3 ? .82 : .72), v, side, .97 + .06 * d.seed); }
+    // The bell: brass, struck once for every remark, each time a step lower
+    const bell = (at, f, v) => { for (const [m, a, l] of [[1, .5, .55], [2.01, .30, .34], [2.76, .26, .22], [5.4, .16, .09], [8.9, .08, .03]]) { const o = audio.createOscillator(), g = gain(0, all); g.connect(street); o.frequency.value = f * m; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(a * v, at + .002); g.gain.setTargetAtTime(0, at + .002, l); o.connect(g); o.start(at); o.stop(min(END, at + 3.5)); } play(latch, at - .06, .22, .5, .6); };
+    REMARKS.forEach((r, k) => bell(r.ring, 440 * 2 ** ([12, 9, 7, 5][k] / 12), .30));
+    for (const r of typed) for (const at of r.at) play(keyed, at, .34 + .12 * any(), -.15, .9 + .25 * any());
+    // On their rails: a roll, and small stops as they arrive
+    const hiss = make(4, (t, n) => n), roll = (from, to, v) => { const s = audio.createBufferSource(), g = gain(0, all); s.buffer = hiss; s.loop = true; s.connect(filter("lowpass", 260, .8, g)); g.gain.setValueAtTime(0, from); g.gain.linearRampToValueAtTime(v, from + (to - from) * .4); g.gain.linearRampToValueAtTime(0, to); s.start(from); s.stop(to); };
+    SLIDES.forEach((m, k) => { roll(m.at, m.at + m.takes, .20); if (k < 3) for (let i = 0; i < [8, 5, 2][k]; i++) play(thud[3], m.at + m.takes * .74 + i * BEAT * .5, [.10, .16, .30][k], (any() - .5) * 1.2, 1.25); }); roll(PUSH[0], PUSH[1], .14); for (const [at] of STEPS.slice(1)) { play(thud[0], at, .55); play(latch, at, .30); }
+    // The street: air, and sparrows
+    { const s = audio.createBufferSource(), g = gain(.045, all); s.buffer = hiss; s.loop = true; s.connect(filter("lowpass", 700, .3, g)); g.gain.setTargetAtTime(0, END - .5, .15); s.start(0); }
+    for (const [at, n, side] of [[.25, 4, .6], [5.55, 3, -.6], [14.8, 2, .5], [18.6, 5, -.5], [19.4, 3, .7]]) for (let i = 0, t = at; i < n; i++, t += .11 + .07 * any()) { const o = audio.createOscillator(), g = gain(0, all), f = 3500 + 900 * any(); g.connect(street); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * (any() < .5 ? .78 : 1.2), t + .05); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.030, t + .01); g.gain.setTargetAtTime(0, t + .03, .015); o.connect(g); o.start(t); o.stop(t + .2); }
+    // One lock turns; one hinge complains
+    play(latch, LOCK, .75, .1, .62); play(latch, LOCK + .19, .55, .1, .7); play(thud[1], LOCK + .43, .85, .1, 1.35); play(latch, LOCK + .43, .9, .1, .5); play(latch, OPEN, .5, .1, .8);
+    const creak = make(1.5, (() => { let ph = 0, next = 0, amp = 0; return (t) => { ph += 1 / RATE; if (ph > next) { ph = 0; next = 1 / (46 + 60 * t + 26 * sin(t * 7)) * (.8 + .4 * any()); amp = .6 + .4 * any(); } return (sin(TAU * 830 * ph) * .5 + sin(TAU * 1370 * ph) * .35 + sin(TAU * 2210 * ph) * .2) * exp(-ph * 420) * amp * sin(PI * clamp(t / 1.45)) ** 1.3; }; })()); play(creak, OPEN + .02, .16, .1);
+    // From the hall, a piano that somebody is learning on: muffled until the door is open
+    const door = filter("lowpass", 240, .5, all); door.connect(street); door.frequency.setValueAtTime(240, OPEN); door.frequency.exponentialRampToValueAtTime(4200, OPEN + 1.5);
+    const note = (at, n, v, long = .5) => { const f = 440 * 2 ** ((n - 69) / 12); for (const [m, a, l] of [[1, .62, 1], [2.001, .26, .6], [3.004, .12, .4], [4.01, .06, .25]]) for (const off of [-.8, .9]) { const o = audio.createOscillator(), g = gain(0, door); o.frequency.value = f * m + off; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(a * v * .5, at + .006); g.gain.setTargetAtTime(0, at + .01, long * l); o.connect(g); o.start(at); o.stop(min(END, at + 3)); } play(slat, at, v * .12, .1, .5, door); };
+    const Q = .262, T0 = OPEN + .12; for (const [q, n, v] of [[0, 69, .8], [1, 74, .8], [2, 76, .8], [3, 78, 1], [5, 76, .8], [6, 74, .85], [8, 71, .9], [9, 74, .8], [11, 69, .95], [13, 67, .85], [14, 71, .8], [15.15, 69, .85], [16.5, 74, 1]]) note(T0 + q * Q, n, v * .21, .55); for (const [q, n] of [[0, 50], [3, 57], [6, 55], [8, 59], [11, 54], [13, 52], [14.9, 57], [16.55, 50], [16.6, 62]]) note(T0 + q * Q, n, .14, .8);
+    // He is pleased
+    const purr = make(2.4, (t, n, l, w) => { const b = (t * 25.5) % 1; return (w * 3.2 + l * .25) * exp(-b * 5) * (.6 + .4 * sin(TAU * t / 1.15 - 1)) * min(1, t * 2.5, (2.4 - t) * 4); }); play(purr, 23.6, .34, .1);
+    all.gain.setValueAtTime(1.62 / 3, END - .35); all.gain.linearRampToValueAtTime(0, END - .02);
+  });
+</script>
