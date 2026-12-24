@@ -574,6 +574,9 @@ Small pieces that work in any design.
 - Words as a slide in a lamp: one picture makes the shadows on the table, the light on the cup and the shafts in the
   air over each letter, in a small path tracer: `she-would-know`, `gobo` and `thrown`.
 - A hand and pen seen only as their shadow, sharp at the nib and softer the higher it is: `she-would-know`, `hands`.
+- A painted table top that a lamp rakes: one still picture that holds how pale it is and which way it slopes, sent to
+  the graphics card once and lit anew on every frame: `she-would-know`, `wood` and `table`. A folded sheet that stands off
+  the table and shades it: `lift` and `letter`.
 - The text on the screen is the only lamp of a room: `last-two-here`, `lit` and `lampAt`.
 - The lamps go down for a big camera move, so that one lit thing is seen first and a hundred white sheets do not flicker
   past: `one-cat`, `lit`.
