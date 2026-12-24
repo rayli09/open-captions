@@ -6,6 +6,7 @@
 #import <ImageIO/ImageIO.h>
 #import <VideoToolbox/VideoToolbox.h>
 #include <mach/mach_time.h>
+#include <objc/runtime.h>
 
 static NSString *text(const uint8_t *p, size_t n) { return [[NSString alloc] initWithBytes:p length:n encoding:NSUTF8StringEncoding]; }
 int wrong(NSString *what) { fprintf(stderr, "%s\n", what.UTF8String); return -1; }
@@ -126,18 +127,8 @@ static NSArray *shape(NSArray *list, double size, NSString *s, double gap, doubl
   if (!CGRectIsNull(ink)) { out[3] = @(CGRectGetMinX(ink)); out[4] = @(CGRectGetMaxX(ink)); out[5] = @(CGRectGetMaxY(ink)); out[6] = @(-CGRectGetMinY(ink)); }
   CFRelease(font); return out;
 }
-// A letter's outline, 64 units to the em as Skia keeps it in single precision, y down: the numbers canvas.js uses for paths.
-struct Sink { float *out; size_t room, n; };
-static void add(struct Sink *s, int verb, const CGPoint *p, int points) {
-  if (s->n + 1 + 2 * points <= s->room) { s->out[s->n] = verb; for (int i = 0; i < points; i++) { s->out[s->n + 1 + 2 * i] = p[i].x * .064; s->out[s->n + 2 + 2 * i] = -p[i].y * .064; } }
-  s->n += 1 + 2 * points;
-}
-static void each(void *info, const CGPathElement *e) { static const int points[] = {1, 1, 2, 3, 0}; add(info, e->type, e->points, points[e->type]); }
-int64_t mac_outline(int f, uint32_t glyph, float *out, size_t room) {
-  CGPathRef path = CTFontCreatePathForGlyph(faces[f], glyph, NULL); struct Sink s = {out, room, 0};
-  if (path) { CGPathApply(path, &s, each); CGPathRelease(path); }
-  return s.n;
-}
+// A face as Core Text has it: Skia makes its typeface of it.
+const void *mac_face(int f) { return faces[f]; }
 
 // ---- The page ----
 static NSString *stills; static double fps_;
@@ -148,10 +139,10 @@ static JSValueRef submit(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t
   JSObjectRef o = (JSObjectRef)v[0]; const float *list = (float *)((char *)JSObjectGetTypedArrayBytesPtr(c, o, NULL) + JSObjectGetTypedArrayByteOffset(c, o, NULL));
   if (kinora_submit(list, JSObjectGetTypedArrayLength(c, o, NULL)) && !fault) fault = @"the engine could not draw this"; return JSValueMakeUndefined(c);
 }
-int kinora_hit(const float *list, size_t n, float x, float y);
+int kinora_hit(const float *list, size_t n);
 static uint8_t *bytes_of(JSContextRef c, JSValueRef v, size_t *n) { JSObjectRef o = (JSObjectRef)v; *n = JSObjectGetTypedArrayByteLength(c, o, NULL); return (uint8_t *)JSObjectGetTypedArrayBytesPtr(c, o, NULL) + JSObjectGetTypedArrayByteOffset(c, o, NULL); }
 static JSValueRef hit(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) {
-  size_t room; uint8_t *list = bytes_of(c, v[0], &room); return JSValueMakeBoolean(c, kinora_hit((float *)list, room / 4, JSValueToNumber(c, v[1], NULL), JSValueToNumber(c, v[2], NULL)));
+  size_t room; uint8_t *list = bytes_of(c, v[0], &room); return JSValueMakeBoolean(c, kinora_hit((float *)list, room / 4));
 }
 // A part of a canvas as bytes: read(canvas, x, y, w, h, into, plain) and write(canvas, x, y, w, h, from, where in it, bytes a row, plain).
 // Red, green, blue, alpha. plain: not multiplied by alpha, which the canvas's own always are. Beside the canvas there is nothing.
@@ -173,7 +164,6 @@ int mac_page(const uint8_t *dir, size_t dn, const uint8_t *stage_js, size_t sn, 
   page = [JSContext new]; page.exceptionHandler = ^(JSContext *c, JSValue *e) { fault = [NSString stringWithFormat:@"%@ (line %@:%@, %@)", e, e[@"line"], e[@"column"], e[@"stack"]]; };
   JSValue *native = [JSValue valueWithNewObjectInContext:page]; page[@"native"] = native;
   native[@"face"] = ^(NSString *family, int weight, int italic, int caps) { return face(family, weight, italic, caps); };
-  native[@"box"] = ^(int f, double size, int glyph) { CGGlyph g = glyph; CGRect b; CTFontGetBoundingRectsForGlyphs(faces[f], kCTFontOrientationHorizontal, &g, &b, 1); double k = size / CTFontGetSize(faces[f]); return @[@(b.origin.x * k), @(-CGRectGetMaxY(b) * k), @(b.size.width * k), @(b.size.height * k)]; };
   native[@"shape"] = ^(NSArray *f, double size, NSString *t, double gap, double word, int how) { return shape(f, size, t, gap, word, how); };
   native[@"submit"] = [JSValue valueWithJSValueRef:JSObjectMakeFunctionWithCallback(page.JSGlobalContextRef, NULL, submit) inContext:page]; gl_page(native);
   native[@"hit"] = [JSValue valueWithJSValueRef:JSObjectMakeFunctionWithCallback(page.JSGlobalContextRef, NULL, hit) inContext:page];
@@ -203,93 +193,39 @@ int mac_draw(double time, uint32_t *shown) { @autoreleasepool {
 
 // ---- The graphics chip ----
 #define ALIVE 8
-enum { SHEET_W = 4096, SHEET_H = 16384, LETTERS = 4096 };
-typedef struct { uint32_t canvas, width, height, clear, first, count; int32_t source; uint32_t sampled; int32_t x, y; } Pass;   // clear: 2 for a filter
-static id<MTLCommandQueue> queue; static id<MTLRenderPipelineState> edge_way, shape_way, four_way, split_way, mean_way, filter_way; static id<MTLComputePipelineState> plane_way;
-static id<MTLTexture> sheet, letters; static NSMutableDictionary<NSNumber *, id<MTLTexture>> *canvases;
-static id<MTLBuffer> kept[ALIVE]; static size_t kept_n; static int turn; static dispatch_semaphore_t room; static double gpu_time, wait_time; static _Atomic int failed;
-static id<MTLCommandBuffer> work;   // what is drawn and not yet sent off
+static id<MTLCommandQueue> queue; static id<MTLComputePipelineState> plane_way;
+static NSMutableDictionary<NSNumber *, id<MTLTexture>> *canvases;
+static dispatch_semaphore_t room; static double wait_time; static _Atomic int failed;
 id<MTLSharedEvent> drawn; uint64_t sent;
 
-int mac_gpu(const uint8_t *source, size_t n) { @autoreleasepool {
+// device, queue: what Skia is given, so that its work and ours stand in one line.
+// Skia writes its shaders with 16-bit numbers for a Mac's own Metal, but Chrome, which goes through Dawn, has it use 32 bits; a wide blur shows
+// the rounding. So Skia's shaders are made full before they are compiled. Only what the processor fills keeps its layout.
+static IMP as_written;
+static NSRegularExpression *pattern(NSString *p) { return [NSRegularExpression regularExpressionWithPattern:p options:NSRegularExpressionAnchorsMatchLines error:nil]; }
+static NSString *change(NSString *s, NSString *p, NSString *to) { return [pattern(p) stringByReplacingMatchesInString:s options:0 range:NSMakeRange(0, s.length) withTemplate:to]; }
+static NSString *full(NSString *source) {
+  NSMutableArray<NSString *> *kept = [NSMutableArray new]; NSMutableSet<NSArray *> *halves = [NSMutableSet new]; NSMutableString *s = [source mutableCopy];
+  for (NSTextCheckingResult *r in [pattern(@"struct \\w*(?:Data|Uniforms)\\w* \\{[^}]*\\};") matchesInString:source options:0 range:NSMakeRange(0, source.length)].reverseObjectEnumerator) {
+    NSString *b = [source substringWithRange:r.range]; [s replaceCharactersInRange:r.range withString:[NSString stringWithFormat:@"@@%lu@@", kept.count]]; [kept addObject:b];
+    for (NSTextCheckingResult *f in [pattern(@"^\\s*(?:array<)?half(\\d?(?:x\\d)?)(?:, *\\d+>)? (\\w+);") matchesInString:b options:0 range:NSMakeRange(0, b.length)]) [halves addObject:@[[b substringWithRange:[f rangeAtIndex:1]], [b substringWithRange:[f rangeAtIndex:2]]]];
+  }
+  NSString *t = change(change(s, @"\\bhalf(\\d(?:x\\d)?)?\\b", @"float$1"), @"(\\d)h\\b", @"$1f");
+  for (NSArray *f in halves) t = change(t, [NSString stringWithFormat:@"(_globals\\._anonInterface\\d+->(?:\\w+(?:\\[[^\\]]*\\])?\\.)?%@\\b(?:\\[[^\\]]*\\])?)", f[1]], [NSString stringWithFormat:@"float%@($1)", f[0]]);
+  for (NSUInteger i = 0; i < kept.count; i++) t = [t stringByReplacingOccurrencesOfString:[NSString stringWithFormat:@"@@%lu@@", i] withString:kept[i]];
+  return t;
+}
+static id compiled(id self, SEL how, NSString *source, MTLCompileOptions *options, NSError **e) {
+  BOOL skia = [source containsString:@"_globals"] && [source containsString:@"half"];   // ANGLE's come through here too, and stay as they are
+  return ((id(*)(id, SEL, id, id, NSError **))as_written)(self, how, skia ? full(source) : source, options, e);
+}
+int mac_gpu(const uint8_t *source, size_t n, void **device, void **line) { @autoreleasepool {
   gpu = MTLCreateSystemDefaultDevice(); queue = [gpu newCommandQueue]; canvases = [NSMutableDictionary new]; drawn = [gpu newSharedEvent]; room = dispatch_semaphore_create(ALIVE - 1);
   NSError *e; id<MTLLibrary> lib = [gpu newLibraryWithSource:text(source, n) options:nil error:&e]; if (!lib) return wrong(e.localizedDescription);
-  MTLRenderPipelineDescriptor *d = [MTLRenderPipelineDescriptor new];
-  d.vertexFunction = [lib newFunctionWithName:@"edge_vertex"]; d.fragmentFunction = [lib newFunctionWithName:@"edge_fragment"];
-  d.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA16Float; d.colorAttachments[0].blendingEnabled = YES;
-  d.colorAttachments[0].sourceRGBBlendFactor = d.colorAttachments[0].destinationRGBBlendFactor = MTLBlendFactorOne;
-  d.colorAttachments[0].sourceAlphaBlendFactor = d.colorAttachments[0].destinationAlphaBlendFactor = MTLBlendFactorOne;
-  edge_way = [gpu newRenderPipelineStateWithDescriptor:d error:&e]; if (!edge_way) return wrong(e.localizedDescription);
-  d = [MTLRenderPipelineDescriptor new]; d.vertexFunction = [lib newFunctionWithName:@"shape_vertex"]; d.fragmentFunction = [lib newFunctionWithName:@"shape_fragment"];
-  d.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;
-  shape_way = [gpu newRenderPipelineStateWithDescriptor:d error:&e]; if (!shape_way) return wrong(e.localizedDescription);
-  d.vertexFunction = [lib newFunctionWithName:@"all_vertex"]; d.fragmentFunction = [lib newFunctionWithName:@"filter_fragment"]; filter_way = [gpu newRenderPipelineStateWithDescriptor:d error:&e]; if (!filter_way) return wrong(e.localizedDescription);
-  d.vertexFunction = [lib newFunctionWithName:@"shape_vertex"];
-  for (int k = 0; k < 5; k++) d.colorAttachments[k].pixelFormat = MTLPixelFormatBGRA8Unorm;
-  id<MTLRenderPipelineState> __strong *ways[] = {&four_way, &split_way, &mean_way}; NSString *names[] = {@"shape_fragment_four", @"split_fragment", @"mean_fragment"};
-  for (int i = 0; i < 3; i++) {
-    if (i) d.vertexFunction = [lib newFunctionWithName:@"all_vertex"]; d.fragmentFunction = [lib newFunctionWithName:names[i]];
-    for (int k = 0; k < 5; k++) d.colorAttachments[k].writeMask = (k == 4) == (i == 2) ? MTLColorWriteMaskAll : MTLColorWriteMaskNone;
-    *ways[i] = [gpu newRenderPipelineStateWithDescriptor:d error:&e]; if (!*ways[i]) return wrong(e.localizedDescription);
-  }
   plane_way = [gpu newComputePipelineStateWithFunction:[lib newFunctionWithName:@"planes"] error:&e]; if (!plane_way) return wrong(e.localizedDescription);
-  MTLTextureDescriptor *t = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA16Float width:SHEET_W height:SHEET_H mipmapped:NO];
-  t.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead; t.storageMode = MTLStorageModePrivate; sheet = [gpu newTextureWithDescriptor:t];
-  t = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR8Unorm width:LETTERS height:LETTERS mipmapped:NO]; t.storageMode = MTLStorageModeShared; letters = [gpu newTextureWithDescriptor:t];
-  return 0;
+  as_written = method_setImplementation(class_getInstanceMethod(object_getClass(gpu), @selector(newLibraryWithSource:options:error:)), (IMP)compiled);
+  *device = (__bridge void *)gpu; *line = (__bridge void *)queue; return 0;
 } }
-
-// Skia thins or thickens letters by how light their colour is, 0 to 7, as if they were mixed in linear light
-// (SkTMaskGamma_build_correcting_lut in SkMaskGamma.cpp, BSD, see NOTICES).
-static double to_linear(double v) { return v <= .04045 ? v / 12.92 : pow((v + .055) / 1.055, 2.4); }
-static double from_linear(double v) { return v <= .0031308 ? v * 12.92 : 1.055 * pow(v, 1 / 2.4) - .055; }
-const uint8_t *mac_thickness(uint32_t light) {
-  static uint8_t tables[8][256]; static int made; if (made) return tables[light];
-  for (int l = 0; l < 8; l++) { double ink = (l << 5 | l << 2 | l >> 1) / 255., ground = 1 - ink;
-    for (int i = 0; i < 256; i++) { double a = i / 255.; tables[l][i] = lround(255 * (from_linear(to_linear(ink) * a + (1 - a) * to_linear(ground)) - ground) / (ink - ground)); } }
-  made = 1; return tables[light];
-}
-
-// One letter as Skia has macOS draw it: black on white, smoothed, at a quarter of a pixel, its gamma of 2 undone (ported from
-// SkScalerContext_mac_ct.cpp, BSD, see NOTICES). m: its transform, y down. where: left, top, width, height.
-static uint8_t ink[258 * 258];
-// Puts w x h bytes in the letter sheet and gives their place there.
-static int x, y, row;
-int mac_keep(const uint8_t *bytes, int w, int h, int32_t *place, size_t n) {
-  if (x + w > LETTERS) { x = 0; y += row; row = 0; } if (y + h > LETTERS) return 2;
-  [letters replaceRegion:MTLRegionMake2D(x, y, w, h) mipmapLevel:0 withBytes:bytes bytesPerRow:w];
-  place[0] = x; place[1] = y; x += w; row = MAX(row, h); return 0;
-}
-// Empties the letter sheet, once no frame that is still being drawn reads it.
-void mac_new_letters(void) { mac_commit(); for (int i = 1; i < ALIVE; i++) dispatch_semaphore_wait(room, DISPATCH_TIME_FOREVER); for (int i = 1; i < ALIVE; i++) dispatch_semaphore_signal(room); x = y = row = 0; }
-static int ink_of(int f, double size, float a, float b, float c, float d, uint32_t glyph, float sub_x, float sub_y, int32_t *where) {
-  static uint32_t *ground; static CGContextRef draw; enum { N = 320 };
-  if (!draw) { ground = calloc(N * N, 4); CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB(); draw = CGBitmapContextCreate(ground, N, N, 8, N * 4, rgb, kCGBitmapByteOrder32Host | (CGBitmapInfo)kCGImageAlphaNoneSkipFirst); CGColorSpaceRelease(rgb);
-    CGContextSetAllowsFontSubpixelQuantization(draw, false); CGContextSetShouldSubpixelQuantizeFonts(draw, false); CGContextSetAllowsFontSubpixelPositioning(draw, true); CGContextSetShouldSubpixelPositionFonts(draw, true);
-    CGContextSetShouldAntialias(draw, true); CGContextSetShouldSmoothFonts(draw, true); CGContextSetGrayFillColor(draw, 0, 1); }
-  static CTFontRef font; static int font_f = -1; static double font_size; static struct { float a, b, c, d; } font_m;
-  static CGAffineTransform m;
-  if (font_f != f || font_size != size || font_m.a != a || font_m.b != b || font_m.c != c || font_m.d != d) { if (font) CFRelease(font); font = CTFontCreateCopyWithAttributes(faces[f], size, NULL, NULL); font_f = f; font_size = size; font_m.a = a; font_m.b = b; font_m.c = c; font_m.d = d; m = CGAffineTransformMake(a, -b, -c, d, 0, 0); }
-  CGGlyph g = glyph; CGRect box; CTFontGetBoundingRectsForGlyphs(font, kCTFontOrientationHorizontal, &g, &box, 1); box = CGRectApplyAffineTransform(box, m);
-  if (CGRectIsEmpty(box)) { memset(where, 0, 16); return 0; }
-  int left = floor(box.origin.x) - 1, top = floor(-CGRectGetMaxY(box)) - 1, right = ceil(CGRectGetMaxX(box) + sub_x) + 1, foot = ceil(-box.origin.y + sub_y) + 1, w = right - left, h = foot - top;
-  if (w > 258 || h > 258) return 1;                                  // too large for a letter: draw its outline
-  memset(ground, 255, N * N * 4); CGContextSetTextMatrix(draw, m);
-  CGPoint p = CGPointApplyAffineTransform(CGPointMake(-left + sub_x, foot - sub_y), CGAffineTransformInvert(m));
-  CTFontDrawGlyphs(font, &g, &p, 1, draw);
-  for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { int v = (ground[(N - h + j) * N + i] >> 8) & 255; ink[j * w + i] = 255 - (v * v + 127) / 255; }
-  where[0] = left; where[1] = top; where[2] = w; where[3] = h; return 0;
-}
-// A letter in the letter sheet, as thick as its colour's lightness asks. where: x y in the sheet, left, top, width, height.
-int mac_letter(int f, double size, float a, float b, float c, float d, uint32_t glyph, uint32_t light, float sub_x, float sub_y, int32_t *where, size_t wn) {
-  int no = ink_of(f, size, a, b, c, d, glyph, sub_x, sub_y, where + 2), n = where[4] * where[5]; if (no || !n) return no;
-  const uint8_t *thick = mac_thickness(light); for (int i = 0; i < n; i++) ink[i] = thick[ink[i]];
-  return mac_keep(ink, where[4], where[5], where, wn);
-}
-// A letter's ink itself. where: left, top, width, height. Gives 1 if it is too large.
-int mac_ink(int f, double size, float a, float b, float c, float d, uint32_t glyph, float sub_x, float sub_y, uint8_t *out, size_t room, int32_t *where, size_t wn) {
-  int no = ink_of(f, size, a, b, c, d, glyph, sub_x, sub_y, where); if (!no) memcpy(out, ink, MIN(room, (size_t)where[2] * where[3])); return no;
-}
 
 // ---- The video ----
 static AVAssetWriter *writer; static AVAssetWriterInput *track; static AVAssetWriterInputPixelBufferAdaptor *into; static CVMetalTextureCacheRef cache;
@@ -324,65 +260,27 @@ static id<MTLTexture> made(uint32_t number, uint32_t w, uint32_t h, MTLPixelForm
 }
 id<MTLTexture> canvas(uint32_t number, uint32_t w, uint32_t h) { return made(number, w, h, MTLPixelFormatBGRA8Unorm); }
 id<MTLTexture> gl_canvas(uint32_t number, uint32_t w, uint32_t h) { return made(number, w, h, MTLPixelFormatRGBA8Unorm); }
-// Four colours a pixel, which are never written to memory.
-static NSArray<id<MTLTexture>> *four(NSUInteger w, NSUInteger h) {
-  static NSMutableDictionary<NSNumber *, NSArray *> *made; if (!made) made = [NSMutableDictionary new];
-  NSNumber *key = @(w << 32 | h); if (made[key]) return made[key];
-  MTLTextureDescriptor *d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm width:w height:h mipmapped:NO]; d.usage = MTLTextureUsageRenderTarget; d.storageMode = MTLStorageModeMemoryless;
-  return made[key] = @[[gpu newTextureWithDescriptor:d], [gpu newTextureWithDescriptor:d], [gpu newTextureWithDescriptor:d], [gpu newTextureWithDescriptor:d]];
+// A canvas's texture for Skia; w 0: as it is.
+void *mac_texture(uint32_t number, uint32_t w, uint32_t h) { return (__bridge void *)canvas(number, w, h); }
+void mac_size(uint32_t number, uint32_t *size) { id<MTLTexture> t = canvases[@(number)]; size[0] = (uint32_t)t.width; size[1] = (uint32_t)t.height; }
+// What is sent to the queue after this waits until all of WebGL's work so far is done.
+void mac_await(void) {
+  if (gl_sent <= gl_awaited) return;
+  gl_awaited = gl_sent; id<MTLCommandBuffer> b = [queue commandBuffer]; [b encodeWaitForEvent:gl_drawn value:gl_sent]; [b commit];
 }
-// Work on the chip that is still open. WebGL's own is waited for first.
-static id<MTLCommandBuffer> opened(void) {
-  if (!work) { double t = mac_now(); dispatch_semaphore_wait(room, DISPATCH_TIME_FOREVER); wait_time += mac_now() - t; turn = (turn + 1) % ALIVE; kept_n = 0; work = [queue commandBuffer]; }
-  if (gl_sent > gl_awaited) { gl_awaited = gl_sent; [work encodeWaitForEvent:gl_drawn value:gl_sent]; }
-  return work;
+int kinora_flush(void);   // main.rs: Skia hands its drawing to the queue
+static id<MTLCommandBuffer> opened(void) { if (kinora_flush()) failed = 1; mac_await(); return [queue commandBuffer]; }
+static void close_(id<MTLCommandBuffer> b, BOOL frame) {
+  [b encodeSignalEvent:drawn value:++sent];
+  [b addCompletedHandler:^(id<MTLCommandBuffer> w) { if (w.error) { wrong(w.error.description); failed = 1; } if (frame) dispatch_semaphore_signal(room); }];
+  [b commit];
 }
-void mac_commit(void) {
-  if (!work) return;
-  [work encodeSignalEvent:drawn value:++sent];
-  [work addCompletedHandler:^(id<MTLCommandBuffer> w) { if (w.error) { wrong(w.error.description); failed = 1; } gpu_time += w.GPUEndTime - w.GPUStartTime; dispatch_semaphore_signal(room); }];
-  [work commit]; work = nil;
-}
-// Numbers for the chip, kept until its work is done. from: where they begin in the buffer.
-static id<MTLBuffer> fill(const void *p, size_t n, size_t *from) {
-  if (kept[turn].length < kept_n + n) { kept[turn] = [gpu newBufferWithLength:(kept_n + n) * 2 + 4096 options:MTLResourceStorageModeShared]; kept_n = 0; }
-  *from = kept_n; memcpy((char *)kept[turn].contents + kept_n, p, n); kept_n = (kept_n + n + 255) & ~255; return kept[turn];
-}
-// What the engine made of a list: the edges, the shapes. edges: 12 numbers each. shapes: 52 each.
-int mac_submit(const float *edges, size_t en, const float *shapes, size_t sn, const uint32_t *passes, size_t pn, const float *paints, size_t an, uint32_t used) { @autoreleasepool {
-  if (failed) return wrong(@"a frame failed");
-  opened(); size_t ef, sf, pf; id<MTLBuffer> eb = fill(edges, en * 4, &ef), sb = fill(shapes, sn * 4, &sf), pb = fill(paints, an * 4, &pf);
-  if (used) {
-    MTLRenderPassDescriptor *d = [MTLRenderPassDescriptor new]; d.colorAttachments[0].texture = sheet; d.colorAttachments[0].loadAction = MTLLoadActionClear; d.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0); d.colorAttachments[0].storeAction = MTLStoreActionStore; d.renderTargetWidth = SHEET_W; d.renderTargetHeight = used;
-    id<MTLRenderCommandEncoder> r = [work renderCommandEncoderWithDescriptor:d]; float size[2] = {SHEET_W, used}; [r setRenderPipelineState:edge_way]; [r setVertexBuffer:eb offset:ef atIndex:0]; [r setVertexBytes:size length:8 atIndex:1];
-    if (en) [r drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4 instanceCount:en / 12]; [r endEncoding];
-  }
-  const Pass *p = (const Pass *)passes; size_t n = pn * 4 / sizeof(Pass);
-  for (size_t i = 0; i < n;) {
-    if (!p[i].clear && !p[i].count) { i++; continue; }
-    if (p[i].clear == 2) {
-      MTLRenderPassDescriptor *d = [MTLRenderPassDescriptor new]; d.colorAttachments[0].texture = canvas(p[i].canvas, p[i].width, p[i].height); d.colorAttachments[0].loadAction = MTLLoadActionDontCare; d.colorAttachments[0].storeAction = MTLStoreActionStore;
-      id<MTLRenderCommandEncoder> r = [work renderCommandEncoderWithDescriptor:d]; [r setRenderPipelineState:filter_way]; [r setFragmentBuffer:pb offset:pf + p[i].first * 4 atIndex:0]; [r setFragmentTexture:canvases[@(p[i].source)] atIndex:0]; [r drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3]; [r endEncoding];
-      i++; continue;
-    }
-    size_t end = i, k; int sampled = 0; do sampled |= p[end++].sampled; while (end < n && p[end].canvas == p[i].canvas && !p[end].clear && p[end].x == p[i].x && p[end].y == p[i].y);
-    id<MTLTexture> to = canvas(p[i].canvas, p[i].width, p[i].height); MTLRenderPassDescriptor *d = [MTLRenderPassDescriptor new];
-    MTLRenderPassColorAttachmentDescriptor *c = d.colorAttachments[sampled ? 4 : 0]; c.texture = to; c.storeAction = MTLStoreActionStore; c.loadAction = p[i].clear ? MTLLoadActionClear : MTLLoadActionLoad; c.clearColor = MTLClearColorMake(0, 0, 0, 0);
-    if (sampled) for (k = 0; k < 4; k++) { c = d.colorAttachments[k]; c.texture = four(to.width, to.height)[k]; c.storeAction = MTLStoreActionDontCare; c.loadAction = p[i].clear ? MTLLoadActionClear : MTLLoadActionDontCare; c.clearColor = MTLClearColorMake(0, 0, 0, 0); }
-    id<MTLRenderCommandEncoder> r = [work renderCommandEncoderWithDescriptor:d]; float size[4] = {to.width, to.height, p[i].x, p[i].y};
-    if (sampled && !p[i].clear) { [r setRenderPipelineState:split_way]; [r drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3]; }
-    [r setRenderPipelineState:sampled ? four_way : shape_way]; [r setVertexBuffer:sb offset:sf atIndex:0]; [r setVertexBytes:size length:16 atIndex:1]; [r setFragmentBytes:size length:16 atIndex:2]; [r setFragmentBuffer:sb offset:sf atIndex:0]; [r setFragmentBuffer:pb offset:pf atIndex:1]; [r setFragmentTexture:sheet atIndex:0]; [r setFragmentTexture:letters atIndex:1];
-    for (k = i; k < end; k++) { if (p[k].source >= 0) [r setFragmentTexture:canvases[@(p[k].source)] atIndex:2]; if (p[k].count) [r drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4 instanceCount:p[k].count baseInstance:p[k].first]; }
-    if (sampled) { [r setRenderPipelineState:mean_way]; [r drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3]; }
-    [r endEncoding]; i = end;
-  }
-  return 0;
-} }
+void mac_commit(void) { close_(opened(), NO); }
 void mac_read(uint32_t number, int x, int y, int w, int h, uint8_t *out, int plain) { @autoreleasepool {
   id<MTLTexture> t = canvases[@(number)]; memset(out, 0, (size_t)w * h * 4); int l = MAX(0, x), up = MAX(0, y), r = MIN(x + w, (int)t.width), d = MIN(y + h, (int)t.height), wide = r - l, high = d - up; if (!t || wide <= 0 || high <= 0) return;
   id<MTLBuffer> b = [gpu newBufferWithLength:(size_t)wide * high * 4 options:MTLResourceStorageModeShared]; id<MTLCommandBuffer> mine = opened(); id<MTLBlitCommandEncoder> k = [mine blitCommandEncoder];
   [k copyFromTexture:t sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(l, up, 0) sourceSize:MTLSizeMake(wide, high, 1) toBuffer:b destinationOffset:0 destinationBytesPerRow:wide * 4 destinationBytesPerImage:(size_t)wide * high * 4]; [k endEncoding];
-  mac_commit(); [mine waitUntilCompleted]; int red = t.pixelFormat == MTLPixelFormatBGRA8Unorm ? 2 : 0;
+  close_(mine, NO); [mine waitUntilCompleted]; int red = t.pixelFormat == MTLPixelFormatBGRA8Unorm ? 2 : 0;
   for (int j = 0; j < high; j++) { const uint8_t *p = (const uint8_t *)b.contents + (size_t)j * wide * 4; uint8_t *q = out + ((size_t)(j + up - y) * w + l - x) * 4;
     for (int i = 0; i < wide; i++, p += 4, q += 4) { uint8_t c[4] = {p[red], p[1], p[2 - red], p[3]}; if (plain && c[3] < 255) for (int n = 0; n < 3; n++) c[n] = c[3] ? MIN(255, (int)(c[n] * (255.f / c[3]) + .5f)) : 0; memcpy(q, c, 4); } }
 } }
@@ -390,17 +288,17 @@ void mac_write(uint32_t number, int x, int y, int w, int h, const uint8_t *from,
   id<MTLTexture> t = canvases[@(number)]; if (!t || x < 0 || y < 0 || x + w > (int)t.width || y + h > (int)t.height) return; int red = t.pixelFormat == MTLPixelFormatBGRA8Unorm ? 2 : 0;
   id<MTLBuffer> b = [gpu newBufferWithLength:(size_t)w * h * 4 options:MTLResourceStorageModeShared]; uint8_t *q = b.contents;
   for (int j = 0; j < h; j++) { const uint8_t *p = from + (size_t)j * row; for (int i = 0; i < w; i++, p += 4, q += 4) { int a = p[3]; for (int n = 0; n < 3; n++) q[n == 1 ? 1 : n == 0 ? red : 2 - red] = plain && a < 255 ? (int)(p[n] * (a / 255.f) + .5f) : p[n]; q[3] = a; } }
-  id<MTLBlitCommandEncoder> k = [opened() blitCommandEncoder]; [k copyFromBuffer:b sourceOffset:0 sourceBytesPerRow:w * 4 sourceBytesPerImage:(size_t)w * h * 4 sourceSize:MTLSizeMake(w, h, 1) toTexture:t destinationSlice:0 destinationLevel:0 destinationOrigin:MTLOriginMake(x, y, 0)]; [k endEncoding];
+  id<MTLCommandBuffer> mine = opened(); id<MTLBlitCommandEncoder> k = [mine blitCommandEncoder]; [k copyFromBuffer:b sourceOffset:0 sourceBytesPerRow:w * 4 sourceBytesPerImage:(size_t)w * h * 4 sourceSize:MTLSizeMake(w, h, 1) toTexture:t destinationSlice:0 destinationLevel:0 destinationOrigin:MTLOriginMake(x, y, 0)]; [k endEncoding]; close_(mine, NO);
 } }
 // A canvas becomes a frame of the video, or a picture in the folder.
 int mac_show(int64_t frame, uint32_t shown) { @autoreleasepool {
-  id<MTLTexture> made = canvases[@(shown)]; opened(); id<MTLCommandBuffer> mine = work;
-  if (stills) { mac_commit(); [mine waitUntilCompleted]; save(made, [stills stringByAppendingPathComponent:[NSString stringWithFormat:@"%05lld.png", frame]]); return 0; }
+  double t0 = mac_now(); dispatch_semaphore_wait(room, DISPATCH_TIME_FOREVER); wait_time += mac_now() - t0; id<MTLCommandBuffer> mine = opened(); id<MTLTexture> made = canvases[@(shown)];
+  if (stills) { close_(mine, YES); [mine waitUntilCompleted]; save(made, [stills stringByAppendingPathComponent:[NSString stringWithFormat:@"%05lld.png", frame]]); return 0; }
   CVPixelBufferRef image = NULL; CVMetalTextureRef light = NULL, tint = NULL;
   if (CVPixelBufferPoolCreatePixelBuffer(NULL, into.pixelBufferPool, &image)) return wrong(@"no room for a frame of video"); size_t w = CVPixelBufferGetWidth(image), h = CVPixelBufferGetHeight(image);
   CVMetalTextureCacheCreateTextureFromImage(NULL, cache, image, NULL, MTLPixelFormatR8Unorm, w, h, 0, &light); CVMetalTextureCacheCreateTextureFromImage(NULL, cache, image, NULL, MTLPixelFormatRG8Unorm, w / 2, h / 2, 1, &tint);
   id<MTLComputeCommandEncoder> c = [mine computeCommandEncoder]; [c setComputePipelineState:plane_way]; [c setTexture:made atIndex:0]; [c setTexture:CVMetalTextureGetTexture(light) atIndex:1]; [c setTexture:CVMetalTextureGetTexture(tint) atIndex:2]; [c dispatchThreads:MTLSizeMake(w / 2, h / 2, 1) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)]; [c endEncoding];
-  mac_commit();
+  close_(mine, YES);
   dispatch_async(order, ^{ @autoreleasepool {
     [mine waitUntilCompleted]; double t = mac_now(); while (!track.readyForMoreMediaData) usleep(200);
     if (![into appendPixelBuffer:image withPresentationTime:CMTimeMakeWithSeconds(frame / fps_, 90000)]) { wrong(writer.error.description); failed = 1; }
@@ -408,9 +306,9 @@ int mac_show(int64_t frame, uint32_t shown) { @autoreleasepool {
   } });
   return failed ? wrong(@"a frame failed") : 0;
 } }
-// times: waiting for a free slot, the chip's drawing, the writer's queue, the last frames of video.
+// times: waiting for a free slot, the writer's queue, the last frames of video.
 int mac_finish(double *times, size_t n) {
   double t = mac_now(); dispatch_sync(order, ^{}); if (saving) dispatch_group_wait(saving, DISPATCH_TIME_FOREVER);
   if (writer) { [track markAsFinished]; dispatch_semaphore_t done = dispatch_semaphore_create(0); [writer finishWritingWithCompletionHandler:^{ dispatch_semaphore_signal(done); }]; dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER); if (writer.status != AVAssetWriterStatusCompleted) return wrong(writer.error.description); }
-  times[0] = wait_time; times[1] = gpu_time; times[2] = write_time; times[3] = mac_now() - t; return failed ? -1 : 0;
+  times[0] = wait_time; times[1] = write_time; times[2] = mac_now() - t; return failed ? -1 : 0;
 }

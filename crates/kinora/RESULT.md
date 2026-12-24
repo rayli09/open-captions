@@ -16,14 +16,29 @@ finished-video times. `oc` keeps Chrome until the user says otherwise.
 | styles and layout | styles and boxes written (`src/css.js`, `src/layout.js`), never run; drawing of boxes and SVG missing |
 | footage, pictures, font files, data files, sound | not begun |
 
-**The proof does not exit 0 on fresh random drawings.** Hand drawings (56), WebGL (29), paints (53), veils (44), lines (42), values (775), videos,
-kept drawings (149), all 4,546 frames of the three pages and the faults put back pass. Fresh random drawings fail a little: 7 pictures
-of 2,700 (seeds from 610000), then after fixes 1 of 3,000 (700000) and 3 of 3,000 (710000). All are a few pixels on edges, but beyond the
-agreed faint limits. Each fix uncovers another rare meeting of shapes.
+**Skia draws, as in Chrome.** On 23 December the user decided "Switch to Skia". Skia is the library Chrome itself draws with; it replaces some 2,500 lines
+of Rust and Metal that copied it by hand with 366 (`src/skia.rs`). How it is made to match Chrome is in `AGENTS.md`.
 
-**Skia as the drawing engine is the way out, and it is the user's decision.** A side trial (`~/dev/kinora-skia-test/RESULT.md`) put Skia, the very library Chrome
-draws with, behind kinora's canvas. It passes the hand drawings and values, draws 1.9 to 3.1 times faster, and replaces some 2,000 lines that copy Skia by hand.
-It costs a 4.3 MB library and following Chrome's Skia version. The page side does not depend on that choice: it only calls the canvas.
+| against Chrome 159, `tools/compare.py` untouched | result |
+|---|---|
+| hand drawings 56, WebGL 29, paints 53, veils 45, lines 43, values 819, videos 4 | none wrong |
+| the three pages, all 4,546 frames | 4,437 same, 109 edges only, no FAIL |
+| 26,100 fresh random pictures (seeds 1200000, 1210000, 1220000, 2,900 drawings each) | no FAIL, 49 faint |
+| old faults put back | all caught |
+
+Before the last three fixes about one random drawing in 1,500 failed: a turn by a right angle, text set by its middle, and a clip that is a turned rectangle.
+Now also drawn: all 26 mixing modes everywhere, thin and skewed lines, outlined words under any matrix, shadows up to a blur of 100.
+Known wrong, and not refused: `fontKerning = "normal"` with Didot, "say, jay" at 40 px, spaces words otherwise than Chrome does (`shape` in mac.m).
+
+Whole silent videos, 24 December, old engine and Skia by turns, five rounds, load 18 to 112, least time of each in seconds:
+
+| page | our own engine | Skia | page's script and drawing on the processor |
+|---|---|---|---|
+| two-inks | 4.31 | 4.20 | 2.9 to 1.8 |
+| one-dot | 4.72 | 3.45 | 3.6 to 2.2 |
+| second-draft | 5.79 | 5.78 | 1.2 to 1.2 |
+
+The Mac's video encoder is the limit in two-inks and second-draft, so drawing sooner does not show there. The program grew from 1.0 to 4.2 MB.
 
 **Decisions**
 
@@ -37,9 +52,6 @@ It costs a 4.3 MB library and following Chrome's Skia version. The page side doe
 
 **Limits known:** the Mac's H.264 encoder tops out near 400 frames a second at 1920x1080 on the M2 Max. On two-inks and second-draft it is the limit already.
 Faster drawing helps only heavier pages. New timings wait for a quiet Mac: the load has been 33 to 140.
-
-Refused after today: `color-dodge` and `color-burn` (they enlarge a difference of one level in what lies below), outlined words that are turned, thin dashes round a
-circle, shadows with `hard-light` and `soft-light`, shadows blurred by more than 60.
 
 **Next:** wire in the page side and run the pages that are canvas only (about 72), then footage, files and sound, then boxes and SVG.
 

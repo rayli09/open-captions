@@ -31,6 +31,7 @@
     "drops": () => { g.filter = "drop-shadow(2px 3px 1.5px rgb(34 30 26 / .45)) drop-shadow(17px 19px 12px rgb(38 30 20 / .3))"; scene(); },
     "shadow": () => { shade(20, 8, 12, "rgba(24,12,0,.6)"); g.fillStyle = "#e2a11c"; star(240, 130, 100); g.fill(); },
     "shadow-two": soft(2), "shadow-six": soft(6), "shadow-twelve": soft(12), "shadow-thirty": soft(30), "shadow-sixty": soft(60),
+    "shadow-ninety": () => { shade(90, 6, 10, "rgba(24,12,0,.6)"); g.fillStyle = "#f0391f"; g.fillRect(40, 40, 120, 90); g.fillStyle = "#0b0b0c"; g.font = '700 90px "Helvetica Neue"'; g.fillText("B", 330, 210); },   // one letter: each has a shadow of its own, a level off here and there, and four add up
     "shadow-hard": () => { shade(0, 5.5, 7.25, "#f0391f"); scene(); },
     "shadow-glow": () => { g.fillStyle = "#123"; g.fillRect(0, 0, W, H); shade(24, 0, 0, "#ffc21a"); g.fillStyle = "#fff"; g.font = '700 80px "Helvetica Neue"'; g.fillText("Glow", 120, 160); },
     "shadow-rect": () => { shade(16, 0, 6, "rgba(0,0,0,.5)"); g.fillStyle = "#fff"; g.fillRect(100, 60, 280, 140); },

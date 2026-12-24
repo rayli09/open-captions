@@ -170,7 +170,7 @@ def video(kinora):
     wrong = []
     for name, step, told in [("good", "g.fillRect(20, 20, 90, 60)", None), ("call", "g.lang = 'tr'; g.font = '40px Helvetica'; g.fillText('a', 0, 90)", "lang"),
                              ("value", "g.font = '400 5000px Helvetica'; g.fillText('a', 0, 200)", "size 5000, proven"),
-                             ("last", "g.textRendering = 'geometricPrecision'; g.font = '40px Helvetica'; g.fillText('a', 0, 90)", "textRendering")]:
+                             ("last", "g.lang = 'tr'; g.font = '40px Helvetica'; g.fillText('a', 0, 90)", "lang")]:
         page = f"""<!doctype html><meta charset="utf-8"><style>body {{ margin: 0; background: #fff; }}</style><canvas id="c" width="480" height="270"></canvas><script>
         const g = document.getElementById("c").getContext("2d"); stage.draw(() => {{ g.reset(); if (stage.frame === {9 if name == "last" else 7}) {{ {step}; }} else g.fillRect(5, 5, 50, 50); }});</script>"""
         out = WORK / f"video-{name}.mp4"; out.unlink(missing_ok=True); done = run(kinora, stage(f"video-{name}", page, 10), out, STAGE_JS); left = [p.name for p in WORK.glob(f"video-{name}*.mp4")]
@@ -182,23 +182,24 @@ def video(kinora):
 # ---- Do the tests bite? ----
 # What once was wrong, put back into a copy of the source: what is there now, and what stands in its place.
 FAULTS = {
-    "every shape mixed on its own, so that shapes that touch leave a seam": ("src/draw.metal", "picture, true); uint op", "picture, true); p.points = dot(p.points, .25); uint op"),
-    "a point on an edge left to how a slope is rounded": ("src/draw.metal", "if (all(max(abs(up), abs(low)) < 65536)) {", "if (false) {"),
-    "clearRect with soft edges": ("src/canvas.js", "t.box.map(Math.round), all", "t.box, all"),
-    "a line round a circle alone sampled": ("src/canvas.js", "if (t.oval) { thin();", "if (false) { thin();"),
-    "rules of clips mixed up": ("src/canvas.js", 'id, rule === "evenodd" ? 1 : 0', "id, 0"),
-    "a turn by a right angle taken as nearly one": ("src/engine.rs", "map(relax)", "map(|v| v)"),
-    "corners cut nowhere, however far out": ("src/engine.rs", "* -0.25, f64::from(size) * 1.25", "* -1e9, f64::from(size) * 1e9"),
-    "two triangles in a block of pixels not taken as one": ("src/draw.metal", "    if (first == 1) {", "    return;\n    if (first == 1) {"),
+    "Skia's shaders with 16-bit numbers": ("src/mac.m", "skia ? full(source) : source", "source"),
+    "large letters thickened by their colour": ("build.rs", '        ("gpu/graphite/render/SDFTextRenderStep", "-USK_GAMMA_APPLY_TO_A8"),\n', ""),
+    "edges among shapes with four samples as Skia's newest has them": ("build.rs", 'AnalyticRRectRenderStep", "-DSK_DISABLE_GRAPHITE_NONINTEGRAL_VARYINGS_FLAT_INTERPOLATION"', 'AnalyticRRectRenderStep", "-DNOTHING"'),
+    "soft shadows as Skia's newest has them": ("build.rs", "-DSK_SUPPORT_LEGACY_GRAPHITE_RRECT_BLUR", "-DNOTHING"),
+    "letters filled with a picture as thick as gray ones": ("build.rs", '        ("core/SkPaintPriv", "-DSK_GRAPHITE"),\n', ""),
+    "clearRect with soft edges": ("src/skia.rs", "p.set_blend_mode(BlendMode::Clear);", "p.set_blend_mode(BlendMode::Clear).set_anti_alias(true);"),
+    "a circle alone drawn as any other path": ("src/canvas.js", "if (this.empty && r >= 1) this.arc_ =", "if (false) this.arc_ ="),
+    "rules of clips mixed up": ("src/canvas.js", 'way.write(frame, rule === "evenodd" ? 1 : 0); put(CLIP)', "way.write(frame, 0); put(CLIP)"),
     "a font's size not cut as Blink does": ("src/canvas.js", "Math.floor(Math.fround(Math.fround(v) * 100)) / 100", "v"),
     "nothing is ever refused": ("src/canvas.js", "refused.add(`${row}: ${why}`);", ""),
 }
 def teeth(kinora):
     """Every fault must be caught by the drawings, without the three pages."""
     said = run("uv", "run", "-q", "tests/teeth.py", key(stage("features", (ROOT / "tests/features.html").read_text(), 56), 56)); wrong = [] if said.returncode == 0 else ["tests/teeth.py: " + said.stdout.strip()[-300:]]
-    print("  " + said.stdout.strip().splitlines()[-1]); copy = ROOT / "work/teeth"
+    print("  " + said.stdout.strip().splitlines()[-1]); copy = ROOT / "work/teeth"; copy.mkdir(parents=True, exist_ok=True)
+    if not (copy / "skia").exists(): (copy / "skia").symlink_to(ROOT / "skia"); run("cp", "-Rc", ROOT / "target", copy / "target")   # Skia's library is not fetched again
     def failing(kinora):   # one that is only faint is not caught
-        with contextlib.redirect_stdout(io.StringIO()): return {part: len(globals()[part](kinora)) for part in ("features", "values", "kept")} | {"random": sum(MANY not in w for w in random(kinora, 1, 300)[0])}
+        with contextlib.redirect_stdout(io.StringIO()): return {part: len(globals()[part](kinora)) for part in ("features", "paints", "veils", "values", "kept")} | {"random": sum(MANY not in w for w in random(kinora, 1, 300)[0])}
     before = failing(kinora)   # what fails without any fault catches none
     for name, (file, now, then) in FAULTS.items():
         shutil.rmtree(copy / "src", ignore_errors=True); shutil.copytree(ROOT / "src", copy / "src")

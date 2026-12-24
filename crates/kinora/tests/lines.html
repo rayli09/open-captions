@@ -34,6 +34,7 @@
     "outline-huge": () => { g.strokeStyle = "#0b0b0c"; line('700 300px "Helvetica Neue"', 4, "Ra", 20.3, 240); },
     "outline-far": () => { g.strokeStyle = "#f0391f"; line('700 200px "Helvetica Neue"', 4, "Rag", 20.3, 180); },
     "outline-larger": () => { g.strokeStyle = "#1c6f70"; g.translate(60, 170); g.scale(1.4, 1.4); line('700 60px "Helvetica Neue"', 3, "larger", 0, 0); },
+    "outline-turned": () => { g.strokeStyle = "#1c6f70"; g.translate(60, 200); g.rotate(-.3); g.scale(1.4, 1); line('700 80px "Helvetica Neue"', 3, "turned", 0, 0); },
     "outline-alpha": () => { g.fillStyle = "#ffc21a"; g.fillRect(0, 60, W, 80); g.strokeStyle = "rgba(42,98,220,.5)"; line('700 120px "Helvetica Neue"', 10, "over", 60, 150); },
     "outline-gradient": () => { const a = g.createLinearGradient(0, 0, 480, 0); a.addColorStop(0, "#f0391f"); a.addColorStop(1, "#2a62dc"); g.strokeStyle = a; line('700 120px "Helvetica Neue"', 5, "colour", 30, 170); },
     "outline-light": () => { g.fillStyle = "#123"; g.fillRect(0, 0, W, H); g.strokeStyle = "#fff"; line('700 110px "Helvetica Neue"', 2, "Night", 60, 160); line('500 30px "Helvetica Neue"', 1, "a small one", 60, 220); },
