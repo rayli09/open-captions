@@ -59,7 +59,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [cut-open](cut-open.html) | A machine sawn open: from the Enter key through cable, glass, hall and cupboard into the chip and back with the first word, as one drawing to one scale, seventy metres to a millimetre; every part is sawn open in front of you, a red thread carries the question and the edge of the sheet is a ruler; colour only where the camera rests; the page makes its own sound; needs no footage |
 | [paper-strips](paper-strips.html) | Lines typed onto strips of paper over hard cuts, one word through a dozen printed pages, and one opening whose endings are swapped |
 | [ribbon-of-light](ribbon-of-light.html) | Notes pile up in the room, and a ribbon of light sweeps them away and writes through the line |
-| [cursors-at-work](cursors-at-work.html) | Named cursors type, drag and replace the words on a whiteboard |
+| [cursors-at-work](cursors-at-work.html) | Named cursors type, carry in and swap the words on a whiteboard, and draw the whole plan |
 | [one-valley](one-valley.html) | A map you fly into: from the countries that make chips to the one town whose quartz they need, on paper with real mountains under a low lamp; needs free map data, listed in its comment |
 | [to-do](to-do.html) | A trailer whose title cards are a to-do list: a felt pen crosses out the picture, the sound and the music, each gone when the pen lifts, and then ten seconds of silence; cut with `to-do.cut.json`; the page makes its own sound |
 | [words-gone-by](words-gone-by.html) | An upright cut for the phone, 77 s down to 35: the words are painted on a road that rolls under the picture, and a lit sign counts them as they go by; clear of the buttons phone apps lay on top; cut with `words-gone-by.cut.json`; the page makes its own sound |
@@ -168,8 +168,7 @@ the clip it was made for. The footage is not in this repository; a page that
 Small pieces that work in any design.
 
 **Time**
-- Hang every move on a spoken word instead of a number, with `stage.cue`:
-  `cursors-at-work`, `HANDS`.
+- Hang every move on a spoken word instead of a number: `cursors-at-work`, `at`, `HANDS`.
 - A whole song in one table, each syllable with its notes and beats, that drives sound, letters, camera and
   band alike: `one-thread`, `SONG`.
 - A loop nobody can find the start of: picture, sentence and light all have the same length, and the sound is
@@ -515,7 +514,9 @@ Small pieces that work in any design.
 - Letters that lie on the land while the camera moves, or float just above it with a shadow so that they
   stay readable: `one-valley`, `write` and `cut`; the ground under them gets quieter by itself, `calm`.
 - A caret that writes, a line dragged in by its frame, a word selected and typed over:
-  `cursors-at-work`, `strike`, `hand` and `slot`.
+  `cursors-at-work`, `strike`, `drags` and `slot`.
+- Drawings that draw themselves, part after part, the line first and then its colour, from plain SVG shapes:
+  `cursors-at-work`, `ART` and `draw`.
 - Words built from small tiles, lamps or signs, burning if you like: `torn-signal`, `cells`.
 - Large letters for a grid of cells, where two columns are as wide as one row is high:
   `plain-characters`, `LETTERS` and `title`.
