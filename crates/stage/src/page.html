@@ -61,6 +61,19 @@
                                function that draws, given the uniforms: numbers,
                                arrays, and pictures or canvases for a sampler2D:
                                paint({ plate: stage.image("plate"), warmth: .3 })
+  stage.rays(canvas, code)     the same for light worked out by chance: rays that bounce,
+                               soft shadows, a lens that blurs. It sends 4 rays a point,
+                               16 where they disagree, and cleans the speckles away, two
+                               to three times faster than 16 everywhere. The code has
+                               `void ray()`, one ray by chance(), 0 to 1, which sets
+                                 vec3 light   what falls on the thing it meets
+                                 vec3 paint   how much of that the thing gives back
+                                 vec3 glow    all else: lamps, mist, reflections
+                                 float far, vec3 facing   where it is, and its normal
+                                 float hint   light without chance, as before shadows:
+                                              its edges stay sharp
+                               and `vec3 finish(vec3 seen)`, for exposure and grain.
+                               Fine detail belongs in paint. rays(c, code, { few, many })
   stage.score(async (audio, voice) => ...)
                                makes the video's sound with Web Audio: music, effects,
                                anything timed from the same numbers as the picture.

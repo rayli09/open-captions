@@ -572,7 +572,8 @@ Small pieces that work in any design.
 - One function that prints a shape a little beside its black line with dots for shade, or as ink alone, or as blue
   pencil, so that a panel can be drawn, inked and printed from the same code: `since-this-morning`, `S`.
 - Words as a slide in a lamp: one picture makes the shadows on the table, the light on the cup and the shafts in the
-  air over each letter, in a small path tracer: `she-would-know`, `gobo` and `thrown`.
+  air over each letter, in a small path tracer that needs few rays (`stage.rays`): `she-would-know`, `gobo`, `thrown`
+  and `ray`.
 - A hand and pen seen only as their shadow, sharp at the nib and softer the higher it is: `she-would-know`, `hands`.
 - A painted table top that a lamp rakes: one still picture that holds how pale it is and which way it slopes, sent to
   the graphics card once and lit anew on every frame: `she-would-know`, `wood` and `table`. A folded sheet that stands off

@@ -113,6 +113,8 @@
     },
     // A fragment shader over a whole canvas: call what it returns with the uniforms.
     shader(canvas, code) { return shader(canvas, code); },
+    // The same for light that is worked out by chance: few rays, and the speckles cleaned away.
+    rays(canvas, code, how) { return rays(canvas, code, how); },
     // How high the voice is at a time, in Hz, or 0 where there is none. Needs `hear`.
     pitch(at = time) {
       const { step, pitch } = heard();
@@ -219,10 +221,18 @@
     return [m.a, m.b, m.c, m.d, m.e, m.f];
   }
 
-  function shader(canvas, code) {
+  function card(canvas) {
     // One triangle over everything has no edges to smooth, and that would take four times the memory.
     const gl = canvas.getContext("webgl2", { preserveDrawingBuffer: true, antialias: false });
     if (!gl) throw new Error("no WebGL 2 here: does this canvas already have another context?");
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    return gl;
+  }
+
+  // A fragment shader that `writes` these colours; `head` is ours, `code` the page's, `tail`
+  // ours again. Its pictures lie from `units` on. Returns a function that draws it.
+  function program(gl, { writes, head = "", code, tail = "", units = 0 }) {
     const program = gl.createProgram();
     const add = (kind, text) => {
       const part = gl.createShader(kind);
@@ -240,31 +250,35 @@
       }`);
     add(gl.FRAGMENT_SHADER, `#version 300 es
       precision highp float; precision highp int;
-      in vec2 at; out vec4 colour;
+      in vec2 at; ${writes.map((name, n) => `layout(location = ${n}) out vec4 ${name};`).join(" ")}
+      ${head}
 #line 1
-${code}`);
+${code}
+${tail}`);
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`shader: ${gl.getProgramInfoLog(program)}`);
     gl.useProgram(program);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
 
     const vector = { [gl.FLOAT]: "1f", [gl.FLOAT_VEC2]: "2f", [gl.FLOAT_VEC3]: "3f", [gl.FLOAT_VEC4]: "4f",
       [gl.INT]: "1i", [gl.INT_VEC2]: "2i", [gl.INT_VEC3]: "3i", [gl.INT_VEC4]: "4i", [gl.BOOL]: "1i" };
     const square = { [gl.FLOAT_MAT2]: 2, [gl.FLOAT_MAT3]: 3, [gl.FLOAT_MAT4]: 4 };
-    const uniforms = {};
-    let units = 0;
+    const uniforms = {}, textures = [];
     for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
       const { name, type } = gl.getActiveUniform(program, i), place = gl.getUniformLocation(program, name);
       if (type === gl.SAMPLER_2D) {
-        const unit = units++, texture = gl.createTexture();
+        const unit = units + textures.length, texture = gl.createTexture();
         let last;
-        const bind = () => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, texture); };
+        const bind = () => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, textures[unit - units]); };
+        textures.push(texture);
         bind();
         gl.uniform1i(place, unit);
         for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         uniforms[name] = (picture) => {
+          if (picture instanceof WebGLTexture) {
+            textures[unit - units] = picture;
+            return bind();
+          }
           // A loaded picture never changes; a canvas may have.
           if (picture === last && picture instanceof HTMLImageElement) return;
           last = picture;
@@ -279,13 +293,129 @@ ${code}`);
       }
     }
     return (values = {}) => {
+      gl.useProgram(program);
       for (const [name, value] of Object.entries(values)) {
         // The compiler drops uniforms that change nothing; a name not in the code is a slip.
         if (uniforms[name]) uniforms[name](value);
-        else if (!new RegExp(`\\b${name}\\b`).test(code)) throw new Error(`shader: no uniform "${name}"`);
+        else if (!new RegExp(`\\b${name}\\b`).test(head + code)) throw new Error(`shader: no uniform "${name}"`);
       }
-      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+  }
+
+  function shader(canvas, code) {
+    return program(card(canvas), { writes: ["colour"], code });
+  }
+
+  // Few rays leave speckles. What falls on a surface is averaged with its neighbours, and
+  // what the surface looks like is not: so the speckles go and the edges stay. After Schied
+  // et al., Spatiotemporal Variance-Guided Filtering, 2017, but within one frame, since any
+  // Chrome may start at any frame.
+  function rays(canvas, code, { few = 4, many = 16 } = {}) {
+    const gl = card(canvas), { width, height } = canvas;
+    if (!gl.getExtension("EXT_color_buffer_float")) throw new Error("rays: this graphics card keeps no fractions");
+    const plane = () => {
+      const texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, width, height);
+      for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, side, gl.NEAREST);
+      return texture;
+    };
+    const target = (planes) => {
+      const frame = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+      planes.forEach((texture, n) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + n, gl.TEXTURE_2D, texture, 0));
+      gl.drawBuffers(planes.map((_, n) => gl.COLOR_ATTACHMENT0 + n));
+      return { frame, planes };
+    };
+    const [a, b] = [0, 0].map(() => [plane(), plane(), plane()]), where = plane();
+    const first = target([...a, where]), turns = [target(a), target(b)];
+
+    const head = `
+      vec3 light, paint, glow, facing; float far, hint;
+      uniform int stage_frame; uint stage_state;
+      float chance() {
+        stage_state = stage_state * 747796405u + 2891336453u;
+        uint w = ((stage_state >> ((stage_state >> 28u) + 4u)) ^ stage_state) * 277803737u;
+        return float((w >> 22u) ^ w) / 4294967296.;
+      }`;
+    const trace = program(gl, { writes: ["stage_light", "stage_paint", "stage_glow", "stage_where"], head, code, tail: `
+      void main() {
+        const vec3 LUMA = vec3(.2126, .7152, .0722);
+        uvec2 px = uvec2(gl_FragCoord.xy);
+        stage_state = px.x * 1973u + px.y * 9277u + uint(stage_frame) * 26699u; chance(); chance();
+        vec3 back = vec3(0), own = vec3(0), rest = vec3(0), n = vec3(0);
+        float back_[${many}], own_[${many}], rays = 0., z = 0., h = 0., own2 = 0., rest2 = 0., near = 1e9, deep = 0., low = 1e9, high = 0.;
+        for (int i = 0; i < ${many}; i++) {
+          light = paint = glow = facing = vec3(0); far = 1e3; hint = 0.;
+          ray();
+          vec3 l = light * paint; float p = dot(paint, LUMA), g = dot(glow, LUMA), k = log(1. + 20. * max(hint, 0.));
+          back += l; own += paint; rest += glow; n += facing; z += far; h += k; rays += 1.;
+          back_[i] = dot(l, LUMA); own_[i] = p; own2 += p * p; rest2 += g * g;
+          // Where the first rays disagree about what is there, all of them are needed.
+          near = min(near, far); deep = max(deep, far); low = min(low, k); high = max(high, k);
+          if (i == ${few - 1} && deep < near * 1.06 && high - low < .5) break;
+        }
+        back /= rays; own /= rays; rest /= rays; n /= rays;
+        vec3 falls = back / max(own, 1e-4); float o = dot(own, LUMA), g = dot(rest, LUMA), per = dot(back, LUMA) / max(o, 1e-4), spread = 0.;
+        for (int i = 0; i < int(rays); i++) { float e = back_[i] - per * own_[i]; spread += e * e; }
+        float less = 1. / max(rays - 1., 1.);
+        stage_light = vec4(falls, spread / rays / max(o * o, 1e-6) * less);
+        stage_paint = vec4(own, max(own2 / rays - o * o, 0.) * less);
+        stage_glow = vec4(rest, max(rest2 / rays - g * g, 0.) * less);
+        // Which way it faces needs two numbers: the octahedron's.
+        float size = dot(abs(n), vec3(1)); vec2 e = size > 0. ? n.xy / size : vec2(0);
+        if (n.z < 0.) e = (1. - abs(e.yx)) * vec2(e.x < 0. ? -1. : 1., e.y < 0. ? -1. : 1.);
+        stage_where = vec4(e, h / rays, z / rays);
+      }` });
+    const clean = program(gl, { writes: ["l_", "p_", "g_"], units: 24, code: `
+      uniform sampler2D light, paint, glow, where; uniform int reach;
+      const vec3 LUMA = vec3(.2126, .7152, .0722); const float K[3] = float[3](.375, .25, .0625);
+      vec3 faces(vec2 e) { vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y)); if (n.z < 0.) n.xy = (1. - abs(n.yx)) * vec2(n.x < 0. ? -1. : 1., n.y < 0. ? -1. : 1.); return normalize(n); }
+      void main() {
+        ivec2 p = ivec2(gl_FragCoord.xy), top = textureSize(light, 0) - 1;
+        vec4 l = texelFetch(light, p, 0), a = texelFetch(paint, p, 0), g = texelFetch(glow, p, 0), w = texelFetch(where, p, 0);
+        vec3 spread = vec3(0), n = faces(w.xy); float all = 0.;
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+          ivec2 q = clamp(p + ivec2(x, y), ivec2(0), top); float k = 1. / float(1 + x * x + y * y); all += k;
+          spread += k * vec3(texelFetch(light, q, 0).w, texelFetch(paint, q, 0).w, texelFetch(glow, q, 0).w);
+        }
+        // How fast this surface runs away from the eye.
+        #define DEEP(X, Y) abs(texelFetch(where, clamp(p + ivec2(X, Y), ivec2(0), top), 0).w - w.w)
+        vec2 slope = vec2(min(DEEP(1, 0), DEEP(-1, 0)), min(DEEP(0, 1), DEEP(0, -1)));
+        vec3 here = vec3(dot(l.rgb, LUMA), dot(a.rgb, LUMA), dot(g.rgb, LUMA)), sharp = 1. / (vec3(3, 1.5, 3) * sqrt(spread / all) + vec3(1e-3, 1e-3, 1e-4));
+        vec4 ls = vec4(0), as = vec4(0), gs = vec4(0); vec3 sum = vec3(0);
+        for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+          ivec2 q = p + ivec2(x, y) * reach; if (q != clamp(q, ivec2(0), top)) continue;
+          vec4 l1 = texelFetch(light, q, 0), a1 = texelFetch(paint, q, 0), g1 = texelFetch(glow, q, 0), w1 = texelFetch(where, q, 0);
+          float away = abs(w1.w - w.w) / (.01 * w.w + 1.5 * float(reach) * dot(abs(vec2(x, y)), slope)), bend = 6. * max(0., 1. - dot(faces(w1.xy), n)), own = dot(a1.rgb, LUMA);
+          vec3 k = K[abs(x)] * K[abs(y)] * exp(-abs(vec3(dot(l1.rgb, LUMA), own, dot(g1.rgb, LUMA)) - here) * sharp - away * vec3(1, 1, .3) - vec3(bend, bend, 0));
+          k.x *= exp(-5. * abs(w1.z - w.z)) * (.02 + own);
+          ls += vec4(l1.rgb * k.x, l1.w * k.x * k.x); as += vec4(a1.rgb * k.y, a1.w * k.y * k.y); gs += vec4(g1.rgb * k.z, g1.w * k.z * k.z); sum += k;
+        }
+        sum = max(sum, 1e-9); vec3 twice = sum * sum;
+        l_ = ls / vec4(sum.xxx, twice.x); p_ = as / vec4(sum.yyy, twice.y); g_ = gs / vec4(sum.zzz, twice.z);
+      }` });
+    const last = program(gl, { writes: ["colour"], units: 16, head: `${head}
+      uniform sampler2D stage_light, stage_paint, stage_glow;`, code, tail: `
+      void main() {
+        ivec2 p = ivec2(gl_FragCoord.xy);
+        colour = vec4(finish(texelFetch(stage_light, p, 0).rgb * texelFetch(stage_paint, p, 0).rgb + texelFetch(stage_glow, p, 0).rgb), 1);
+      }` });
+
+    return (values = {}) => {
+      if (canvas.width !== width || canvas.height !== height) throw new Error("rays: the canvas changed its size");
+      gl.bindFramebuffer(gl.FRAMEBUFFER, first.frame);
+      trace({ ...values, stage_frame: shown });
+      let [from, to] = turns;
+      for (const reach of [1, 2, 4, 8]) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, to.frame);
+        clean({ light: from.planes[0], paint: from.planes[1], glow: from.planes[2], where, reach });
+        [from, to] = [to, from];
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      last({ ...values, stage_light: from.planes[0], stage_paint: from.planes[1], stage_glow: from.planes[2] });
     };
   }
 

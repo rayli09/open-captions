@@ -75,6 +75,7 @@ stage.loud(t)  how loud the voice is, after `hear`
 stage.ride(t)  how the background moved since then, after `track`; stage.ride(t, "jacket") for one thing
 stage.still(layer, t)  a picture from another moment
 stage.shader(canvas, code)  a fragment shader, without the setup
+stage.rays(canvas, code)  the same for traced light: few rays, the speckles cleaned away
 ```
 
 ## Rust core, Chrome as the paintbrush

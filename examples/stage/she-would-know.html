@@ -14,7 +14,8 @@
   `HAND` has the letters the pen can write, one path each: add those you need. `SHOTS` is where the camera
   stands. `TUNE` gives each line its notes: up for a question, down for an answer.
   Craft: a small path tracer in one shader. The scene is some thirty boxes and cones, met exactly, not
-  searched for, so 16 rays a point, with one bounce, soft shadows and a real lens, cost little. The words are a
+  searched for, with one bounce, soft shadows and a real lens. Four rays a point do, and 16 where
+  the lens blurs an edge, since `stage.rays` cleans the speckles away. The words are a
   picture in the lamp (`gobo`): every point asks what the lamp throws towards it, so the same picture makes
   shadows on the table, light on the cup, and the shafts that hang in the air above each letter. A word comes
   into focus as it is said. Read that picture with textureLod: at its edge the graphics card picks a small copy of it,
@@ -215,11 +216,11 @@
 
   // ---------------------------------------------------------------- the light
 
-  const film = stage.shader(document.querySelector("#film"), `
+  const film = stage.rays(document.querySelector("#film"), `
     uniform sampler2D said, page, wood; uniform vec3 lamp; uniform vec3 eye, right, up, ahead; uniform vec4 pool; uniform vec4 sheet; uniform vec4 hand; uniform vec3 seat;
     uniform float air, lean, open, day, bulb, focus, lens, seed, tan2, iris;
     const float PI = 3.14159265, FLOOR = -.74, WALL = -2.6;
-    uint state; float rnd() { state = state * 747796405u + 2891336453u; uint w = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u; return float((w >> 22u) ^ w) / 4294967296.; }
+    float rnd() { return chance(); }
     ${NOISE}
 
     // What a ray meets: how far, which way the surface faces, and what it is.
@@ -348,35 +349,37 @@
       if (hit.is == 9) { shine = 1.; return .03; }
       shine = .4; return hit.is == 11 ? .8 : .1;
     }
-    float seen(vec3 o, vec3 d) {
-      float light = 0.; Hit hit = meet(o, d, true); shrink = clamp(log2(hit.far * tan2 * 2. / 1080. / .000366), 0., 7.); float far = min(hit.far, 14.);
+    // Keeps the light on a thing apart from the thing's own shade, and both from all the rest.
+    void seen(vec3 o, vec3 d) {
+      float rest = 0.; Hit hit = meet(o, d, true); shrink = clamp(log2(hit.far * tan2 * 2. / 1080. / .000366), 0., 7.); float deep = min(hit.far, 14.);
       // Air: the lamp's light on its way, letters and all.
       if (day < .99 && (open > .001 || bulb > .001)) {
-        float mid = dot(lamp - o, d), off = max(.04, length(o + d * mid - lamp)), a = atan(-mid / off), b = atan((far - mid) / off);
-        for (int i = 0; i < 3; i++) { float s = off * tan(mix(a, b, (float(i) + rnd()) / 3.)); vec3 p = o + d * (mid + s); float pdf = off / ((b - a) * (off * off + s * s)); if (p.y > FLOOR) light += min(thrown(p), 6.) / pdf * air / 3.; }
+        float mid = dot(lamp - o, d), off = max(.04, length(o + d * mid - lamp)), a = atan(-mid / off), b = atan((deep - mid) / off);
+        for (int i = 0; i < 3; i++) { float s = off * tan(mix(a, b, (float(i) + rnd()) / 3.)); vec3 p = o + d * (mid + s); float pdf = off / ((b - a) * (off * off + s * s)); if (p.y > FLOOR) rest += min(thrown(p), 6.) / pdf * air / 3.; }
       }
-      if (hit.is == 0) return light + day * .05;
+      if (hit.is == 0) { glow = vec3(rest + day * .05); return; }
+      far = hit.far; facing = hit.n;
       vec3 p = o + d * hit.far; float shine, a = stuff(hit, p, shine);
-      if (hit.is == 11) return light + bulb * (2.6 + 2. * smoothstep(.09, .02, abs(p.y - lamp.y)));
+      if (hit.is == 11) { glow = vec3(rest + bulb * (2.6 + 2. * smoothstep(.09, .02, abs(p.y - lamp.y)))); return; }
+      hint = thrown(p) * max(0., dot(hit.n, normalize(lamp - p))) + (day > .001 ? window(p) * max(0., dot(hit.n, SUN)) * 1.5 * day : 0.);
       float got = direct(p, hit.n);
       vec3 l = around(hit.n); shrink = 5.; Hit next = meet(p + hit.n * 5e-4, l, true);
       if (next.is > 0) { vec3 q = p + hit.n * 5e-4 + l * next.far; float s2, b = stuff(next, q, s2); got += b * min(direct(q, next.n), 3.); got += b * day * .11; } else got += day * .3;
-      light += a * got;
-      if (shine > 0.) { vec3 r = reflect(d, normalize(hit.n + .22 * (vec3(rnd(), rnd(), rnd()) - .5) * (1.2 - shine))); float f = .035 + .6 * pow(1. - max(0., dot(-d, hit.n)), 5.); Hit m = meet(p + hit.n * 5e-4, r, true); if (m.is > 0) { vec3 q = p + hit.n * 5e-4 + r * m.far; float s2, b = stuff(m, q, s2); light += shine * f * (m.is == 11 ? bulb * 3. : b * min(direct(q, m.n), 3.)); } else light += shine * f * day * .3; }
-      return light;
+      if (shine > 0.) { vec3 r = reflect(d, normalize(hit.n + .22 * (vec3(rnd(), rnd(), rnd()) - .5) * (1.2 - shine))); float f = .035 + .6 * pow(1. - max(0., dot(-d, hit.n)), 5.); Hit m = meet(p + hit.n * 5e-4, r, true); if (m.is > 0) { vec3 q = p + hit.n * 5e-4 + r * m.far; float s2, b = stuff(m, q, s2); rest += shine * f * (m.is == 11 ? bulb * 3. : b * min(direct(q, m.n), 3.)); } else rest += shine * f * day * .3; }
+      // One bright ray does not outshine the others.
+      float cut = min(1., 4. / max(a * got + rest, 1e-6)); light = vec3(got * cut); paint = vec3(a); glow = vec3(rest * cut);
     }
-    void main() {
-      vec2 px = at * vec2(1920, 1080); state = uint(px.x) * 1973u + uint(px.y) * 9277u + uint(seed * 7919.) * 26699u; rnd(); rnd(); float sum = 0.; const int RAYS = 16;
-      for (int i = 0; i < RAYS; i++) {
-        vec2 s = (at + (vec2(rnd(), rnd()) + vec2(rnd(), rnd()) - 1.) * .75 / vec2(1920, 1080)) * 2. - 1.; s.y = -s.y; vec3 d = normalize(ahead + right * s.x * tan2 * 16. / 9. + up * s.y * tan2);
-        vec3 to = eye + d * focus / dot(d, ahead); float a = rnd() * 2. * PI, r = sqrt(rnd()) * lens; vec3 from = eye + right * cos(a) * r + up * sin(a) * r; sum += min(seen(from, normalize(to - from)), 4.);
-      }
-      float v = sum / float(RAYS); vec2 c = at - .5; v *= 1. - .55 * dot(c, c);
+    void ray() {
+      vec2 s = (at + (vec2(rnd(), rnd()) + vec2(rnd(), rnd()) - 1.) * .75 / vec2(1920, 1080)) * 2. - 1.; s.y = -s.y; vec3 d = normalize(ahead + right * s.x * tan2 * 16. / 9. + up * s.y * tan2);
+      vec3 to = eye + d * focus / dot(d, ahead); float a = rnd() * 2. * PI, r = sqrt(rnd()) * lens; vec3 from = eye + right * cos(a) * r + up * sin(a) * r; seen(from, normalize(to - from));
+    }
+    vec3 finish(vec3 seen) {
+      float v = seen.r; vec2 px = at * vec2(1920, 1080); vec2 c = at - .5; v *= 1. - .55 * dot(c, c);
       // The lens: what is brightest bleeds a little into the black around it.
       vec3 mid = normalize(ahead + right * (at.x * 2. - 1.) * tan2 * 16. / 9. - up * (at.y * 2. - 1.) * tan2), to = normalize(lamp - eye); float off = length(mid - to); v += bulb * (1. - .7 * day) * (.0011 / (off * off + .0016) * smoothstep(.5, .1, off)) * .045 * step(eye.y, lamp.y);
       v = v * iris; v = v * (2.51 * v + .03) / (v * (2.43 * v + .59) + .14); v = pow(clamp(v, 0., 1.), 1. / 2.2);
       float g = hash(px * .73 + seed * 91.7) + hash(floor(px / 2.) + seed * 37.1) - 1.; v += g * .055 * (.25 + v * (1. - v) * 2.6); v = .022 + .955 * v;
-      colour = vec4(vec3(v) * mix(vec3(1.005, 1., .985), vec3(.985, 1., 1.02), day), 1);
+      return vec3(v) * mix(vec3(1.005, 1., .985), vec3(.985, 1., 1.02), day);
     }`);
 
   // ---------------------------------------------------------------- frame by frame

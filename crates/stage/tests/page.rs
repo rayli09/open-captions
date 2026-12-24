@@ -319,6 +319,35 @@ fn shaders_get_pictures_the_right_way_up() {
 }
 
 #[test]
+fn few_rays_come_out_clean_and_edges_stay() {
+    // Squares, dark and pale, under a light that every ray finds as bright as chance has it.
+    let (stage, _folder) = stage(
+        "rays",
+        "<body style='margin:0'><canvas id=c width=320 height=180 style='display:block'></canvas>
+         <script>const film = stage.rays(c, `uniform float power;
+           void ray() {
+             vec2 q = floor(at * vec2(8, 4)); light = vec3(chance() * power);
+             paint = vec3(mod(q.x + q.y, 2.) < .5 ? .8 : .2); far = 1.; facing = vec3(0, 0, 1);
+           }
+           vec3 finish(vec3 seen) { return seen; }`);
+         stage.draw(() => film({ power: 2 }))</script>",
+    );
+    let mut page = Page::open(&stage, "index.html").unwrap();
+    let shot = page.frame(3, Shutter::OFF).unwrap();
+    assert_eq!(page.faults(), Vec::<String>::new());
+    let mut off = 0.0;
+    for (x, y, pixel) in shot.enumerate_pixels() {
+        let pale = (x / 40 + y / 45) % 2 == 0;
+        let should = if pale { 204.0 } else { 51.0 };
+        let far = (f64::from(pixel.0[1]) - should).abs();
+        assert!(far < 70.0, "{x},{y}: {pixel:?}");
+        off += far / f64::from(shot.width() * shot.height());
+    }
+    // Four rays alone are about 30 off.
+    assert!(off < 8.0, "{off} off on average");
+}
+
+#[test]
 fn a_moment_always_looks_the_same() {
     // CSS, a clock-reading loop and random numbers, seen in two orders.
     let (stage, _folder) = stage(
