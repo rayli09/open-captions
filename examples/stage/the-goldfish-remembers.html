@@ -29,7 +29,7 @@
   True: that goldfish forget after three seconds is a myth. Goldfish that got food for pressing a lever learnt at which hour of the
   day it works (Gee, Stephenson and Wright, Temporal discrimination learning of operant feeding in goldfish, Journal of the
   Experimental Analysis of Behavior 62, 1994). Invented: the product, the page of the assistant, and Nora.
-  `check` calls the last remembered line brief (0.7 s): it is one of three that appear like a list being kept, and it comes back as a whole sentence at 16.5 s.
+  The last remembered line stands for 1.1 s only: it is one of three that appear like a list being kept, and it comes back as a whole sentence at 16.5 s.
   After turbopuffer's film with a cow on a rope: one picture carried through with patience, and small plain words in it. The fish, the
   bowl, the talk, the turn at the end and everything that is drawn are this page's own.
 -->
@@ -39,7 +39,7 @@
 </style>
 <canvas id="film" width="1920" height="1080"></canvas>
 <script>
-  const W = 1920, H = 1080, TAU = Math.PI * 2, { keys } = stage;
+  const W = 1920, H = 1080, TAU = Math.PI * 2;
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, p) => Array.isArray(a) ? a.map((x, i) => x + (b[i] - x) * p) : a + (b - a) * p;
   const ramp = (t, a, b) => clamp((t - a) / (b - a)), soft = (p) => { p = clamp(p); return p * p * (3 - 2 * p); };
 
@@ -305,7 +305,7 @@
       vec3 light = SKY * f * 1.9 + vec3(.05, .045, .04);
       // The bowl takes the sky from the sill next to it, and all of it under its foot.
       if (p.z > 3.1) { paint *= .5; } float l = length(u), c = l * l + SILL * SILL; light *= 1. - .62 * (-SILL) / (c * sqrt(c)) * .9; float foot = max(l - .436, 0.); light *= 1. - .72 * exp(-foot / .05);
-      float b = dot(p, SUN), e = dot(p, p) - b * b; bool hid = b < 0. && e < 1. && (p - SUN * b).y < TOP + .3; float clear = b < 0. ? smoothstep(.985, 1.015, sqrt(e)) : 1.; if (b < 0.) { vec3 k = p - SUN * (b + sqrt(max(1. - e, 0.))); if (k.y > TOP) clear = max(clear, smoothstep(TOP, TOP + .03, k.y)); }
+      float b = dot(p, SUN), e = dot(p, p) - b * b; float clear = b < 0. ? smoothstep(.985, 1.015, sqrt(e)) : 1.; if (b < 0.) { vec3 k = p - SUN * (b + sqrt(max(1. - e, 0.))); if (k.y > TOP) clear = max(clear, smoothstep(TOP, TOP + .03, k.y)); }
       float s = sunlit(p) * clear + min(sun_on(u), wet ? .6 : 1e3); light += SUNLIGHT * SUN.y * s * (1. + slope);
       vec3 back_ = paint * light;
       float shine = pow(1. - abs(d.y), 5.) * .55 + .02; vec3 m = vec3(.34, .38, .38) * smoothstep(ROOM, PANE, p.x); back_ += m * shine * (1. - .55 * exp(-foot / .5));
@@ -428,7 +428,7 @@
       vec2 uv = vec2(at.x, 1. - at.y); vec4 w = texture(words, at); if (flat_ > .5) { colour = vec4(w.rgb, 1); return; }
       vec3 c = textureLod(film, uv, 0.).rgb; w.rgb = pow(w.rgb, vec3(2.2)); c = c * (1. - w.a) + w.rgb * .92 * min(1., w.a * 1.);
       c = c * .90 + textureLod(film, uv, 3.).rgb * .055 + textureLod(film, uv, 5.).rgb * vec3(.055, .045, .040);
-      vec2 e = at - .5; c *= 1. - .42 * dot(e, e); c *= 1.0;
+      vec2 e = at - .5; c *= 1. - .42 * dot(e, e);
       c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); c = mix(vec3(dot(c, vec3(.25, .65, .10))), c, .90); c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
       vec2 px = at * vec2(${W}, ${H}); float l = dot(c, vec3(.3, .6, .1)); vec3 g = vec3(hash(px * .73 + seed * 91.7), hash(px * .71 + seed * 17.3), hash(px * .77 + seed * 53.9)) - .5; float big = hash(floor(px / 2.) + seed * 37.1) - .5;
       c += (mix(vec3(g.x), g, .35) + big * .8) * .052 * (.35 + l * (1. - l) * 2.4); colour = vec4(.014 + .97 * c, 1);
