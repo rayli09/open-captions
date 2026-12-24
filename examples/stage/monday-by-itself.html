@@ -8,8 +8,10 @@
   Suits anything that repeats and is left alone: a scheduler, a backup, a rota, payroll. It wants a week with a shape, and one job that was forgotten.
   Why it works: the product is not compared with a machine, it is read off one. The missing job can be heard before it is seen, since the
   melody hangs on the note below its key note; the pin that is added is that key note. And rest is written as in music: Sunday has a whole-bar rest.
-  Change first: `JOBS`, one row for each job: day, hour, note, words. The cylinder, the comb (one tooth for each note used), the engraving, the
-  sound and the moments in the film all come from it. Then `SAYS`, `HOUR` (how long an hour lasts: seven frames) and `shot`. A day has the hours from 8 to 20, so
+  Change first: `JOBS`, one row for each job: day, hour, note, words. The cylinder, the comb (one tooth for each note used), the engraving and the
+  notes come from it; the row marked true is the one that is added. The film's own moments (`STOP`, `AGAIN`, `FROM`, `CUT`)
+  are set by hand for Friday at 17:00: move them if that job or `HOUR` moves. The loop holds while
+  FROM + (END - AGAIN) / HOUR = START + 84. Then `SAYS`, `HOUR` (how long an hour lasts: seven frames) and `shot`. A day has the hours from 8 to 20, so
   it is a bar of twelve quavers; keep pins on hours or half hours. The engraver finds by itself on which side of its pin each job has room, and says "no room" if none has.
 
   Craft: a small ray tracer (`TRACE`, `meet`, `look`), sixteen rays a point and up to forty-eight where those disagree (`known`), each from its own place on the lens and its own moment of the shutter,
@@ -49,10 +51,10 @@
     [2, 8, "B3", "Test"], [2, 8, "F4", "Paper"], [2, 10, "B4", "Send samples"], [2, 11, "D5", "Check links"], [2, 13, "G5", "Plan the vans"], [2, 14, "F5", "More coffee"], [2, 17, "D5", "Empty the bin"],
     [3, 8, "C4", "Clean up"], [3, 8, "G4", "Payroll"], [3, 10, "C5", "Newsletter"], [3, 11, "E5", "Proofread it"], [3, 13, "B5", "Send it"], [3, 14, "A5", "Fix the typo"], [3, 17, "G5", "Send it again"],
     [4, 8, "C4", "Holidays"], [4, 10, "F5", "Timesheets"], [4, 11, "A5", "Ask again"], [4, 13, "G5", "Weekly report"], [4, 14, "E5", "Reset printer"], [4, 15, "B4", "Pay wages"],
-    [4, 17, "F5", "Thank everyone"],                                                      // the one that is added
+    [4, 17, "F5", "Thank everyone", true],                                                      // the one that is added
     [5, 8, "F3", "Back up"], [5, 9, "C4", "Water the plants"], [5, 11, "A4", "Feed the fish"],
-  ].map(([day, hour, note, job]) => ({ day, hour, note, job, h: day * 12 + hour - 8, clock: `${String(floor(hour)).padStart(2, 0)}:${hour % 1 ? "30" : "00"}` }));
-  const NEW = JOBS.findIndex((j) => j.job === "Thank everyone"), DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], WEEK = 84;
+  ].map(([day, hour, note, job, added]) => ({ day, hour, note, job, added, h: day * 12 + hour - 8, clock: `${String(floor(hour)).padStart(2, 0)}:${hour % 1 ? "30" : "00"}` }));
+  const NEW = JOBS.findIndex((j) => j.added), DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], WEEK = 84;
   // The tune is in F: a B is a B flat.
   const midi = (n) => ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 10 })[n[0]] + 12 * (+n[1] + 1), hertz = (n) => 440 * 2 ** ((midi(n) - 69) / 12);
 
@@ -168,7 +170,7 @@ const free = (i, side) => { const [p, q] = box(JOBS[i], side); return p > -2.98 
     d = take(d, solid(vec2(gear(e, .187, 14., -w * 6.), abs(p.x + 4.66) - .07)) - .004, IRON);
     d = take(d, solid(vec2(length(e) - .06, abs(p.x + 4.95) - .52)) - .006, IRON);
     flat_ = abs(p.x + 5.25); if (flat_ > .2) d = take(d, flat_ - .045, PART);
-    else { float r2 = length(e), a2 = atan(e.x, e.y) + w * 6., holes = abs(length(spin(0.) * vec2(r2 * cos(mod(a2, TAU / 5.) - TAU / 10.) - .33, r2 * sin(mod(a2, TAU / 5.) - TAU / 10.)))) - .115;
+    else { float r2 = length(e), a2 = atan(e.x, e.y) + w * 6., holes = abs(length(vec2(r2 * cos(mod(a2, TAU / 5.) - TAU / 10.) - .33, r2 * sin(mod(a2, TAU / 5.) - TAU / 10.)))) - .115;
       d = take(d, solid(vec2(max(gear(e, .56, 42., -w * 6.), -holes), abs(p.x + 5.25) - .035)) - .005, PART); }
     // the plate that carries them
     vec2 g = vec2(p.y + .55, p.z - .62); float plate = solid(abs(g) - vec2(.68, .92)) - .2; plate = max(plate, -(length(p.yz - vec2(-.62, .62)) - .34));
@@ -366,7 +368,7 @@ const free = (i, side) => { const [p, q] = box(JOBS[i], side); return p > -2.98 
   const unit = (v) => { const l = hypot(...v); return v.map((x) => x / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], minus = (a, b) => a.map((x, i) => x - b[i]), dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
   // From, at, half the height of what is seen at one unit away, the lens, and the point that is sharp.
   const view = (eye, at, half_, open_, sharp = at, shift = [0, 0]) => { const ahead = unit(minus(at, eye)), right = unit(cross(ahead, [0, 1, 0])); return { eye, ahead, right, up: cross(right, ahead), half_, open_, focus: dot(minus(sharp, eye), ahead), shift }; };
-  const CUT = [147, 231, 315, 678, 720].map((f) => f / 30);                               // on the last quaver before a bar
+  const CUT = [147, 231, 315, 678, 720].map((f) => f / 30);                               // the first three on the last quaver before a bar, the others in Sunday's rest
   // No journey passes more than three teeth in a second: bright steel that goes by faster than that flickers.
   function shot(t) {
     if (t < CUT[0] || t >= CUT[4]) { const u = t < CUT[0] ? t : 0, x = -2.05 + 1.65 * soft(u / 3.2); return view([x + .5, 2.35, 5.9], [x + .1, .69, .85], .25, .18, [x, .35, .94]); }
@@ -381,7 +383,7 @@ const free = (i, side) => { const [p, q] = box(JOBS[i], side); return p > -2.98 
   const around = (d) => ((d + WEEK / 2) % WEEK + WEEK) % WEEK - WEEK / 2;
   function render(t, LOOKS = 48) {
     const c = clock(t), v = (clock(t + 1 / 60) - c) * STEP, flat = t >= SHEET && t < AGAIN, has = t >= AGAIN, k = shot(t), k2 = shot(t + 1 / 60), aim = (k) => k.eye.map((e, i) => e + k.ahead[i] * k.focus), z = unit(flat ? [-.80, .55, -.30] : [-.42, .74, -.52]), x = unit(cross([0, 0, -1], z).map((q, i) => i === 1 ? 0 : q)), winX = unit(cross(z, [0, 0, 1])), winY = cross(winX, z);
-    const lift = TEETH.map((_, i) => { let up = 0, rate = 0, amp = 0; JOBS.forEach((j, n) => { if (j.k !== i || n === NEW && !has) return; const d = around(c - j.h), a = OFF + d * STEP; if (d < 0 && a > 0) { up = (1 + PIN) * sin(a); rate = v; } else if (d >= 0 && t > 0) amp = max(amp, .05 * exp(-d * HOUR / .30)); }); return { up, rate, amp }; });
+    const lift = TEETH.map((_, i) => { let up = 0, rate = 0, amp = 0; JOBS.forEach((j, n) => { if (j.k !== i || n === NEW && !has) return; const d = around(c - j.h), a = OFF + d * STEP; if (d < 0 && a > 0) { up = (1 + PIN) * sin(a); rate = v; } else if (d >= 0) amp = max(amp, .05 * exp(-d * HOUR / .30)); }); return { up, rate, amp }; });
     const set = { sheet: 0, letters: 1, known: 6, size: [W, H], winX, winY, winZ: z, whirl: 0, drift: [minus(k2.eye, k.eye), minus(aim(k2), aim(k))], ceiling: flat ? .58 : 1, ...k, speed: v, turn: 0, fan: 0, curve: 1, tool: [0, 0, 0, 0], wheels: t >= CUT[1] && t < CUT[2] || t >= CUT[3] && t < CUT[4] ? 2 : t >= CUT[2] && t < CUT[3] ? 0 : 1, typed: [...JOBS[NEW].box, (JOBS[NEW].h + LEAD) * STEP, has ? 9 : -9],
       teeth: TEETH.map((q, i) => [q.x, TIP + q.long, lift[i].up, lift[i].amp]).flat(), rate: lift.map((l) => l.rate) };
     const lean = (i) => .06 * sin(i * 12.9);
@@ -409,7 +411,7 @@ const free = (i, side) => { const [p, q] = box(JOBS[i], side); return p > -2.98 
     [12.9, SHEET + .6, 90, 128, [["Something is missing.", 72]], DARK],
     [AGAIN + 1.05, 20.6, 90, 128, [["Better.", 72]], DARK],
     [CUT[3], CUT[4], 90, 160, [["On Sunday it rests.", 72]], DARK],
-    [24.3, 99, 90, 128, [["Monday, by itself.", 72]], DARK],
+    [CUT[4], 99, 90, 128, [["Monday, by itself.", 72]], DARK],
   ];
   function say(t) {
     ink.clearRect(0, 0, W, H); const on = SAYS.filter(([a, b]) => t >= a && t < b);
@@ -442,7 +444,7 @@ const free = (i, side) => { const [p, q] = box(JOBS[i], side); return p > -2.98 
     const ringing = {};
     for (const { at, note, hour, h } of NOTES_AT) {
       if (ringing[note]) ringing[note].gain.setTargetAtTime(0, at - .10, .012);                                 // the damper touches the tooth just before the pin does
-      const deep = .80 - (midi(note) < 60 ? .16 : 0), g = ringing[note] = gain(at < 0 ? 0 : .21 * deep * (hour === 11 || hour === 8 ? 1.12 : hour % 1 ? .8 : 1) * (h === 57 ? 1.25 : 1), box); if (at < 0) g.gain.linearRampToValueAtTime(.18 * deep, .004); play(steel[note], at, g);
+      const deep = .80 - (midi(note) < 60 ? .16 : 0), g = ringing[note] = gain(at < 0 ? 0 : .21 * deep * (hour === 11 || hour === 8 ? 1.12 : hour % 1 ? .8 : 1) * (h === JOBS[NEW].h ? 1.25 : 1), box); if (at < 0) g.gain.linearRampToValueAtTime(.18 * deep, .004); play(steel[note], at, g);
       if (at > 0) play(tick, at, filter("bandpass", 3600, .8, gain(.10, box)));
     }
     // The brake: air, chopped by two vanes, thirteen turns a second; near when one stands beside it.
@@ -451,7 +453,7 @@ const free = (i, side) => { const [p, q] = box(JOBS[i], side); return p > -2.98 
     for (let at = 0, i = 0; at < LAST; at += HOUR, i++) if (at < 13 || at > AGAIN) play(tick, at + .06, filter("bandpass", 2100, 2, gain(at > CUT[3] && at < CUT[4] ? .10 : .025, box)));
     // The sheet opens, the graver writes, the pin is pushed home: it sounds the note it is going to be.
     const sheetSound = filter("bandpass", 700, 1.2, gain(.05, box)); sheetSound.frequency.setValueAtTime(500, SHEET); sheetSound.frequency.linearRampToValueAtTime(2600, SHEET + 1.1); const n = play(made(1.3, (s) => (any() * 2 - 1) * sin(PI * min(1, s / 1.2)) ** 2), SHEET, sheetSound);
-    for (let i = 0; i < 20; i++) if (i !== 5 && i !== 6) play(tick, TYPE + .8 * (i + 1) / 20, filter("bandpass", 2600 + 900 * any(), 1.4, gain(.16, box)));
-    play(tick, SET, filter("lowpass", 1500, .7, gain(.9, box))); play(steel.F5, SET, gain(.035, box));
+    for (const [i, sign] of [...`${JOBS[NEW].clock}  ${JOBS[NEW].job}`].entries()) if (sign !== " ") play(tick, TYPE + .8 * (i + 1) / (JOBS[NEW].stops.length - 1), filter("bandpass", 2600 + 900 * any(), 1.4, gain(.16, box)));
+    play(tick, SET, filter("lowpass", 1500, .7, gain(.9, box))); play(steel[JOBS[NEW].note], SET, gain(.035, box));
   });
 </script>
