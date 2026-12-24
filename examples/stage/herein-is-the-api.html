@@ -27,13 +27,13 @@
   `finds`, one for each empty place: a hare that knows the answer already, a strawberry no longer supported, and the hare again, keeping score.
   Everything that stands still is painted once per shot by the processor (`plate`), so the graphics card has little to do.
   Sound (`stage.score`): a quill, scratch by scratch from `WRITTEN`; hooves; a dance in the Dorian mode for plucked double strings and a drum. It stops
-  dead at the blow. A snail makes no sound, so after the crack there is only what falls, a man in armour getting off his horse, and the room.
+  dead at the blow. A snail makes no sound, so after the crack there is only what falls, a man in armour getting off his horse, and the room, until he kneels. The dance comes back with the whole book.
   True, from RFC 9110: 404 Not Found, no such resource; 200 OK; DELETE asks for one to be removed; 409 Conflict, the request cannot be done in the
   present state of the thing. The bodies are JSON. The start line is given as reference pages give it, method and path.
   `oc check` calls some words faint: those are still being written, or just coming into the picture,
   or small in the view of the whole book, where they were read large before.
-  No fonts. 1920x1080, 27.8 s at 30 a second. Needs no footage; the page makes the sound:
-    oc stage shot --size 1920x1080 --length 27.8
+  No fonts. 1920x1080, 28.3 s at 30 a second. Needs no footage; the page makes the sound:
+    oc stage shot --size 1920x1080 --length 28.3
   Invented: the product, the foes, their endpoint. No manuscript is copied; borders, scenes and letters are drawn for this page.
   After teenage engineering's film for a medieval sampler (2024): a whole world built for one joke, in earnest. World, joke, hand and music are our own.
 -->
@@ -378,7 +378,7 @@
     grow(cx - 10, cx - 19, 32, -4, [[.5, -.8, .7]], berry); grow(cx + 14, cx + 13, 34, 5, [[.4, .8, .8]], berry); grow(cx + 38, cx + 45, 24, 4, [[.5, .7, .6]], berry);
     // the letter, blue, with a vein of white leaves along its back
     const G = versal("G", x + S * .1, y + S * .925, S * .85); b.both((c) => { const big = c !== b.d; for (const [col, wd] of [[big ? INK : "#000", 11.5], [big ? BLUE : "rgb(0,0,190)", 9]]) { c.strokeStyle = c.fillStyle = col; c.lineWidth = wd; c.lineJoin = "round"; c.stroke(G); c.fill(G); } });
-    b.g.save(); b.g.clip(G); b.g.restore(); const R = S * .85, back = ring(x + S * .1 + .44 * R, y + S * .925 - .5 * R, .39 * R, .485 * R, -62, -282, 60).map(([u, v]) => [u, v]);
+    const R = S * .85, back = ring(x + S * .1 + .44 * R, y + S * .925 - .5 * R, .39 * R, .485 * R, -62, -282, 60).map(([u, v]) => [u, v]);
     b.line(back.filter((_, i) => i % 6 === 0), 1, WHITE); for (let i = 5; i < 56; i += 5) { const [u, v] = back[i], q = back[i + 1], a = atan2(q[1] - v, q[0] - u), k = 1 - (abs(i - 30) / 34) ** 2; for (const o of [1, -1]) { b.push(u, v, a + o * .95, .3 + .55 * k); b.line([[0, 0], [5, -2 * o], [11, 0]], .9, WHITE); b.dot(12, 0, 1.5, WHITE); b.pop(); } }
     const st = x + S * .1 + .7 * R; for (let i = 0; i < 4; i++) b.dot(st, y + S * .925 - R * (.09 + i * .1), 2, WHITE);
     b.push(cx - 3, foot - 3, 0, .19); snail(b, { wave: 1, house: PINK }); b.pop(); // it has been here all along
@@ -531,7 +531,7 @@
   }
 
   // ---------------------------------------------------------------- THE FILM
-  const REQUIRED = 3.7, DRAGON = 6.3, SNAIL = 11.7, DELETE = 16.1, WHOLE = 21.5, END = 24.4;
+  const REQUIRED = 3.7, DRAGON = 6.3, SNAIL = 11.7, DELETE = 16.1, WHOLE = 22, END = 24.9;
   // Each shot: from, the part of the book its plate holds, and the ways of camera (middle x, y, width), of the pool of light (x, y, size)
   // and of the window in the gold, by seconds since the cut.
   const SHOTS = [
@@ -608,7 +608,7 @@
   // which stops dead wherever the knight does. A snail makes no sound, and neither does anything else while one looks at it.
   stage.score(async (audio) => {
     const any = dice(1400), end = stage.duration, R = audio.sampleRate, sum = audio.createGain(), press = audio.createDynamicsCompressor(), hall = audio.createConvolver(), wet = audio.createGain();
-    sum.gain.value = 1.1; press.threshold.value = -16; press.ratio.value = 4; press.attack.value = .004; press.release.value = .2; const cap = audio.createWaveShaper(); cap.curve = Float32Array.from({ length: 2049 }, (_, i) => .72 * Math.tanh((i / 1024 - 1) * 1.7) / Math.tanh(1.7)); cap.oversample = "4x"; sum.connect(press).connect(cap).connect(audio.destination);
+    sum.gain.setValueAtTime(1.1, 0); sum.gain.setTargetAtTime(0, end - .9, .2); press.threshold.value = -16; press.ratio.value = 4; press.attack.value = .004; press.release.value = .2; const cap = audio.createWaveShaper(); cap.curve = Float32Array.from({ length: 2049 }, (_, i) => .72 * Math.tanh((i / 1024 - 1) * 1.7) / Math.tanh(1.7)); cap.oversample = "4x"; sum.connect(press).connect(cap).connect(audio.destination);
     const buffer = (sec, f, ch = 1) => { const b = audio.createBuffer(ch, Math.ceil(sec * R), R); for (let c = 0; c < ch; c++) f(b.getChannelData(c), c); return b; };
     hall.buffer = buffer(2.6, (d) => { let y = 0; for (let i = 0; i < d.length; i++) { const s = i / R; y += ((any() * 2 - 1) - y) * (.5 * exp(-s * 1.1) + .06); d[i] = y * exp(-s * 2.5) * min(1, s * 60); } }, 2); wet.gain.value = .34; hall.connect(wet).connect(sum);
     const play = (b, at, level, pan = 0, far = 1) => { const n = audio.createBufferSource(), g = audio.createGain(), p = audio.createStereoPanner(), s = audio.createGain(); n.buffer = b; g.gain.value = level; p.pan.value = pan; s.gain.value = far; n.connect(g).connect(p); p.connect(sum); p.connect(s).connect(hall); n.start(max(0, at)); return g; };
