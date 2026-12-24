@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff; font: 30px/44px "Avenir Next"; direction: rtl } .f { display: flex; gap: 12px; margin: 14px 40px; background: #eef; padding: 8px 30px 8px 6px } .f > * { background: #fd8; padding: 0 9px 0 20px; margin-right: 7px } .g { display: grid; grid-template-columns: 200px 1fr 90px; gap: 9px; margin: 20px 40px 0 100px } .g > * { background: #cfe } .g .w { grid-column: 2 / 4 } .b { width: 300px; background: #ddd; margin: 10px 30px 0 9px } .r { position: relative; height: 90px; background: #fee; margin: 10px } .r > i { position: absolute; background: #fa0; width: 100px; height: 30px }</style><body>
+<div class="f"><span>אחת</span><span>two</span><span style="margin-left:auto">שלוש 3</span><span>ד</span></div>
+<div class="f" style="justify-content:space-between"><span>אחת</span><span>שתיים</span><b>שלוש</b></div>
+<div class="f" style="justify-content:flex-end;flex-wrap:wrap;width:500px"><span>ارتباط</span><span>النص العربي</span><span>هنا وهناك</span><span>نعم</span></div>
+<div class="f" style="flex-direction:row-reverse"><span>א</span><span>ב</span></div>
+<div class="f" style="flex-direction:column;align-items:flex-start"><span>עמודה</span><span>ב</span></div>
+<div class="g"><p style="margin:0 4px 0 30px">א</p><p style="margin:0">טקסט ארוך</p><p style="margin:0">ג</p><p class="w">רחב יותר</p></div>
+<div class="b">צר</div><div class="b" style="margin:0 auto">אמצע</div><div class="b" style="margin-left:auto">קצה</div><div class="r"><i style="left:10px;top:5px"></i><i style="right:10px;top:5px"></i><i style="left:200px;right:900px;top:50px"></i><i style="left:200px;right:900px;top:20px;width:auto"></i></div>
+<p style="font:700 40px Georgia;margin:10px 40px">כותרת: <span style="background:linear-gradient(90deg,red,blue);border-radius:9px;padding:0 20px 0 6px;color:#fff">מודגש ארוך מאוד שנשבר אל תוך השורה הבאה כי אין בו מקום לכל המילים שבו</span> סוף, end.</p>
+<script>stage.draw(() => {});</script>

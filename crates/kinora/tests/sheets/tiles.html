@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff; } canvas { position: absolute; left: 0; top: 0 }</style><body><canvas width="1920" height="1080"></canvas>
+<script>const g = document.querySelector("canvas").getContext("2d");
+const gl = new OffscreenCanvas(600, 320), shade = stage.shader(gl, `void main() { colour = vec4(.18, .28, .36, 1.); }`);
+const flat = new OffscreenCanvas(600, 320), f = flat.getContext("2d"); f.fillStyle = "rgb(46 73 94)"; f.fillRect(0, 0, 600, 320);
+stage.draw((t) => { shade({}); g.fillStyle = "rgb(221 220 215)"; g.fillRect(0, 0, 1920, 1080); g.imageSmoothingQuality = "high";
+  for (let i = 0; i < 12; i++) { g.setTransform(.97, 0, 0, .97, 30.3 + (i % 4) * 470, 20.4 + (i >> 2) * 350); const from = [gl, flat][i % 2], w = 300, h = 160;
+    g.save(); g.beginPath(); g.roundRect(0, 0, w, h, 30); g.fillStyle = "#123"; g.fill(); g.clip(); if (i % 4 === 0) shade({}); if (i < 8) g.drawImage(from, 0, 0, w, h); else { g.fillStyle = "rgb(46 73 94)"; g.fillRect(0, 0, w, h); }
+    if (i % 4 > 1) { g.fillStyle = "#fff"; g.font = "30px Helvetica"; g.fillText("hello", 30, 60); } if (i > 3) { g.drawImage(from, 40, 90, 60, 40); } g.restore(); } });</script>

@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#3a7}canvas{position:absolute}</style><body><canvas id=a width=800 height=500 style="left:40px;top:40px"></canvas><canvas id=b width=500 height=400 style="left:900px;top:60px;opacity:.7"></canvas><canvas id=c width=500 height=400 style="left:900px;top:560px"></canvas><script>
+const g=a.getContext("2d",{alpha:false}); g.fillStyle="rgba(255,80,20,.5)"; g.fillRect(50.5,60.25,300,200); g.shadowColor="blue"; g.shadowBlur=20; g.globalAlpha=.8; g.save(); g.rotate(.1); g.clearRect(200,100,300,200); g.restore(); g.globalCompositeOperation="destination-over"; g.fillStyle="red"; g.fillRect(400,200,300,200); g.globalCompositeOperation="lighter"; g.fillStyle="#246"; g.beginPath(); g.arc(500,300,120,0,7); g.fill(); g.font="600 60px Helvetica Neue"; g.globalCompositeOperation="source-over"; g.fillStyle="#fff"; g.fillText("no holes here", 60, 420);
+const h=b.getContext("2d",{alpha:false}); h.fillStyle="#fc0"; h.fillRect(20,20,200,200); b.width=500; h.fillRect(100,100,100,100);
+const k=c.getContext("2d"); k.drawImage(a,0,0,500,300);
+stage.draw(()=>{});</script>

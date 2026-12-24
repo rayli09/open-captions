@@ -13,7 +13,9 @@ fn main() -> Result<(), String> {
     if run > 1 {
         // page::frames deals frames out in turn to so many Chromes.
         let hands = std::thread::available_parallelism().map_or(1, |n| n.get().div_ceil(2).min(6));
-        let runs: Vec<&[u32]> = frames.chunks(run).collect();
+        // With fewer runs than Chromes some draw the same run, so that none gets a piece of another's.
+        let mut runs: Vec<&[u32]> = frames.chunks(run).collect();
+        while runs.len() % hands != 0 { runs.push(runs[0]); }
         frames = runs.chunks(hands).flat_map(|all| (0..run).flat_map(move |i| all.iter().filter_map(move |r| r.get(i).copied()))).collect();
     }
     std::fs::create_dir_all(&a[1]).map_err(|e| e.to_string())?;

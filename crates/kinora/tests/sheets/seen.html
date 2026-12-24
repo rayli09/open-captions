@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #100f10; color: #fff; font: 100px Georgia; }
+i, b { font: inherit; animation: cut 1ms var(--at) both, cut 1ms var(--gone, 99s) reverse forwards; }
+@keyframes cut { from { visibility: hidden; } }
+</style><div><i data-at=".1">one</i> <b data-at=".05">two</b> <b data-at=".05" data-gone=".2">three</b></div><script>
+  for (const word of document.querySelectorAll("[data-at]")) {
+    word.style.setProperty("--at", `${word.dataset.at - .002}s`);
+    if (word.dataset.gone) word.style.setProperty("--gone", `${word.dataset.gone - .002}s`);
+  }
+</script>
+<!-- pictures: 12 -->

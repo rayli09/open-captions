@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #100f10; color: #fff; } div { font: 800 150px/1 Futura; font-stretch: condensed; white-space: nowrap } i { display: inline-block; font-style: normal; margin-right: .2em; }</style>
+<canvas id="c" width="1000" height="600"></canvas><div>HARD <i>one</i><i>two</i></div><div style="font: 650 78px/1 'Inter Display';letter-spacing: -.035em;"><i>was</i><i>actually</i><i>already</i></div>
+<div style="font: 650 78px/1 'Inter Display';letter-spacing: -.035em;" id="q"></div>
+<script>const g = c.getContext("2d"); g.fillStyle = "#fff"; g.font = "800 condensed 375px Futura"; g.fillText("HARD", 100, 480);
+const i = document.querySelectorAll("i"); q.textContent = [...i].map(e => [e.offsetLeft, e.offsetWidth, e.offsetTop]).join(" ") + g.font;</script>

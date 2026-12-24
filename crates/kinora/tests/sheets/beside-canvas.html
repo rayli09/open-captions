@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #357 } canvas { position: absolute; left: 0; top: 0 }</style><canvas id="c" width=1920 height=1080></canvas><script>
+const p = document.createElement("canvas"); p.width = p.height = 300; const h = p.getContext("2d", { willReadFrequently: true }); h.fillStyle = "#fff"; h.font = "700 250px Baskerville"; h.fillText("a?", 20, 200); h.getImageData(0, 0, 3, 3);
+const g = c.getContext("2d"); let i = 0; for (const q of ["low", "medium", "high"]) for (const s of [300, 100, 500]) { g.imageSmoothingQuality = q; g.drawImage(p, 20 + i++ * 200, 20, s, s); }
+g.globalCompositeOperation = "multiply"; g.drawImage(p, 20, 600); g.globalCompositeOperation = "source-over"; g.shadowColor = "#000"; g.shadowBlur = 9; g.drawImage(p, 320, 600); g.shadowColor = "#0000"; g.filter = "blur(3px)"; g.drawImage(p, 620, 600); g.filter = "none"; g.globalAlpha = .4; g.drawImage(p, 920, 600); g.globalAlpha = 1; g.rotate(.1); g.imageSmoothingQuality = "medium"; g.drawImage(p, 1250, 500, 120, 120); g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation = "destination-out"; g.drawImage(p, 1500, 600);
+</script>

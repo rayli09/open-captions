@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #000 } canvas, div { position: absolute; left: 0; top: 0; transform-origin: 0 0 } canvas { width: 100px; height: 60px }#push { width: 1920px; height: 1080px; animation: push 2.5s 2s linear both; } @keyframes push { to { transform: scale(1.06) } }</style><body><div id=push></div>
+<script>
+let i = 0; const cs = [];
+const kinds = [["", "rotate(.02deg)"], ["", "rotate(3deg)"], ["rotate(3deg)", ""], ["rotate(.02deg)", ""], ["rotate(3deg)", "rotate(-3deg)"], ["", "perspective(1500px) rotateY(2deg)"], ["rotate(3deg)", "perspective(1500px) rotateY(2deg)"], ["scale(1.019)", "rotate(.02deg)"]];
+for (const f of ["", "filter:drop-shadow(3px 5px 3px #400)", "opacity:.9", "mix-blend-mode:screen"]) for (const [A, B] of kinds) {
+  const d = document.createElement("div"), c = document.createElement("canvas"); c.width = 200; c.height = 120; cs.push(c);
+  d.style.cssText = `transform:translate(${20.145 + i % 8 * 150}px,${20 + (i / 8 | 0) * 120}px) ${A};${f}`; c.style.transform = B; d.append(c); if (true) { const e = document.createElement("canvas"); e.width = 4; e.height = 4; e.style.cssText = "width:4px;height:4px"; d.append(e); cs.push(e); } push.append(d); i++; }
+stage.draw(() => { for (const c of cs) { const g = c.getContext("2d"); g.fillStyle = "#fff"; for (let x = 10; x < 190; x += 20) g.fillRect(x + (x / 20 | 0) % 2, 10, 2, 100); } });</script>

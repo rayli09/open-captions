@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #27a } b { position: absolute; height: 76px } i { display: block; height: 100%; }</style><body>
+<script>
+const G = "repeating-linear-gradient(transparent 0 15px, rgb(60 110 170 / .4) 16px 17px)", L = "linear-gradient(#fff 0 15px, #000 16px 17px, #fff 18px)"; let i = 0;
+for (const m of ["rotate(11deg)", "scale(1.22)"]) for (const [w, on, st] of [[141.3, 0, G + ", #fdfaf0"], [141.3, 1, G + ", #fdfaf0"], [141.3, 1, G + " #fdfaf0"], [141.3, 1, L], [141.6, 1, L], [141.3, 1, L + ";width:120.4px"], [141.3, 1, L + " no-repeat"], [141.3, 1, L + ";background-size:100% 100%"], [140, 1, L + ";width:120.4px"]]) { const b = document.createElement("b"); b.style.cssText = `width:${w}px;left:${50 + i % 9 * 205}px;top:${50 + (i / 9 | 0) * 200}px;transform:${m}`; if (on) b.innerHTML = `<i style="background:${st}"></i>`; else b.style.background = st; document.body.append(b); i++; }
+stage.draw(() => {});</script>

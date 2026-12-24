@@ -9,3 +9,7 @@ description = "Draws the canvas pages of open-captions on the graphics chip, wit
 [dependencies]
 skia-safe = { version = "=0.159.0", features = ["graphite", "metal", "no-compile"] }
 skia-bindings = "=0.159.0"
+
+# Cutting symbols out would undo the signature that tools/signing-clang gives.
+[profile.release]
+strip = false

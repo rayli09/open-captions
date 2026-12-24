@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff; } canvas { position: absolute; }</style><body>
+<svg width="0" height="0"><filter id="feather" x="0" y="0" width="1" height="1"><feMorphology in="SourceAlpha" operator="erode" radius="2" /><feGaussianBlur stdDeviation="1.6" result="edge" /><feComposite in="SourceGraphic" in2="edge" operator="in" /></filter>
+<filter id="same" x="0" y="0" width="1" height="1"><feOffset dx="0" dy="0" /></filter></svg>
+<script>const how = ["url(#same)", "url(#feather)", "none"];
+for (let i = 0; i < 9; i++) { const c = document.createElement("canvas"); c.width = 512; c.height = 300; c.style.cssText = `left:${10 + (i % 3) * 600}px;top:${20 + (i / 3 | 0) * 330}px;filter:${how[i % 3]};` + (i > 5 ? "transform:scale(1.031)" : ""); document.body.append(c);
+  const g = c.getContext("2d"); for (let k = 0; k < 256; k++) for (let j = 0; j < 10; j++) { g.fillStyle = `rgb(${k} ${(k * 7 + j * 31) % 256} ${255 - k} / ${i > 2 && i < 6 ? 1 - j / 12 : 1})`; g.fillRect(k * 2, j * 30, 2, 30); } }
+stage.draw(() => {});</script>

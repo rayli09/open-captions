@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff; } canvas { position: absolute; left: 0; top: 0 } p { position: absolute; margin: 0; font: 50px "Inter Display"; white-space: pre }</style><body><canvas width="1920" height="1080"></canvas>
+<script>const T = "134, -12 00:08 (A) a-b A-B 1x2 -> fi ffi"; let y = 20; const g = document.querySelector("canvas").getContext("2d");
+for (const sp of ["0px", "1px", "-2px"]) for (const f of ["'Inter Display'", "Inter", "Helvetica Neue", "'SF Pro'"]) {
+  const p = document.createElement("p"); p.textContent = T; p.style.cssText = `left:20px;top:${y}px;font-family:${f};letter-spacing:${sp}`; document.body.append(p);
+  g.font = `50px ${f}`; g.letterSpacing = sp; g.fillText(T, 980, y + 48); y += 80; }
+stage.draw(() => {});</script>

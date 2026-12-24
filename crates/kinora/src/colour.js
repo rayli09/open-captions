@@ -48,10 +48,13 @@
 
   // ---- Reading ----
   // Splits at what parts it, but not inside brackets.
-  const split = (text, at) => { const out = [""]; let deep = 0; for (const c of text) { if (c === "(") deep++; if (c === ")") deep--; if (!deep && at.test(c)) out.push(""); else out[out.length - 1] += c; } return out.map((v) => v.trim()).filter(Boolean); };
+  // Between words: one also ends where its brackets close.
+  const split = (text, at) => { const out = [""], blank = at.test(" "); let deep = 0, quote = "", last = ""; for (const c of text) { const free = !quote; if (quote) { if (last !== "\\" && c === quote) quote = ""; } else if (c === '"' || c === "'") quote = c; else if (c === "(") deep++; else if (c === ")") deep--; last = last === "\\" ? "" : c; if (free && !quote && !deep && at.test(c)) out.push(""); else out[out.length - 1] += c; if (free && c === ")" && !deep && blank) out.push(""); } return out.map((v) => v.trim()).filter(Boolean); };
   const angle = (t) => { const m = /^([-+\d.e]+)(deg|rad|grad|turn)?$/i.exec(t); return m ? ((m[1] * ({ rad: 180 / Math.PI, grad: .9, turn: 360 })[m[2]?.toLowerCase()] || +m[1] * (m[2] && !/deg/i.test(m[2]) ? 0 : 1)) % 360 + 360) % 360 : NaN; };
   // A part: one is what 1 stands for as a number, all what 100 % is.
   const part = (t, all, one = 1) => t === "none" ? 0 : t.endsWith("%") ? parseFloat(t) / 100 * all : /^[-+\d.]/.test(t) ? parseFloat(t) * one : NaN;
+  // A sum in a colour as the number, share or angle that comes out.
+  const worked = (t) => { if (!/^[a-z-]+\(/.test(t)) return t; const v = globalThis.__inside.value_of(t); return typeof v === "number" ? v + (/\d(deg|rad|grad|turn)\b/.test(t) ? "deg" : "") : v?.share && !v.share[0] ? v.share[1] * 100 + "%" : t; };
   const byte = (v) => Math.round(clamp(v, 0, 255)) / 255;
   // Gives { c: sRGB and alpha, old: kept in eight bits }.
   function read(text, current) {
@@ -62,11 +65,13 @@
     if (!(m = /^([a-z]+(?:-mix)?)\((.*)\)$/s.exec(s))) return null;
     const [, name, inside] = m; if (/^from\s/.test(inside.trim())) return null;
     if (name === "color-mix") return mixed(inside, current);
-    const [front, after] = split(inside, /\//), v = split(front, /[\s,]/), space = name === "color" ? v.shift() : name;
-    if (after !== undefined) v.push(after); if (v.length < 3 || v.length > 4) return null;
+    const [front, after] = split(inside, /\//), v = split(front, /[\s,]/).map(worked), space = name === "color" ? v.shift() : name;
+    if (after !== undefined) v.push(worked(after)); if (v.length < 3 || v.length > 4) return null;
+    // Chrome's quick reader of colours takes seven decimals of how clear it is. (css_parser_fast_paths.cc)
+    if (/^(rgb|hsl)a?$/.test(name) && !/\s$/.test(inside)) v[3] = v[3]?.replace(/^(\d*\.\d{7})\d+$/, "$1");
     const alpha = v[3] === undefined ? 1 : clamp(part(v[3], 1)); if (alpha !== alpha) return null;
     const old = (c) => ({ c: [...c.map((v) => byte(v * 255)), Math.round(alpha * 255) / 255], old: true }), real = (c) => c.some((x) => x !== x) ? null : c; let c;
-    if (name === "rgb" || name === "rgba") return (c = real(v.slice(0, 3).map((t) => part(t, 255)))) && old(c.map((x) => x / 255));
+    if (name === "rgb" || name === "rgba") return front.includes(",") && new Set(v.slice(0, 3).map((t) => t.endsWith("%"))).size > 1 ? null : (c = real(v.slice(0, 3).map((t) => t.endsWith("%") ? Math.fround(part(t, 255)) : part(t, 255)))) && old(c.map((x) => x / 255));
     if (name === "hsl" || name === "hsla") return (c = real([t0(v[0]), part(v[1], 1, .01), part(v[2], 1, .01)])) && old(hue(c[0], clamp(c[1]), clamp(c[2])));
     if (name === "hwb") return (c = real([t0(v[0]), part(v[1], 1, .01), part(v[2], 1, .01)])) && old(whitened(c[0], Math.max(0, c[1]), Math.max(0, c[2])));
     if (name === "lab") c = [clamp(part(v[0], 100), 0, 100), part(v[1], 125), part(v[2], 125)]; else if (name === "lch") c = [clamp(part(v[0], 100), 0, 100), Math.max(0, part(v[1], 150)), t0(v[2])];

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Links as always, then signs the program so that JavaScriptCore may compile scripts (tools/jit.plist).
+cc "$@" || exit
+while [ $# -gt 1 ]; do [ "$1" = -o ] && out=$2; shift; done
+exec codesign -s - -f --entitlements "$(dirname "$0")/jit.plist" "$out" 2> /dev/null

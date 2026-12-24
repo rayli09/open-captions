@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff }</style><canvas id=film width=1920 height=1080></canvas><script>
+const F = film.getContext("2d");
+stage.draw(() => { const g = F; g.clearRect(0, 0, 1920, 1080); g.fillStyle = "#fff"; g.fillRect(0, 0, 1920, 1080);
+const dot = (x) => { g.fillStyle = "#ff5e14"; g.beginPath(); g.arc(x, 1035, 23, 0, 7); g.fill(); };
+dot(100);
+g.save(); g.shadowColor = "rgba(11,42,35,.20)"; g.shadowBlur = 60; g.shadowOffsetY = 26; g.fillStyle = "#fdfefd"; g.beginPath(); g.moveTo(90, 120); g.lineTo(1000, 120); g.lineTo(1000, 950); g.lineTo(90, 950); g.lineTo(90, 600); g.arc(90, 540, 46, 1.57, -1.57, true); g.closePath(); g.fill(); g.restore();
+dot(200);
+g.save(); g.shadowColor = "rgba(11,42,35,.20)"; g.shadowBlur = 60; g.fillStyle = "#fdfefd"; g.beginPath(); g.moveTo(1400, 120); g.lineTo(1500, 120); g.lineTo(1300, 350); g.fill(); g.restore(); dot(300);
+g.shadowColor = "#000"; g.shadowBlur = 8; dot(400); g.shadowColor = "transparent"; dot(500);
+});</script>
+<!-- pictures: 2 -->

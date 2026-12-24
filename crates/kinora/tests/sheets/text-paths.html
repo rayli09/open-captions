@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff } svg { position: absolute; left: 0; top: 0 } text { font: 44px Georgia }</style><body>
+<svg width="1920" height="1080"><defs><path id="a" d="M60 300 C 260 40 560 40 760 300"/><path id="b" d="M860 200 h 400 a 80 80 0 0 1 0 160 h -300"/><path id="c" d="M1500 300 m -180 0 a 180 180 0 1 1 360 0 a 180 180 0 1 1 -360 0"/></defs>
+<use href="#a" fill="none" stroke="#ccc"/><use href="#b" fill="none" stroke="#ccc"/><use href="#c" fill="none" stroke="#ccc"/>
+<text><textPath href="#a">Type that rides a wave, AV To</textPath></text>
+<text style="font:700 40px 'Avenir Next';letter-spacing:4px" fill="#06c"><textPath href="#b" startOffset="50%" text-anchor="middle">Round the bend it goes</textPath></text>
+<text fill="#c03" dy="-12"><textPath href="#c" startOffset="25%">Closed ring <tspan fill="#0a0" font-weight="700">of words</tspan> all the way round and round</textPath></text>
+<g transform="translate(0 420)"><text x="80"><textPath href="#a" startOffset="-60">Cut at the start of it</textPath></text><text text-anchor="end"><textPath href="#b" startOffset="100%" stroke="#c03" stroke-width="2" fill="none">at the end</textPath></text><text y="30"><textPath xlink:href="#c">With a y of its own</textPath></text></g>
+<path id="d" d="M80 960 q 200 -160 400 0 t 400 0 t 400 0" fill="none" stroke="#ccc" transform="translate(40 30)"/><text font-size="60" style="font-size:60px"><textPath id="tp" href="#d">Moving along, moving</textPath></text></svg>
+<script>stage.draw((t) => { tp.setAttribute("startOffset", 100 + t * 900); });</script>
+<!-- pictures: 2 -->

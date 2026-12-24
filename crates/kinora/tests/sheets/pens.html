@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #234; } svg { position: absolute; left: 0; width: 1920px; height: 1080px; } path { fill: none; stroke: #f07f72; stroke-linecap: round; stroke-width: 9 } .p { filter: url(#pen) } .d path { stroke-dasharray: 1 2 }</style><body>
+<svg width="0" height="0" style="filter: none"><filter id="pen" x="0" y=".88" width="1" height=".12"><feTurbulence type="fractalNoise" baseFrequency=".012 .19" numOctaves="3" seed="4" result="grain" /><feDisplacementMap in="SourceGraphic" in2="grain" scale="7" xChannelSelector="R" yChannelSelector="G" result="rough" /><feColorMatrix in="grain" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 9 0 -2.9" /><feComposite in="rough" operator="in" /></filter></svg>
+<svg class="p"><path d="M1100 1022 Q1300 1000 1500 1004"/><path d="M1500 1004 Q1370 1012 1270 1034"/></svg>
+<svg class="p d"><path pathLength=1 d="M100 1022 Q300 1000 500 1004"/><path pathLength=1 d="M500 1004 Q370 1012 270 1034"/></svg>
+<svg class="d"><path pathLength=1 d="M100 822 Q300 800 500 804"/><path pathLength=1 d="M500 804 Q370 812 270 834"/></svg>
+<script>stage.draw(() => {});</script>

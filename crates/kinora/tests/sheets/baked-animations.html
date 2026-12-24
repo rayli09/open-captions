@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#246}canvas{position:absolute;width:960px;height:540px}</style><canvas id="a" width=1920 height=1080></canvas><canvas id="b" width=1920 height=1080 style="left:960px"></canvas><canvas id="c" width=1920 height=1080 style="top:540px"></canvas><script>{
+  const sheet = (w, h, draw) => { const c = Object.assign(document.createElement("canvas"), { width: w, height: h }); draw(c.getContext("2d")); return c; };
+  const TOOLS = `
+    float hash(vec2 p) { p = fract(p * vec2(.1031, .1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+    float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+    float fbm(vec2 p) { return noise(p) * .5 + noise(p * 2.1 + 7.) * .3 + noise(p * 4.3 + 19.) * .2; }`;
+  const bake = (w, h, code) => { const c = Object.assign(document.createElement("canvas"), { width: w, height: h }); stage.shader(c, TOOLS + code)({}); const out = sheet(w, h, (g) => g.drawImage(c, 0, 0)); c.getContext("webgl2").getExtension("WEBGL_lose_context").loseContext(); return out; };
+  const night = bake(1920, 1080, `
+    void main() {
+      vec2 p = at * vec2(1920, 1080), w = p + 2.2 * (vec2(noise(p / 90.), noise(p / 90. + 40.)) - .5);
+      vec3 c = vec3(.118, .115, .125) + .035 * (fbm(p / 2.) - .5) + .03 * (fbm(p / 260.) - .5);
+      vec2 d = mod(p, 6.) - 3.; c += .02 * smoothstep(2., 1., length(d)) * smoothstep(.35, .75, fbm(p / 300. + 9.));
+      vec2 g = abs(mod(w + 60., 120.) - 60.), own = floor((w + 60.) / 120.);
+      float rule = max(smoothstep(1.7, .6, g.x) * (.55 + .45 * hash(vec2(own.x, 3.))), smoothstep(1.7, .6, g.y) * (.55 + .45 * hash(vec2(7., own.y))));
+      c += rule * (.35 + .65 * fbm(p / 14.)) * vec3(.27, .19, .15); c += .28 * step(.9993, hash(floor(p / 1.6)));
+      colour = vec4(c, 1);
+    }`);
+ const n2 = bake(1920,1080,`void main() { colour = vec4(hash(at), at, 1); }`); a.getContext('2d').drawImage(night,0,0); b.getContext('2d').drawImage(n2,0,0);
+ const c2 = Object.assign(document.createElement('canvas'),{width:1920,height:1080}); stage.shader(c2, `void main() { colour = vec4(at, smoothstep(1.,0.,at.x), 1); }`)({}); c.getContext('2d').drawImage(c2,0,0);}</script>

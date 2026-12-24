@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#fff}</style><canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const g = c.getContext("2d");
+stage.draw(() => { g.fillStyle = "#fff"; g.fillRect(0, 0, 1920, 1080); g.shadowBlur = 12; g.shadowColor = "#000"; g.fillStyle = "#000";
+  const at = (i, d) => { g.save(); g.translate(120 + (i % 4) * 460, 160 + (i >> 2) * 520); d(); g.restore(); }, box = (w, h) => { g.beginPath(); g.rect(0, 0, w, h); g.fill(); };
+  g.shadowOffsetX = 3000; g.shadowOffsetY = 0; const off = (i, d) => at(i, () => { g.translate(-3000, 0); d(); });
+  off(0, () => box(200, 120)); off(1, () => box(200, 300)); off(2, () => box(300, 60)); off(3, () => { g.beginPath(); g.moveTo(0, 0); g.lineTo(200, 0); g.lineTo(210, 200); g.closePath(); g.fill(); });
+  off(4, () => { g.shadowColor = "#fff"; box(200, 120); }); off(5, () => { g.shadowBlur = 5; box(200, 200); }); off(6, () => { g.shadowBlur = 40; box(200, 200); }); off(7, () => { g.beginPath(); g.moveTo(0, 0); g.lineTo(200, 0); g.lineTo(200, 200); g.lineTo(0, 210); g.closePath(); g.fill(); }); });
+</script>

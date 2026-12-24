@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #27a } b { position: absolute; width: 141.3px; height: 76px; } i { display: block; height: 100%; font: 700 46px/1 "American Typewriter"; background: repeating-linear-gradient(transparent 0 15px, rgb(60 110 170 / .4) 16px 17px), #fdfaf0 }</style><body>
+<script>
+const F = ["", "drop-shadow(3px 4px 0 #400)", "drop-shadow(3px 4px 2px #400)", "drop-shadow(-1px -1px 0 #fff) drop-shadow(1px 1px 0 #987) drop-shadow(1px 1px 1px #123) drop-shadow(26px 28px 16px #1238)", "brightness(.9)", "blur(1px)"]; let i = 0;
+for (const m of ["rotate(11deg)", "rotate(11deg) scale(1.22)", "scale(1.22)", "rotate(-7deg) scale(.97)", "rotate(1deg) scale(1.22)"]) for (const f of F) { const b = document.createElement("b"); b.innerHTML = "<i>out</i>"; b.style.cssText = `left:${50.3 + i % 6 * 300}px;top:${50 + (i / 6 | 0) * 200}px;transform:${m};filter:${f}`; document.body.append(b); i++; }
+stage.draw(() => {});</script>

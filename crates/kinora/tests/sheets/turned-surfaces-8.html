@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #000 } canvas, div { position: absolute; left: 0; top: 0; transform-origin: 0 0 } canvas { width: 100px; height: 60px } .o { width: 110px; height: 70px } </style><body>
+<script>
+let i = 0; const cs = [];
+for (const inner of ["", "translateX(4px)", "translate(4.3px,2.6px)", "rotate(3deg)"]) for (const outer of ["scale(1)", "scale(1.02)"]) for (const [oc, f] of [["overflow:hidden", "filter:drop-shadow(3px 5px 3px #400)"], ["overflow:hidden", "opacity:.9"], ["filter:drop-shadow(3px 5px 3px #400)", "overflow:hidden;width:95px;height:55px"], ["filter:brightness(.9)", "filter:drop-shadow(3px 5px 3px #400)"]]) {
+  const o = document.createElement("div"), d = document.createElement("div"), c = document.createElement("canvas"), e = document.createElement("canvas"); c.width = 200; c.height = 120; cs.push(c); cs.push(e); o.className = "o";
+  o.style.cssText = `transform:translate(${20.4 + i % 8 * 150}px,${20 + (i / 8 | 0) * 120}px) ${outer};${oc}`; d.style.cssText = `transform:${inner || "none"};${f}`; e.width = e.height = 4; e.style.cssText = "width:4px;height:4px"; d.append(c, e); o.append(d); document.body.append(o); i++; }
+stage.draw(() => { for (const c of cs) { const g = c.getContext("2d"); g.fillStyle = "#fff"; for (let x = 10; x < 190; x += 20) g.fillRect(x + (x / 20 | 0) % 2, 10, 2, 100); } });</script>

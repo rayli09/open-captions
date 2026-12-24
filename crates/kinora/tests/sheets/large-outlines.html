@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#fff}</style><canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const g = c.getContext("2d");
+stage.draw((t) => { const f = Math.round(t * 30); g.reset(); g.fillStyle = "#f4efe6"; g.fillRect(0, 0, 1920, 1080);
+  const v = [1800, 2200, 2600, 3200, 4000, 5000, 7000, 9000][f % 8]; g.font = `${f < 8 ? 700 : 400} ${v}px "Helvetica Neue"`; g.strokeStyle = "#1e50c8"; g.lineWidth = f < 8 ? 1.5 : 5; g.strokeText("Rag", 10 - v * .3, 100 + v * .35); g.strokeText("o8", -v * .2, 900); });
+</script>
+<!-- pictures: 16 -->

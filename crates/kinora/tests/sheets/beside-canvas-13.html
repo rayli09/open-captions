@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff }</style><canvas id=film width=1920 height=1080></canvas><script>
+const G = film.getContext("2d"), CELL = 256, c = Object.assign(document.createElement("canvas"), { width: CELL, height: CELL }).getContext("2d"), all = [];
+[..."abcdefghijklmnopqrstuvwxyz"].forEach((l) => { c.clearRect(0, 0, CELL, CELL); c.font = "700 200px 'Avenir Next'"; c.textAlign = "center"; c.fillStyle = c.strokeStyle = "#000"; c.lineJoin = "round"; c.lineWidth = 6; c.fillText(l, 128, 190); c.strokeText(l, 128, 190); c.filter = "none"; const d = c.getImageData(0, 0, CELL, CELL); for (let i = 0; i < d.data.length; i += 4) { const a = d.data[i + 3]; d.data[i] = a; d.data[i + 1] = (a * 37) & 255; d.data[i + 2] = a > 140 ? 255 : 0; d.data[i + 3] = 255; } all.push(d); });
+stage.draw(() => { all.forEach((d, i) => G.putImageData(d, i % 7 * 260, (i / 7 | 0) * 260)); });</script>

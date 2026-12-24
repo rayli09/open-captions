@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #27a } b { position: absolute; width: 160px; height: 120px; } i { display: block; height: 100%; background: #fdfaf3; clip-path: polygon(3.2px 4.7px, 150.3px 1.2px, 157.6px 112.5px, 6.1px 117.4px) } canvas { position: absolute; left: 0; top: 0 }</style><body>
+<script>
+const A = "drop-shadow(-.7px -.7px 0 rgb(255 253 246 / .8))", B = "drop-shadow(1.1px 1.2px 0 rgb(150 138 128))", C = "drop-shadow(1px 1px 1px rgb(20 20 50 / .55))", D = "drop-shadow(6.3px 7px 3.85px rgb(20 20 50 / .36))"; let i = 0;
+for (const more of ["", "rotate:3deg", "background:#b84"]) for (const f of [A, B, C, D, A + B, A + B + C, A + B + C + D]) { const b = document.createElement("b"); b.innerHTML = "<i></i>"; b.style.cssText = `left:${30 + i % 7 * 240}px;top:${30 + (i / 7 | 0) * 200}px;filter:${f};${more}`; document.body.append(b); i++; }
+stage.draw(() => { });</script>

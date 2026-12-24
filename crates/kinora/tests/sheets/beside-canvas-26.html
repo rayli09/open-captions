@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff }</style><canvas id=film width=1920 height=1080></canvas><script>
+const SOFT = { willReadFrequently: true }, G = film.getContext("2d", SOFT);
+G.fillStyle = "#1b2145"; G.fillRect(0, 0, 1920, 1080);
+const one = (x, y, w, h, dx, dy, b, c) => { G.save(); G.fillStyle = "#fff"; G.shadowColor = c; G.shadowBlur = b; G.shadowOffsetX = dx; G.shadowOffsetY = dy; G.beginPath(); G.roundRect(x, y, w, h, 40); G.fill(); G.restore(); };
+one(120, 100, 300, 250, 12, 44, 90, "rgba(8,14,30,.55)"); one(620, 100, 300, 250, 12.3, 44, 90, "rgba(8,14,30,.55)"); one(1120.4, 100.6, 300, 250, 12, 44, 90, "rgba(8,14,30,.55)"); one(1580, 100, 200, 250, 12, 44, 90, "rgba(200,100,30,.55)");
+one(200, 560, 1300, 360, 12, 44, 90, "rgba(8,14,30,.55)");
+stage.draw(() => {});</script>

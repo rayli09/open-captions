@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff }</style><canvas id=film width=1920 height=1080></canvas><script>
+const G = film.getContext("2d"), rows = ["DRRDDRD", "RRDDRDD", "DRDRRDD", "DDRDRDD", "DRDRDDD", "DWRWRDD", "DDDDDDD"], sheets = rows.map((_, i) => { const c = i === 4 ? new OffscreenCanvas(1920, 150) : Object.assign(document.createElement("canvas"), { width: 1920, height: 150 }); return c.getContext("2d"); });
+stage.draw(() => { G.clearRect(0, 0, 1920, 1080); rows.forEach((r, k) => { const c = sheets[k]; c.clearRect(0, 0, 1920, 150); c.font = "700 200px 'Avenir Next'"; c.lineWidth = 5; let n = 0; for (const o of r) if (o === "D") { const l = "abcdefghikm"[n]; c.fillText(l, 20 + n * 250, 145); c.strokeText(l, 20 + n * 250, 145); n++; } else if (o === "R") c.getImageData(9, 9, 9, 9); else c.fillRect(1500, 0, 5, 5); G.drawImage(c.canvas, 0, k * 150); }); });</script>
+<!-- pictures: 2 -->

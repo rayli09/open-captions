@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #f3f0ea; color: #1a1816; font: 60px Charter } .strip { position: absolute; white-space: pre; padding: 14px 18px 15px; background: #fff } .ink { filter: url(#toner) }
+i { font-style: normal } </style>
+<div class="strip" style="left:100.3px;top:50.4px"><span class="ink">natural or</span></div>
+<div class="strip" style="left:100.3px;top:250.4px;rotate:-2deg;transform-origin:0 50%"><span class="ink">natural or</span></div>
+<div class="strip" style="left:700.6px;top:50.6px;letter-spacing:-.03em"><span class="ink">natural or</span></div>
+<div class="strip" style="left:700.6px;top:250.6px;rotate:2deg;transform-origin:0 50%"><i>so </i><span class="ink">natural or</span></div>
+<div class="strip" style="left:1300.6px;top:50.6px;"><i>so </i><span class="ink">natural</span></div>
+<div class="strip" style="left:1300.6px;top:250.6px;"><div class="ink">natural</div></div>
+<div class="strip" style="left:1300.6px;top:450.6px;"><i>so </i><span class="ink" style="display:inline-block">natural</span></div>
+<div class="strip" style="left:100.6px;top:450.6px;"><i>so </i><span class="ink"><i>natural </i><b>or</b></span></div>
+<svg width="0" height="0"><filter id="toner" x="-2%" y="-10%" width="104%" height="120%">
+  <feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="2" seed="8" result="tooth" />
+  <feDisplacementMap in="SourceGraphic" in2="tooth" scale="1.2" xChannelSelector="R" yChannelSelector="G" result="crept" />
+  <feColorMatrix in="tooth" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 2.2 0 -.1" result="takes" />
+  <feComposite in="crept" in2="takes" operator="in" result="even" /></filter></svg>

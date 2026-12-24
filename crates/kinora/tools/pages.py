@@ -12,13 +12,14 @@ import proof
 from proof import KEY_MAKER, ROOT, STAGE_JS, chrome, look, numbers, run
 EXAMPLES, STAGES = ROOT.parent.parent / "examples/stage", ROOT / os.environ.get("STAGES", "work/stages")
 
+# All in one Chrome, in order: what a page leaves behind in one frame reaches the next, as it does in kinora.
 def theirs(name, every, frames):
     path, version = chrome(); folder = STAGES / name
-    mark = hashlib.sha1(((folder / "index.html").read_text() + STAGE_JS.read_text() + version + f"{every}").encode()).hexdigest()[:12]
+    mark = hashlib.sha1(((folder / "index.html").read_text() + STAGE_JS.read_text() + version + f"{every} one by one").encode()).hexdigest()[:12]
     out = ROOT / "work/keys/pages" / f"{name}-{mark}"
     if not (out / "chrome.txt").exists():
         for old in out.parent.glob(f"{name}-????????????"): shutil.rmtree(old)
-        said = run(KEY_MAKER, folder, out, 0, frames - 1, every, 1, env=os.environ | {"OPEN_CAPTIONS_CHROME": str(path)})
+        said = run(KEY_MAKER, folder, out, 0, frames - 1, every, frames, env=os.environ | {"OPEN_CAPTIONS_CHROME": str(path)})
         if said.returncode: return None, said.stderr[-400:]
         (out / "chrome.txt").write_text(version + "\n")
     return out, ""
@@ -27,15 +28,16 @@ def page(name, count, kinora):
     folder = STAGES / name; shutil.copy(EXAMPLES / f"{name}.html", folder / "index.html")
     frames = json.loads((folder / "stage.json").read_text())["frames"]; every = max(1, frames // count)
     out = ROOT / "work/ours" / name; shutil.rmtree(out, ignore_errors=True)
-    done = run(kinora, folder, out, STAGE_JS, every); said = done.stderr
+    done = run(kinora, folder, out, "--every", every); said = done.stderr
     no = [w for _, w in re.findall(r"^refused (\d+) (.*)$", said, re.M)]; wrong = re.findall(r"^at [\d.]+ s: (.*)$", said, re.M)
     if done.returncode: return dict(mark="stopped", why=(no + wrong + [l for l in said.splitlines() if "rror" in l or "not in this" in l] + ["?"])[0][:200])
-    if no or wrong: return dict(mark="refused", why="; ".join(sorted(set(no + wrong), key=(no + wrong).index)[:4])[:300])
+    if wrong: return dict(mark="refused", why="; ".join(sorted(set(no + wrong), key=(no + wrong).index)[:4])[:300])
     key, why = theirs(name, every, frames)
     if not key: return dict(mark="no key", why=why)
     marks = look([p.stem for p in key.glob("*.png")], out, key, {}); bad = {n: m for n, (k, m) in marks.items() if k == "FAIL"}
     worst = max(bad, key=lambda n: bad[n]["far"] if bad[n] else 100, default=None)
-    return dict(mark="FAIL" if bad else "good", why=f"{len(marks)} frames, {sum(k == 'edges' for k, _ in marks.values())} edges" + (f", {len(bad)} FAIL, worst {worst}: {numbers(bad[worst])}" if bad else ""))
+    # What lies outside the proven ranges is drawn and compared all the same, to see whether a range can grow; the page does not count.
+    return dict(mark="FAIL" if bad else "refused" if no else "good", why=("; ".join(sorted(set(no), key=no.index)[:4])[:200] + " | " if no else "") + f"{len(marks)} frames, {sum(k == 'edges' for k, _ in marks.values())} edges" + (f", {len(bad)} FAIL, worst {worst}: {numbers(bad[worst])}" if bad else ""))
 
 if __name__ == "__main__":
     ask = argparse.ArgumentParser(); ask.add_argument("pages", nargs="*"); ask.add_argument("--frames", type=int, default=12); ask.add_argument("--kinora", default=ROOT / "target/release/kinora"); a = ask.parse_args()

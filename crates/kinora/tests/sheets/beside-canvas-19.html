@@ -1,0 +1,3 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff }</style><canvas id=film width=1920 height=1080></canvas><script>
+const c = film.getContext("2d"); stage.draw(() => { c.clearRect(0, 0, 1920, 1080); for (let i = 0; i < 6; i++) { c.font = "700 200px 'Avenir Next'"; c.lineJoin = "round"; c.lineWidth = 6; const l = "abcdefghijklmnopqrstuvwxyz"[stage.frame * 6 + i]; c.fillText(l, 60 + i * 260, 190); c.strokeText(l, 60 + i * 260, 190); c.getImageData(5, 5, 100, 100); } });</script>
+<!-- pictures: 3 -->

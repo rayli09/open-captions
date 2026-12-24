@@ -1,0 +1,8 @@
+<!doctype html> <meta charset="utf-8"> <style>body{margin:0;background:#fff}canvas{display:block}</style> <body><canvas id=c width=1920 height=1080></canvas><script>
+const g=c.getContext("2d"), log=[];
+const P=((async()=>{ const m=new MessageChannel(); m.port1.onmessage=e=>log.push("1:"+JSON.stringify(e.data)); m.port2.postMessage({a:[1,2]}); m.port2.addEventListener("message",e=>log.push("2:"+e.data)); m.port1.postMessage("early"); m.port1.postMessage("late"); m.port2.start(); Promise.resolve().then(()=>log.push("micro"));
+await new Promise(r=>setTimeout(r,20)); window.addEventListener("message",e=>log.push("w:"+e.data)); postMessage("win","*"); await scheduler.postTask(()=>log.push("task")); await scheduler.yield(); await new Promise(r=>setTimeout(r,20));
+const o=new OffscreenCanvas(300,100); log.push(o instanceof OffscreenCanvas, o instanceof HTMLCanvasElement, c instanceof HTMLCanvasElement, c instanceof OffscreenCanvas, document.createElement("div") instanceof HTMLCanvasElement);
+const b=o.getContext("2d"); b.fillStyle="#c36"; b.fillRect(10,10,200,60); const i=o.transferToImageBitmap(); log.push(i.width,i.height,b.fillStyle,b.getImageData(20,20,1,1).data.join()); b.fillStyle="#3a6"; b.fillRect(100,20,150,60); const f=await o.convertToBlob(); log.push(f.type); const j=await createImageBitmap(f);
+g.drawImage(i,50,600); g.drawImage(j,450,600); g.drawImage(o,850,600); g.fillStyle="#000"; g.font="30px Helvetica"; log.forEach((l,k)=>g.fillText(String(l),30+600*(k%3),60+50*Math.floor(k/3))); })());
+stage.draw(async()=>{await P});</script>

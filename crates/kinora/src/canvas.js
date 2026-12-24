@@ -1,28 +1,12 @@
-// The browser's side of the page: a small DOM and a 2D canvas that writes what is drawn into one
-// long list of numbers. The native side reads that list once per frame; nothing is drawn here.
+// The 2D canvas: it writes what is drawn into one long list of numbers. The native side reads that list; nothing is drawn here.
 //
-// native.face(family, weight, italic, capitals)      -> number of a font face, or -1
+// native.face(family, weight, italic, capitals, width)      -> number of a font face, or -1
 // native.shape(faces, size, text, gap, word, how)    -> [width, ascent, descent, left, right, up, down, top of the em, piece, piece, ...]
 // native.hit(list)                                   -> whether a point lies in a path, or on its line
 // native.read, native.write                          -> a part of a canvas as numbers
 (() => {
-  const window = globalThis;
+  const window = globalThis, inside = window.__inside, { refuse, missing, check } = inside;
 
-  // ---- What is proven: src/proven.json, the one source for this check, the tests and survey/matrix.md ----
-  // Every call that draws tells what it is about to do, in canvas pixels, and anything outside a proven range is refused.
-  const proven = window.__proven, refused = new Set();
-  const refuse = (row, why) => { refused.add(`${row}: ${why}`); };
-  const missing = (row, why = "not built") => { refuse(row, typeof proven[row] === "string" ? proven[row] : why); throw new Error(`not in this renderer yet: ${row}, ${why}`); };
-  const check = (row, facts) => {
-    const p = proven[row];
-    if (typeof p !== "object") return refuse(row, p ?? "not in proven.json");
-    for (const k in facts) {
-      const v = facts[k], r = p[k];
-      if (!r) refuse(row, `${k} has no proven range`);
-      else if (typeof v === "number" ? !(v >= r[0] && v <= r[1]) : !r.includes(v)) refuse(row, `${k} ${typeof v === "number" ? +v.toPrecision(6) : v}, proven ${typeof v === "number" ? `${r[0]} to ${r[1]}` : r.join(", ")}`);
-    }
-  };
-  window.__refused = () => { const all = [...refused].join("\n"); refused.clear(); return all; };
   // plain: only moved or scaled alike; uneven: scaled more one way; turned: turned and scaled alike; skewed: all else that is not flat.
   const kind = (m) => {
     const [a, b, c, d] = m, det = a * d - b * c, near = (x, y) => Math.abs(x - y) <= 1e-6 * (Math.abs(x) + Math.abs(y));
@@ -40,7 +24,7 @@
     all(list) { this.room(list.length); this.data.set(list, this.n); this.n += list.length; }
   }
   // What src/skia.rs reads. Every list begins with a TARGET; nothing here works out how a thing is drawn, only what Blink would tell Skia.
-  const TARGET = 1, RESET = 2, SAVE = 3, RESTORE = 4, MATRIX = 5, WAY = 6, CLIP = 7, RECT = 8, DRAW = 9, TEXT = 10, IMAGE = 11, WIPE = 12, KEEP = 13;
+  const TARGET = 1, RESET = 2, SAVE = 3, RESTORE = 4, MATRIX = 5, WAY = 6, CLIP = 7, RECT = 8, DRAW = 9, TEXT = 10, IMAGE = 11, WIPE = 12, KEEP = 13, NEAR = 20, ALONE = 22, SOLID = 23;
   const MOVE = 0, LINE = 1, QUAD = 2, CUBIC = 3, CLOSE = 4, ARC = 5, BOX = 6, ROUND = 7, TURN = 8, TANGENT = 9, PART = 10, ELLIPTIC = 11;
   const OPS = ["source-over", "destination-out", "destination-in", "source-in", "source-atop", "destination-over", "lighter", "xor", "copy", "source-out", "destination-atop", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"];
 
@@ -48,10 +32,20 @@
   let canvases = 0, patterns = 0, target = -1;
   const put = (...numbers) => frame.put(...numbers);
   // Hands over what is drawn so far. The chip has it in order; nobody waits for it.
-  const send = () => { target = -1; if (frame.n) { const n = frame.n; frame.n = 0; native.submit(frame.data.subarray(0, n)); } };
+  const send = () => { target = -1; cuts.length = uses.length = 0; if (frame.n) { const n = frame.n; frame.n = 0; native.submit(frame.data.subarray(0, n)); } };
+  // The list by canvases: where one's orders begin, and whose they are; and which canvas read which.
+  const cuts = [], uses = [];
+  const begin = (id) => { cuts.push([frame.n, id]); };
+  // Hands over what was drawn on one canvas and leaves the others' waiting, as Chrome does: edges come out a little otherwise where drawing is broken off.
+  const send_one = (id) => {
+    if (uses.some(([reader, read]) => read === id || reader === id && cuts.some(([, whose]) => whose === read)) || cuts.some(([, whose]) => whose < 0)) return send();
+    const now = new List(), later = new List(), left = []; let at = 0, whose = -1;
+    for (const [to, next] of [...cuts, [frame.n, -1]]) { if (to > at) { if (whose !== id) left.push([later.n, whose]); (whose === id ? now : later).all(frame.data.subarray(at, to)); } at = to; whose = next; }
+    cuts.splice(0, cuts.length, ...left); target = -1; frame.n = 0; frame.all(later.data.subarray(0, later.n)); if (now.n) native.submit(now.data.subarray(0, now.n));
+  };
 
   // ---- Colours ----
-  const { read_colour, told_colour } = window.__inside, colours = new Map();
+  const { read_colour, told_colour, wrongly } = inside, colours = new Map();
   // What a text says: its colour and how the page reads it back, or null.
   function reading(text) {
     let c = colours.get(text);
@@ -64,43 +58,55 @@
   const fonts = new Map(), shapes = new Map();
   const CAPITALS = ["normal", "small-caps", "all-small-caps", "petite-caps", "all-petite-caps", "unicase", "titling-caps"];
   const cut_size = (v) => Math.fround(Math.floor(Math.fround(Math.fround(v) * 100)) / 100);
-  const GENERIC = { serif: "Times", "sans-serif": "Helvetica", monospace: "Menlo", cursive: "Apple Chancery", fantasy: "Papyrus", "system-ui": ".AppleSystemUIFont", "-apple-system": ".AppleSystemUIFont", BlinkMacSystemFont: ".AppleSystemUIFont" };
-  // caps: what fontVariantCaps says. What fontStretch says changes nothing: Chrome does not ask macOS for it.
-  function font(text, caps = "normal") {
-    const key = caps === "normal" ? text : `${caps}/${text}`; let f = fonts.get(key);
-    if (f) return f;
-    const m = /^\s*((?:[\w.%-]+\s+)*?)([\d.]+)(px|em|rem|pt)(?:\s*\/\s*[\w.%]+)?\s+(.+)$/.exec(text);
-    if (!m) return null;
-    let weight = 400, italic = 0;
-    for (const word of m[1].split(/\s+/)) { if (/^\d+$/.test(word)) weight = +word; else if (word === "bold") weight = 700; else if (word === "italic" || word === "oblique") italic = 1; }
-    const size = cut_size(m[2] * ({ px: 1, em: 16, rem: 16, pt: 4 / 3 })[m[3]]);   // in single precision, then cut to hundredths, as Blink has it (font_description.cc)
-    let face = -1;
+  const GENERIC = { serif: "Times", "sans-serif": "Helvetica", monospace: "Menlo", cursive: "Apple Chancery", fantasy: "Papyrus", "system-ui": ".AppleSystemUIFont", BlinkMacSystemFont: ".AppleSystemUIFont" };
+  const WIDTHS = inside.font_widths = { "ultra-condensed": 50, "extra-condensed": 62.5, condensed: 75, "semi-condensed": 87.5, "semi-expanded": 112.5, expanded: 125, "extra-expanded": 150, "ultra-expanded": 200 };
+  const WEIGHTS = { normal: 400, bold: 700, bolder: 700, lighter: 100 }, INCHES = { px: 1, pt: 4 / 3, pc: 16, in: 96, cm: 96 / 2.54, mm: 96 / 25.4, q: 96 / 101.6 };
+  const told_name = ([name, plain]) => plain || /^-?[a-z_][\w-]*$/i.test(name) && !(name in GENERIC) ? name : `"${name.replace(/["\\]/g, "\\$&")}"`;
+  // What a font's text says: { weight, italic, caps, width, size, names, told: how the page reads it back }, or null.
+  function parts(text, em = 10) {
+    const m = /^\s*((?:(?:normal|italic|oblique|small-caps|bold|bolder|lighter|[\d.]+%?|[a-z]+-?(?:condensed|expanded)|condensed|expanded)\s+)*)([\d.]+(?:e-?\d+)?)([a-z%]+)(?:\s*\/\s*[\w.%]+)?\s+(.+)$/i.exec(text); if (!m) return null; let weight = 400, italic = 0, width = 100, caps = "normal";
+    for (const word of m[1].toLowerCase().split(/\s+/)) { if (/^[\d.]+$/.test(word)) weight = +word; else if (/^[\d.]+%$/.test(word)) width = parseFloat(word); else if (word in WIDTHS) width = WIDTHS[word]; else if (word !== "normal" && word in WEIGHTS) weight = WEIGHTS[word]; else if (word === "italic" || word === "oblique") italic = 1; else if (word === "small-caps") caps = word; }
+    const u = m[3].toLowerCase(), size = +m[2] * (INCHES[u] ?? { em, "%": em / 100, rem: 16, ex: em / 2, vw: innerWidth / 100, vh: innerHeight / 100 }[u] ?? NaN); if (Number.isNaN(size)) return null; const names = [];
+    for (const one of m[4].matchAll(/\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^,"']+))\s*(?:,|$)/g)) { const quoted = one[1] ?? one[2]; if (quoted !== undefined) names.push([quoted.replace(/\\(.)/g, "$1"), false]); else { const n = one[3].trim().replace(/\s+/g, " "); if (!n.split(" ").every((w) => /^-?[a-z_\u0080-\uffff][\w\u0080-\uffff-]*$/i.test(w))) return null; names.push([n, n in GENERIC]); } } if (!names.length) return null;
+    const told = (caps) => [italic && "italic", weight === 700 ? "bold" : weight !== 400 && weight, caps === "small-caps" && caps, `${+size.toPrecision(6)}px`, names.map(told_name).join(", ")].filter(Boolean).join(" ");
+    return { weight, italic, caps, width, size: cut_size(size), names: names.map(([n]) => n), told };   // in single precision, then cut to hundredths, as Blink has it (font_description.cc)
+  }
+  inside.font_parts = parts; let fonts_turn = 0; inside.fonts_changed = () => { fonts.clear(); fonts_turn++; inside.places++; }; inside.fonts_turn = () => fonts_turn;
+  // caps: what fontVariantCaps says, if not what the text does. more: features and axes, "tnum=1 opsz:32". wide: what fontStretch says, if not what the text does.
+  function font(text, caps = null, more = "", wide = null, em = 10) {
+    const key = caps === null && !more && wide === null && em === 10 ? text : `${caps}/${more}/${wide}/${em}/${text}`; let f = fonts.get(key);
+    if (f) return f; const asked = parts(text, em); if (!asked) return null; const { weight, italic, size, names, told } = asked, width = wide ?? asked.width; caps ??= asked.caps;
     // Every font of the list may give letters that those before it lack, at last the one Chrome is set to.
-    let family, small; const faces = [];
-    for (const name of [...m[4].split(",").map((x) => x.trim().replace(/^["']|["']$/g, "")), "Times New Roman"]) {
-      const real = GENERIC[name] ?? name; let n = native.face(real, weight, italic, CAPITALS.indexOf(caps)); if (n === -1) continue;
-      if (n === -2) { if (CAPITALS.indexOf(caps) > 2) missing("fontVariantCaps", `${caps} that ${name} does not have`); n = native.face(real, weight, italic, 0); if (!faces.length) small = CAPITALS.indexOf(caps) - 1; }
-      if (!faces.length) { family = real; face = n; } if (!faces.includes(n)) faces.push(n);
+    let face = -1, family, small; const faces = [], wants = [];
+    for (const name of [...names, "Times New Roman"]) {
+      const own = inside.web_face?.(name, weight, italic, size, more, width) ?? null; if (typeof own === "object" && own) { wants.push(own); continue; } if (own !== null) { if (caps !== "normal") missing("fontVariantCaps", `${caps} of a font from a file`); if (!faces.length) { family = "of the page"; face = own; } if (!faces.includes(own)) faces.push(own); continue; }
+      const real = GENERIC[name] ?? name; let n = native.face(real, weight, italic, CAPITALS.indexOf(caps), width); if (n === -1) continue;
+      if (n === -2) { if (CAPITALS.indexOf(caps) > 2) missing("fontVariantCaps", `${caps} that ${name} does not have`); n = native.face(real, weight, italic, 0, width); if (!faces.length) small = CAPITALS.indexOf(caps) - 1; }
+      n = native.vary(n, /opsz~/.test(more) ? more : `${more} opsz~${size}`.trim()); if (!faces.length) { family = real; face = n; } if (!faces.includes(n)) faces.push(n);
     }
-    if (face < 0) missing("font", `the font ${m[4]}`);
-    f = { face, faces, small, size, text, caps, family, weight, slant: italic ? "italic" : "upright" };
+    if (face < 0) missing("font", `the font ${names}`);
+    f = { face, faces, wants, turn: fonts_turn, small, size, text, told: told(caps), width, caps, family, weight, slant: italic ? "italic" : "upright" };
     if (fonts.size > 5000) fonts.clear();
     fonts.set(key, f);
     return f;
   }
   // [width, ascent, descent, ink left, right, up, down, top of the em, pieces], a piece being [face, size, glyph, x, y, glyph, x, y, ...].
-  const shaped = (f, size, ...how) => { const s = native.shape(f.faces, size, ...how); if (s[0] === -4 && s.length === 1) missing("fillText", `letters made bold: ${how[0]}`); if (s[0] === -3 && s.length === 1) missing("fillText", `letters that are pictures: ${how[0]}`); if (s.length === 1) missing("font", `more than ${s[0]} fonts`); return [...s.slice(0, 8), s.slice(8)]; };
+  const faces_by_name = new Set(window.__proven.font.face);
+  const shaped = (f, size, ...how) => { if (f.family === "Courier" && /[^ -~]/.test(how[0])) missing("fillText", `letters of Courier beyond ASCII, which that font keeps in places of its own: ${how[0]}`); if (/\u0644[\u064b-\u065f\u0670]*\u0644[\u064b-\u065f\u0670]+\u0647/.test(how[0])) missing("fillText", "the name of God with its vowels, for which fonts have a sign of its own"); const s = native.shape(f.faces, size, ...how); if (s.length === 1) missing("font", `more than ${s[0]} fonts`); return [...s.slice(0, 8), s.slice(8)]; };
   // Small capitals the font does not have are its large ones, smaller. f.small: 0 for small letters only, 1 for all.
   function small(f, text, gap, word, how) {
     const out = shaped(f, f.size, "", 0, 0, how), parts = f.small ? [text] : text.match(/[\p{Ll}\p{M}]+|[^\p{Ll}]+/gu) ?? [];
     for (const part of parts) {
-      const s = shaped(f, f.small || /\p{Ll}/u.test(part) ? Math.round(f.size * Math.fround(.7)) : f.size, part.toUpperCase(), gap, word, how), x = out[0]; out[0] += s[0];
+      const s = shaped(f, f.small || /\p{Ll}/u.test(part) ? Math.round(Math.fround(f.size * Math.fround(.7))) : f.size, part.toUpperCase(), gap, word, how), x = out[0]; out[0] += s[0];
       if (s[4] > s[3]) { const first = out[4] === out[3]; out[3] = first ? s[3] + x : Math.min(out[3], s[3] + x); out[4] = first ? s[4] + x : Math.max(out[4], s[4] + x); out[5] = first ? s[5] : Math.max(out[5], s[5]); out[6] = first ? s[6] : Math.max(out[6], s[6]); }
       for (const [face, size, ...g] of s[8]) { for (let i = 1; i < g.length; i += 3) g[i] += x; out[8].push([face, size, ...g]); }
     }
     return out;
   }
+  // The same font without the strength that macOS adds to letters.
+  const thinned = inside.thinned = (f, smoothing) => { const how = smoothing === "antialiased" ? 12 : 4, thin = f.thin ??= {}; return thin[how] ??= { ...f, thin: null, face: native.feign(f.face, how), faces: f.faces.map((n) => native.feign(n, how)) }; };
   function shape(f, text, gap, word = 0, how = 0) {
+    for (const one of f.wants) one.load();
     const key = `${f.faces}/${f.small ?? ""}/${f.size}/${gap}/${word}/${how}/${text}`;
     let s = shapes.get(key);
     if (!s) { if (shapes.size > 20000) shapes.clear(); shapes.set(key, s = f.small === undefined ? shaped(f, f.size, text, gap, word, how) : small(f, text, gap, word, how)); }
@@ -110,7 +116,7 @@
   // ---- Paths, as Blink keeps them (canvas_path.cc): in the page's own numbers, moved back whenever the matrix changes ----
   // A lone line and a lone turn stay what they are, since Skia draws those by other ways than a path.
   const F = Math.fround, WHOLE = F(2 * Math.PI), DEG = 180 / Math.PI;
-  const wrongly = (name, text) => Object.assign(new Error(text), { name }), real = (...n) => isFinite(n.reduce((a, b) => a + b, 0));
+  const real = (...n) => isFinite(n.reduce((a, b) => a + b, 0));
   const times = (m, a, b, c, d, e, f) => [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]];
   const back = ([a, b, c, d, e, f]) => { const k = a * d - b * c; return [d / k, -b / k, -c / k, a / k, (c * f - d * e) / k, (b * e - a * f) / k]; };
   const angles = (from, to, reverse) => {
@@ -164,6 +170,13 @@
       let q = [a, b, c, d]; if (w < 0) { x += w; w = -w; q = [q[1], q[0], q[3], q[2]]; } if (h < 0) { y += h; h = -h; q = [q[3], q[2], q[1], q[0]]; }
       this.settle(); this.begun = true; this.v.push(ROUND, x, y, F(x + w), F(y + h), ...q.flat()); if (q.flat().some(Boolean) && w && h) this.v.push(MOVE, x, y);
     }
+    // How far it reaches, or further: what lies between is not left out. Everything where that is not simple.
+    box() {
+      const { line, arc_, v } = this, b = [Infinity, Infinity, -Infinity, -Infinity], at = (x, y) => { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); };
+      if (line) { at(line[0], line[1]); if (line.length > 2) at(line[2], line[3]); } if (arc_) { const [x, y, p, q] = arc_; at(x - p, y - q); at(x + p, y + q); }
+      for (let i = 0; i < v.length;) { const kind = v[i++], n = [2, 2, 4, 6, 0, 6, 4, 12][kind]; if (n === undefined) return [-Infinity, -Infinity, Infinity, Infinity]; for (let k = 0; k < (kind >= ARC ? 4 : n); k += 2) at(v[i + k], v[i + k + 1]); i += n; }
+      return b;
+    }
     // As a list: which rule fills it (1 for evenodd), what it is (1 a lone line, 2 a lone turn, 0 all else), how many numbers, and those.
     write(list, rule) {
       const { line, arc_, v } = this;
@@ -200,26 +213,27 @@
   const pieces = (text, at = /\s/) => { const out = [""]; let deep = 0; for (const c of text) { if (c === "(") deep++; if (c === ")") deep--; if (!deep && at.test(c)) out.push(""); else out[out.length - 1] += c; } return out.map((x) => x.trim()).filter(Boolean); };
   const filters = new Map();
   // Gives { facts: what there is to check, numbers }, or null for what Blink does not understand.
-  function filter(text) {
-    let f = filters.get(text); if (f !== undefined) return f;
+  // canvas: whose drawing it is for; a filter of the page's own is measured by it.
+  function filter(text, canvas = null) {
+    let f = filters.get(text), own = false; if (f !== undefined) return f;
     const facts = [], numbers = [0], read = () => {
       if (text.trim() !== "none") for (const one of pieces(text)) {
         const [, name, inner] = /^([a-z-]+)\((.*)\)$/s.exec(one) ?? [];
         if (name === "blur") { const s = length(inner.trim() || "0"); if (!(s >= 0)) return null; if (!s) continue; facts.push({ blur: s }); numbers.push(BLUR, 1, s); }
         else if (name === "drop-shadow") { const p = pieces(inner), n = p.map(length), l = n.filter((v) => !Number.isNaN(v)), c = p.find((_, i) => Number.isNaN(n[i])); if (l.length < 2 || c && !reading(c)) return null; facts.push({ "shadow's blur": l[2] ?? 0 }); numbers.push(SHADOW, 7, l[0], l[1], l[2] ?? 0, ...colour(c ?? "#000")); }
         else if (name in TONES) { const t = inner.trim(), v = name === "hue-rotate" ? angle(t || "0") : t.endsWith("%") ? parseFloat(t) / 100 : +(t || 1); if (Number.isNaN(v)) return null; facts.push({}); numbers.push(...TONES[name](v)); }
-        else if (name === "url") missing("filter", "url()");
+        else if (name === "url") { own = true; const made = canvas && inside.effect(inner.trim().replace(/^(["'])(.*)\1$/, "$2"), null, null, [0, 0, canvas.width, canvas.height]); if (!made) continue; facts.push({}); numbers.push(...made); }
         else return null;
         numbers[0]++;
       }
       return { facts, numbers };
     };
-    f = read(); if (filters.size > 2000) filters.clear(); filters.set(text, f); return f;
+    f = read(); if (own) return f; if (filters.size > 2000) filters.clear(); filters.set(text, f); return f;
   }
 
   const CAPS = ["butt", "round", "square"], JOINS = ["miter", "round", "bevel"];
   // What a canvas is set to at first, beside its font.
-  const PLAIN = { fillStyle: "#000000", strokeStyle: "#000000", globalAlpha: 1, globalCompositeOperation: "source-over", lineWidth: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 10, lineDashOffset: 0, shadowBlur: 0, shadowColor: "rgba(0, 0, 0, 0)", shadowOffsetX: 0, shadowOffsetY: 0, textAlign: "start", textBaseline: "alphabetic", letterSpacing: "0px", wordSpacing: "0px", fontKerning: "auto", fontStretch: "normal", $caps: "normal", textRendering: "auto", direction: "ltr", lang: "inherit", filter: "none", imageSmoothingEnabled: true, imageSmoothingQuality: "low" };
+  const PLAIN = { fillStyle: "#000000", strokeStyle: "#000000", globalAlpha: 1, globalCompositeOperation: "source-over", lineWidth: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 10, lineDashOffset: 0, shadowBlur: 0, shadowColor: "rgba(0, 0, 0, 0)", shadowOffsetX: 0, shadowOffsetY: 0, textAlign: "start", textBaseline: "alphabetic", letterSpacing: "0px", wordSpacing: "0px", fontKerning: "auto", textRendering: "auto", direction: "ltr", lang: "inherit", filter: "none", imageSmoothingEnabled: true, imageSmoothingQuality: "low" };
 
   // What a setting may be set to; anything else leaves it as it was. Gives what it is then.
   const number = (ok) => (v) => { v = Number(v); return Number.isFinite(v) && ok(v) ? v : undefined; }, one_of = (...all) => (v) => all.includes(v = String(v)) ? v : undefined, paint_of = (v) => v instanceof CanvasGradient || v instanceof CanvasPattern ? v : reading(v = String(v))?.told;
@@ -228,37 +242,48 @@
     fillStyle: paint_of, strokeStyle: paint_of, shadowColor: (v) => reading(String(v))?.told, globalAlpha: number((v) => v >= 0 && v <= 1), globalCompositeOperation: one_of(...OPS), lineWidth: number((v) => v > 0), lineCap: one_of("butt", "round", "square"),
     lineJoin: one_of("miter", "round", "bevel"), miterLimit: number((v) => v > 0), lineDashOffset: number(() => true), shadowBlur: number((v) => v >= 0), shadowOffsetX: number(() => true), shadowOffsetY: number(() => true), textAlign: one_of("start", "left", "center", "right", "end"),
     textBaseline: one_of("alphabetic", "top", "middle", "bottom", "hanging", "ideographic"), letterSpacing: far_off, wordSpacing: far_off, fontKerning: one_of("auto", "normal", "none"), textRendering: one_of("auto", "optimizeSpeed", "optimizeLegibility", "geometricPrecision"), direction: one_of("ltr", "rtl", "inherit"), lang: String,
-    fontStretch: one_of("ultra-condensed", "extra-condensed", "condensed", "semi-condensed", "normal", "semi-expanded", "expanded", "extra-expanded", "ultra-expanded"),
     filter: (v) => filter(v = String(v)) ? v : undefined, imageSmoothingEnabled: Boolean, imageSmoothingQuality: one_of("low", "medium", "high"),
   };
   // The size of something in canvas pixels.
   const px = (m, w, h) => ({ width: Math.abs(w) * Math.hypot(m[0], m[1]), height: Math.abs(h) * Math.hypot(m[2], m[3]) });
 
-  let picture = null;   // the page's own canvas
   const UNSET = { ...font("10px Helvetica") }, FLAT = [1, 0, 0, 1, 0, 0];
 
+  // An SVG file as pixels, in its own size.
+  const whole_drawing = ({ drawing: p, width: w, height: h }) => { const c = plain_canvas(Math.round(w) || 1, Math.round(h) || 1); c.getContext("2d").drawImage(new window.ImageBitmap(p), 0, 0, c.width, c.height); return inside.source(c, null); };
   class Context2D {
     #font = UNSET; #saved = []; #m = FLAT; #moved = false; #way = new Way(); #dashes = []; #again = false;
-    constructor(canvas) { this.canvas = canvas; this.id = canvases++; this.#plain(); }
+    near = false; #solid;
+    // often: willReadFrequently. Such a canvas is drawn by the processor.
+    // solid: it was asked for without transparency, and is black where nothing is.
+    constructor(canvas, often, solid = false) { this.#solid = solid; this.canvas = canvas; this.id = canvases++; if (solid) { begin(this.id); put(SOLID, this.id); target = -1; } if (canvas.$alone) { begin(this.id); put(ALONE, this.id); target = -1; } this.#often = often; if (often) this.#bring(); this.#plain(); }
+    #bring(near = true) { this.near = near; begin(this.id); put(NEAR, this.id, near ? 1 : 0); target = -1; }
+    #often = false; #reads = 0; #moment = 0; #touched = false;
+    // What a frame does after it has read a canvas twice is drawn by the processor; in the next one the chip draws again.
+    #back() { if (this.#moment !== inside.moment) { this.#moment = inside.moment; this.#reads = 0; if (this.near && !this.#often) this.#bring(false); } }
     #plain() {
       const { width, height } = this.canvas; check("canvas", { width, height }); if (Math.max(width, height) > 16384) missing("canvas", `${width}x${height}, more than the graphics chip takes`);
-      Object.assign(this, PLAIN); this.#font = UNSET; this.#saved = []; this.#dashes = []; this.#m = FLAT; this.#moved = false; this.#way = new Way(); target = this.id; put(TARGET, this.id, width, height, RESET);
+      Object.assign(this, PLAIN); this.#font = UNSET; this.#saved = []; this.#dashes = []; this.#grained = 0; this.#m = FLAT; this.#moved = false; this.#way = new Way(); target = this.id; begin(this.id); put(TARGET, this.id, width, height, RESET); if (this.#solid) this.#black(0, 0, width, height);
     }
     reset() { this.#plain(); this.#again = true; }
-    get fontVariantCaps() { return this.$caps; }
-    set fontVariantCaps(v) { if (!CAPITALS.includes(v = String(v)) || v === this.$caps) return; if (v !== "normal") check("fontVariantCaps", { value: v }); this.$caps = v; this.#font = font(this.#font.text, v); }
-    get font() { return this.#font.text; }
-    set font(text) { if (this.#font !== UNSET && text === this.#font.text) return; this.#font = font(text) ?? this.#font; }   // a new font is without small capitals, whatever fontVariantCaps says
+    #black(...box) { const own = {}; for (const k of ["fillStyle", "globalAlpha", "globalCompositeOperation", "shadowColor", "filter"]) { own[k] = this[k]; this[k] = PLAIN[k]; } this.fillRect(...box); Object.assign(this, own); }
+    get fontVariantCaps() { return this.#font.caps; }
+    set fontVariantCaps(v) { if (!CAPITALS.includes(v = String(v)) || v === this.#font.caps) return; if (v !== "normal") check("fontVariantCaps", { value: v }); this.#font = font(this.#font.text, v, "", this.#font.width, this.#font.em); }
+    get fontStretch() { const { width } = this.#font; return Object.keys(WIDTHS).find((k) => WIDTHS[k] === width) ?? "normal"; }
+    set fontStretch(v) { const width = (v = String(v)) === "normal" ? 100 : WIDTHS[v]; if (width === undefined || width === this.#font.width) return; check("fontStretch", { value: v }); this.#font = font(this.#font.text, this.#font.caps, "", width, this.#font.em); }
+    get font() { return this.#font.told; }
+    // A new font is without small capitals and as wide as it says itself, whatever was set before.
+    // The same words again change nothing, not even what fontVariantCaps and fontStretch said since.
+    set font(text) { const em = /[\d.](em|ex|%)/i.test(text = String(text)) && this.canvas.isConnected ? inside.styled(this.canvas).fontSize : 10, f = text === this.#font.text && this.#font !== UNSET && em === 10 ? null : font(text, null, "", null, em); if (f) this.#font = f.em === em ? f : Object.assign(f, { em }); }
 
-    #here() { if (target !== this.id) { target = this.id; put(TARGET, this.id, this.canvas.width, this.canvas.height); } }
+    #here() { this.#back(); this.#touched = true; if (target !== this.id) { target = this.id; begin(this.id); put(TARGET, this.id, this.canvas.width, this.canvas.height); } }
     #ready() { this.#here(); if (this.#moved) { this.#moved = false; put(MATRIX, ...this.#m); } }
-    // For gl.js: a canvas of ours is always read in its turn, so nobody has to be told to hurry.
-    flush() {}
-    give(reader) { if (!reader) send(); }
+    // reader: the context that draws it; null: somebody wants its texture now.
+    give(reader) { if (reader) uses.push([reader.id, this.id]); else send_one(this.id); }
     get how() { return 0; } get high() { return this.canvas.height; }
 
-    save() { check("save", {}); this.#here(); put(SAVE); const s = { m: this.#m, font: this.#font, dashes: this.#dashes }; for (const k in PLAIN) s[k] = this[k]; this.#saved.push(s); }
-    restore() { const s = this.#saved.pop(); if (!s) return; this.#here(); put(RESTORE); this.#turn(s.m); this.#font = s.font; this.#dashes = s.dashes; for (const k in PLAIN) this[k] = s[k]; }
+    save() { check("save", {}); this.#here(); put(SAVE); const s = { m: this.#m, font: this.#font, dashes: this.#dashes, grained: this.#grained }; for (const k in PLAIN) s[k] = this[k]; this.#saved.push(s); }
+    restore() { const s = this.#saved.pop(); if (!s) return; this.#here(); put(RESTORE); this.#turn(s.m); this.#font = s.font; this.#dashes = s.dashes; this.#grained = s.grained; for (const k in PLAIN) this[k] = s[k]; }
     get #flat() { const m = this.#m; return !(m[0] * m[3] - m[1] * m[2]); }
     // To another matrix altogether.
     #turn(m) { if (!this.#way.empty) { if (!this.#flat) this.#way.move(this.#m); this.#m = m; if (!this.#flat) this.#way.move(back(m)); } this.#m = m; this.#moved = true; }
@@ -283,12 +308,16 @@
     ellipse(x, y, rx, ry, turn, from, to, reverse) { this.#round("ellipse", rx, ry); this.#way.ellipse(x, y, rx, ry, turn, from, to, reverse); }
     roundRect(x, y, w, h, radii) { check("roundRect", { ...px(this.#m, w, h), matrix: kind(this.#m) }); this.#way.roundRect(x, y, w, h, radii); }
 
+    // Whether fills, bit 1, and lines, bit 2, are dithered: once one was drawn in a gradient, all that follow it in this state are.
+    #grained = 0;
     // How to put something down. kind: 0 filled, 1 as a line, 2 a picture. The numbers begin where the frame's list ends.
     #paint(kind) {
-      const style = kind === 1 ? this.strokeStyle : this.fillStyle, more = kind === 2 || typeof style === "string" ? null : style.numbers(this.#smooth), f = this.filter === "none" ? null : filter(this.filter), k = this.#dashes, op = OPS.indexOf(this.globalCompositeOperation);
+      const style = kind === 1 ? this.strokeStyle : this.fillStyle, more = kind === 2 || typeof style === "string" ? null : style.numbers(this.#smooth), f = this.filter === "none" ? null : filter(this.filter, this.canvas), k = this.#dashes, op = OPS.indexOf(this.globalCompositeOperation);
+      if (this.#solid && /^(copy|xor|(source|destination)-(in|out)|destination-atop)$/.test(this.globalCompositeOperation)) missing("alpha: false", `with ${this.globalCompositeOperation}`);
       check("globalAlpha", { value: this.globalAlpha }); check("globalCompositeOperation", { value: this.globalCompositeOperation }); if (more && style.row) check(style.row, { stops: style.stops.length });
       frame.room(40 + (more?.length ?? 0) + (f?.numbers.length ?? 0) + k.length); const d = frame.data; let i = frame.n;
-      d[i++] = kind; d[i++] = this.globalAlpha; d[i++] = op;
+      if (more && style.row) this.#grained |= 1 << kind;
+      d[i++] = kind | (this.#grained >> kind & 1) << 2; d[i++] = this.globalAlpha; d[i++] = op;
       const s = this.shadowBlur || this.shadowOffsetX || this.shadowOffsetY ? colour(this.shadowColor) : null;
       if (s?.[3]) { check("shadowBlur", { value: this.shadowBlur }); d[i++] = 1; d[i++] = this.shadowBlur / 2; d[i++] = this.shadowOffsetX; d[i++] = this.shadowOffsetY; d[i++] = s[0]; d[i++] = s[1]; d[i++] = s[2]; d[i++] = s[3]; } else d[i++] = 0;
       if (f) { for (const one of f.facts) check("filter", one); d.set(f.numbers, i); i += f.numbers.length; } else d[i++] = 0;
@@ -311,7 +340,7 @@
     }
     fillRect(x, y, w, h) { this.#rect(0, "fillRect", x, y, w, h); }
     strokeRect(x, y, w, h) { this.#rect(1, "strokeRect", x, y, w, h); }
-    clearRect(x, y, w, h) { check("clearRect", { ...px(this.#m, w, h), matrix: kind(this.#m) }); if (this.#flat || !real(x, y, w, h)) return; this.#ready(); put(WIPE, Math.min(x, x + w), Math.min(y, y + h), Math.max(x, x + w), Math.max(y, y + h)); }
+    clearRect(x, y, w, h) { check("clearRect", { ...px(this.#m, w, h), matrix: kind(this.#m) }); if (this.#flat || !real(x, y, w, h)) return; if (this.#solid) return this.#black(x, y, w, h); this.#ready(); put(WIPE, Math.min(x, x + w), Math.min(y, y + h), Math.max(x, x + w), Math.max(y, y + h)); }
     setLineDash(list) { const l = [...list].map(Number); if (l.every((v) => v >= 0 && v < Infinity)) this.#dashes = l.length % 2 ? [...l, ...l] : l; }
     getLineDash() { return [...this.#dashes]; }
     createLinearGradient(...q) { return new CanvasGradient("createLinearGradient", 1, ...q.slice(0, 4).map(Number)); }
@@ -319,33 +348,37 @@
     createConicGradient(...q) { return new CanvasGradient("createConicGradient", 3, ...q.slice(0, 3).map(Number)); }
     // Keeps the picture as it is now, whatever becomes of its canvas.
     createPattern(from, how) {
-      const repeats = REPEATS[how ?? ""]; if (!repeats) throw wrongly("SyntaxError", `${how} is no way to repeat`); if (!(from instanceof Canvas)) missing("createPattern", "of anything but a canvas"); check("createPattern", { repeats: how || "repeat" });
-      const source = from.__context, id = patterns++; if (source) { source.give(this); target = -1; put(KEEP, id, source.id, source.how, source.high); } return new CanvasPattern(id, repeats);
+      const repeats = REPEATS[how ?? ""]; if (!repeats) throw wrongly("SyntaxError", `${how} is no way to repeat`); let source = inside.source(from, this); if (source?.drawing) source = whole_drawing(source); if (!source && from.localName !== "canvas") return null; check("createPattern", { repeats: how || "repeat" });
+      const id = patterns++; if (source) { target = -1; begin(-1); put(KEEP, id, source.id, source.how, source.high); } return new CanvasPattern(id, repeats);
     }
 
     // What a font and the settings of a text must be, whether it is drawn or measured.
     #text0() {
-      const f = this.#font; if (f === UNSET && (this !== picture?.__context || this.#again)) refuse("font", "never set since the canvas was made or reset"); check("font", { family: f.family, weight: String(f.weight), slant: f.slant, size: f.size }); if (f.slant === "italic") check("font", { "weight of italics": String(f.weight) });
+      const f = this.#face; if (f === UNSET && (!this.canvas.isConnected || this.#again)) refuse("font", "never set since the canvas was made or reset"); check("font", { ...(f.family !== "of the page" && { [faces_by_name.has(f.family) ? "face" : "family"]: f.family }), weight: f.weight, slant: f.slant, size: f.size }); if (f.slant === "italic") check("font", { "weight of italics": f.weight });
       check("letterSpacing", { em: +(this.#wide(this.letterSpacing) / (f.size || 1)).toFixed(6) });
       check("textAlign", { value: this.textAlign }); check("textBaseline", { value: this.textBaseline });
     }
+    // The font as it is by now: a file may have come since it was set.
+    get #face() { const f = this.#font; return f.turn === fonts_turn || f === UNSET ? f : this.#font = Object.assign(font(f.text, f.caps, "", f.width, f.em), { em: f.em }); }
     #wide(text) { return /em$/.test(text) ? parseFloat(text) * this.#font.size : length(text); }
     // What a text is set with, beside its font.
     #set(text) {
       const cut = (v) => Math.trunc(this.#wide(v) * 65536) / 65536, gap = cut(this.letterSpacing), loose = this.fontKerning === "none"; if (parseFloat(this.wordSpacing)) check("wordSpacing", {}); for (const k of ["fontKerning", "textRendering", "direction", "lang"]) if (this[k] !== PLAIN[k]) check(k, { value: this[k] });
-      return shape(this.#font, text, gap, cut(this.wordSpacing), loose + 2 * (!loose && (this.fontKerning === "normal" || this.textRendering === "optimizeLegibility")) + 4 * (this.textRendering === "optimizeSpeed") + 8 * (this.direction === "rtl"));
+      const smooth = inside.smoothing_said && this.canvas.isConnected ? inside.styled(this.canvas).webkitFontSmoothing : "auto", thin = this.textRendering === "geometricPrecision" || smooth === "antialiased";
+      return shape(thin ? thinned(this.#face, smooth) : this.#face, text, gap, cut(this.wordSpacing), loose + 18 * (!loose && (this.fontKerning === "normal" || /^(opt.*ity|geo.*)$/.test(this.textRendering))) + 4 * (this.textRendering === "optimizeSpeed") + 8 * (this.direction === "rtl"));
     }
+    get #side() { const a = this.textAlign, back = this.direction === "rtl"; return a === "start" ? back ? "right" : "left" : a === "end" ? back ? "left" : "right" : a; }
     measureText(text) {
-      this.#text0(); check("measureText", {}); const s = this.#set(String(text));
-      return { width: s[0], fontBoundingBoxAscent: s[1], fontBoundingBoxDescent: s[2], actualBoundingBoxLeft: -s[3], actualBoundingBoxRight: s[4], actualBoundingBoxAscent: s[5], actualBoundingBoxDescent: s[6] };
+      this.#text0(); check("measureText", {}); const s = this.#set(String(text)), by = { left: 0, center: s[0] / 2, right: s[0] }[this.#side];
+      return { width: s[0], fontBoundingBoxAscent: s[1], fontBoundingBoxDescent: s[2], actualBoundingBoxLeft: by - s[3], actualBoundingBoxRight: s[4] - by, actualBoundingBoxAscent: s[5], actualBoundingBoxDescent: s[6] };
     }
     fillText(text, x, y, most) { this.#text(0, "fillText", text, x, y, most); }
     strokeText(text, x, y, most) { this.#text(1, "strokeText", text, x, y, most); }
     #text(kind_, row, text, x, y, most) {
       text = String(text).replace(/[\t\n\f\r]/g, " "); this.#text0();
       { const m = this.#m, [a, b, c, d] = m, u = a * a + b * b + c * c + d * d, det = a * d - b * c, size = this.#font.size * Math.sqrt((u + Math.sqrt(Math.max(0, u * u - 4 * det * det))) / 2); check(row, { size: Math.max(.01, size), matrix: kind(m), reach: Math.max(Math.abs(a * x + c * y + m[4]), Math.abs(b * x + d * y + m[5])), mixing: this.globalCompositeOperation }); }
-      const s = this.#set(text), f = this.#font, all = s[8]; if (this.#flat || !all.length || !real(x, y) || most !== undefined && !(most > 0 && most < Infinity)) return;
-      const k = most < s[0] ? most / s[0] : 1, wide = s[0] * k, side = this.textAlign === "start" ? this.direction === "rtl" ? "right" : "left" : this.textAlign === "end" ? this.direction === "rtl" ? "left" : "right" : this.textAlign; if (side === "center") x -= wide / 2; else if (side === "right") x -= wide;
+      const s = this.#set(text), f = this.#font, all = s[8], side = this.#side; if (this.#flat || !all.length || !real(x, y) || most !== undefined && !(most > 0 && most < Infinity)) return;
+      const k = most < s[0] ? most / s[0] : 1, wide = s[0] * k; if (side === "center") x -= wide / 2; else if (side === "right") x -= wide;
       const em = Math.round(f.size * 64) / 64;   // Blink keeps the em in 64ths of a pixel
       y += { alphabetic: 0, top: s[7], hanging: .8 * s[1], middle: s[7] - em / 2, ideographic: -s[2], bottom: s[7] - em }[this.textBaseline];
       if (k !== 1) { this.save(); this.translate(x, y); this.#by(k, 0, 0, 1, 0, 0); x = y = 0; }   // narrower, if it would be wider than that
@@ -354,25 +387,29 @@
       if (k !== 1) this.restore();
     }
     drawImage(from, ...a) {
-      const source = from.__context; if (!(from instanceof Canvas)) missing("drawImage", "of anything but a canvas");
-      let [sx, sy, sw, sh, x, y, w, h] = a.length > 4 ? a : [0, 0, from.width, from.height, a[0], a[1], a[2] ?? from.width, a[3] ?? from.height];
+      let source = inside.source(from, this), { width, height } = source ?? from; if (source?.drawing) [width, height] = source.drawing.size(this.canvas.width, this.canvas.height); if (from.localName === "canvas" && !(from.width && from.height)) throw wrongly("InvalidStateError", "The image argument is a canvas element with a width or height of 0.");
+      let [sx, sy, sw, sh, x, y, w, h] = a.length > 4 ? a : [0, 0, width, height, a[0], a[1], a[2] ?? width, a[3] ?? height];
       { const m = this.#m, whole = (v) => Math.abs(v - Math.round(v)) < 1e-6, same = kind(m) === "plain" && Math.abs(m[0] - 1) < 1e-9 && w === sw && h === sh; check("drawImage", { size: same ? "as it is" : "scaled or turned", place: whole(m[0] * x + m[2] * y + m[4]) && whole(m[1] * x + m[3] * y + m[5]) && whole(sx) && whole(sy) ? "whole pixels" : "part pixels", width: Math.abs(sw), height: Math.abs(sh), mixing: this.globalCompositeOperation }); }
       if (!source || this.#flat || !real(sx, sy, sw, sh, x, y, w, h) || !sw || !sh || !w || !h) return;
       // Turned the right way round, and no more of it than there is.
       if (sw < 0) { sx += sw; sw = -sw; } if (sh < 0) { sy += sh; sh = -sh; } if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
-      const kx = w / sw, ky = h / sh, l = Math.max(0, sx), t = Math.max(0, sy), r = Math.min(from.width, sx + sw), b = Math.min(from.height, sy + sh); if (r <= l || b <= t) return;
-      x += (l - sx) * kx; y += (t - sy) * ky; source.give(this);
-      this.#ready(); put(IMAGE, source.id, source.how, source.high, this.#smooth, l, t, r, b, x, y, x + (r - l) * kx, y + (b - t) * ky); this.#paint(2);
+      const kx = w / sw, ky = h / sh, l = Math.max(0, sx), t = Math.max(0, sy), r = Math.min(width, sx + sw), b = Math.min(height, sy + sh); if (r <= l || b <= t) return;
+      x += (l - sx) * kx; y += (t - sy) * ky; const m_ = this.#m;
+      if (source.drawing) {
+        const p = [[x, y], [x + (r - l) * kx, y], [x, y + (b - t) * ky], [x + (r - l) * kx, y + (b - t) * ky]].map(([a, b]) => [m_[0] * a + m_[2] * b + m_[4], m_[1] * a + m_[3] * b + m_[5]]), X = Math.max(0, Math.floor(Math.min(...p.map((q) => q[0]))) - 1), Y = Math.max(0, Math.floor(Math.min(...p.map((q) => q[1]))) - 1), W = Math.min(this.canvas.width, Math.ceil(Math.max(...p.map((q) => q[0]))) + 1) - X, H = Math.min(this.canvas.height, Math.ceil(Math.max(...p.map((q) => q[1]))) + 1) - Y; if (!(W > 0 && H > 0)) return;
+        const c = inside.drawn_as(source.drawing, [width, height], [l, t, r - l, b - t], [x, y, (r - l) * kx, (b - t) * ky], [m_[0], m_[1], m_[2], m_[3], m_[4] - X, m_[5] - Y], W, H); this.save(); this.setTransform(1, 0, 0, 1, 0, 0); this.drawImage(c, X, Y); this.restore(); return;
+      }
+      this.#ready(); put(IMAGE, source.id, source.how | (source.element ? 80 : 0) | (source.frame ?? 0) << 7, source.high, this.#smooth, l, t, r, b, x, y, x + (r - l) * kx, y + (b - t) * ky); this.#paint(2);
     }
     getImageData(x, y, w, h) {
       [x, y, w, h] = [x, y, w, h].map(Math.trunc); if (!w || !h) throw wrongly("IndexSizeError", "a size of 0"); if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
-      check("getImageData", { width: w, height: h }); send(); const out = new ImageData(w, h); native.read(this.id, x, y, w, h, out.data, 1); return out;
+      check("getImageData", { width: w, height: h }); this.#back(); send_one(this.id); const out = new ImageData(w, h); native.read(this.id, x, y, w, h, out.data, 1); if (this.#touched && !this.near && !this.canvas.$alone && ++this.#reads === 2) this.#bring(); return out;
     }
     // Straight into the canvas, whatever its clip, mixing and matrix.
     putImageData(from, x, y, a = 0, b = 0, w = from.width, h = from.height) {
       [x, y, a, b, w, h] = [x, y, a, b, w, h].map(Math.trunc); if (w < 0) { a += w; w = -w; } if (h < 0) { b += h; h = -h; }
       const l = Math.max(a, 0, -x), t = Math.max(b, 0, -y), r = Math.min(a + w, from.width, this.canvas.width - x), d = Math.min(b + h, from.height, this.canvas.height - y);
-      check("putImageData", {}); if (r <= l || d <= t) return; send(); native.write(this.id, x + l, y + t, r - l, d - t, from.data, (t * from.width + l) * 4, from.width * 4, 1);
+      check("putImageData", {}); if (r <= l || d <= t) return; send_one(this.id); native.write(this.id, x + l, y + t, r - l, d - t, from.data, (t * from.width + l) * 4, from.width * 4, 1);
     }
     createImageData(w, h) { check("createImageData", {}); return typeof w === "object" ? new ImageData(w.width, w.height) : new ImageData(Math.abs(w), Math.abs(h)); }
     // The point goes to where the path's numbers are counted from. A line round it is as fine as the matrix asks.
@@ -383,10 +420,12 @@
   // ---- Points and matrices ----
   class DOMPoint { constructor(x = 0, y = 0, z = 0, w = 1) { Object.assign(this, { x, y, z, w }); } static fromPoint(p) { return new DOMPoint(p.x, p.y, p.z, p.w); } matrixTransform(m) { return DOMMatrix.from(m).transformPoint(this); } }
   // Sixteen numbers, column by column.
+  // Quarter turns are exact. (gfx::SinCosDegrees)
+  const sine = (a) => { const q = Math.floor(a / 90 + .5), n = (a - 90 * q) * (Math.PI / 180), s = Math.sin(n), c = Math.cos(n); return [[s, c], [c, -s], [-s, -c], [-c, s]][(q % 4 + 4) % 4].map((v) => v || 0); };
   class DOMMatrix {
     constructor(from) {
       this.n = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-      if (typeof from === "string") this.n = window.__inside.matrix(from); else if (from?.length === 6 || from?.length === 16) { const a = [...from].map(Number); this.n = a.length === 16 ? a : [a[0], a[1], 0, 0, a[2], a[3], 0, 0, 0, 0, 1, 0, a[4], a[5], 0, 1]; }
+      if (typeof from === "string") this.n = inside.matrix(from); else if (from?.length === 6 || from?.length === 16) { const a = [...from].map(Number); this.n = a.length === 16 ? a : [a[0], a[1], 0, 0, a[2], a[3], 0, 0, 0, 0, 1, 0, a[4], a[5], 0, 1]; }
     }
     static from(m) { if (m instanceof DOMMatrix) return m; const o = new DOMMatrix(); for (const k in m ?? {}) if (k in SPOTS) o[k] = m[k]; return o; }
     static fromMatrix(m) { return DOMMatrix.from(m).#copy(); } static fromFloat32Array(a) { return new DOMMatrix(a); } static fromFloat64Array(a) { return new DOMMatrix(a); }
@@ -400,7 +439,7 @@
     scale3dSelf(k = 1, ox = 0, oy = 0, oz = 0) { return this.scaleSelf(k, k, k, ox, oy, oz); }
     rotateSelf(x = 0, y, z) { if (y === undefined && z === undefined) [x, z] = [0, x]; return this.rotateAxisAngleSelf(0, 0, 1, z ?? 0).rotateAxisAngleSelf(0, 1, 0, y ?? 0).rotateAxisAngleSelf(1, 0, 0, x); }
     rotateFromVectorSelf(x = 0, y = 0) { return this.rotateSelf(Math.atan2(y, x) * 180 / Math.PI); }
-    rotateAxisAngleSelf(x = 0, y = 0, z = 0, a = 0) { const l = Math.hypot(x, y, z); if (!l || !a) return this; x /= l; y /= l; z /= l; const r = a * Math.PI / 180, s = Math.sin(r), c = Math.cos(r), t = 1 - c; return this.multiplySelf(new DOMMatrix([t * x * x + c, t * x * y + s * z, t * x * z - s * y, 0, t * x * y - s * z, t * y * y + c, t * y * z + s * x, 0, t * x * z + s * y, t * y * z - s * x, t * z * z + c, 0, 0, 0, 0, 1])); }
+    rotateAxisAngleSelf(x = 0, y = 0, z = 0, a = 0) { const l = Math.hypot(x, y, z); if (!l || !a) return this; x /= l; y /= l; z /= l; const [s, c] = sine(a), t = 1 - c; return this.multiplySelf(new DOMMatrix([t * x * x + c, t * x * y + s * z, t * x * z - s * y, 0, t * x * y - s * z, t * y * y + c, t * y * z + s * x, 0, t * x * z + s * y, t * y * z - s * x, t * z * z + c, 0, 0, 0, 0, 1])); }
     skewXSelf(a = 0) { return this.multiplySelf(new DOMMatrix([1, 0, Math.tan(a * Math.PI / 180), 1, 0, 0])); } skewYSelf(a = 0) { return this.multiplySelf(new DOMMatrix([1, Math.tan(a * Math.PI / 180), 0, 1, 0, 0])); }
     invertSelf() {
       const m = [0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => this.n[4 * c + r]).concat([0, 1, 2, 3].map((c) => +(c === r))));
@@ -420,28 +459,39 @@
 
   for (const [k, ok] of Object.entries(SETTINGS)) Object.defineProperty(Context2D.prototype, k, { enumerable: true, ...Function("ok", `return { get() { return this.$${k}; }, set(v) { v = ok(v); if (v !== undefined) this.$${k} = v; } }`)(ok) });
 
-  // ---- As much of a document as pages with one canvas need ----
-  class Element {
-    constructor(tag) { this.tagName = tag.toUpperCase(); this.style = { setProperty() {}, getPropertyValue: () => "" }; this.dataset = {}; this.children = []; }
-    append(...all) { this.children.push(...all); } appendChild(one) { this.children.push(one); return one; }
-    setAttribute(name, value) { this[name] = value; } getAttribute(name) { return name === "style" ? "" : this[name] ?? null; }
-    toggleAttribute() {} addEventListener() {}
-  }
-  class Canvas extends Element {
+  // ---- The element, and a canvas that no page shows ----
+  class Canvas extends inside.HTMLElement {
     #w = 300; #h = 150;
     constructor() { super("canvas"); }
-    get width() { return this.#w; } set width(v) { this.#w = v | 0; this.__context?.reset(); }
-    get height() { return this.#h; } set height(v) { this.#h = v | 0; this.__context?.reset(); }
+    get width() { return this.#w; } set width(v) { this.setAttribute("width", v >>> 0); } get height() { return this.#h; } set height(v) { this.setAttribute("height", v >>> 0); }
+    // A size that is written down again wipes the canvas, even if it is the same.
+    setAttribute(k, v) { if (/^(width|height)$/i.test(k) && this.getAttribute(k) === String(v)) this.__context?.reset(); else super.setAttribute(k, v); }
+    $attribute(k, v) { const m = /^\s*\+?(\d+)/.exec(v ?? ""); if (k === "width") this.#w = m ? +m[1] : 300; else if (k === "height") this.#h = m ? +m[1] : 150; else return; this.__context?.reset(); }
+    // The same without a word to the page.
+    __size(w, h) { this.#w = w; this.#h = h; this.__context?.reset(); }
     getContext(kind, asked) {
       const known = { "2d": 0, webgl: 1, "experimental-webgl": 1, webgl2: 2 }[kind]; if (known === undefined) return kind === "bitmaprenderer" ? missing(kind) : null;
       check("canvas", { width: this.#w, height: this.#h });
-      if (!this.__context) { this.__kind = known; this.__context = known ? window.__inside.webgl(this, known, asked) : new Context2D(this); }
+      if (!this.__context) { this.__kind = known; this.__context = known ? inside.webgl(this, known, asked) : new Context2D(this, !!asked?.willReadFrequently, asked?.alpha === false); }
       return this.__kind === known ? this.__context : null;
     }
+    #file(type = "image/png", quality) {
+      const kind = String(type).toLowerCase(), jpeg = kind === "image/jpeg"; if (kind === "image/webp") missing("toBlob", kind); const p = this.width && this.height && (inside.frames.pixels(this, jpeg) ?? { width: this.width, height: this.height, data: new Uint8Array(this.width * this.height * 4) }); if (!p) return null;
+      return new Blob([native.encoded(p.data, p.width, p.height, jpeg ? Math.trunc((quality >= 0 && quality <= 1 ? quality : .92) * 100 + .5) : -1)], { type: jpeg ? kind : "image/png" });
+    }
+    toDataURL(type, quality) { const b = this.#file(type, quality); return b ? `data:${b.type};base64,${btoa(Array.from(b.$bytes, (v) => String.fromCharCode(v)).join(""))}` : "data:,"; }
+    toBlob(done, type, quality) { const b = this.#file(type, quality); setTimeout(() => done(b)); } captureStream() { return missing("captureStream"); }
   }
-  window.window = window; window.self = window;
-  window.HTMLCanvasElement = Canvas; window.HTMLImageElement = class {}; 
-  window.OffscreenCanvas = function (w, h) { const c = new Canvas(); c.width = w; c.height = h; return c; };
+  window.HTMLCanvasElement = Canvas; inside.kind("canvas", Canvas);
+  const plain_canvas = (w, h) => { const c = new Canvas(); c.__size(w, h); return c; };
+  // The same thing underneath, but no HTMLCanvasElement to a page that asks.
+  class OffscreenCanvas extends Canvas {
+    constructor(w, h) { super(); this.$alone = true; this.__size(w, h); }
+    convertToBlob({ type, quality } = {}) { return new Promise((done) => this.toBlob(done, type, quality)); }
+    transferToImageBitmap() { const { width, height } = this, copy = plain_canvas(width, height); copy.getContext("2d").drawImage(this, 0, 0); const g = this.__context; if (g instanceof Context2D) { g.save(); g.resetTransform(); g.clearRect(0, 0, width, height); g.restore(); } else this.__size(width, height); return new window.ImageBitmap({ canvas: copy, width, height }); }
+  }
+  Object.defineProperty(Canvas, Symbol.hasInstance, { value(c) { return this === Canvas ? Function.prototype[Symbol.hasInstance].call(Canvas, c) && !c.$alone : Function.prototype[Symbol.hasInstance].call(this, c); } });
+  window.OffscreenCanvas = OffscreenCanvas;
   class Path2D extends Way {
     constructor(from) { super(); check("Path2D", {}); if (from === undefined) return; if (from instanceof Path2D) this.v = [...Object.assign(new Way(), from, { v: [...from.v] }).settle().v]; else written(this, String(from)); this.settle(); this.begun = this.v.length > 0; }
     addPath(path, m) { const { a, b, c, d, e, f } = DOMMatrix.from(m); this.add(path, [a, b, c, d, e, f]); }
@@ -464,49 +514,19 @@
     }
   }
   const ImageData = window.ImageData = class { constructor(a, b, c) { if (typeof a === "number") { this.width = a | 0; this.height = b | 0; this.data = new Uint8ClampedArray(this.width * this.height * 4); } else { this.data = a; this.width = b; this.height = c ?? a.length / 4 / b; } this.colorSpace = "srgb"; } };
-  window.location = { pathname: "/index.html", href: "http://stage.localhost/index.html", origin: "http://stage.localhost", search: "", hash: "" };
-  window.performance = {};
-  window.CSSStyleSheet = class { replaceSync() {} };
   window.CanvasGradient = CanvasGradient; window.CanvasPattern = CanvasPattern; window.CanvasRenderingContext2D = Context2D;
-  window.requestAnimationFrame = (fn) => { Promise.resolve().then(fn); return 0; };
-  const byId = new Map(), root = new Element("html"), body = new Element("body");
-  window.document = {
-    documentElement: root, body, head: new Element("head"), adoptedStyleSheets: [], scripts: [], styleSheets: [], fonts: { ready: Promise.resolve(), load: async () => [], add() {} },
-    addEventListener() {}, getAnimations: () => [], querySelectorAll: () => [], querySelector: () => null,
-    getElementById: (id) => byId.get(id) ?? null,
-    createElement: (tag) => tag.toLowerCase() === "canvas" ? new Canvas() : new Element(tag),
+  // Hands over all that is drawn on a canvas so far, and gives its number. For one whose rows run the other way round, or whose colours are not multiplied, that is a copy.
+  inside.shown = (canvas) => {
+    let c = canvas.__context; if (c.how) { const copy = canvas.$copied ??= new Context2D(plain_canvas(canvas.width, canvas.height)); if (copy.canvas.width !== canvas.width || copy.canvas.height !== canvas.height) copy.canvas.__size(canvas.width, canvas.height); copy.reset(); copy.drawImage(canvas, 0, 0); c.shown(); c = copy; }
+    send(); return c.id;
   };
-  const said = [], show = (v) => typeof v === "string" ? v : JSON.stringify(v) ?? String(v);
-  window.console = { log: (...a) => said.push(a.map(show).join(" ")), error: (...a) => said.push("error: " + a.map(show).join(" ")), warn() {} };
-  window.__console = () => said.splice(0).join("\n");
-
-  // Reads the page's own text: its canvases, then its scripts. The first canvas is the picture.
-  window.__page = (html) => {
-    const plain = html.replace(/<!--[^]*?-->/g, ""), scripts = [];
-    const tags = plain.replace(/<(script|style)[^>]*>([^]*?)<\/\1>/g, (_, tag, code) => { if (tag === "script") scripts.push(code); return ""; });
-    for (const [, tag, rest] of tags.matchAll(/<([a-z][\w-]*)([^>]*)>/g)) {
-      if (tag === "meta") continue;
-      if (tag !== "canvas") missing(`<${tag}> in a page`);
-      const c = new Canvas(), a = Object.fromEntries([...rest.matchAll(/([\w-]+)(?:=["']?([^"'\s>]*)["']?)?/g)].map(([, k, v]) => [k, v]));
-      if (a["data-layer"]) missing("footage");
-      if (picture) missing("a second canvas in the page");
-      if (a.width) c.width = +a.width; if (a.height) c.height = +a.height; if (a.id) { c.id = a.id; byId.set(a.id, c); }
-      picture = c;
-    }
-    return scripts.join("\n;\n");
-  };
-  // The page's picture at this moment, and all that was drawn handed over.
-  let page_of = null;
-  window.__picture = () => {
-    let shown = picture.__context;
-    if (shown.how) { page_of ??= new Canvas(); page_of.width = picture.width; page_of.height = picture.height; const c = page_of.__context ??= new Context2D(page_of); c.drawImage(picture, 0, 0); shown.shown(); shown = c; }
-    send(); return shown.id;
-  };
-  const same = (from) => from instanceof Canvas ? from.__context : null;
-  Object.assign(window.__inside, { refuse, missing, check, frames: {
-    canvas: () => canvases++, send,
-    picture(from) { const c = same(from); return c && { id: c.id, how: c.how, give: () => c.give(null), taken() {} }; },
+  Object.assign(inside, { font, shape, shaped, filter, colour, put, List, frame, Way, Context2D, plain_canvas, frames: {
+    canvas: () => canvases++, send, begin, use(reader, id) { uses.push([reader.id, id]); }, waits: (id) => uses.some(([, read]) => read === id),
+    // Only of a canvas: { id, how, give(), taken() }.
+    picture(from) { const c = from?.__context, p = from?.$picture; if (p?.plate !== undefined) return { ...inside.source(from, null), give() {}, taken() {} }; return c && !c.near ? { id: c.id, how: c.how, give: () => c.give(null), taken() {} } : null; },
     // Its colours as numbers, red, green, blue, alpha, rows from the top. multiplied: by their alpha.
-    pixels(from, multiplied) { const plain = !multiplied; const c = same(from); if (!c) return null; const w = from.width, h = from.height, out = new Uint8Array(w * h * 4); c.give(null); native.read(c.id, 0, 0, w, h, out, plain ? 1 : 0); return { width: w, height: h, data: out, multiplied: !plain }; },
+    pixels(from, multiplied) {
+      let s = inside.source(from, null); if (s?.drawing) s = whole_drawing(s); if (!s) return from.localName === "canvas" ? { width: from.width, height: from.height, data: new Uint8Array(from.width * from.height * 4) } : null; const { width: w, height: h } = s, out = new Uint8Array(w * h * 4); if (s.how === 8) native.pixels(s.id, out, multiplied ? 0 : 1); else { if (s.how & 4) missing("texImage2D", "numbers of a WebGL canvas that is not multiplied"); native.read(s.id, 0, 0, w, h, out, multiplied ? 0 : 1); if (s.how & 1) for (let y = 0; y < h >> 1; y++) { const a = y * w * 4, b = (h - 1 - y) * w * 4, line = out.slice(a, a + w * 4); out.copyWithin(a, b, b + w * 4); out.set(line, b); } } return { width: w, height: h, data: out, multiplied };
+    },
   } });
 })();

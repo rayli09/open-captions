@@ -1,12 +1,14 @@
-skia/ holds files of Skia (https://skia.org) at m159.1, under the terms in skia/LICENSE; one line is changed and marked "kinora". The ready-made Skia that
-is linked in comes with the crates skia-bindings and skia-safe (MIT). Parts of src/canvas.js and src/skia.rs follow Chromium's Blink and paint code, under
-the same terms as Skia, with the notice below.
+skia/ holds files of Skia (https://skia.org) at m159.1, under the terms in skia/LICENSE; the lines changed in three of them are marked "kinora". The ready-made
+Skia that is linked in comes with the crates skia-bindings and skia-safe (MIT).
+Parts of src/canvas.js, src/skia.rs, src/gl.js, src/colour.js, src/css.js, src/layout.js, src/cover.js, src/paint.js and src/svg.js follow Chromium's Blink and paint code,
+src/sound.js and src/sound.rs its Web Audio and media code, src/sort.js and src/maths.js the V8 project's, under the same terms as Skia, with the notice below.
 Parts of src/mac.m (shape, em_ascent, fixed) and src/canvas.js (font) follow code in Chromium's Blink:
 simple_font_data.cc and font_description.cc under Apple's terms, which come second below, and skia_text_metrics.cc under the first.
 
 Copyright 2006 The Android Open Source Project
 Copyright 2012, 2013, 2014, 2020 Google Inc.
-Copyright (c) 2011 Google Inc. All rights reserved.
+Copyright (c) 2010, 2011 Google Inc. All rights reserved.
+Copyright 2006-2020 the V8 project authors
 Copyright 2020, 2021, 2022 Google LLC
 Copyright 2016 The Chromium Authors
 

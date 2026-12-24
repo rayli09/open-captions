@@ -1,0 +1,6 @@
+<!doctype html> <meta charset="utf-8"> <style>body{margin:0;background:#fff}canvas{display:block}</style> <body><canvas id=c width=1920 height=1080></canvas><script>
+const g=c.getContext("2d"); const q=new Path2D("M0 0 L0 64 L15 50 L26 74 L38 69 L27 46 L48 46 Z"); stage.draw(t=>{ g.resetTransform(); g.clearRect(0,0,1920,1080); g.fillStyle="#def"; g.fillRect(0,0,1920,1080);
+for(let i=0;i<12;i++){ g.save(); g.translate(60.3+i*150+stage.frame*3.3,80.2+i*3.1); g.rotate(i*.1-.2); g.scale(1+i*.03,1+i*.03); g.fillStyle="#0b2a23"; g.strokeStyle="#fff"; g.lineWidth=9; g.lineJoin="round"; g.save(); g.shadowColor="rgba(0,0,0,.4)"; g.shadowBlur=18; g.shadowOffsetY=8; g.stroke(q); g.restore(); g.fill(q); g.restore(); }
+g.fillStyle="#622"; g.font="600 60px Avenir Next"; g.fillText("Order for €27.00",80,400); g.save(); g.translate(700,400); g.rotate(-.1); g.scale(1.3,1.3); g.fillText("Order for €27.00",0,0); g.restore(); g.beginPath(); g.arc(300,700,120,0,7); g.fill(); g.beginPath(); g.ellipse(700,700,160,90,.3,0,7); g.lineWidth=3; g.strokeStyle="#246"; g.stroke();
+for(let k=0;k<3;k++) g.getImageData(960,540,1,1); });</script>
+<!-- pictures: 6 -->

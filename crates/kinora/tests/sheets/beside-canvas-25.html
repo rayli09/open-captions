@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #000 }</style><canvas id=film width=1920 height=1080></canvas><script>
+const SOFT = { willReadFrequently: true }, G = film.getContext("2d", SOFT), s = Object.assign(document.createElement("canvas"), { width: 41, height: 41 }).getContext("2d", SOFT); s.fillStyle = "#fff"; s.fillRect(20, 20, 1, 1);
+G.fillStyle = "#000"; G.fillRect(0, 0, 1920, 1080); [.4, .5, .9, 1.3, 1.8].forEach((b, i) => { G.filter = `blur(${b}px)`; G.drawImage(s.canvas, 10 + i * 50, 10); });
+stage.draw(() => {});</script>

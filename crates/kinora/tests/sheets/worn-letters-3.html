@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #ddd } b { position: absolute; line-height: 1; font-weight: 700; font-family: Futura } span { display: inline-block }</style><body>
+<script>
+let i = 0;
+for (const how of ["padding:.1em .15em", "padding:.1em .15em;top:3.37px", "margin-left:.43px;top:.4px", "padding:0 .4px", "padding:.4px 0"]) for (const f of ["filter:blur(.5px)", "opacity:.99", "", "filter:brightness(.99)"]) for (const [m, s] of [[3.1, 110.92], [-4.7, 108.36], [5.8, 121]]) { const b = document.createElement("b"); b.innerHTML = `<span style="${f}">A</span>`; b.style.cssText = `left:${30 + i % 12 * 155}px;font-size:${s}px;margin-top:${20 + (i / 12 | 0) * 145}px;transform:rotate(${m}deg);${how}`; document.body.append(b); i++; }
+stage.draw(() => {});</script>

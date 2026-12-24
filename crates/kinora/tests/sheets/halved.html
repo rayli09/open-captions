@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff }</style><canvas id=film width=1920 height=1080></canvas><script>
+const F = film.getContext("2d"), sheet = (o) => Object.assign(document.createElement("canvas"), { width: 256, height: 256 }).getContext("2d", o);
+const ramp = (f) => { const g = sheet(); for (let i = 0; i < 256; i++) { g.fillStyle = `rgb(${i},${i},${i})`; f ? g.fillRect(i, 0, 1, 256) : g.fillRect(0, i, 256, 1); } return g.canvas; };
+const a = ramp(1), b = ramp(0);
+stage.draw(() => { [.5, .25, .37, .75, 128 / 255].forEach((k, i) => { const g = sheet(); g.drawImage(a, 0, 0); g.globalAlpha = k; g.drawImage(b, 0, 0); F.drawImage(g.canvas, i * 260, 0);
+  F.globalAlpha = 1; F.drawImage(a, i * 260, 260); F.globalAlpha = k; F.drawImage(b, i * 260, 260); F.globalAlpha = 1;
+  F.drawImage(a, i * 260, 520); F.globalAlpha = k; F.drawImage(b, i * 260, 520.5); F.globalAlpha = 1; }); });</script>

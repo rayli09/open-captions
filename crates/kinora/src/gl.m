@@ -86,8 +86,8 @@ static unsigned as_texture(uint32_t number) {
   kept[@(number)] = @[t, @(name)]; return name;
 }
 // WebGL's next work waits until all of ours that was sent off is done.
-static void after_ours(void) {
-  static uint64_t waited; mac_commit(); if (waited >= sent) return; waited = sent;
+static void after_ours(BOOL open) {   // open: some of it is not sent off yet
+  static uint64_t waited; if (open) mac_commit(); if (waited >= sent) return; waited = sent;
   Attribute a[] = {0x34D9 /* EVENT */, (Attribute)(__bridge Ref)drawn, 0x34DA /* LOW */, sent & 0xffffffff, 0x34DB /* HIGH */, sent >> 32, 0x30F8 /* CONDITION */, 0x34DC /* SIGNALED */, 0x3038};
   Ref s = egl.CreateSync(display, 0x34D8, a); if (!s) { static BOOL told; if (!told) { told = YES; wrong([NSString stringWithFormat:@"WebGL: cannot wait, error %x", egl.GetError()]); } return; }
   egl.WaitSync(display, s, 0); egl.DestroySync(display, s);
@@ -103,7 +103,8 @@ static JSValueRef number(JSContextRef c, double v) { return JSValueMakeNumber(c,
 static uint32_t whole(JSContextRef c, JSValueRef v) { return JSValueToNumber(c, v, NULL); }
 static JSValueRef use_(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) { use(whole(c, v[0])); return JSValueMakeUndefined(c); }
 static JSValueRef texture_(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) { return number(c, as_texture(whole(c, v[0]))); }
-static JSValueRef after_(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) { after_ours(); return JSValueMakeUndefined(c); }
+static JSValueRef after_(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) { after_ours(JSValueToBoolean(c, v[0])); return JSValueMakeUndefined(c); }
+static JSValueRef sent_(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) { return number(c, sent); }
 static JSValueRef before_(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) { before_ours(); return JSValueMakeUndefined(c); }
 
 void gl_page(JSValue *native) {
@@ -122,8 +123,8 @@ void gl_page(JSValue *native) {
     struct Call *k = calloc(1, sizeof *k); k->to = to; strlcpy(k->what, what.UTF8String, 16); k->back = back.length ? back.UTF8String[0] : 0;
     return [JSValue valueWithJSValueRef:raw(call, k) inContext:page];
   };
-  struct { NSString *name; JSObjectCallAsFunctionCallback f; } own[] = {{@"use", use_}, {@"texture", texture_}, {@"after", after_}, {@"before", before_}};
-  for (int i = 0; i < 4; i++) gl[own[i].name] = [JSValue valueWithJSValueRef:raw(own[i].f, NULL) inContext:page];
+  struct { NSString *name; JSObjectCallAsFunctionCallback f; } own[] = {{@"use", use_}, {@"texture", texture_}, {@"after", after_}, {@"before", before_}, {@"sent", sent_}};
+  for (int i = 0; i < 5; i++) gl[own[i].name] = [JSValue valueWithJSValueRef:raw(own[i].f, NULL) inContext:page];
   // A copy of a buffer's bytes: ES has no call for it but looking at the buffer itself.
   gl[@"look"] = ^(int target, double from, JSValue *into) {
     static void *(*map)(unsigned, intptr_t, intptr_t, unsigned); static int (*done)(unsigned); if (!map) { map = (void *)find("glMapBufferRange"); done = (void *)find("glUnmapBuffer"); }

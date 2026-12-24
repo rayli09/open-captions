@@ -39,9 +39,9 @@
       this.canvas = canvas; this.version = version;
       this.own = { alpha: asked.alpha ?? true, antialias: asked.antialias ?? true, depth: asked.depth ?? true, desynchronized: false, failIfMajorPerformanceCaveat: false, powerPreference: "default", premultipliedAlpha: asked.premultipliedAlpha ?? true, preserveDrawingBuffer: asked.preserveDrawingBuffer ?? false, stencil: asked.stencil ?? false, xrCompatible: false };
       this.id = frames.canvas(); this.context = native.context(version); if (this.context < 0) throw new Error("no WebGL"); here = this;
-      this.objects = Object.fromEntries(Object.keys(CLASS).map((k) => [k, new Map()])); this.readers = new Set(); this.found = {};
-      this.dirty = true; this.given = this.stale = false; this.draw = this.read = null; this.flip = this.multiply = false; this.mask = [true, true, true, true]; this.wrong = [];
-      for (const name of ["GL_EXT_texture_format_BGRA8888", "GL_OES_EGL_image", ...(version < 2 ? ["GL_OES_rgb8_rgba8", "GL_OES_depth24", "GL_ANGLE_framebuffer_multisample", "GL_ANGLE_framebuffer_blit"] : [])]) C("glRequestExtensionANGLE", "s")(name);
+      this.objects = Object.fromEntries(Object.keys(CLASS).map((k) => [k, new Map()])); this.found = {};
+      this.dirty = true; this.stale = false; this.draw = this.read = null; this.flip = this.multiply = false; this.mask = [true, true, true, true]; this.wrong = [];
+      for (const name of ["GL_EXT_texture_format_BGRA8888", "GL_OES_EGL_image", ...(version < 2 ? ["GL_OES_rgb8_rgba8", "GL_ANGLE_framebuffer_multisample", "GL_ANGLE_framebuffer_blit"] : [])]) C("glRequestExtensionANGLE", "s")(name);
       this.size(); C("glViewport", "iiii")(0, 0, canvas.width, canvas.height); C("glScissor", "iiii")(0, 0, canvas.width, canvas.height);
     }
     use() { if (here !== this) { here = this; native.use(this.context); } }
@@ -49,15 +49,15 @@
     get drawingBufferFormat() { return this.own.alpha ? N.RGBA8 : N.RGB8; } get drawingBufferColorSpace() { return "srgb"; } set drawingBufferColorSpace(v) { if (v !== "srgb") refuse("drawingBufferColorSpace", v); }
     get unpackColorSpace() { return "srgb"; } set unpackColorSpace(v) { if (v !== "srgb") refuse("unpackColorSpace", v); }
 
-    // Framebuffer 0: the canvas's own texture, and with smoothing four samples a pixel that are averaged into it.
+    // Framebuffer 0, with smoothing four samples a pixel. What others read is a copy of it, so that it can change while they still have to.
     size() {
       this.use(); this.before(); const { width: w, height: h } = this.canvas, gen = C("glGenFramebuffers", "ip"), ren = C("glGenRenderbuffers", "ip"), one = (f) => { f(1, names1); return names1[0]; };
       const old = [N.FRAMEBUFFER_BINDING, N.READ_FRAMEBUFFER_BINDING, N.RENDERBUFFER_BINDING].map((n, i) => i === 1 && this.version < 2 ? 0 : this.int(n)), bind = C("glBindFramebuffer", "ii"), hold = C("glBindRenderbuffer", "ii"), attach = C("glFramebufferRenderbuffer", "iiii");
-      this.final ??= one(gen); this.drawn ??= this.own.antialias ? one(gen) : this.final;
+      this.final ??= one(gen); this.drawn ??= one(gen);
       native.canvas(this.id, w, h); bind(N.FRAMEBUFFER, this.final); C("glFramebufferTexture2D", "iiiii")(N.FRAMEBUFFER, N.COLOR_ATTACHMENT0, N.TEXTURE_2D, native.texture(this.id), 0);
       const store = (form) => this.own.antialias ? this.version < 2 ? C("glRenderbufferStorageMultisampleANGLE", "iiiii")(N.RENDERBUFFER, 4, form, w, h) : C("glRenderbufferStorageMultisample", "iiiii")(N.RENDERBUFFER, 4, form, w, h) : C("glRenderbufferStorage", "iiii")(N.RENDERBUFFER, form, w, h);
       bind(N.FRAMEBUFFER, this.drawn);
-      if (this.own.antialias) { hold(N.RENDERBUFFER, this.samples ??= one(ren)); store(N.RGBA8); attach(N.FRAMEBUFFER, N.COLOR_ATTACHMENT0, N.RENDERBUFFER, this.samples); }
+      hold(N.RENDERBUFFER, this.samples ??= one(ren)); store(N.RGBA8); attach(N.FRAMEBUFFER, N.COLOR_ATTACHMENT0, N.RENDERBUFFER, this.samples);
       if (this.own.depth || this.own.stencil) { hold(N.RENDERBUFFER, this.depths ??= one(ren)); store(this.own.stencil ? 0x88F0 /* DEPTH24_STENCIL8 */ : N.DEPTH_COMPONENT24); attach(N.FRAMEBUFFER, this.own.stencil ? N.DEPTH_STENCIL_ATTACHMENT : N.DEPTH_ATTACHMENT, N.RENDERBUFFER, this.depths); }
       const state = C("glCheckFramebufferStatus", "i", "u")(N.FRAMEBUFFER); if (state !== N.FRAMEBUFFER_COMPLETE) missing("webgl", `a canvas of ${w} x ${h}: framebuffer ${state}`);
       this.blank(); bind(N.FRAMEBUFFER, old[0] || this.drawn); if (this.version > 1) bind(N.READ_FRAMEBUFFER, old[1] || this.drawn); hold(N.RENDERBUFFER, old[2]); this.dirty = true;
@@ -74,24 +74,23 @@
     masks() { const m = this.mask; C("glColorMask", "iiii")(m[0], m[1], m[2], m[3] && (this.own.alpha || !!this.draw)); }
     // Who has still to read the canvas reads it now, before it changes.
     before() {
-      if (this.readers.size) { for (const r of this.readers) r.flush(); this.readers.clear(); frames.send(); }
-      if (this.given) { this.given = false; native.after(); }
+      // What was sent off since it was given out has read it already.
+      if (this.given !== undefined) { const waits = frames.waits(this.id), open = waits || this.given === native.sent(); if (waits) frames.send(); this.given = undefined; native.after(open); }
     }
     change() {
       if (this.draw) return;
-      this.before();
       if (this.stale) { this.stale = false; const read = this.version > 1 ? this.int(N.READ_FRAMEBUFFER_BINDING) : 0; C("glBindFramebuffer", "ii")(N.FRAMEBUFFER, this.drawn); this.blank(); if (this.version > 1) C("glBindFramebuffer", "ii")(N.READ_FRAMEBUFFER, read); }
       this.dirty = true;
     }
     // The canvas's texture as it is now.
     settle() {
-      if (!this.own.antialias) return; const bind = C("glBindFramebuffer", "ii"), [draw, read] = this.version > 1 ? [this.int(N.DRAW_FRAMEBUFFER_BINDING), this.int(N.READ_FRAMEBUFFER_BINDING)] : [this.int(N.FRAMEBUFFER_BINDING), 0], { width: w, height: h } = this.canvas, cut = C("glIsEnabled", "i", "b")(N.SCISSOR_TEST);
+      const bind = C("glBindFramebuffer", "ii"), [draw, read] = this.version > 1 ? [this.int(N.DRAW_FRAMEBUFFER_BINDING), this.int(N.READ_FRAMEBUFFER_BINDING)] : [this.int(N.FRAMEBUFFER_BINDING), 0], { width: w, height: h } = this.canvas, cut = C("glIsEnabled", "i", "b")(N.SCISSOR_TEST);
       if (cut) C("glDisable", "i")(N.SCISSOR_TEST); bind(N.READ_FRAMEBUFFER, this.drawn); bind(N.DRAW_FRAMEBUFFER, this.final); C(this.version > 1 ? "glBlitFramebuffer" : "glBlitFramebufferANGLE", "iiiiiiiiii")(0, 0, w, h, 0, 0, w, h, N.COLOR_BUFFER_BIT, N.NEAREST);
       if (this.version > 1) { bind(N.DRAW_FRAMEBUFFER, draw); bind(N.READ_FRAMEBUFFER, read); } else bind(N.FRAMEBUFFER, draw); if (cut) C("glEnable", "i")(N.SCISSOR_TEST);
     }
-    flush_() { if (this.dirty) { this.use(); this.settle(); native.before(); this.dirty = false; } this.given = true; }
+    flush_() { if (this.dirty) { this.use(); this.before(); this.settle(); native.before(); this.dirty = false; } this.given = native.sent(); }
     // Somebody is about to draw this canvas.
-    give(reader) { this.flush_(); if (reader) this.readers.add(reader); }
+    give(reader) { this.flush_(); if (reader) frames.use(reader, this.id); }
     shown() { if (!this.own.preserveDrawingBuffer) this.stale = true; }
     get high() { return this.canvas.height; }
     get how() { return 1 | (this.own.alpha ? 0 : 2) | (this.own.premultipliedAlpha || !this.own.alpha ? 0 : 4); }
@@ -125,7 +124,12 @@
     getIndexedParameter(n, i) { this.use(); if (n === N.UNIFORM_BUFFER_BINDING || n === N.TRANSFORM_FEEDBACK_BUFFER_BINDING) { C("glGetIntegeri_v", "iip")(n, i, int); return this.object("B", int[0]); } C("glGetInteger64i_v", "iip")(n, i, wide); return Number(wide[0]); }
     getError() { this.use(); return this.wrong.shift() ?? C("glGetError", "", "u")(); }
     getContextAttributes() { return { ...this.own }; }
-    isContextLost() { return false; }
+    isContextLost() { return this.lost ?? false; }
+    // What a page does when it is done with a canvas: its picture goes blank, and calls do nothing from now on.
+    lose() {
+      if (this.lost) return; this.before(); this.use(); C("glBindFramebuffer", "ii")(N.FRAMEBUFFER, this.final); C("glColorMask", "iiii")(1, 1, 1, 1); C("glDisable", "i")(N.SCISSOR_TEST); C("glClearColor", "ffff")(0, 0, 0, 0); C("glClear", "i")(N.COLOR_BUFFER_BIT); this.draw = null; this.given = undefined; this.dirty = this.lost = true; this.settle = () => {};
+      const kept = new Set(["constructor", "isContextLost", "give", "lose", "use", "before", "settle", "change", "shown"]); for (const k of Object.getOwnPropertyNames(WebGL.prototype)) if (!kept.has(k) && typeof Object.getOwnPropertyDescriptor(WebGL.prototype, k).value === "function") this[k] = k === "getError" ? () => 0 : () => null; this.checkFramebufferStatus = () => N.FRAMEBUFFER_UNSUPPORTED;
+    }
     getSupportedExtensions() { return [...(this.version > 1 ? in2 : in1)]; }
     getExtension(name) {
       const real = this.getSupportedExtensions().find((n) => n.toLowerCase() === String(name).toLowerCase()); if (!real) return null; if (this.found[real]) return this.found[real];
@@ -195,7 +199,7 @@
     invalidateSubFramebuffer(t, list, x, y, w, h) { this.use(); C("glInvalidateSubFramebuffer", "iipiiii")(t, list.length, new Uint32Array(this.#own(list, t === N.READ_FRAMEBUFFER ? !this.read : !this.draw)), x, y, w, h); }
     blitFramebuffer(...a) { this.use(); this.change(); this.#seen(() => C("glBlitFramebuffer", "iiiiiiiiii")(...a)); }
     // Reading from a canvas with four samples a pixel means reading their mean.
-    #seen(f) { if (this.read || !this.own.antialias) return f(); this.settle(); const t = this.version > 1 ? N.READ_FRAMEBUFFER : N.FRAMEBUFFER, bind = C("glBindFramebuffer", "ii"); bind(t, this.final); const out = f(); bind(t, this.drawn); return out; }
+    #seen(f) { if (this.read || !this.own.antialias) return f(); if (this.dirty) { this.before(); this.settle(); } const t = this.version > 1 ? N.READ_FRAMEBUFFER : N.FRAMEBUFFER, bind = C("glBindFramebuffer", "ii"); bind(t, this.final); const out = f(); bind(t, this.drawn); return out; }
     clearBufferfv(b, i, v, from = 0) { this.use(); this.change(); C("glClearBufferfv", "iip")(b, i, array(Float32Array, v, from)); }
     clearBufferiv(b, i, v, from = 0) { this.use(); this.change(); C("glClearBufferiv", "iip")(b, i, array(Int32Array, v, from)); }
     clearBufferuiv(b, i, v, from = 0) { this.use(); this.change(); C("glClearBufferuiv", "iip")(b, i, array(Uint32Array, v, from)); }
@@ -207,13 +211,18 @@
     bufferData(t, data, how, from = 0, n) { this.use(); const f = C("glBufferData", "iopi".replace("o", "p")); if (typeof data === "number") return f(t, data, 0, how); if (data === null) return; const a = view(data, from, n); f(t, a.byteLength, a, how); }
     bufferSubData(t, at, data, from = 0, n) { this.use(); const a = view(data, from, n); C("glBufferSubData", "ippp")(t, at, a.byteLength, a); }
     getBufferSubData(t, at, into, from = 0, n) { this.use(); native.look(t, at, view(into, from, n)); }
-    readPixels(x, y, w, h, form, type, into, from = 0) { this.use(); this.#seen(() => C("glReadPixels", "iiiiiip")(x, y, w, h, form, type, typeof into === "number" ? into : view(into, from))); }
+    readPixels(x, y, w, h, form, type, into, from = 0) {
+      this.use();
+      // From the canvas itself: its texture may lie where only the chip can read, which ANGLE cannot tell.
+      if (!this.read && typeof into !== "number" && form === N.RGBA && type === N.UNSIGNED_BYTE) { this.before(); this.settle(); native.before(); const out = view(into, from); window.native.read(this.id, x, y, w, h, out, 0); if (!this.own.alpha) for (let i = 3; i < w * h * 4; i += 4) out[i] = 255; return; }
+      if (!this.read) missing("readPixels", "of the canvas itself in another form"); this.#seen(() => C("glReadPixels", "iiiiiip")(x, y, w, h, form, type, typeof into === "number" ? into : view(into, from)));
+    }
     pixelStorei(n, v) { this.use(); if (n === N.UNPACK_FLIP_Y_WEBGL) this.flip = !!v; else if (n === N.UNPACK_PREMULTIPLY_ALPHA_WEBGL) this.multiply = !!v; else if (n !== N.UNPACK_COLORSPACE_CONVERSION_WEBGL) C("glPixelStorei", "ii")(n, v); }
 
     // A picture that lies on the chip goes there without leaving it. Gives false if it has to be sent as numbers.
     #copy(t, level, form, type, from, sub) {
       const p = frames.picture(from); if (!p || type !== N.UNSIGNED_BYTE || !COPIED.has(form)) return false;
-      p.give(); this.use(); const source = native.texture(p.id), face = t >= N.TEXTURE_CUBE_MAP_POSITIVE_X && t <= N.TEXTURE_CUBE_MAP_NEGATIVE_Z, to = this.int(face ? N.TEXTURE_BINDING_CUBE_MAP : N.TEXTURE_BINDING_2D); native.after();
+      p.give(); this.use(); const source = native.texture(p.id), face = t >= N.TEXTURE_CUBE_MAP_POSITIVE_X && t <= N.TEXTURE_CUBE_MAP_NEGATIVE_Z, to = this.int(face ? N.TEXTURE_BINDING_CUBE_MAP : N.TEXTURE_BINDING_2D); native.after(true);
       const flip = this.flip !== !!(p.how & 1), solid = p.how & 2, loose = p.how & 4, more = this.multiply && loose && !solid, less = !this.multiply && !loose && !solid;
       if (sub) C("glCopySubTextureCHROMIUM", "iiiiiiiiiiibbb")(source, 0, t, to, level, ...sub, flip, more, less); else C("glCopyTextureCHROMIUM", "iiiiiiibbb")(source, 0, t, to, level, form, type, flip, more, less);
       p.taken(); native.before(); return true;
@@ -238,7 +247,9 @@
     }
     #tight(f) { const old = this.int(N.UNPACK_ALIGNMENT), set = C("glPixelStorei", "ii"); set(N.UNPACK_ALIGNMENT, 1); f(); set(N.UNPACK_ALIGNMENT, old); }
     texImage2D(t, level, inner, ...r) {
-      this.use(); const f = C("glTexImage2D", "iiiiiiiip");
+      this.use(); const all = C("glTexImage2D", "iiiiiiiip"), old = this.version < 2 && (this.found.OES_texture_float || this.found.WEBGL_color_buffer_float);
+      // In the older WebGL a picture of 32-bit numbers can be drawn on only if its size is told, as Blink does.
+      const f = (t, level, inner, w, h, border, form, type, data) => all(t, level, old && type === N.FLOAT ? { [N.RGBA]: 0x8814, [N.RGB]: 0x8815 }[inner] ?? inner : inner, w, h, border, form, type, data);
       if (r.length <= 3) { const [form, type, from] = r; if (this.#copy(t, level, inner, type, from)) return; const [data, w, h] = this.#sent(from, form, type); this.#tight(() => f(t, level, inner, w, h, 0, form, type, data)); return; }
       const [w, h, border, form, type, from = null, at] = r; if (picture(from)) { const [data] = this.#sent(from, form, type); this.#tight(() => f(t, level, inner, w, h, border, form, type, data)); return; }
       f(t, level, inner, w, h, border, form, type, from === null || typeof from === "number" ? from : this.#numbers(from, w, h, form, type, at));
@@ -266,7 +277,7 @@
   const SIZES = { [N.RGBA]: 4, [N.RGB]: 3, [N.RG]: 2, [N.RED]: 1, [N.ALPHA]: 1, [N.LUMINANCE]: 1, [N.LUMINANCE_ALPHA]: 2, [N.RGBA_INTEGER]: 4, [N.RGB_INTEGER]: 3, [N.RG_INTEGER]: 2, [N.RED_INTEGER]: 1 }, INTEGER = new Set([N.RGBA_INTEGER, N.RGB_INTEGER, N.RG_INTEGER, N.RED_INTEGER]);
   const COPIED = new Set([N.RGBA, N.RGB, N.RGBA8, N.RGB8, N.LUMINANCE, N.ALPHA, N.LUMINANCE_ALPHA, N.SRGB8, N.SRGB8_ALPHA8, N.R8, N.RG8, N.RGB565, N.RGBA4, N.RGB5_A1, N.RED, N.RG]);
   // What GL calls the extensions that do not have WebGL's name.
-  const ASK = { WEBGL_debug_renderer_info: [], WEBGL_debug_shaders: ["ANGLE_translated_shader_source"], WEBGL_lose_context: [], WEBGL_depth_texture: ["OES_depth_texture", "ANGLE_depth_texture", "OES_packed_depth_stencil"], WEBGL_draw_buffers: ["EXT_draw_buffers"], WEBGL_multi_draw: ["ANGLE_multi_draw"], WEBGL_polygon_mode: ["ANGLE_polygon_mode"], WEBGL_provoking_vertex: ["ANGLE_provoking_vertex"], WEBGL_clip_cull_distance: ["ANGLE_clip_cull_distance"], WEBGL_blend_func_extended: ["EXT_blend_func_extended"], WEBGL_stencil_texturing: ["ANGLE_stencil_texturing"], WEBGL_render_shared_exponent: ["QCOM_render_shared_exponent"], WEBGL_shader_pixel_local_storage: ["ANGLE_shader_pixel_local_storage", "ANGLE_shader_pixel_local_storage_coherent"], WEBGL_color_buffer_float: ["CHROMIUM_color_buffer_float_rgba", "CHROMIUM_color_buffer_float_rgb"], WEBGL_compressed_texture_astc: ["KHR_texture_compression_astc_ldr"], WEBGL_compressed_texture_etc: ["ANGLE_compressed_texture_etc"], WEBGL_compressed_texture_etc1: ["OES_compressed_ETC1_RGB8_texture"], WEBGL_compressed_texture_pvrtc: ["IMG_texture_compression_pvrtc"], WEBGL_compressed_texture_s3tc: ["EXT_texture_compression_dxt1", "ANGLE_texture_compression_dxt3", "ANGLE_texture_compression_dxt5"], WEBGL_compressed_texture_s3tc_srgb: ["EXT_texture_compression_s3tc_srgb"], EXT_disjoint_timer_query_webgl2: ["EXT_disjoint_timer_query"], OES_texture_half_float: ["OES_texture_half_float", "EXT_color_buffer_half_float"], OES_texture_float: ["OES_texture_float", "CHROMIUM_color_buffer_float_rgba", "CHROMIUM_color_buffer_float_rgb"] };
+  const ASK = { WEBGL_debug_renderer_info: [], WEBGL_debug_shaders: ["ANGLE_translated_shader_source"], WEBGL_lose_context: [], WEBGL_depth_texture: ["OES_depth_texture", "ANGLE_depth_texture", "OES_packed_depth_stencil"], WEBGL_draw_buffers: ["EXT_draw_buffers"], WEBGL_multi_draw: ["ANGLE_multi_draw"], WEBGL_polygon_mode: ["ANGLE_polygon_mode"], WEBGL_provoking_vertex: ["ANGLE_provoking_vertex"], WEBGL_clip_cull_distance: ["ANGLE_clip_cull_distance"], WEBGL_blend_func_extended: ["EXT_blend_func_extended"], WEBGL_stencil_texturing: ["ANGLE_stencil_texturing"], WEBGL_render_shared_exponent: ["QCOM_render_shared_exponent"], WEBGL_shader_pixel_local_storage: ["ANGLE_shader_pixel_local_storage", "ANGLE_shader_pixel_local_storage_coherent"], WEBGL_color_buffer_float: ["CHROMIUM_color_buffer_float_rgba", "CHROMIUM_color_buffer_float_rgb", "EXT_float_blend"], EXT_color_buffer_float: ["EXT_color_buffer_float", "EXT_float_blend"], WEBGL_compressed_texture_astc: ["KHR_texture_compression_astc_ldr"], WEBGL_compressed_texture_etc: ["ANGLE_compressed_texture_etc"], WEBGL_compressed_texture_etc1: ["OES_compressed_ETC1_RGB8_texture"], WEBGL_compressed_texture_pvrtc: ["IMG_texture_compression_pvrtc"], WEBGL_compressed_texture_s3tc: ["EXT_texture_compression_dxt1", "ANGLE_texture_compression_dxt3", "ANGLE_texture_compression_dxt5"], WEBGL_compressed_texture_s3tc_srgb: ["EXT_texture_compression_s3tc_srgb"], EXT_disjoint_timer_query_webgl2: ["EXT_disjoint_timer_query"], OES_texture_half_float: ["OES_texture_half_float", "EXT_color_buffer_half_float"], OES_texture_float: ["OES_texture_float", "CHROMIUM_color_buffer_float_rgba", "CHROMIUM_color_buffer_float_rgb", "EXT_float_blend"] };
   // The functions that come with an extension. null: refused.
   const indexed = (g, what, gl = what.split(" ")[0]) => { const [name, args] = what.split(" "); return (...a) => { g.use(); C(`gl${gl[0].toUpperCase()}${gl.slice(1)}`, args)(...a); void name; }; };
   const multi = (g, name, what, lists) => (...a) => { g.use(); g.change(); const n = a[a.length - 1], out = []; let i = 0; for (const w of lists) { if (w === "l") { out.push(array(Int32Array, a[i], a[i + 1], n)); i += 2; } else out.push(a[i++]); } C(name, what)(...out); };
@@ -279,7 +290,7 @@
     OES_draw_buffers_indexed: (g) => ({ enableiOES: indexed(g, "enableiOES ii"), disableiOES: indexed(g, "disableiOES ii"), blendEquationiOES: indexed(g, "blendEquationiOES ii"), blendEquationSeparateiOES: indexed(g, "blendEquationSeparateiOES iii"), blendFunciOES: indexed(g, "blendFunciOES iii"), blendFuncSeparateiOES: indexed(g, "blendFuncSeparateiOES iiiii"), colorMaskiOES: indexed(g, "colorMaskiOES iiiii") }),
     WEBGL_multi_draw: (g) => ({ multiDrawArraysWEBGL: multi(g, "glMultiDrawArraysANGLE", "ippi", "illi"), multiDrawArraysInstancedWEBGL: multi(g, "glMultiDrawArraysInstancedANGLE", "ipppi", "illli"), multiDrawElementsWEBGL: null, multiDrawElementsInstancedWEBGL: null }),
     WEBGL_debug_shaders: (g) => ({ getTranslatedShaderSource(s) { g.use(); C("glGetTranslatedShaderSourceANGLE", "iipp")(s.id, bytes.length, int, bytes); return said(int[0]); } }),
-    WEBGL_lose_context: () => ({ loseContext() { missing("WEBGL_lose_context"); }, restoreContext() {} }), WEBGL_compressed_texture_astc: () => ({ getSupportedProfiles: () => ["ldr"] }),
+    WEBGL_lose_context: (g) => ({ loseContext() { g.lose(); }, restoreContext() { missing("WEBGL_lose_context", "restoreContext"); } }), WEBGL_compressed_texture_astc: () => ({ getSupportedProfiles: () => ["ldr"] }),
     WEBGL_shader_pixel_local_storage: () => null, EXT_disjoint_timer_query: () => null, EXT_disjoint_timer_query_webgl2: () => null,
   };
 
@@ -292,7 +303,7 @@
     const give = [...what].map((k, i) => k >= "a" ? a[i] : `a${i} ? a${i}.id : 0`).join(", "), place = what.indexOf("U"), f = `f(${give})`;
     P[name] = new Function("C", `let f = (...a) => (f = C("${gl}", "${plain}", "${back}"))(...a); return function ${name}(${a.join(", ")}) { ${place >= 0 ? `if (!a${place}) return;` : ""} this.use(); ${more === "read" ? `return this.seen(() => ${f});` : `${more} ${back ? "return " : ""}${f};`} }`)(C);
   }
-  P.seen = function (f) { if (this.read || !this.own.antialias) return f(); this.settle(); const t = this.version > 1 ? N.READ_FRAMEBUFFER : N.FRAMEBUFFER, bind = C("glBindFramebuffer", "ii"); bind(t, this.final); f(); bind(t, this.drawn); };
+  P.seen = function (f) { if (this.read || !this.own.antialias) return f(); if (this.dirty) { this.before(); this.settle(); } const t = this.version > 1 ? N.READ_FRAMEBUFFER : N.FRAMEBUFFER, bind = C("glBindFramebuffer", "ii"); bind(t, this.final); f(); bind(t, this.drawn); };
   for (const [k, name] of Object.entries(MANY)) {
     const one = name === "Queries" ? "Query" : name === "VertexArrays" ? "VertexArray" : name.slice(0, -1);
     P[`create${one}`] = function () { this.use(); C(`glGen${name}`, "ip")(1, names1); return this.keep(k, names1[0]); };

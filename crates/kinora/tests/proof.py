@@ -11,6 +11,7 @@ Parts: features  the drawings made by hand in tests/features.html
        paints    gradients, patterns, pictures and pixels, tests/paints.html
        veils     shadows and filters, tests/veils.html
        lines     dashes, outlined words, Path2D, settings of texts, tests/lines.html
+       sheets    whole pages of HTML, CSS and SVG, tests/sheets, each for things that once were wrong
        values    one picture for every value of every range in src/proven.json
        video     a video with one unproven thing in it must not be written
        kept      drawings that once failed, tests/kept.json
@@ -52,7 +53,7 @@ def stage(name, html, frames):
 def ours(folder, kinora):
     """Draws a stage; gives the folder of pictures, what each one is, and why any was refused."""
     out = WORK / "ours" / folder.name; shutil.rmtree(out, ignore_errors=True)
-    done = run(kinora, folder, out, STAGE_JS); names, no, said = {}, {}, done.stderr
+    done = run(kinora, folder, out); names, no, said = {}, {}, done.stderr
     for n, name, expect, count in re.findall(r"^drawing (\d+) (\S+) (\w+) (\d+)$", said, re.M): names[n] = (name, expect, int(count))
     for n, why in re.findall(r"^refused (\d+) (.*)$", said, re.M): no.setdefault(n, []).append(why)
     if done.returncode: names["99999"] = (f"kinora stopped after {len(names)} pictures: {(re.search(r'panicked at .*|.*rror.*', said) or [said[-300:]])[0][:200]}", "any", 0)
@@ -119,6 +120,21 @@ def veils(kinora): return features(kinora, "veils", "proven")
 def lines(kinora): return features(kinora, "lines", "proven")
 def paints(kinora): return features(kinora, "paints", "proven")
 
+def sheets(kinora):
+    """Whole pages, one after the other. How many pictures one has stands at its end, if more than one."""
+    wrong, sums = [], dict.fromkeys(("same", "edges"), 0)
+    for page in sorted((ROOT / "tests/sheets").glob("*.html")):
+        html = page.read_text(); frames = int((re.search(r"<!-- pictures: (\d+) -->", html) or [0, 1])[1])
+        folder = stage(f"sheet-{page.stem}", html, frames); about = json.loads((folder / "stage.json").read_text())
+        (folder / "stage.json").write_text(json.dumps(about | dict(source=None, rate="30/1", width=1920, height=1080, footage=[1920, 1080])))
+        mine, _, no, said = ours(folder, kinora); theirs = key(folder, frames)
+        for i in range(frames):
+            mark, m = one((mine / f"{i:05}.png", theirs / f"{i:05}.png"))
+            if mark in sums and not no: sums[mark] += 1
+            else: wrong.append(f"{page.stem} {i}: {'; '.join(sum(no.values(), [])) or f'{mark} {numbers(m)}' if mine.exists() and list(mine.iterdir()) else said[-200:]}")
+    print(f"sheets: {sums['same']} same, {sums['edges']} edges; {len(wrong)} wrong"); [print("  " + w) for w in wrong]
+    return wrong
+
 def filled(page, **what):
     html = (ROOT / "tests" / page).read_text().replace("{/*PROVEN*/}", (ROOT / "src/proven.json").read_text())
     for k, v in what.items(): html = re.sub(rf"\w+/\*{k}\*/", lambda _: v, html)
@@ -169,11 +185,11 @@ def video(kinora):
     """A video is written if all in it is proven, and neither written nor left half done if one frame of it is not; the call and the value are told."""
     wrong = []
     for name, step, told in [("good", "g.fillRect(20, 20, 90, 60)", None), ("call", "g.lang = 'tr'; g.font = '40px Helvetica'; g.fillText('a', 0, 90)", "lang"),
-                             ("value", "g.font = '400 5000px Helvetica'; g.fillText('a', 0, 200)", "size 5000, proven"),
+                             ("value", "g.font = '400 9500px Helvetica'; g.fillText('a', 0, 200)", "size 9500, proven"),
                              ("last", "g.lang = 'tr'; g.font = '40px Helvetica'; g.fillText('a', 0, 90)", "lang")]:
         page = f"""<!doctype html><meta charset="utf-8"><style>body {{ margin: 0; background: #fff; }}</style><canvas id="c" width="480" height="270"></canvas><script>
         const g = document.getElementById("c").getContext("2d"); stage.draw(() => {{ g.reset(); if (stage.frame === {9 if name == "last" else 7}) {{ {step}; }} else g.fillRect(5, 5, 50, 50); }});</script>"""
-        out = WORK / f"video-{name}.mp4"; out.unlink(missing_ok=True); done = run(kinora, stage(f"video-{name}", page, 10), out, STAGE_JS); left = [p.name for p in WORK.glob(f"video-{name}*.mp4")]
+        out = WORK / f"video-{name}.mp4"; out.unlink(missing_ok=True); done = run(kinora, stage(f"video-{name}", page, 10), out); left = [p.name for p in WORK.glob(f"video-{name}*.mp4")]
         if told is None and (done.returncode or left != [out.name]): wrong.append(f"video {name}: not written: {done.stderr[-200:]}")
         if told and (not done.returncode or left or told not in done.stderr): wrong.append(f"video {name}: code {done.returncode}, left {left}, said: {done.stderr[-200:]}")
     print(f"video: 4 tried; {len(wrong)} wrong"); [print("  " + w) for w in wrong]
@@ -182,7 +198,10 @@ def video(kinora):
 # ---- Do the tests bite? ----
 # What once was wrong, put back into a copy of the source: what is there now, and what stands in its place.
 FAULTS = {
-    "Skia's shaders with 16-bit numbers": ("src/mac.m", "skia ? full(source) : source", "source"),
+    "Skia's shaders with 16-bit numbers": ("skia/src/sksl/codegen/SkSLMetalCodeGenerator.cpp", 'type.name() == "half" ? "float" : ', ""),
+    "a hair further in from a picture's edge, as Skia's newest has it": ("build.rs", '("gpu/graphite/KeyHelpers", "-DSK_LEGACY_LINEAR_INSET")', '("gpu/graphite/KeyHelpers", "-DNOTHING")'),
+    "larger pictures without the finest quality": ("src/skia.rs", "if kx <= 1. || ky <= 1. { fine = fine.min(2.); }", "fine = fine.min(2.);"),
+    "one thing alone on a layer all the same": ("src/paint.js", "if (sheet.lone > 0 && ", "if (false && "),
     "large letters thickened by their colour": ("build.rs", '        ("gpu/graphite/render/SDFTextRenderStep", "-USK_GAMMA_APPLY_TO_A8"),\n', ""),
     "edges among shapes with four samples as Skia's newest has them": ("build.rs", 'AnalyticRRectRenderStep", "-DSK_DISABLE_GRAPHITE_NONINTEGRAL_VARYINGS_FLAT_INTERPOLATION"', 'AnalyticRRectRenderStep", "-DNOTHING"'),
     "soft shadows as Skia's newest has them": ("build.rs", "-DSK_SUPPORT_LEGACY_GRAPHITE_RRECT_BLUR", "-DNOTHING"),
@@ -191,26 +210,32 @@ FAULTS = {
     "a circle alone drawn as any other path": ("src/canvas.js", "if (this.empty && r >= 1) this.arc_ =", "if (false) this.arc_ ="),
     "rules of clips mixed up": ("src/canvas.js", 'way.write(frame, rule === "evenodd" ? 1 : 0); put(CLIP)', "way.write(frame, 0); put(CLIP)"),
     "a font's size not cut as Blink does": ("src/canvas.js", "Math.floor(Math.fround(Math.fround(v) * 100)) / 100", "v"),
-    "nothing is ever refused": ("src/canvas.js", "refused.add(`${row}: ${why}`);", ""),
+    "a scale's number in double precision": ("src/paint.js", "num = (t) => Math.fround(len(t, 1));", "num = (t) => len(t, 1);"),
+    "layers without the bounds of what is in them": ("src/skia.rs", "if known { rec.bounds(&room) } else { rec }", "rec"),
+    "nothing is ever refused": ("src/checks.js", "refused.add(`${row}: ${why}`);", ""),
 }
 def teeth(kinora):
     """Every fault must be caught by the drawings, without the three pages."""
     said = run("uv", "run", "-q", "tests/teeth.py", key(stage("features", (ROOT / "tests/features.html").read_text(), 56), 56)); wrong = [] if said.returncode == 0 else ["tests/teeth.py: " + said.stdout.strip()[-300:]]
     print("  " + said.stdout.strip().splitlines()[-1]); copy = ROOT / "work/teeth"; copy.mkdir(parents=True, exist_ok=True)
-    if not (copy / "skia").exists(): (copy / "skia").symlink_to(ROOT / "skia"); run("cp", "-Rc", ROOT / "target", copy / "target")   # Skia's library is not fetched again
-    def failing(kinora):   # one that is only faint is not caught
-        with contextlib.redirect_stdout(io.StringIO()): return {part: len(globals()[part](kinora)) for part in ("features", "paints", "veils", "values", "kept")} | {"random": sum(MANY not in w for w in random(kinora, 1, 300)[0])}
-    before = failing(kinora)   # what fails without any fault catches none
-    for name, (file, now, then) in FAULTS.items():
-        shutil.rmtree(copy / "src", ignore_errors=True); shutil.copytree(ROOT / "src", copy / "src")
+    if (copy / "skia").is_symlink(): (copy / "skia").unlink()
+    if not (copy / "target").exists(): run("cp", "-Rc", ROOT / "target", copy / "target")   # Skia's library is not fetched again
+    if not (ROOT / "work/stage").exists(): (ROOT / "work/stage").symlink_to(STAGE_JS.parent.parent)   # where the copy looks for stage.js
+    parts = {part: globals()[part] for part in ("features", "paints", "veils", "kept", "sheets", "values")} | {"random": lambda k: [w for w in random(k, 1, 300)[0] if MANY not in w]}
+    def failing(part, kinora):   # one that is only faint is not caught
+        with contextlib.redirect_stdout(io.StringIO()): return len(parts[part](kinora))
+    before = {}   # what fails without any fault catches none
+    for name, (file, now, then) in [("no fault", ("src/main.rs", "fn main() {", "fn main() {")), *FAULTS.items()]:
+        for f in ("src", "skia"): shutil.rmtree(copy / f, ignore_errors=True); shutil.copytree(ROOT / f, copy / f)
         for f in ("Cargo.toml", "Cargo.lock", "build.rs"): (ROOT / f).exists() and shutil.copy(ROOT / f, copy)
         text = (copy / file).read_text()
         if text.count(now) != 1: wrong.append(f"teeth: {name}: its place in {file} is gone"); continue
         (copy / file).write_text(text.replace(now, then)); made = run("cargo", "build", "--release", "--offline", cwd=copy)
         if made.returncode: wrong.append(f"teeth: {name}: {made.stderr[-300:]}"); continue
-        found = {part: n - before[part] for part, n in failing(copy / "target/release/kinora").items()}
-        print(f"  {name}: " + ", ".join(f"{n} in {part}" for part, n in found.items()), flush=True)
-        if max(found.values()) <= 0: wrong.append(f"teeth: not caught: {name}")
+        if not before: before = {part: failing(part, copy / "target/release/kinora") for part in parts}; wrong += [f"teeth: {n} wrong in {part} without a fault" for part, n in before.items() if n]; continue
+        caught = next((f"{n} in {part}" for part in parts if (n := failing(part, copy / "target/release/kinora") - before[part]) > 0), None)
+        print(f"  {name}: {caught}", flush=True)
+        if not caught: wrong.append(f"teeth: not caught: {name}")
     for line in wrong: print("  " + line)
     return wrong
 
@@ -219,7 +244,7 @@ def pages(kinora):
     wrong = []
     for name in ("two-inks", "one-dot", "second-draft"):
         theirs = ROOT / "work/key-all" / name; keys = {p.stem: (p.stem, "proven", 0) for p in theirs.glob("*.png")}
-        out = WORK / "ours" / name; shutil.rmtree(out, ignore_errors=True); said = run(kinora, ROOT / "work" / name, out, STAGE_JS).stderr; no = {}
+        out = WORK / "ours" / name; shutil.rmtree(out, ignore_errors=True); said = run(kinora, ROOT / "work" / name, out).stderr; no = {}
         for n, why in re.findall(r"^refused (\d+) (.*)$", said, re.M): no.setdefault(n, []).append(why)
         frames = json.loads((ROOT / "work" / name / "stage.json").read_text())["frames"]
         if len(keys) != frames: wrong.append(f"{name}: {len(keys)} pictures of Chrome's for {frames} frames")
@@ -268,7 +293,7 @@ def shrink(kinora, bad, rounds=20, tries=500):
 if __name__ == "__main__":
     ask = argparse.ArgumentParser(); ask.add_argument("parts", nargs="*"); ask.add_argument("--seed", type=int, default=1); ask.add_argument("--count", type=int, default=300)
     ask.add_argument("--shrink", action="store_true"); ask.add_argument("--kinora", default="target/release/kinora")
-    a = ask.parse_args(); do = a.parts or ["features", "shaders", "paints", "veils", "lines", "values", "video", "kept", "random", "teeth", "pages"]; begun, wrong = time.time(), []
+    a = ask.parse_args(); do = a.parts or ["features", "shaders", "paints", "veils", "lines", "sheets", "values", "video", "kept", "random", "teeth", "pages"]; begun, wrong = time.time(), []
     print(chrome()[1])
     if (made := run("cargo", "build", "--release", "--offline", cwd=ROOT / "tools/answer-key")).returncode: raise SystemExit(made.stderr)   # it holds a copy of stage.js
     if a.kinora == "target/release/kinora" and (made := run("cargo", "build", "--release", "--offline")).returncode: raise SystemExit(made.stderr)

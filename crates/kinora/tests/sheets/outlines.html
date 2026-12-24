@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#fff;font:20px Helvetica Neue}div{position:absolute;box-sizing:border-box}</style><body><script>
+let n=0; const put=(css)=>{const d=document.createElement("div"); d.style.cssText=`left:${40+n%6*310}px;top:${40+(n/6|0)*200}px;width:230px;height:130px;background:#eee;`+css; document.body.append(d); n++;};
+for (const s of ["dashed","dotted","double","solid"]) for (const [w,r,o] of [[2,0,0],[3,0,6],[5,0,-8],[2,14,4],[4,20,8],[9,30,0]]) put(`outline:${w}px ${s} #c3a;border-radius:${r}px;outline-offset:${o}px`);
+</script><script>stage.draw(()=>{});</script>

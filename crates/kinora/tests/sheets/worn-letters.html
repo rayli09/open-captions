@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #ddd } b { position: absolute; font: 700 111px/1 Futura } span { display: inline-block } .p { filter: drop-shadow(2px 2px 0 #a00) } .w { filter: url(#w) } .o { filter: url(#o) }</style><body><svg width="0" height="0"><filter id="w" x="-5%" y="-5%" width="110%" height="110%">
+  <feTurbulence type="fractalNoise" baseFrequency=".23" numOctaves="3" seed="3" result="paper" />
+  <feDisplacementMap in="SourceGraphic" in2="paper" scale="1.8" xChannelSelector="R" yChannelSelector="G" result="eaten" />
+  <feColorMatrix in="paper" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 16 0 -2.7" result="holes" /><feComposite in="eaten" in2="holes" operator="in" /></filter>
+<filter id="o" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".23" numOctaves="3" seed="3" result="paper" /><feDisplacementMap in="SourceGraphic" in2="paper" scale="1.8" xChannelSelector="R" yChannelSelector="G" /></filter></svg>
+<script>
+let i = 0;
+for (const c of ["p", "", "p o", "p w", " o"]) for (const m of [0, 3.1, -4.7, 5.8]) for (const t of ["A", "W"]) { const b = document.createElement("b"), [p, w] = c.split(" "); b.className = p; b.innerHTML = `<span class="${w}">${t}</span>`; b.style.cssText = `left:${30 + i % 8 * 200}px;top:${30 + (i / 8 | 0) * 160}px;transform:rotate(${m}deg)`; document.body.append(b); i++; }
+stage.draw(() => {});</script>

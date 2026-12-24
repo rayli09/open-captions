@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><style>
+body { margin: 0; background: #100f10; color: #fff; font: 30px Georgia; } .z { zoom: 1.28; position: absolute; left: 20px; top: 30px; width: 400px; border: 2px solid #abc; padding: 1em 10px; letter-spacing: 1px; line-height: 40px; box-shadow: 0 4px 9px red; }
+.z p { margin: 10px 5%; text-indent: 1em; } i { font-size: larger } u { font-size: 1.3rem; text-decoration: none; background: #345 }
+#m { position: absolute; top: 500px; left: 100px; width: 700px; height: 200px; background: linear-gradient(90deg, #f7d44c calc(100% - 14px), transparent) no-repeat; animation: a .4s linear both, b .4s linear both }
+#c { position: absolute; top: 500px; left: 900px; width: 700px; height: 200px; background: #aaf; animation: c .4s linear both }
+@keyframes a { from { background-size: 0 100% } to { background-size: calc(100% + 14px) 100% } }
+@keyframes b { from { clip-path: inset(50% 0) } to { clip-path: inset(10px 20px 30px 40px round 30px) } }
+@keyframes c { from { clip-path: inset(0 0 0 52%); left: calc(100px + 2em) } to { clip-path: inset(0); left: 60% } }
+</style><div class="z">Zoomed words <i>larger</i> <u>rem</u><p>And a paragraph below that breaks into lines</p><canvas id="k" width="60" height="40" style="background:#393"></canvas><svg width="100" height="50"><circle cx="30" cy="25" r="20" stroke="red" stroke-width="3"/><text x="50" y="30" font-size="20" fill="#fff">abc</text></svg><svg width="100" height="50" viewBox="0 0 200 100"><circle cx="30" cy="25" r="20"/></svg>
+<div style="zoom:.5; font-size: 40px; border-bottom: 3px solid">half <span id="q">inner</span></div></div><div id="m"></div><div id="c"></div><p id="o" style="position:absolute;top:800px"></p>
+<script>const z = document.querySelector(".z"); o.textContent = [z.offsetWidth, z.offsetHeight, z.offsetTop, q.offsetLeft, q.offsetWidth, z.getBoundingClientRect().width, getComputedStyle(z).width, getComputedStyle(q).fontSize].join(" ");</script>
+<!-- pictures: 10 -->

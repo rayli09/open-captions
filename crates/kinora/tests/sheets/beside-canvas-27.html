@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff }</style><canvas id=film width=1920 height=1080></canvas><script>
+const SOFT = { willReadFrequently: true }, G = film.getContext("2d", SOFT), sheet = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c.getContext("2d", SOFT); }; let q = 1; const r = () => (q = q * 16807 % 2147483647) / 2147483647;
+const grain = sheet(256, 256); { const im = grain.createImageData(256, 256); for (let i = 0; i < im.data.length; i += 4) { im.data[i] = im.data[i + 1] = im.data[i + 2] = r() > .5 ? 255 : 0; im.data[i + 3] = 5 * r(); } grain.putImageData(im, 0, 0); }
+G.fillStyle = "#1b2145"; G.fillRect(0, 0, 1920, 1080);
+for (let i = 0; i < 6; i++) { G.fillStyle = `rgba(8,14,30,${[.55, .01, .004, .3, 1, .9][i]})`; G.fillRect(i * 320, 0, 160, 1080); }
+G.drawImage(grain.canvas, 10, 10); G.drawImage(grain.canvas, 300.5, 10.25); G.fillStyle = G.createPattern(grain.canvas, "repeat"); G.fillRect(0, 300, 1920, 200); G.save(); G.translate(33, 40); G.globalAlpha = .7; G.fillRect(0, 500, 1920, 200); G.restore();
+G.save(); G.globalCompositeOperation = "overlay"; G.fillRect(0, 780, 1920, 200); G.restore();
+stage.draw(() => {});</script>

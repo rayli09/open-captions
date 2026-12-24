@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #000 } b { position: absolute; width: 40px; height: 40px }</style><body>
+<script>
+const W = "linear-gradient(#fff, #fff)", N = ", #f00"; let i = 0;
+for (const m of ["none", "rotate(11deg)", "scale(1.22)"]) for (const st of [W + N, W + N + ";border-radius:9px", W + " #f00", W + " #f00;border-radius:9px", W + "," + W + N, W + "," + W + N + ";border-radius:9px", W + " no-repeat" + N, W + " no-repeat" + N + ";border-radius:9px", W + " no-repeat #f00", W + " no-repeat #f00;border-radius:9px", W + "," + W + ";border-radius:9px", W + ";border-radius:9px", "#fff;border-radius:9px"]) { const b = document.createElement("b"); b.style.cssText = `left:${20 + i % 13 * 60}px;top:${20 + (i / 13 | 0) * 60}px;transform:${m};background:${st}`; document.body.append(b); i++; }
+stage.draw(() => {});</script>

@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff; } canvas, div { position: absolute; }</style><body>
+<svg width="0" height="0">
+<filter id="f0" x="0" y="0" width="1" height="1"><feGaussianBlur in="SourceAlpha" stdDeviation="1.6"/></filter>
+<filter id="f1" x="0" y="0" width="1" height="1"><feMorphology in="SourceAlpha" operator="erode" radius="2"/></filter>
+<filter id="f2" x="0" y="0" width="1" height="1"><feMorphology in="SourceAlpha" operator="erode" radius="2"/><feGaussianBlur stdDeviation="1.6"/></filter>
+<filter id="f3" x="0" y="0" width="1" height="1"><feMorphology in="SourceAlpha" operator="erode" radius="2"/><feGaussianBlur stdDeviation="1.6" result="edge"/><feComposite in="SourceGraphic" in2="edge" operator="in"/></filter>
+<filter id="f4" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="erode" radius="2"/><feGaussianBlur stdDeviation="1.6" result="edge"/><feComposite in="SourceGraphic" in2="edge" operator="in"/></filter>
+<filter id="f5"><feMorphology in="SourceAlpha" operator="erode" radius="2"/><feGaussianBlur stdDeviation="1.6"/></filter>
+<filter id="f6" x="0" y="0" width="1" height="1"><feFlood flood-color="#000" result="a"/><feOffset in="SourceAlpha" dx="3" dy="3"/><feGaussianBlur stdDeviation="1.6"/></filter>
+<filter id="f7" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="1.6"/></filter>
+</svg>
+<script>
+for (let i = 0; i < 24; i++) { const kind = i / 8 | 0, c = document.createElement(kind === 1 ? "div" : "canvas"); c.width = 150; c.height = 200; c.style.cssText = `left:${20 + (i % 8) * 235}px;top:${40 + kind * 330}px;width:150px;height:200px;filter:url(#f${i % 8});` + (kind === 1 ? "background:#000" : kind === 2 ? "transform:scale(1.031)" : ""); document.body.append(c);
+  if (kind !== 1) { const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, 150, 200); } }
+stage.draw(() => {});</script>

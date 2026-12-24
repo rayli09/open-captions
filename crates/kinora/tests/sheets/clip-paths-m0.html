@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff; } canvas, div { position: absolute; } canvas { left: 0; top: 0 } div { width: 60px; height: 40.8px; background: #000 } </style><body>
+<script>
+let i = 0; const P = ["inset(30% 0)", "inset(10.3px 5.7px 12.6px 3.2px)", "inset(10.3px 5.7px 12.6px 3.2px round 6px)", "circle(13.3px at 50% 50%)", "inset(-20% 33.37% -20% -5%)"];
+for (const mix of ["normal", "multiply", "multiply;filter:brightness(1.2)", "normal;filter:brightness(1.2)", "multiply;opacity:.8"]) for (const top of [0, .4]) for (const p of P) { const e = document.createElement("div"); e.style.cssText += `left:${20 + i % 5 * 80}px;top:${20 + (i / 5 | 0) * 60 + top}px;clip-path:${p};mix-blend-mode:${mix}`; document.body.append(e); i++; }
+
+stage.draw(() => {});</script>

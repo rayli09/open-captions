@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff }</style><canvas id=film width=1920 height=1080></canvas><script>
+const SOFT = { willReadFrequently: true }, F = film.getContext("2d", SOFT);
+const sheet = (o, w = 150, h = 120) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c.getContext("2d", o); };
+const base = (G) => { G.fillStyle = "#1b2145"; G.fillRect(0, 0, 150, 120); };
+const grad = (G, a = "#234", b = "#345") => { const g = G.createLinearGradient(0, 0, 150, 60); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
+const use = (G) => { G.fillStyle = grad(G); G.fillRect(0, 0, 9, 9); }, line = (G) => { G.strokeStyle = grad(G); G.strokeRect(2, 2, 5, 5); };
+const sh = (G) => { G.shadowColor = "rgba(8,14,30,.55)"; G.shadowBlur = 40; }, C = "rgba(200,220,90,.37)";
+const did = [
+ (G) => { G.fillStyle = C; G.fillRect(20.5, 20.5, 100, 80); },
+ (G) => { G.fillStyle = C; G.beginPath(); G.arc(70, 60, 40, 0, 7); G.fill(); },
+ (G) => { G.fillStyle = C; G.font = "60px Helvetica"; G.fillText("abc", 10, 60); },
+ (G) => { G.globalAlpha = .37; G.fillStyle = "#fff"; G.fillRect(20.5, 20.5, 100, 80); },
+ (G) => { sh(G); G.fillStyle = "#fff"; G.fillRect(40, 40, 60, 40); },
+ (G) => { sh(G); G.fillStyle = "#fff"; G.beginPath(); G.arc(70, 60, 30, 0, 7); G.fill(); },
+ (G) => { sh(G); G.fillStyle = "#fff"; G.font = "60px Helvetica"; G.fillText("abc", 10, 80); },
+ (G) => { sh(G); G.strokeStyle = "#fff"; G.lineWidth = 9; G.strokeRect(40, 40, 60, 40); },
+ (G) => { sh(G); G.fillRect(40, 40, 60, 40); },
+ (G) => { G.shadowColor = "rgba(8,14,30,.55)"; G.shadowOffsetX = 10; G.fillStyle = "#fff"; G.beginPath(); G.arc(70, 60, 30, 0, 7); G.fill(); },
+ (G) => { sh(G); G.fillStyle = C; G.beginPath(); G.arc(70, 60, 30, 0, 7); G.fill(); },
+];
+[() => {}, use, line].forEach((b, k) => did.forEach((f, i) => { const G = sheet(SOFT); base(G); b(G); f(G); F.drawImage(G.canvas, i * 160, k * 130); }));
+stage.draw(() => {});</script>

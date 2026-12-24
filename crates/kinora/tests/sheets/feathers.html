@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff; } canvas { position: absolute; }</style><body>
+<svg width="0" height="0"><filter id="feather" x="0" y="0" width="1" height="1"><feMorphology in="SourceAlpha" operator="erode" radius="4" /><feGaussianBlur stdDeviation="2.2" result="edge" /><feComposite in="SourceGraphic" in2="edge" operator="in" /></filter>
+<filter id="same" x="0" y="0" width="1" height="1"><feOffset dx="0" dy="0" /></filter></svg>
+<script>const how = ["url(#feather)", "blur(2px)", "url(#feather) blur(2px)", "url(#same)", "url(#same) blur(2px)", "url(#feather) blur(.7px)"];
+for (let i = 0; i < 12; i++) { const c = document.createElement("canvas"); c.width = 300; c.height = 300; c.style.cssText = `left:${10 + (i % 6) * 318}px;top:${20 + (i > 5) * 400}px;filter:${how[i % 6]};` + (i > 5 ? "transform:scale(1.031)" : ""); document.body.append(c);
+  const g = c.getContext("2d"); g.fillStyle = "#234"; g.fillRect(20, 20, 260, 260); for (let k = 0; k < 12; k++) { g.fillStyle = ["#fff", "#f80", "#08f", "#000"][k % 4]; g.fillRect(40 + k * 18, 40, 7, 200); g.fillRect(40, 44 + k * 16, 220, 3); } }
+stage.draw(() => {});</script>

@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><style>
+:root { --x1: 648px; --x: 700px; --line: 826px; --strip: 790px; }
+body { margin: 0; background: #100f10; color: #fff; font: 40px Georgia; }
+div { position: absolute; height: 30px; background: #abc }
+</style>
+<div style="top:20px;width:50px;right: calc(1920px - 648px)">a</div>
+<div style="top:70px;width:50px;right: calc(1920px - var(--x))">b</div>
+<div style="top:120px;width:50px;left:20px;height: calc(826px - 790px - 6px)">c</div>
+<div style="top:170px;width:50px;left:120px;height: calc(var(--line) - var(--strip) - 6px)">d</div>
+<div style="top:220px;--x: var(--x1);left:20px;height: 50px;width: calc(1920px - var(--x))">e</div>
+<div style="top:320px;left: auto; right: 20px;height: 50px;width: 90px">f</div>

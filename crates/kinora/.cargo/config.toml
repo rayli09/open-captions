@@ -1,0 +1,3 @@
+# The system's JavaScriptCore compiles scripts only for a program that is signed with the right to; without it pages run up to thirty times slower.
+[target.aarch64-apple-darwin]
+linker = "tools/signing-clang"

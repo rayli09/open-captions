@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #ddd } b { position: absolute; font: 700 111px/1 Futura; filter: drop-shadow(2px 2px 0 #a00) } span { display: inline-block; filter: blur(.5px) }</style><body>
+<script>
+let i = 0;
+for (const [dx, pad] of [[0, 0], [.3, 0], [.5, 0], [0, .3], [0, 11.1], [.71, 16.65], [.13, .87]]) for (const m of [0, 3.1, -4.7, 5.8]) for (const t of ["A", "V"]) { const b = document.createElement("b"); b.innerHTML = `<span>${t}</span>`; b.style.cssText = `left:${30 + dx + i % 8 * 200}px;top:${20 + (i / 8 | 0) * 145}px;transform:rotate(${m}deg);padding:0 ${pad}px`; document.body.append(b); i++; }
+stage.draw(() => {});</script>

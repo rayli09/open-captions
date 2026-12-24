@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#fff}</style><canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const g = c.getContext("2d");
+stage.draw((t) => { const f = Math.round(t * 30); g.reset(); g.fillStyle = "#f4efe6"; g.fillRect(0, 0, 1920, 1080);
+  const v = [60, 100, 120, 144, 160, 200, 260, 320, 420, 600][f % 10], letters = f < 10;
+  for (let i = 0; i < 8; i++) { g.save(); g.translate(120 + (i % 4) * 460, 160 + (i >> 2) * 520); g.shadowBlur = v; g.shadowColor = i % 2 ? "rgba(24,12,0,.7)" : "#1e50c8"; g.fillStyle = i % 3 ? "#d8432b" : "#ffc640";
+    if (letters) { g.font = `700 ${[40, 90, 24, 200][i % 4]}px "Avenir Next"`; g.fillText(i < 4 ? "Rag" : "Handgloves", 0, 200); }
+    else { g.beginPath(); if (i % 4 === 0) g.rect(0, 40, 200, 120); else if (i % 4 === 1) g.arc(120, 140, 90, 0, 7); else if (i % 4 === 2) g.roundRect(0, 40, 240, 200, 30); else { g.moveTo(0, 0); g.lineTo(200, 60); g.lineTo(40, 240); g.closePath(); } g.fill(); } g.restore(); } });
+</script>
+<!-- pictures: 20 -->

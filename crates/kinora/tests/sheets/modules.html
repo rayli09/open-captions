@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff; font: 40px/50px Georgia } pre { font: 30px/40px Menlo; margin: 20px; background: #eee; tab-size: 4 } #b { tab-size: 8; font: 30px/40px Helvetica; white-space: pre-wrap; width: 400px }</style><body>
+<script type="module">const a = document.querySelectorAll("p").length, order = window.order; const g = document.createElement("div"); g.textContent = `module sees ${a} p, ${order}, ${typeof this}`; document.body.append(g); let t0 = await Promise.resolve(7); g.textContent += ` ${t0}`; stage.draw((t) => { g.style.marginLeft = `${t * 300}px`; });</script>
+<script>window.order = "classic first"; const a = 1;</script><p>one</p><p>two</p>
+<pre>a	b	c
+abc	d
+	abcd	e	x</pre><pre id="b">one	two	three	four	five six	seven	eight</pre>
+<!-- pictures: 3 -->

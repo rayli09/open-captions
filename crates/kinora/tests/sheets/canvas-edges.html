@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff; } canvas { position: absolute; }</style><body>
+<script>const how = ["scale(1.031)", "scale(.913)", "translate(.3px,.6px)", "translate(.7px,.2px) scale(1.2)", "scale(1.5,1.013)", "scale(-1.031,1)", "rotate(90deg) scale(1.031)", "rotate(3deg)"];
+for (let i = 0; i < 24; i++) { const c = document.createElement("canvas"); c.width = 150; c.height = 200; c.style.cssText = `left:${20 + (i % 8) * 235}px;top:${40 + (i / 8 | 0) * 330}px;transform:${how[i % 8]};` + (i > 7 ? i > 15 ? "opacity:.5" : "mix-blend-mode:multiply" : ""); document.body.append(c);
+  const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, 150, 200); g.fillStyle = "#f80"; g.fillRect(30, 30, 40, 100); }
+stage.draw(() => {});</script>

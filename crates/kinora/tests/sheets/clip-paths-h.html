@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff } div { position: absolute; width: 60px; height: 40.8px; background: #000 }</style><body><canvas width=1920 height=1080 id=q></canvas>
+<script>
+let i = 0; const P = ["inset(10.3px 5.7px 12.6px 3.2px)", "inset(10.3px 5.7px 12.6px 3.2px round 6px)", "circle(13.3px at 50% 50%)", "ellipse(23.3px 13.3px at 50% 50%)", "path('M 30 7.1 A 13.3 13.3 0 0 1 30 33.7 A 13.3 13.3 0 0 1 30 7.1 Z')", "polygon(10.3px 5.7px, 50px 9.4px, 30.6px 38.2px)"];
+for (const more of ["", "opacity:.999", "", "filter:brightness(1.1)", "isolation:isolate"]) for (const p of P) { const e = document.createElement("div"); e.style.cssText = `left:${20 + i % 6 * 80}px;top:${20 + (i / 6 | 0) * 60}px;clip-path:${p};${more}`; document.body.append(e); i++; }
+stage.draw(() => { q.getContext("2d").fillRect(1000,500,9,9) });</script>

@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff }</style><canvas id=film width=1920 height=1080></canvas><script>
+const F = film.getContext("2d");
+stage.draw(() => { const g = F; g.clearRect(0, 0, 1920, 1080);
+g.save(); g.shadowColor = "#000"; g.shadowBlur = 60; g.fillStyle = "#fff"; g.fillRect(300, 300, 500, 500); g.restore();
+for (const [x, y] of [[608, 604], [1200, 300]]) { g.fillStyle = "#ff5e14"; g.beginPath(); g.arc(x, y, 23, 0, 7); g.fill(); g.strokeStyle = "#0b2a23"; g.lineWidth = 4; g.beginPath(); g.moveTo(x - 9, y + 1); g.lineTo(x - 3, y + 7.5); g.lineTo(x + 9.5, y - 7); g.stroke(); } });</script>
+<!-- pictures: 3 -->

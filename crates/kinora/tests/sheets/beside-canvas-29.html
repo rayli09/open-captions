@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff }</style><canvas id=film width=1920 height=1080></canvas><script>
+const SOFT = { willReadFrequently: true }, F = film.getContext("2d", SOFT);
+const sheet = () => { const c = document.createElement("canvas"); c.width = 300; c.height = 250; return c.getContext("2d", SOFT); };
+const shade = (G) => { G.fillStyle = "#fff"; G.shadowColor = "rgba(8,14,30,.55)"; G.shadowBlur = 60; G.fillRect(100, 80, 100, 80); G.shadowColor = "transparent"; };
+const base = (G) => { G.fillStyle = "#1b2145"; G.fillRect(0, 0, 300, 250); };
+const grad = (G) => { const g = G.createLinearGradient(0, 0, 9, 0); g.addColorStop(0, "red"); g.addColorStop(1, "blue"); return g; };
+const all = [
+ (G) => { base(G); shade(G); },
+ (G) => { base(G); G.fillStyle = grad(G); G.fillRect(0, 0, 9, 9); shade(G); },
+ (G) => { base(G); G.save(); G.fillStyle = grad(G); G.fillRect(0, 0, 9, 9); G.restore(); shade(G); },
+ (G) => { base(G); G.fillStyle = grad(G); shade(G); },
+ (G) => { base(G); G.save(); G.clearRect(0, 0, 5, 5); G.beginPath(); G.arc(9, 9, 5, 0, 7); G.clip(); G.restore(); shade(G); },
+ (G) => { base(G); G.filter = "blur(2px)"; G.fillRect(0, 0, 9, 9); G.filter = "none"; shade(G); },
+ (G) => { base(G); G.font = "20px Helvetica"; G.fillText("a", 5, 20); shade(G); },
+ (G) => { base(G); G.drawImage(base.c ??= (() => { const s = sheet(); s.fillRect(0, 0, 9, 9); return s.canvas; })(), 0, 0); shade(G); },
+ (G) => { base(G); G.strokeStyle = grad(G); G.strokeRect(5, 5, 9, 9); shade(G); },
+ (G) => { base(G); const im = G.createImageData(9, 9); G.putImageData(im, 0, 0); shade(G); },
+ (G) => { base(G); G.fillStyle = G.createPattern(film, "repeat"); G.fillRect(0, 0, 9, 9); shade(G); },
+ (G) => { base(G); G.getImageData(0, 0, 9, 9); shade(G); },
+];
+all.forEach((f, i) => { const G = sheet(); f(G); F.drawImage(G.canvas, i % 6 * 310, (i / 6 | 0) * 260); });
+stage.draw(() => {});</script>
