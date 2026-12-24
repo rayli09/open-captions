@@ -23,9 +23,9 @@
   The two papers are almost equally light, so that a cut between them is no flash. The sound reads the same table: wood for the disc, cardboard
   for the square, rubber for jumps, paper, breath; forty at once are five notes, low on the left and high on the right.
   The last verbs before the sheet stay a third of a second each, too short to read twice: they come round again on it. Nobody needs to read all forty.
-  Font: Helvetica Neue, which comes with macOS. 1080x1080, 46 beats of 26 frames, 19.93 s at 60 fps, shutter 90, samples 14, seamless.
+  Font: Helvetica Neue, which comes with macOS. 1080x1080, 48 beats of 26 frames, 20.8 s at 60 fps, shutter 90, samples 14, seamless.
   The page makes the sound. Needs no footage:
-    oc stage shot --size 1080x1080 --length 19.9333333 --fps 60
+    oc stage shot --size 1080x1080 --length 20.8 --fps 60
   `check` finds words too faint or small only while the camera draws out to the forty cells or back in; at rest they stand at about 3.7 to 5.5 to 1.
   After a logo study by @avstorm (2026), a mark that lives forty small lives in three seconds. From it: that a mark can act, and that
   forty at once are a pleasure. The two shapes, the grammar, the sentence, the verbs, the sheet and the sound are this page's own.
@@ -382,16 +382,16 @@
   // Three more, for the middle of the sheet.
   const MARK = { word: "is a courier", beats: 1, act: () => ({}), sound: {} };
   const ALONE = { word: "does forty things", beats: 1, act: (b) => ({ d: leap(b % 2, .22, .54, .14, .1), s: null }) };
-  const LANDS = 2.7, ALSO = 3.9, BACK = 6.35, LAST = "between 8 and 6";                   // beats from its start: the square is there, the second line comes, all goes back
+  const LANDS = 2.7, ALSO = 3.9, BACK = 7.35, LAST = "between 8 and 6";                   // beats from its start: the square is there, the second line comes, all goes back
   const coming = (b) => { const three = [[1, 1.55], [1.62, 2.12], [2.2, LANDS]].map(([f, t]) => go(b, f, t, soft)), q = three.reduce((n, p) => n + p) / 3; return [3 * (1 - q), q, three.reduce((n, p) => n + 4 * p * (1 - p), 0)]; };   // over three corners
-  const ARRIVES = { word: "arrives", beats: 7, sound: { box: [1.55, 2.12], wood: [LANDS + .5, ALSO + .62] }, act: (b) => { const r = roll(coming(b)[0]), j = leap(b, LANDS + .06, LANDS + .5, .3);
+  const ARRIVES = { word: "arrives", beats: 8, sound: { box: [1.55, 2.12], wood: [LANDS + .5, ALSO + .62] }, act: (b) => { const r = roll(coming(b)[0]), j = leap(b, LANDS + .06, LANDS + .5, .3);
     return { s: b < .95 ? null : { x: r.x, turn: r.turn, k: 1 - hit(b, LANDS, .07) }, d: { ...j, x: -.07 * hump(b, LANDS - .04, LANDS + .5) } }; } };
 
   // ---- The film: which verb, from which of its beats to which. ----
-  const SHOTS = [[MARK, 0, 2, 0], [by["collects"], 0, 2, 0], [by["carries"], 0, 3.5, 0], [by["meets a dog"], 0, 2.5, 0], [by["loses it"], 0, 2.5, 1], [by["looks for it"], 0, 2.5, 1], [by["finds it"], .25, 1.75, 1], [by["apologises"], 0, 2.5, 1],
+  const SHOTS = [[MARK, 0, 3, 0], [by["collects"], 0, 2, 0], [by["carries"], 0, 3.5, 0], [by["meets a dog"], 0, 2.5, 0], [by["loses it"], 0, 2.5, 1], [by["looks for it"], 0, 2.5, 1], [by["finds it"], .25, 1.75, 1], [by["apologises"], 0, 2.5, 1],
     [by["knocks"], 0, 1.5, 0], [by["waits"], 0, 2.5, 0], [by["tries next door"], 0, 1, 0], [by["takes one in"], .5, 1.5, 1], [by["shares"], 0, 1.5, 1], [by["drops it"], .5, 1.25, 0], [by["trips"], 0, 1, 0], [by["rings"], 0, .75, 0], [by["sends it"], 0, 1, 0]];
   let sum = 0; const CUTS = SHOTS.map(([verb, a, z, paper]) => { const from = sum; sum += z - a; return { verb, a, from, to: sum, paper }; });
-  const PULL = sum, SECOND = PULL + 2, HOME = SECOND + 5.25, IN = SECOND + 7, END = Math.round(stage.duration / BEAT);   // the first ring, the second, all are the mark again, the way in
+  const PULL = sum, SECOND = PULL + 2, HOME = SECOND + 5.25, IN = SECOND + 7;   // the first ring, the second, all are the mark again, the way in
   const WAVE = 2.4;                                                                       // beats between the corners and the middle
 
   // ---- The sheet ----
@@ -442,7 +442,7 @@
       const v = VERBS[i], left = t - HOME - lag, b = left >= 0 ? 0 : ((left % v.beats) + v.beats) % v.beats, paper = Math.max(Math.abs(row - 3), Math.abs(col - 3)) % 2 ? 0 : 1;
       g.fillStyle = ((row + col) % 2 ? GROUND : LIGHT)[paper]; g.fillRect(x, y, cell + 1, cell + 1); words.push([v.word, x + LEFT * cell, y + LINE * cell, SMALL * cell, shapes(v, b, [x, y, cell]), [x, y, cell]]); });
     if (t > PULL) { g.fillStyle = GROUND[now.paper]; g.fillRect(...box, box[2]); }
-    const [X, Y, S] = box, up = now.verb === ARRIVES ? .13 * (go(now.b, ALSO, ALSO + .3, out) - go(now.b, BACK, 6.95)) : 0, toss = now.verb === ARRIVES ? .06 * Math.sin(Math.PI * go(now.b, ALSO + .05, ALSO + .62, even)) : 0;
+    const [X, Y, S] = box, up = now.verb === ARRIVES ? .13 * (go(now.b, ALSO, ALSO + .3, out) - go(now.b, BACK, BACK + .6)) : 0, toss = now.verb === ARRIVES ? .06 * Math.sin(Math.PI * go(now.b, ALSO + .05, ALSO + .62, even)) : 0;
     const pose = shapes(now.verb, now.b, [X, Y - (up + toss) * S, S]);
     g.drawImage(inks, 0, 0); for (const w of words) write(...w);
     write(NAME, X + LEFT * S, Y + HIGH * S, SIZE * S); write(now.verb.word, X + LEFT * S, Y + (LINE - up) * S, SIZE * S, pose);
