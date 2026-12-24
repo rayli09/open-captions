@@ -112,6 +112,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [plus-one](plus-one.html) | Seven years of one small wish on the forum of a calendar app, scrolled faster and faster through every +1, "bump" and "any news?" until it stops at one word, "Done.", and a small switch that puts the month below it right; three stories run down the thread, and the one who asked first has the last line; needs no footage; the page makes its own sound |
 | [friday-at-five](friday-at-five.html) | A launch film for safe deploys, told by one key in the last sun of a Friday: Return is pressed, a phone lights up out of focus, and nothing happens, twice; needs no footage |
 | [all-this-for-a-button](all-this-for-a-button.html) | A launch film for a design system that shows one button: as large as a car it is taken apart into its eleven layers, each with its true value, goes back to 160 by 48 on a white page, and somebody misses it by five pixels and it works, because of the layer nobody sees; needs no footage; the page makes its own sound |
+| [in-the-tunnel](in-the-tunnel.html) | A train at dusk, a phone on the folding table writing what to say to somebody not seen for eleven years; the tunnel comes, the bars drop from four to none, the answer simply goes on, and when the signal is back it brings a person; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -238,6 +239,9 @@ Small pieces that work in any design.
   moment each point was laid: `blue-and-yellow`, `freeze`, `here` and `moves` (the shutter, inside the shader).
 - A thumb on a page: every flick takes hold in a twentieth of a second and dies away, a new one may start on top
   of the last, and a long run stops dead when the thumb is laid on it: `plus-one`, `FLICKS`, `RUN` and `glide`.
+- A ride whose wires, lamps, rail joints and tunnel mouth all hang on one curve of speed, each layer smeared by
+  as far as the train goes in one exposure, worked out and not sampled: `in-the-tunnel`, `SPEED`, `way` and
+  `LAND`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -644,6 +648,11 @@ Small pieces that work in any design.
   and `studio`.
 - Thin sheets, wires and slabs one above the other, without a scene to search: each ray only goes down the list,
   and the same list gives shadow, bounce and mirror: `all-this-for-a-button`, `shape` and `above`.
+- One landscape drawn twice, once as the eye sees it and once as a small map of all directions, and the map
+  lights the room, so table, glass and curtain follow every cutting, lamp and sunset by themselves:
+  `in-the-tunnel`, `LAND`, `far_` and `falls`.
+- Words on a screen inside a traced picture that stay sharp: the tracer leaves the screen white, and the words
+  are printed over it afterwards through the same lens and shutter: `in-the-tunnel`, `face`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
