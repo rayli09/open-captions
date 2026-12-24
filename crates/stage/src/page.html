@@ -47,9 +47,10 @@
                                inside draw, around what puts words on a canvas.
                                `check` leaves it out to see what they change, so
                                draw everything else outside it. If that cannot be,
-                               stage.says("word") alone gives their timing. For
-                               words split into letters, put aria-label="word"
-                               around them
+                               stage.says("word") alone gives their timing. The same
+                               words on two canvases at once go into one call, or
+                               they are two texts. For words split into letters,
+                               put aria-label="word" around them
   stage.ride(1.2)              after `track`: how the background moved since
                                1.2 s, as CSS matrix() numbers. data-ride="1.2"
                                on an element does it for you. For one thing in the
@@ -74,7 +75,10 @@
                                  float hint   light without chance, as before shadows:
                                               its edges stay sharp
                                and `vec3 finish(vec3 seen)`, for exposure and grain.
-                               Fine detail belongs in paint. rays(c, code, { few, many })
+                               Fine detail belongs in paint. rays(c, code, { few, many }).
+                               Something small and bright, such as a window or a lamp, is
+                               missed by chance and leaves black specks: send it a ray of
+                               its own
   stage.score(async (audio, voice) => ...)
                                makes the video's sound with Web Audio: music, effects,
                                anything timed from the same numbers as the picture.

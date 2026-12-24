@@ -357,7 +357,7 @@ pub fn render(
         page.seek(0.0)?;
         let faults = page.faults();
         if !faults.is_empty() {
-            return Err(format!("the page is broken:\n  {}", faults.join("\n  ")));
+            return Err(broken(&faults));
         }
         Ok((sharp && page.lift()?, page.score()?))
     })?;
@@ -440,6 +440,11 @@ fn lies_over(stage: &Stage, name: &str) -> bool {
     let said = |part: &str| part.contains("data-under");
     parts.next().is_some_and(said)
         || parts.any(|part| said(part.split_once("-->").map_or("", |(_, rest)| rest)))
+}
+
+/// Said of a page that has faults from the start.
+pub(crate) fn broken(faults: &[String]) -> String {
+    format!("the page is broken:\n  {}", faults.join("\n  "))
 }
 
 pub(crate) const LOST: &str =

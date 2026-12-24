@@ -5,6 +5,7 @@
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
+use std::path::Path;
 use std::sync::Arc;
 
 use image::{RgbImage, RgbaImage};
@@ -16,12 +17,16 @@ use crate::flash::{Counter, Flashes};
 use crate::footage::Footage;
 use crate::look::{faces, Area};
 use crate::matte::blur;
-use crate::page::{share, surely, Page};
+use crate::page::{broken, share, surely, Page};
+use crate::video;
 use crate::viewer::{self, Line, Missed, Watch};
 
 pub struct Check {
     pub text: Vec<Text>,
     pub words: Vec<Shown>,
+    /// What the page says is on a canvas without showing us where, and when it is there.
+    /// What is also spoken is among the words.
+    pub told: Vec<(String, f64, f64)>,
     /// The page has canvases drawn by script and never said what words are in them.
     pub unread: bool,
     pub flashes: Flashes,
@@ -102,8 +107,24 @@ enum Key {
 /// A change of a colour, of 255, that is not taken for letters.
 const FAINT: u8 = 12;
 
+/// More blocks than a page has: each time it is opened anew, their numbers go on from there.
+const ANEW: u32 = 1_000_000;
+
 /// How much smaller the pictures are in which flashes are counted.
 const SMALL: f64 = 0.2;
+
+/// The flashes in a finished film, blurred and packed as it is.
+pub fn flashes(film: &Path) -> Result<Flashes, String> {
+    let info = video::probe(film)?;
+    let size = video::first(film)?.dimensions();
+    let small = (f64::from(size.0) * SMALL).ceil() as u32;
+    let mut counter = Counter::new(info.fps(), size);
+    video::read(film, 0.0, f64::INFINITY, small, |_, picture| {
+        counter.see(&picture);
+        Ok(())
+    })?;
+    Ok(counter.found)
+}
 
 /// Runs a page through and measures its text every `every` seconds. It goes through all
 /// frames twice, and tells `progress` how many of the two rounds are done.
@@ -120,6 +141,11 @@ pub fn check(
         Ok(page)
     };
     let mut page = open(&footage)?;
+    page.seek(0.0)?;
+    let faults = page.faults();
+    if !faults.is_empty() {
+        return Err(broken(&faults));
+    }
     // Each page counts its blocks from nought.
     let opened = Cell::new(0);
     let anew = || {
@@ -133,6 +159,7 @@ pub fn check(
     let mut last: Vec<(u32, Key, String)> = Vec::new();
     let mut said: Vec<Said> = Vec::new();
     let mut told = false;
+    let mut telling: Vec<(String, u32, u32)> = Vec::new();
     let mut notes = Vec::new();
     // What each text says, and for how long.
     let mut lives: Vec<Life> = Vec::new();
@@ -147,14 +174,21 @@ pub fn check(
         let (blocks, words, shot) = surely(&mut page, anew, |page| {
             page.seek(time)?;
             let mut blocks: Vec<Block> = read(page, "__blocks()")?;
-            blocks
-                .iter_mut()
-                .for_each(|b| b.id += opened.get() * 1_000_000);
+            blocks.iter_mut().for_each(|b| b.id += opened.get() * ANEW);
             let words: Vec<Drawn> = read(page, "__said()")?;
             let shot = again.contains(&frame).then(|| page.shot(time));
             Ok((blocks, words, shot.transpose()?))
         })?;
         told |= !words.is_empty();
+        for word in words.iter().filter(|w| !w.drawn) {
+            match telling
+                .iter_mut()
+                .find(|(text, _, end)| *text == word.text && *end >= frame)
+            {
+                Some((.., end)) => *end = frame + 1,
+                None => telling.push((word.text.clone(), frame, frame + 1)),
+            }
+        }
         before.extend(shot.map(|shot| (frame, shot)));
 
         let mut keys: Vec<Key> = Vec::new();
@@ -210,7 +244,7 @@ pub fn check(
                 Some(entry) => entry,
                 None => {
                     let (fonts, missing) = match block {
-                        Some(block) => fonts(&mut page, block.id)?,
+                        Some(block) => fonts(&mut page, block.id % ANEW)?,
                         None => Default::default(),
                     };
                     text.push(Text {
@@ -369,7 +403,16 @@ pub fn check(
                 .to_string(),
         );
     }
+    let spoken: HashSet<String> = stage
+        .words
+        .iter()
+        .flat_map(|w| w.text.split_whitespace().map(bare))
+        .collect();
+    telling.retain(|(said, ..)| !said.split_whitespace().all(|w| spoken.contains(&bare(w))));
+    let at = |frame: u32| f64::from(frame) / stage.fps();
+    let telling = telling.into_iter().map(|(text, a, b)| (text, at(a), at(b)));
     Ok(Check {
+        told: telling.collect(),
         text,
         words: words(stage, &said),
         unread: canvases > 0 && !told,

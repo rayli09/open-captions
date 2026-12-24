@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 use crate::chrome::GONE;
 use crate::clip::Stage;
 use crate::footage::Footage;
-use crate::page::{hands, surely, told, Page, LOST};
+use crate::page::{broken, hands, surely, told, Page, LOST};
 use crate::video::Scratch;
 
 /// Where Chrome finds `film.html`.
@@ -189,7 +189,7 @@ impl Page {
         }
         let faults = self.faults();
         if !faults.is_empty() {
-            return Err(format!("the page is broken:\n  {}", faults.join("\n  ")));
+            return Err(broken(&faults));
         }
         self.enter(name, without)?;
         for (time, shown) in times.iter().zip(&screen) {

@@ -7,7 +7,7 @@ use open_captions::styles::preset;
 use open_captions::words::Word;
 use open_captions_stage::check::{self, Sample};
 use open_captions_stage::compare::{self, Side, Take};
-use open_captions_stage::flash::Flashing;
+use open_captions_stage::flash::{Flashes, Flashing};
 use open_captions_stage::hear::Sound;
 use open_captions_stage::live::Live;
 use open_captions_stage::look::{Area, Look, Stretch};
@@ -264,7 +264,9 @@ pub enum Tools {
     /// Flashes are counted in every frame, footage and all, as WCAG 2.3.1 has it: light that
     /// comes and goes, or a strong red, over more than a quarter of what the eye takes in at
     /// once, taken as 341x256 of a picture whose longer side is 1024. Large letters that race
-    /// or jump make flashes too. More than three in a second can cause seizures.
+    /// or jump make flashes too. More than three in a second can cause seizures. A page is
+    /// counted without motion blur, which can soften some away: give a finished video in
+    /// place of the folder, and its flashes alone are counted.
     ///
     /// Last, what someone may miss who sees the film once, on a phone: text that goes before
     /// a quick reader is through (text that is also said aloud is not counted), type that is
@@ -272,6 +274,8 @@ pub enum Tools {
     /// with nothing in it, a film without sound. These are findings to weigh, not faults: a
     /// held shot or silence may be just what is meant.
     Check {
+        /// A stage folder, or a video
+        #[arg(value_name = "SOURCE")]
         dir: PathBuf,
         /// The page in the stage folder
         #[arg(long, default_value = "index.html")]
@@ -356,7 +360,8 @@ pub enum Tools {
         out: PathBuf,
         #[command(flatten)]
         look: Drawing,
-        /// Write the video slowly, a little closer to the picture
+        /// Write the video slowly, a little closer to the picture: it keeps film grain in the
+        /// dark, which goes otherwise
         #[arg(long)]
         best: bool,
         /// Render on another Mac that ssh reaches without a password. It needs
@@ -371,12 +376,16 @@ pub enum Tools {
 pub struct Moments {
     /// A stage folder, or a video
     source: PathBuf,
-    /// Moments in seconds, like 0.5,1.2
+    /// Moments in seconds, like 0.5,1.2. Each gives the frame that shows then, and the time
+    /// at which that frame starts is told
     #[arg(long, value_delimiter = ',', required_unless_present = "strip")]
     at: Vec<f64>,
     /// Every frame between two moments, like 0.5,0.9
     #[arg(long, value_parser = numbers::<f64, 2>, conflicts_with = "at")]
     strip: Option<[f64; 2]>,
+    /// Only every so many frames of the --strip
+    #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..), requires = "strip")]
+    step: u32,
     /// Only this part of the picture: x,y,width,height in pixels
     #[arg(long, value_parser = numbers::<u32, 4>)]
     crop: Option<[u32; 4]>,
@@ -399,7 +408,10 @@ impl Moments {
 
     fn frames(&self, fps: f64) -> Vec<u32> {
         match self.strip {
-            Some([from, to]) => compare::span(from, to - from + 1.0 / fps, fps),
+            Some([from, to]) => compare::span(from, to - from + 1.0 / fps, fps)
+                .into_iter()
+                .step_by(self.step as usize)
+                .collect(),
             None => self
                 .at
                 .iter()
@@ -1219,6 +1231,10 @@ fn follow(
 }
 
 fn measure(dir: &Path, page: &str, every: f64) -> Result<(), String> {
+    if dir.is_file() {
+        flashes(&check::flashes(dir)?);
+        return Ok(());
+    }
     let stage = Stage::open(dir)?;
     let tenth = (stage.frames * 2).div_ceil(10);
     let found = check::check(&stage, page, every, |done| {
@@ -1301,13 +1317,13 @@ fn measure(dir: &Path, page: &str, every: f64) -> Result<(), String> {
         };
         println!("  {:<14} {:.2}s  {seen}", word.word, word.said);
     }
-    match &found.flashes.over[..] {
-        [] => println!("flashes: at most {} in a second", found.flashes.most),
-        over => println!(
-            "flashes: more than three in a second can cause seizures (WCAG 2.3.1)\n  {}",
-            over.iter().map(flashing).collect::<Vec<_>>().join("\n  ")
-        ),
+    if !found.told.is_empty() {
+        println!("only told with stage.says, not measured:");
     }
+    for (text, from, to) in &found.told {
+        println!("  {text:?}  {from:.2}-{to:.2}s");
+    }
+    flashes(&found.flashes);
     missed(&found.missed);
     for note in &found.notes {
         println!("note: {note}");
@@ -1357,6 +1373,16 @@ fn missed(found: &Missed) {
     }
     if !told.is_empty() {
         println!("seen once, on a phone:\n  {}", told.join("\n  "));
+    }
+}
+
+fn flashes(found: &Flashes) {
+    match &found.over[..] {
+        [] => println!("flashes: at most {} in a second", found.most),
+        over => println!(
+            "flashes: more than three in a second can cause seizures (WCAG 2.3.1)\n  {}",
+            over.iter().map(flashing).collect::<Vec<_>>().join("\n  ")
+        ),
     }
 }
 

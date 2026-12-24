@@ -103,7 +103,8 @@ without the reference beside it.
 
 - Crop the **rendered** file at one pixel for one pixel. Compression eats grain first:
   what looked right in `see` had almost gone in the MP4, and the grain had to go up by
-  about three quarters.
+  about three quarters. In dark, quiet pictures plain `render` can lose it all:
+  `--best` keeps it.
 - `oc check` for contrast: texture steals legibility. "anything" fell to 2.2 on
   the fur and is now 7.5 at its lowest. Read the weakest part too: a few bright grains
   under one letter are fine, a whole letter lost is not.

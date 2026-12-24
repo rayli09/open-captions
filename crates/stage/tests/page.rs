@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use open_captions::words::Word;
-use open_captions_stage::check::check;
+use open_captions_stage::check::{self, check};
 use open_captions_stage::page::render;
 use open_captions_stage::video::{self, Quality};
 use open_captions_stage::{Footage, Page, Shutter, Stage};
@@ -288,13 +288,52 @@ fn check_counts_flashes() {
              stage.draw(t => {{ box.style.background = Math.round(t * 30) % 2 ? '#fff' : '#000'; }})</script>"
         )
     };
-    let (stage, _folder) = stage("flash", &page(100));
+    let (stage, folder) = stage("flash", &page(100));
     let large = check(&stage, "index.html", 0.2, |_| {}).unwrap().flashes;
     assert_eq!((large.most, large.over.len()), (7, 1));
     assert!(large.over[0].to < stage.duration());
     std::fs::write(stage.dir.join("index.html"), page(20)).unwrap();
     let little = check(&stage, "index.html", 0.2, |_| {}).unwrap().flashes;
     assert_eq!((little.most, little.over.len()), (0, 0));
+
+    // A finished film has them as they came out.
+    std::fs::write(stage.dir.join("index.html"), page(100)).unwrap();
+    let out = folder.0.join("out.mp4");
+    let quality = Quality::Fast;
+    render(&stage, "index.html", &out, Shutter::OFF, quality, |_| ()).unwrap();
+    let film = check::flashes(&out).unwrap();
+    assert_eq!((film.most, film.over.len()), (7, 1));
+}
+
+#[test]
+fn check_stops_at_a_broken_page() {
+    let (stage, _folder) = blank("broken", "<p>Hello</p><script>stage.draw(t => { )</script>");
+    let told = check(&stage, "index.html", 0.2, |_| {}).err().unwrap();
+    assert!(told.contains("broken") && told.contains("SyntaxError"), "{told}");
+}
+
+#[test]
+fn check_lists_what_the_page_only_tells() {
+    let (stage, _folder) = blank(
+        "told",
+        "<script>stage.draw(t => {
+           if (t >= .2) stage.says('Four logos');
+           if (t >= .1 && t < .3) stage.says('hi');
+         })</script>",
+    );
+    let found = check(&stage, "index.html", 0.2, |_| {}).unwrap();
+    // What is spoken is with the words.
+    assert_eq!(found.told, [("Four logos".to_string(), 0.2, 0.5)]);
+    assert_eq!(found.words[0].seen, Some((0.1, 0.3)));
+}
+
+#[test]
+fn check_knows_the_fonts_after_the_graphics_card_went() {
+    let page = greedy("++drawn === 8") + "<p id=late style='position:absolute;top:9px;font:30px Arial'>Late</p>
+        <script>stage.draw(t => { late.hidden = t < .32; })</script>";
+    let (stage, _folder) = blank("lost-fonts", &page);
+    let found = check(&stage, "index.html", 0.2, |_| {}).unwrap();
+    assert_eq!(found.text[0].fonts, ["Arial"]);
 }
 
 #[test]
