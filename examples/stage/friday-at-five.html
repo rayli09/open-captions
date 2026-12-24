@@ -230,7 +230,7 @@
       if (rr.y > 0. || is == 2) { vec3 e = hall(rr); float z = (-12.4 - p.z) / rr.z; vec3 q = p + rr * z; if (rr.z < 0. && z > 0. && there > .5 && abs(q.x - 7.2) < 3.1 && q.y > DESK && q.y < 13.) e = call * (.12 + 2.2 * smoothstep(3., 2.6, abs(q.x - 7.2)) * smoothstep(1.4, 1., abs(q.y - 2.2))); if (march(from, rr, 30.) < 1e4) e = vec3(0); extra += fe * e; }
       light = got; paint = c; glow = extra; float over = max(light.r * paint.r, glow.r); if (over > 5.) { light *= 5. / over; glow *= 5. / over; }
     }
-    vec3 finish(vec3 v) { float g = hash(at * vec2(1920, 1080) + 7.); return sqrt(clamp(v / 4., 0., 1.)) + (g - .5) / 255.; }`, { many: 36 });
+    vec3 finish(vec3 v) { float g = hash(at * vec2(1920, 1080) + 7.); return sqrt(clamp(v / 4., 0., 1.)) + (g - .5) / 255.; }`, { many: 20 });
 
   // ---------------------------------------------------------------- the camera: screens seen through the lens, glow, tone, grain
 

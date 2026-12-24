@@ -17,7 +17,7 @@
   bright each patch is now, `write` draws the words, `stage.score` makes the sound from the same times.
   Craft: the room is ray traced, but only once, and lived in (`stuff`): paint chipped down to an older coat, tiles by the hand, water in the
   wood. Every mark is dark until a sound finds it. The camera stands still, so the light of each sound is
-  worked out by itself (`light`, 72 rays a point, three times round the room) and kept as a picture. A
+  worked out by itself (`light`, 28 rays a point, three times round the room, then cleaned) and kept as a picture. A
   frame is then only a sum: this much of the fridge, that much of the tap. So real light, with soft
   shadows and colour thrown back by the walls, costs as little as a photograph. The words are looked at
   afresh in every frame: they stand at real depths, go behind the glazing bars, and are mirrored in the
@@ -265,7 +265,7 @@
     wide: { at: [0, 1.62, 5], to: [0, 1.62, 0], half: .555, shift: [0, -.205], lens: .006, sharp: 4.7, lights: LIGHTS.map((_, i) => i) },
     near: { at: [-.36, 1.33, 1.5], to: [-.77, 1.045, .33], half: .285, shift: [0, 0], lens: .0085, sharp: 1.21, lights: [1, 21, 22] },
   };
-  const LOOKS = 72;                                                   // rays for each point of the picture
+  const LOOKS = 28;                                                   // rays for each point of the picture
 
   // ---------------------------------------------------------------- light, worked out once for each sound
 

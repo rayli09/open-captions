@@ -319,7 +319,7 @@ const free = (i, side) => { const [p, q] = box(JOBS[i], side); return p > -2.98 
 
   void main() {
     // After sixteen looks one knows how much they disagree here, and more are sent only where that would show.
-    if (first >= 16) { float most = 0.; for (int k = 0; k < 9; k++) { vec4 s = texelFetch(known, clamp(ivec2(gl_FragCoord.xy) + ivec2(k % 3, k / 3) - 1, ivec2(0), ivec2(size) - 1), 0); most += max(s.y / s.w - s.x * s.x / (s.w * s.w), 0.) / 9.; } if (float(first) >= most / (.017 * .017)) { sum_ = spread = vec4(0); return; } }   // (not discard: with it this card left odd blocks of colour)
+    if (first >= 16) { float most = 0.; for (int k = 0; k < 9; k++) { vec4 s = texelFetch(known, clamp(ivec2(gl_FragCoord.xy) + ivec2(k % 3, k / 3) - 1, ivec2(0), ivec2(size) - 1), 0); most += max(s.y / s.w - s.x * s.x / (s.w * s.w), 0.) / 9.; } if (float(first) >= most / (.026 * .026)) { sum_ = spread = vec4(0); return; } }   // (not discard: with it this card left odd blocks of colour)
     vec2 pix = gl_FragCoord.xy; vec3 all = vec3(0); vec2 two = vec2(0); uvec2 u = uvec2(pix); seed = u.x * 1973u + u.y * 9277u + uint(first) * 26699u + 7u; chance(); chance();
     uint s2 = u.x * 4637u + u.y * 7919u; vec4 off = vec4(hash(pix), hash(pix + 71.3), hash(pix + 13.7), hash(pix + 37.9));
     for (int i = first; i < first + EACH; i++) {

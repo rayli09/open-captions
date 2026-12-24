@@ -452,7 +452,7 @@
       v *= (1. - .55 * dot(c, c)) * iris; vec4 f = textureLod(fly, at, 0.); vec3 fc = pow(f.rgb, vec3(2.2)); v = v * (1. - f.a) + fc * 1.0;
       v = v * (2.51 * v + .03) / (v * (2.43 * v + .59) + .14); v = pow(clamp(v, 0., 1.), vec3(1. / 2.2)); v = mix(v, v * v * (3. - 2. * v), .22); float l = dot(v, vec3(.3, .6, .1)); v = mix(vec3(l), v, .88);
       float n = hash(px * .73 + seed * 91.7) + hash(floor(px / 2.) + seed * 37.1) - 1.; return .016 + .965 * (v + n * .036 * (.25 + 2. * l * (1. - l)));
-    }`, { few: 10, many: 20 });
+    }`, { few: 6, many: 20 });
   const gl = canvas.getContext("webgl2"), wide = gl.getExtension("EXT_texture_filter_anisotropic");
   function texture(kind, format, type, w, h, data, wrap) {
     const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, kind, w, h, 0, format, type, data); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);

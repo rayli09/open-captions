@@ -156,6 +156,19 @@ picture, and light only where the word's own light would fall.
 - `filter = "blur()"` on a canvas that is mirrored (a negative scale) draws nothing.
 - The shaders sit in JavaScript template strings: a backtick in a shader comment ends
   the string and the page goes black. `see` prints the error.
+- A slow page is slow in one place, and seldom where one thinks. `see` with one `--at`
+  tells how long a picture took, but the first holds all that is made ready: call the
+  drawing four times in a copy, and a third of the difference is what a frame costs.
+  Then, in this order:
+  - `isnan()` or `isinf()` anywhere makes the whole shader 2 to 4 times slower. Ask the
+    bits: `(floatBitsToUint(x) & 0x7f800000u) == 0x7f800000u`. The picture stays the same.
+  - `gl.finish()` after every pass can cost as much as the passes. Every eighth will do.
+  - Light that is smoothed afterwards, or lands on a small map, needs far fewer rays than
+    one gives it: a quarter to a third showed nowhere. `stage.rays` cleans with 6 to 8.
+  - A tiny glint is taken for a speck and cleaned away: make it wider.
+  - Every Chrome of a render makes ready for itself, up to six side by side on one
+    graphics card. Half a minute there is minutes for the film.
+  Put old and new side by side at several moments, small lights and shaded sides first.
 
 ## The limit
 

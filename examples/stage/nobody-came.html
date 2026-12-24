@@ -592,8 +592,8 @@
       const picture = (flip, scr) => { draw_(all, { flip, screen: scr, twin: flip < 0 ? 3 : 2 }); for (const [n, set] of list) { if (flip < 0 && n === "table") continue; draw_(set); things[n](); } };
       into(twin); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (!k.yard) picture(-1, [W / 2, H / 2]);                                                // of the table one sees only a dark corner there
       if (panes.length && !k.yard) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(empty); for (const p of panes) { sign(all, { ...p, flip: -1, strong: 1.1 }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.disable(gl.BLEND); }
-      into(look); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.finish(); picture(1, [W, H]);
-      gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); into(film); gl.bindVertexArray(empty); sum({ from: 3, part: 1 / looks, soft: k.soft ?? 0, dicing: all.dicing }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.finish();
+      into(look); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); picture(1, [W, H]);
+      gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); into(film); gl.bindVertexArray(empty); sum({ from: 3, part: 1 / looks, soft: k.soft ?? 0, dicing: all.dicing }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); if (i % 8 === 7) gl.finish();      // waiting after every picture costs as much as the pictures
     }
     into(glow); gl.bindVertexArray(empty); copy({ from: 4 }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE5); gl.generateMipmap(gl.TEXTURE_2D);
     into(null); develop({ from: 4, glow: 5, words: 6, seed: floor(t * stage.fps + .01) % 997, bright: k.bright * 1.12 }); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish();
