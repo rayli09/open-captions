@@ -122,6 +122,8 @@ impl Chrome {
                 "--force-color-profile=srgb",
                 "--hide-scrollbars",
                 "--mute-audio",
+                // Lets a canvas draw a page: see `film.html`.
+                "--enable-blink-features=CanvasDrawElement",
                 // The build without windows leaves the graphics card alone unless told.
                 "--enable-gpu",
                 // Pictures are asked for, not timed: no waiting for a screen.

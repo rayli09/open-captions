@@ -11,9 +11,9 @@ use crate::clip::Stage;
 use crate::video::{self, Info};
 
 /// Frames kept, so that pages which draw side by side share one pass.
-const KEPT: usize = 40;
+const KEPT: usize = 64;
 /// Places in the clip read from at once: a page may hold or repeat other times.
-const READERS: usize = 4;
+const READERS: usize = 12;
 /// A reader this many frames short of one still reads on to it.
 const NEAR: u32 = 30;
 /// Frames read and dropped after a jump: the first may be the wrong one.

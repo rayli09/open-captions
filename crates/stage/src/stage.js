@@ -1,5 +1,6 @@
 // The stage's side of the page. Loaded before anything the page brings.
 (() => {
+  if (location.pathname === "/__film") return;
   const clip = __CLIP__;
   const AHEAD = 8;
   const callbacks = [];
@@ -10,7 +11,7 @@
   let queue = [];
   let shown = -1;
   // `lean`: frames come without their layers, which are slow to read. `bare`: this one
-  // did. `asked`: the page wanted them all the same.
+  // did. `asked`: the page wants them.
   let lean = false, bare = false, asked = false;
   let said = [];
   let muted = null;
@@ -195,8 +196,10 @@
 
   function keys(t, list) {
     const next = list.findIndex(([at]) => at > t);
-    if (next === 0) return list[0][1];
-    if (next < 0) return list.at(-1)[1];
+    // Always a value of its own: a page may go on to change it.
+    const own = (value) => typeof value === "object" ? structuredClone(value) : value;
+    if (next === 0) return own(list[0][1]);
+    if (next < 0) return own(list.at(-1)[1]);
     const [from, a] = list[next - 1], [to, b, how = "ease-in-out"] = list[next];
     return mix(a, b, ease(how, (t - from) / (to - from)));
   }
@@ -452,95 +455,14 @@ ${code}`);
     await document.fonts.ready;
   }
 
-  const drawings = new WeakMap();
-  const context = HTMLCanvasElement.prototype.getContext;
-  HTMLCanvasElement.prototype.getContext = function (...args) {
-    const made = context.apply(this, args);
-    if (made) drawings.set(this, made);
-    return made;
-  };
-
-  // The canvas that is the whole picture, with the colour behind it, if there is one: no
-  // other element shows, and nothing is done to it on its way to the screen.
-  function alone() {
-    const shows = (el) => {
-      if (el.matches("script, style, template, link, meta, title")) return false;
-      const { visibility, display } = getComputedStyle(el), box = el.getBoundingClientRect();
-      return visibility !== "hidden" && display !== "none" && box.width > 0 && box.height > 0;
-    };
-    const seen = [...document.body.querySelectorAll("*")].filter(shows);
-    const canvas = seen.find((el) => el.tagName === "CANVAS"), made = drawings.get(canvas);
-    if (!canvas || !made || document.body.innerText.trim()) return null;
-    if (canvas.width !== clip.width || canvas.height !== clip.height) return null;
-    const box = canvas.getBoundingClientRect();
-    if (box.x || box.y || box.width !== clip.width || box.height !== clip.height) return null;
-    // A canvas that is emptied once shown can only be read in the moment it was drawn.
-    if (!(made instanceof CanvasRenderingContext2D) && !(made.getContextAttributes?.()?.preserveDrawingBuffer || drawn.has(made))) return null;
-    const colours = [];
-    for (let el = canvas; el; el = el.parentElement) {
-      const style = getComputedStyle(el);
-      const more = ["::before", "::after"].some((k) => !["none", "normal"].includes(getComputedStyle(el, k).content));
-      const plain = !more && style.opacity === "1" && style.mixBlendMode === "normal" && style.borderRadius === "0px" && style.boxShadow === "none"
-        && ["filter", "backdropFilter", "transform", "translate", "rotate", "scale", "clipPath", "maskImage", "backgroundImage"].every((k) => style[k] === "none");
-      if (!plain) return null;
-      colours.unshift(style.backgroundColor);
+  // The same, for `film.html`, which waits for the screen itself. The page goes without
+  // its layers until it asks for one.
+  window.__place = async (to) => {
+    lean = !asked;
+    try { await move(to, true); } catch (e) { if (!lean || !asked) throw e; }
+    if (lean && asked) {
+      lean = false;
+      await move(to, true);
     }
-    return seen.every((el) => el.contains(canvas)) ? { canvas, colours } : null;
-  }
-
-  // Such a page's picture, without the way over the screen.
-  let flat = null;
-  function flatten() {
-    const only = alone();
-    if (!only) return null;
-    flat ??= new OffscreenCanvas(clip.width & ~1, clip.height & ~1).getContext("2d", { alpha: false });
-    for (const colour of ["#fff", ...only.colours]) {
-      flat.fillStyle = colour;
-      flat.fillRect(0, 0, clip.width, clip.height);
-    }
-    flat.drawImage(only.canvas, 0, 0);
-    return flat.canvas;
-  }
-  const text64 = async (blob) => new Uint8Array(await blob.arrayBuffer()).toBase64();
-  // Moves without layers. False when the page asks for one.
-  async function lightly(to) {
-    lean = true;
-    try { await move(to); } catch (e) { if (!asked) throw e; }
-    return !asked;
-  }
-  window.__flat = async (to) => {
-    const picture = await lightly(to) && flatten();
-    return picture && text64(await picture.convertToBlob());
-  };
-
-  // Frames `from` up to `to` as H.264, made here by the video chip. Null when this
-  // page or this computer cannot; then its pictures have to be taken one by one.
-  let encoder = null, parts = [], failed = null;
-  window.__encode = async (from, to, quantizer) => {
-    if (!encoder) {
-      const how = { codec: "avc1.640033", width: clip.width & ~1, height: clip.height & ~1, framerate: clip.fps,
-        hardwareAcceleration: "prefer-hardware", bitrateMode: "quantizer", avc: { format: "annexb" } };
-      if (!window.VideoEncoder || !(await VideoEncoder.isConfigSupported(how)).supported) return null;
-      encoder = new VideoEncoder({
-        output(part) {
-          const bytes = new Uint8Array(part.byteLength);
-          part.copyTo(bytes);
-          parts.push(bytes);
-        },
-        error(e) { failed = e; },
-      });
-      encoder.configure(how);
-    }
-    for (let n = from; n < to; n++) {
-      const picture = await lightly(n / clip.fps) && flatten();
-      if (!picture || failed) return null;
-      const frame = new VideoFrame(picture, { timestamp: Math.round(n * 1e6 / clip.fps) });
-      encoder.encode(frame, { keyFrame: n === from, avc: { quantizer } });
-      frame.close();
-      while (encoder.encodeQueueSize > 6 && !failed) await new Promise((done) => encoder.addEventListener("dequeue", done, { once: true }));
-    }
-    await encoder.flush().catch((e) => { failed = e; });
-    if (failed || parts.length !== to - from) return null;
-    return text64(new Blob(parts.splice(0)));
   };
 })();

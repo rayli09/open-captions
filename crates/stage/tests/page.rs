@@ -586,20 +586,19 @@ fn render_keeps_the_frames_in_order() {
     assert_eq!(count, stage.frames);
 }
 
-/// What a page puts on a canvas is encoded inside Chrome, unless something else shows too.
+/// `Fast` is encoded inside Chrome, `Best` is not.
 #[test]
-fn a_page_that_is_one_canvas_renders_like_any_other() {
+fn a_film_shows_what_the_screen_shows() {
     let bar = "const d = c.getContext('2d'); d.clearRect(0, 0, 320, 180);
         d.fillStyle = '#e33a'; d.fillRect(20 + stage.frame * 16, 40, 40, 90);";
     let pages = [
-        ("alone", String::new(), bar.to_string()),
-        // Something else shows, and only later.
+        ("canvas", String::new(), bar.to_string()),
         (
-            "joined",
+            "words",
             "<p id=p style='position:absolute; left:9px; top:0; margin:0; color:#fff'>".to_string(),
             format!("{bar} p.textContent = stage.frame === 4 ? 'now' : '';"),
         ),
-        // The page wants the footage, and only later.
+        // The footage is wanted only later.
         (
             "late",
             String::new(),
@@ -630,6 +629,8 @@ fn a_page_that_is_one_canvas_renders_like_any_other() {
         assert_eq!(films[0].len(), stage.frames as usize, "{name}");
         assert_eq!(films[0].len(), films[1].len(), "{name}");
         for (frame, (a, b)) in films[0].iter().zip(&films[1]).enumerate() {
+            // Both lose some colour detail, each in its own way.
+            let [a, b] = [a, b].map(image::imageops::grayscale);
             let pairs = a.as_raw().iter().zip(b.as_raw());
             let off: u64 = pairs.map(|(a, b)| u64::from(a.abs_diff(*b))).sum();
             let mean = off as f64 / a.len() as f64;
@@ -660,6 +661,32 @@ fn a_page_that_loses_the_graphics_card_is_opened_again() {
     let mut count = 0;
     open_captions_stage::page::frames(&stage, "index.html", &all, Shutter::OFF, |frame, shot| {
         assert!(!black(shot), "frame {frame} is black");
+        count += 1;
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(count, stage.frames);
+}
+
+#[test]
+fn a_film_that_loses_the_graphics_card_is_not_black() {
+    let (stage, folder) = stage("lost-film", &greedy("++drawn === 5"));
+    let out = folder.0.join("out.mp4");
+    render(
+        &stage,
+        "index.html",
+        &out,
+        Shutter::OFF,
+        Quality::Fast,
+        |_| (),
+    )
+    .unwrap();
+    let mut count = 0;
+    video::read(&out, 0.0, 9.0, u32::MAX, |frame, shot| {
+        assert!(
+            shot.pixels().any(|p| p.0[1] > 200),
+            "frame {frame} is black"
+        );
         count += 1;
         Ok(())
     })

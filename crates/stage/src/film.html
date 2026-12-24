@@ -1,0 +1,88 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  Holds a stage's page and turns it into finished video without leaving Chrome: the page
+  is drawn on a canvas, and the canvas goes to the video chip.
+-->
+<style>
+  body { margin: 0; overflow: hidden }
+  canvas { display: block }
+  iframe { display: block; border: 0; width: 100vw; height: 100vh }
+</style>
+<body>
+<script>
+  const film = document.createElement("canvas"), page = document.createElement("iframe");
+  film.width = innerWidth & ~1;
+  film.height = innerHeight & ~1;
+  // Chrome's names for a canvas that can draw what is in it.
+  film.setAttribute("content", "drawable");
+  page.setAttribute("drawable", "");
+  const pen = film.getContext("2d", { alpha: false });
+  let painted = null;
+  film.addEventListener("paint", () => {
+    if (!painted) return;
+    const { done, fail } = painted;
+    painted = null;
+    try {
+      pen.fillStyle = "#fff";
+      pen.fillRect(0, 0, film.width, film.height);
+      pen.drawElementImage(page, 0, 0);
+      done();
+    } catch (e) { fail(e); }
+  });
+
+  const how = { codec: "avc1.640033", width: film.width, height: film.height,
+    hardwareAcceleration: "prefer-hardware", bitrateMode: "quantizer", avc: { format: "annexb" } };
+  // Gives whether this Chrome and this computer can do it.
+  window.__open = async (name) => {
+    if (!pen.drawElementImage || !film.requestPaint || !window.VideoEncoder) return false;
+    if (!(await VideoEncoder.isConfigSupported(how)).supported) return false;
+    await new Promise((done) => {
+      page.onload = done;
+      page.src = name;
+      film.append(page);
+      document.body.append(film);
+    });
+    return true;
+  };
+  window.__lost = () => page.contentWindow.__lost();
+
+  async function draw(time) {
+    await page.contentWindow.__place(time);
+    await new Promise((done, fail) => {
+      painted = { done, fail };
+      film.requestPaint();
+    });
+  }
+  const text = async (blob) => new Uint8Array(await blob.arrayBuffer()).toBase64();
+  window.__film = async (time) => {
+    await draw(time);
+    return text(await new Promise((done) => film.toBlob(done)));
+  };
+
+  // Frames `from` up to `to` as H.264 that stands alone. Null if the chip gave up.
+  let encoder = null, parts = [], failed = false;
+  window.__encode = async (from, to, fps, quantizer) => {
+    if (!encoder) {
+      encoder = new VideoEncoder({
+        output(part) {
+          const bytes = new Uint8Array(part.byteLength);
+          part.copyTo(bytes);
+          parts.push(bytes);
+        },
+        error() { failed = true; },
+      });
+      encoder.configure({ ...how, framerate: fps });
+    }
+    for (let n = from; n < to && !failed; n++) {
+      await draw(n / fps);
+      if (failed) break;
+      const frame = new VideoFrame(film, { timestamp: Math.round(n * 1e6 / fps) });
+      encoder.encode(frame, { keyFrame: n === from, avc: { quantizer } });
+      frame.close();
+      while (encoder.encodeQueueSize > 6 && !failed) await new Promise((done) => encoder.addEventListener("dequeue", done, { once: true }));
+    }
+    if (!failed) await encoder.flush().catch(() => { failed = true; });
+    return failed ? null : text(new Blob(parts.splice(0)));
+  };
+</script>

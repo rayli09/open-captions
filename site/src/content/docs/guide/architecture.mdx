@@ -23,6 +23,4 @@ The 17 looks are settings: a font, a size, colours, how many words fit a card. T
 
 Most captions stand still most of the time. A page whose footage canvas says `data-under` is drawn without the footage, and only when it has changed. Its picture is then laid over the video's own frames, which never pass through Chrome. On Apple Silicon the video chip writes the file; `--best` uses a slower encoder that stays closer to the picture.
 
-A page that is one canvas and nothing else, without the footage, never leaves Chrome as pictures: Chrome hands its frames straight to the video chip, and the finished video comes out. `oc` first compares a few moments with the screen, and goes back to taking pictures as soon as anything else shows. This needs a chip that encodes H.264, and `--best` does not use it.
-
-A page that moves, blends with or reads the footage leaves `data-under` off, and Chrome draws every frame whole. That is slower, and nothing is off limits.
+A page that moves, blends with or reads the footage leaves `data-under` off, and Chrome draws every frame whole, as it does for a page without footage. Nothing is off limits there. Such a page never leaves Chrome as pictures: `film.html` holds the page inside a canvas and hands every frame straight to the video chip, and the finished video comes out. `oc` first compares a few moments with the screen. Where they differ, where there is no chip for H.264, and for motion blur and `--best`, it takes a picture of every frame as before, which is several times slower.

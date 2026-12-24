@@ -5,7 +5,7 @@ use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 use base64::{engine::general_purpose::STANDARD, Engine};
-use image::{imageops::crop, RgbImage};
+use image::{imageops, RgbImage};
 use serde_json::{json, Value};
 
 use crate::chrome::{Chrome, GONE};
@@ -66,6 +66,20 @@ impl Page {
 
     /// Opens a page on footage that other pages read too.
     pub(crate) fn on(stage: &Stage, name: &str, footage: &Arc<Footage>) -> Result<Self, String> {
+        let mut page = Self::blank(stage, name, footage)?;
+        page.chrome.goto(&format!("/{name}"))?;
+        Ok(page)
+    }
+
+    /// Opens a page inside `film.html`.
+    fn filming(stage: &Stage, name: &str, footage: &Arc<Footage>) -> Result<Self, String> {
+        let mut page = Self::blank(stage, name, footage)?;
+        page.film(name)?;
+        Ok(page)
+    }
+
+    /// A Chrome that is ready for a page.
+    fn blank(stage: &Stage, name: &str, footage: &Arc<Footage>) -> Result<Self, String> {
         if !stage.dir.join(name).is_file() {
             return Err(format!("no {name} in {}", stage.dir.display()));
         }
@@ -75,7 +89,6 @@ impl Page {
             "Page.addScriptToEvaluateOnNewDocument",
             json!({"source": script}),
         )?;
-        chrome.goto(&format!("/{name}"))?;
         Ok(Self {
             chrome,
             stage: stage.clone(),
@@ -148,34 +161,63 @@ impl Page {
         Ok(self.chrome.screenshot(None)?.to_rgb8())
     }
 
-    /// Whether the page is one canvas and nothing else, which Chrome can then encode by
-    /// itself. Looked at in a few places: its picture has to be the one on the screen.
-    fn alone(&mut self) -> Result<bool, String> {
-        for part in [1, 3, 5] {
-            let time = f64::from(self.stage.frames * part / 6) / self.stage.fps();
-            let own = self.chrome.run(&format!("__flat({time})"));
-            let Some(own) = own.ok().as_ref().and_then(Value::as_str).map(decoded) else {
+    /// Moves the page into `film.html`. False if that does not work here.
+    fn film(&mut self, name: &str) -> Result<bool, String> {
+        self.chrome.goto(FILM)?;
+        let open = self
+            .chrome
+            .run(&format!("__open({})", json!(format!("/{name}"))))?;
+        Ok(open == true)
+    }
+
+    /// Whether Chrome can make the video of this page by itself. Looked at in a few
+    /// places: its pictures have to be those on the screen.
+    fn films(&mut self, name: &str) -> Result<bool, String> {
+        let times =
+            [1, 3, 5].map(|part| f64::from(self.stage.frames * part / 6) / self.stage.fps());
+        let mut screen = Vec::new();
+        for time in times {
+            screen.push(self.shot(time)?);
+        }
+        if !self.film(name)? {
+            return Ok(false);
+        }
+        for (time, shown) in times.iter().zip(&screen) {
+            // What is wrong with the page is told by the other way.
+            let Ok(own) = self.chrome.run(&format!("__film({time})")) else {
                 return Ok(false);
             };
-            let own = image::load_from_memory(&own?)
-                .map_err(|e| format!("reading the canvas: {e}"))?
+            let own = image::load_from_memory(&decoded(&own)?)
+                .map_err(|e| format!("reading the film: {e}"))?
                 .to_rgb8();
-            let mut shown = self.shot(time)?;
-            if *crop(&mut shown, 0, 0, own.width(), own.height()).to_image() != *own {
+            let shown = imageops::crop_imm(shown, 0, 0, own.width(), own.height()).to_image();
+            // Letters may sit a fraction of a pixel elsewhere: squares of eight tell.
+            let [own, shown] = [&own, &shown].map(|shot| {
+                imageops::thumbnail(shot, shot.width().div_ceil(8), shot.height().div_ceil(8))
+            });
+            let far = own
+                .iter()
+                .zip(shown.iter())
+                .any(|(a, b)| a.abs_diff(*b) > ALIKE);
+            if far {
                 return Ok(false);
             }
         }
         Ok(true)
     }
 
-    /// One run of frames of such a page as finished video.
+    /// One run of frames as finished video.
     fn encoded(&mut self, run: u32) -> Result<Vec<u8>, String> {
         let (from, to) = (run * GROUP, ((run + 1) * GROUP).min(self.stage.frames));
+        let fps = self.stage.fps();
         let video = self
             .chrome
-            .run(&format!("__encode({from}, {to}, {QUANTIZER})"))
+            .run(&format!("__encode({from}, {to}, {fps}, {QUANTIZER})"))
             .map_err(|e| format!("in frames {from} to {to}: {e}"))?;
-        decoded(video.as_str().ok_or(NOT_ALONE)?)
+        if video.is_null() {
+            return Err(NO_CHIP.to_string());
+        }
+        decoded(&video)
     }
 
     /// Leaves the footage out of the page from here on, if the page allows that.
@@ -344,7 +386,7 @@ pub fn render(
     quality: Quality,
     mut progress: impl FnMut(u32),
 ) -> Result<Vec<String>, String> {
-    let (alone, lifted, made) = again(|| {
+    let (films, lifted, made) = again(|| {
         let mut page = Page::open(stage, name)?;
         page.seek(0.0)?;
         let faults = page.faults();
@@ -353,12 +395,18 @@ pub fn render(
         }
         // Motion blur mixes light, footage and all.
         let sharp = shutter.angle <= 0.0;
-        let alone = sharp && quality == Quality::Fast && page.alone()?;
-        let lifted = sharp && !alone && page.lift()?;
-        let made = if alone { None } else { page.score()? };
-        Ok((alone, lifted, made))
+        let lifted = sharp && page.lift()?;
+        let mut films = false;
+        if sharp && !lifted && quality == Quality::Fast {
+            films = page.films(name)?;
+            if !films {
+                page.chrome.goto(&format!("/{name}"))?;
+            }
+        }
+        let made = if films { None } else { page.score()? };
+        Ok((films, lifted, made))
     })?;
-    let made = match alone {
+    let made = match films {
         true => match encode(stage, name, out, quality, &mut progress)? {
             Some(faults) => return Ok(faults),
             None => score(stage, name)?,
@@ -431,9 +479,9 @@ fn sound<'a>(stage: &'a Stage, made: &'a Option<(Scratch, Option<String>)>) -> v
     }
 }
 
-/// Renders a page that is alone: Chrome hands out finished video, and the sound is made
-/// meanwhile. None if later on the page showed something else as well, or if this
-/// computer has no chip for it.
+/// Renders a page that `films`: Chrome hands out finished video, and the sound is made
+/// meanwhile. None if the video chip or the graphics card gave up
+/// on the way.
 fn encode(
     stage: &Stage,
     name: &str,
@@ -451,7 +499,7 @@ fn encode(
             stage,
             &runs,
             1,
-            |footage| Page::on(stage, name, footage),
+            |footage| Page::filming(stage, name, footage),
             Page::encoded,
             |run, part| {
                 file.write_all(&part)
@@ -464,7 +512,7 @@ fn encode(
     });
     let faults = match done {
         Ok((faults, _)) => faults,
-        Err(e) if e == NOT_ALONE => return Ok(None),
+        Err(e) if e == NO_CHIP || e.contains(LOST) => return Ok(None),
         Err(e) => return Err(e),
     };
     let made = made.map_err(|_| "making the sound stopped early".to_string())??;
@@ -479,7 +527,11 @@ fn encode(
 const LOST: &str =
     "Chrome lost the graphics card three times in a row: does this page, or other work, ask too much of it?";
 
-const NOT_ALONE: &str = "the page is more than one canvas";
+const FILM: &str = "/__film";
+const NO_CHIP: &str = "the video chip gave up";
+
+/// How far a colour in the film may be from the screen's.
+const ALIKE: u8 = 10;
 
 /// How coarse the video Chrome encodes itself is, 0 to 51: closer to the picture than
 /// `Quality::Fast`, which it stands for.
@@ -488,9 +540,10 @@ const QUANTIZER: u32 = 22;
 /// Frames one Chrome encodes at a time. The first of them stands alone.
 const GROUP: u32 = 60;
 
-fn decoded(text: &str) -> Result<Vec<u8>, String> {
+/// Bytes that came as text.
+fn decoded(text: &Value) -> Result<Vec<u8>, String> {
     STANDARD
-        .decode(text)
+        .decode(text.as_str().unwrap_or(""))
         .map_err(|e| format!("reading from Chrome: {e}"))
 }
 
@@ -558,6 +611,10 @@ pub(crate) fn serve(stage: &Stage, footage: Arc<Footage>) -> Serve {
                     None
                 }
             };
+        }
+        if path == FILM {
+            let film = include_bytes!("film.html").to_vec();
+            return Some(("text/html; charset=utf-8".to_string(), Arc::new(film)));
         }
         if path == "/__sound" {
             // The clip's, or silence as long.
