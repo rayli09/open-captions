@@ -111,6 +111,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [blue-and-yellow](blue-and-yellow.html) | A launch film for a colour tool: on a screen, blue dragged over yellow is grey, #808080; the same two bars again in wet paint under a knife, and the last word of the sentence is another one; then a slider, a painting whose grass turns green, and a paint maker's chart in which grey is discontinued; the mixing is worked out as paint does it, and the page stops if its claim is not so; the page makes its own sound; needs no footage |
 | [plus-one](plus-one.html) | Seven years of one small wish on the forum of a calendar app, scrolled faster and faster through every +1, "bump" and "any news?" until it stops at one word, "Done.", and a small switch that puts the month below it right; three stories run down the thread, and the one who asked first has the last line; needs no footage; the page makes its own sound |
 | [friday-at-five](friday-at-five.html) | A launch film for safe deploys, told by one key in the last sun of a Friday: Return is pressed, a phone lights up out of focus, and nothing happens, twice; needs no footage |
+| [all-this-for-a-button](all-this-for-a-button.html) | A launch film for a design system that shows one button: as large as a car it is taken apart into its eleven layers, each with its true value, goes back to 160 by 48 on a white page, and somebody misses it by five pixels and it works, because of the layer nobody sees; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -294,6 +295,8 @@ Small pieces that work in any design.
   `the-rest-is-a-drawing`, `rush`.
 - The lens keeps a secret: either the key is sharp or the screens are, so one sees that an answer came and
   cannot read it until the focus is pulled: `friday-at-five`, `FOCUS` and `seen`.
+- Take something apart across a flat page without tilting the page: look straight down, but stand far to one
+  side: `all-this-for-a-button`, `aside` in `stand`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -636,6 +639,11 @@ Small pieces that work in any design.
 - Sharp surface grain under `stage.rays`: light is smoothed there and paint is not, so how much more light each
   grain takes goes into the paint; and a window that is asked for by name leaves no black specks: `ray` ("The
   grain of a surface") and `window`.
+- One table for the thing, its labels and its pressed state, drawn twice in one pass: once as a browser paints
+  it, once as objects under a lamp, with one number between the two: `all-this-for-a-button`, `LAYERS`, `ray`
+  and `studio`.
+- Thin sheets, wires and slabs one above the other, without a scene to search: each ray only goes down the list,
+  and the same list gives shadow, bounce and mirror: `all-this-for-a-button`, `shape` and `above`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
@@ -683,3 +691,5 @@ Small pieces that work in any design.
 - Dark type that races over a light page without flashing: paler the faster and the larger it is, and blurred
   along its way by laying the picture over itself six times, which makes 64 copies: `plus-one`, `pale` and
   `rush`.
+- Browser shadows, borders and inset lines in a shader, checked against a real `<button>`:
+  `all-this-for-a-button`, `soft`, `shape` and `FAT`.
