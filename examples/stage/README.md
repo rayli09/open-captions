@@ -670,7 +670,8 @@ Small pieces that work in any design.
 - A name whose own letter is the pen, each letter being two small things before it is a letter:
   `somebody-should`, `named`, `FIRST` and `ICONS`.
 - An o pulled open into brackets round a line: `somebody-should`, `brackets` and `label`.
-- laid out once at 50 px and enlarged with a lean of 1 in 20,000: `say-it-then-turn-it`, `text`.
+- Type that glides in a zoom: laid out once at 50 px and enlarged with a lean of 1 in 20,000:
+  `say-it-then-turn-it`, `text`.
 - A headline that is really set again while its size is dragged: `say-it-then-turn-it`, `heading` and `wrap`.
 
 **Footage**
