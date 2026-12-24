@@ -123,6 +123,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [made-to-measure](made-to-measure.html) | A launch film for software cut for one team: off the peg it comes in two sizes, small business and enterprise, and Dora and Finn have four kayaks and a swan, so their tool is chalked, pinned, cut, basted, let out by two columns nobody else needs, ironed, and then used, still cloth; at the end the label in the collar gives the size as a name; the page makes its own sound; needs no footage |
 | [the-fan-in-the-basement](the-fan-in-the-basement.html) | A launch film told as a small, very serious investigation: a fan has been running in a basement since 1974 and nobody knows what it cools; archive film, a switch marked DO NOT TURN OFF, bills, a board with red marker, then software that reads every meter; when the fan is switched off, the hum and the trembling of the whole film stop with it; rooms, paper and the view from above are all drawn; the page makes its own sound; needs no footage |
 | [the-other-sock](the-other-sock.html) | A launch film for a tool that finds the people a customer list has twice: 812 knitted socks with names sewn on, seen from straight above, from one stitch up to the whole field; they sort themselves by colour, the paler, shrunken sock goes under the other because it is the same man, two that differ only in the heel are father and son and stay two, and the last of the 811 is a test; the page makes its own sound; needs no footage |
+| [one-ring-each](one-ring-each.html) | A launch film for a shop whose records are pressed only when enough people want them: the record in the sleeve is blank, an order is one ring round its middle, and 300 orders are the record; then it turns for the first time, a needle comes down and there is music, where until then there were only clicks; 300 of it fill the picture and leave, the one that stays is the full stop, and from close up its rings have names; begins at full speed and carries one disc through every change; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -270,6 +271,11 @@ Small pieces that work in any design.
   flickering: `the-fan-in-the-basement`, `TURNS`, `NEED`.
 - Hundreds of things that change places as if wind went over them, each with its own start, path, lift and
   shadow, worked out from the time alone: `the-other-sock`, `lies` and `crowdAt`.
+- A count that is the thing itself: one list of 300 landing times drives the rings in the air, the grooves in
+  the disc, the number and the clicks: `one-ring-each`, `LANDS`, `crowd`, `hoop`.
+- One object through every change without a cut: the label is the button and opens over the frame, the playing
+  record draws back into a wall of its copies, the one that stays is the full stop and then comes up to the eye:
+  `one-ring-each`, `answer`, `wall`, `wax`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -444,6 +450,8 @@ Small pieces that work in any design.
   letters uses one of them twice: `fast-from-here`, `LETTERS`, `away`, `PAIRS` and `solid`.
 - Handwriting from a few points a letter, which can be written stroke by stroke: `the-fan-in-the-basement`,
   `PEN`, `penned`, `ink`.
+- Words painted on a road: letters come round the bend one by one, light up as they slow, and drive away again:
+  `one-ring-each`, `ROAD`, `walked`, `painted`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -745,6 +753,12 @@ Small pieces that work in any design.
   little figures, sharp from the whole field down to one thread because nothing is kept as a picture:
   `the-other-sock`, `lie`, `stitch`, `dyed` and `height`.
 - A woven name tape, letters built up thread by thread and sewn on by hand: `the-other-sock`, `tape`.
+- A record from full frame to a thumbnail in one shader: marbled vinyl at two depths, grooves with stretched
+  light whose bow-tie stands still while the disc turns, and grooves finer than a pixel that become their own
+  average: `one-ring-each`, `vinyl`, `folded`, `record`.
+- Cut vinyl under an open lens: each groove a V with one wall in the light, and every point looked at from 36
+  places on the lens, so the blur is depth and not a filter; dust, and names scratched into the run-out:
+  `one-ring-each`, `near`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
