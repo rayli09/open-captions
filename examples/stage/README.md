@@ -126,6 +126,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [one-ring-each](one-ring-each.html) | A launch film for a shop whose records are pressed only when enough people want them: the record in the sleeve is blank, an order is one ring round its middle, and 300 orders are the record; then it turns for the first time, a needle comes down and there is music, where until then there were only clicks; 300 of it fill the picture and leave, the one that stays is the full stop, and from close up its rings have names; begins at full speed and carries one disc through every change; the page makes its own sound; needs no footage |
 | [four-at-once](four-at-once.html) | A launch film for software that writes down who said what when everybody talks at once: a family dinner is printed on one sheet, each voice in its own ink, all in the same place, until nobody can follow a word; then only the light changes, in green, blue and red light one voice at a time is left, and the last lamp, a black light, shows a fourth that nobody had seen, "I can read now."; the page makes its own sound; needs no footage |
 | [warm-at-the-back](warm-at-the-back.html) | A launch film for a server that heats: a black slab, one line of cold light and solemn numbers, then one walk round it with no cut while morning comes, and it stands in a greenhouse in the snow with twenty-three tomatoes at its warm back, four of them in beta; steamed panes with drops that run, light through leaves and fruit, plants that move in the air of the fans, all traced in one shader; the page makes its own sound; needs no footage |
+| [ran-it-to-say-it](ran-it-to-say-it.html) | A launch film for a running app, tall: at night somebody runs, up a dead end and back, all the way round the old town, up a street he has just come down, and the app has a dry word for each; the camera rises without a cut from one wet street to nearly three kilometres, and the run is handwriting, "sory"; the answer is "Two r's.", so he puts a mark under the line and runs the other one above it, and a second light comes to where he stands; distance, pace and clock are worked out from the line's length in metres; the whole town, its lamps and its river are made in the page, which also makes its own sound; needs no footage and a graphics card |
 
 ## Tricks to lift out
 
@@ -350,6 +351,9 @@ Small pieces that work in any design.
 - One walk as one table, a row for each place where one stands, looks and focuses, and a curve through all of it
   that never stops, so that a dark product shot turns into a garden with no cut; what must not be seen yet is
   left out until the moment something hides it: `warm-at-the-back`, `WALK`, `glide` and `HIDDEN`.
+- One move from 15 m to 2.8 km across without a cut: places, widths and angles as points in time, joined by a
+  curve that never overshoots, the width by its logarithm so that the climb is even: `ran-it-to-say-it`,
+  `glide`, `VIEW` and `camera`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -460,6 +464,9 @@ Small pieces that work in any design.
 - Words for several voices from one table of places and moments, printed on two canvases with one ink to a
   colour channel, sharp at any distance of the camera: `four-at-once`, `SAID` and `plates`; a child's felt pen,
   letter by letter: `HAND`.
+- A word hidden in a town: the strokes are laid first, as avenues that go on past the end of the letter, and
+  river, ring, quarters and side streets are grown round them: `ran-it-to-say-it`, `LEGS`, `plan` and `town`;
+  when it is whole its line gets four times as wide and the lens closes by more than a stop (`whole`, `dim`).
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -779,6 +786,9 @@ Small pieces that work in any design.
 - Steamed glass: the garden behind it far out of focus, but sharp where a drop has run and upside down in the
   drops that sit; and a roof whose snow has gone where the warm air rises: `warm-at-the-back`, `pane`, `runs`
   and `roof`.
+- Twenty-five thousand street lamps that do not flicker from far off: each is poured once into a map of the
+  ground, whose smaller copies light walls, trees, haze and cloud, and a lamp smaller than a pixel gets fainter
+  and not smaller: `ran-it-to-say-it`, `survey`, `lamps` and `sparks`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
