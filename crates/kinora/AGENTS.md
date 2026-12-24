@@ -32,7 +32,7 @@ outside the workspace, with its own lock file and target folder: run its command
 ~/Movies/caption-references/to-100/slot uv run tests/proof.py random --seed 20000 --shrink         # new drawings, failures cut down
 cargo clippy --offline
 ~/Movies/caption-references/to-100/slot uv run tools/pages.py [PAGE...]                            # the example pages against Chrome
-target/release/kinora STAGE OUT.mp4|OUT.wav|FOLDER [--from S] [--for S] [--shutter DEGREES] [--samples 12] [--every N]
+target/release/kinora STAGE OUT.mp4|OUT.wav|FOLDER [--from S] [--for S] [--shutter DEGREES] [--samples 12] [--every N] [--hands 3] [--kept FOLDER, '' for none] [--look 0]
 ```
 
 Something new counts as supported when `src/proven.json` has a range for it, `tests/values.html` a drawing for each of its values, and
@@ -53,6 +53,10 @@ What Blink does before Skia, learned by comparing, not to be undone:
 - A see-through layer with one plain drawing in it is no layer: the drawing itself is made see-through (`lone` in paint.js).
 - Pictures are read by the finest way only where they grow both ways; a smaller copy sent to the chip serves until the frame ends.
 
+- A video is made in pieces of 60 frames, each complete in itself, shared among `--hands` processes (`film` in main.rs): the script of a page runs on one core only. The encoder may not look ahead,
+  else the same pictures come out otherwise each time.
+- Whatever goes into a picture must also go into its number (`made.rs`), or a second render keeps an old piece. Something new that is drawn, read or set needs a change in `tests/proof.py again`
+  that shows it and a line in `LEFT_OUT` that leaves it out. When it is not sure, `doubts` draws everything.
 - A number in a transform is kept in single precision; whether turned words in a filter come out crisp or soft hangs on it.
 - A turned box with a canvas in it, clipped, filtered or mixed, is drawn straight first and put down turned (`straight` in paint.js).
 

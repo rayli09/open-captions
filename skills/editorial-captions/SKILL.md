@@ -26,15 +26,17 @@ of the ready looks, `oc stage --style NAME` and edit its page.
    objects, gestures, pauses, and the word that carries the line.
 2. **Decide one idea** in a sentence that could only be about this video. "The
    voice switches on signs that were already in the room", not "bold animated
-   text". Only then open
-   [the finished pages](../../examples/stage/README.md) to see how a thing was
-   done: borrow a piece, mix several, or make something none of them do.
+   text". Only then look how a thing was done, in over 130 finished pages:
+   `oc examples WORDS`, with the idea or the stuff it is made of, then `oc examples NAME`.
+   Borrow a piece, mix several, or make something none of them do.
 3. **Make the page.** Now run what the idea needs: `matte` for words behind
    people, `room` for the place without them, `track` for words that stay on a
    wall, or with `--on` on one thing that moves, `letters` for a font's curves as
    shapes. `shot/index.html` explains itself in its comment: any HTML, CSS, SVG,
    canvas or WebGL.
    Music and effects are part of it: `stage.score`.
+   Use real photos, textures, recordings and models wherever they beat drawing the thing.
+   They go in `assets/`, each with a line in `assets/credits.json`; check the licence first.
 4. **See it and fix it**, round after round. Keep `oc play` running in the background
    and give the user its link: they watch it move, with sound, as you save. They can
    right-click the picture to leave you a note: `oc play DIR --wait` in the background tells you
