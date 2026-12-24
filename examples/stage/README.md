@@ -605,6 +605,12 @@ Small pieces that work in any design.
   tone, and a shader makes graphite of the second and lets the first in along its hatching: `the-rest-is-a-drawing`, `sheet`.
 - Letters painted on a window let no light through, so they lie as shadows on all that is behind,
   and move with the sun: `open-at-nine`, `pane` and `reach`.
+- Corners that are dark because little sky gets into them: each of a frame's 16 passes also asks one other
+  part of the sky with a shadow picture of its own: `pop-up-book`, `your-turn` and `one-thing-leads`, `DOME`
+  and `open_`.
+- Brushed paint that has come off along the edges, down to primer and wood: `one-thing-leads`, `brushed` and
+  `chip`. Print on card, with dots from a stiff brush and a cut edge that turns over: `pop-up-book`, `dots`
+  and `lean`. A pen that leaves its dent in the next leaf: `your-turn`, `before`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
