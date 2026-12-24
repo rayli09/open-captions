@@ -584,7 +584,9 @@ Small pieces that work in any design.
   `every-cut-closer`, `stock`, `burnt` and `rotten`.
 - Inks that darken each other on plaster, and window light that goes from evening to a passing car
   to morning: `hardly`, `WORDS` and `window`.
-- Bedclothes with real folds, from threads a little too long for the bed: `are-you-up`, `sheet`.
+- Bedclothes with real folds, from threads a little too long for the bed, over a duvet with hills; slept-in creases;
+  linen whose weave shows where the lamp rakes it: `are-you-up`, `sheet`, `crease`, `linen` and `rake`.
+- Thumb marks, dust and a window on dark glass, seen only where light meets them: `are-you-up`, `touched` and `mirror`.
 - A screen as the only lamp in a room, in any colour, with soft shadows, at the price of adding up seven
   pictures: `are-you-up`, `seen`.
 - A machine built of points in space, whose own drawing is its shadow when the light behind it goes
