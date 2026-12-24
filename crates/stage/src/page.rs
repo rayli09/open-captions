@@ -1,11 +1,12 @@
 //! A stage's page, open in Chrome and held at any moment.
 
+use std::io::Write;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 use base64::{engine::general_purpose::STANDARD, Engine};
-use image::RgbImage;
-use serde_json::json;
+use image::{imageops::crop, RgbImage};
+use serde_json::{json, Value};
 
 use crate::chrome::{Chrome, GONE};
 use crate::clip::Stage;
@@ -145,6 +146,36 @@ impl Page {
     pub(crate) fn shot(&mut self, time: f64) -> Result<RgbImage, String> {
         self.seek(time)?;
         Ok(self.chrome.screenshot(None)?.to_rgb8())
+    }
+
+    /// Whether the page is one canvas and nothing else, which Chrome can then encode by
+    /// itself. Looked at in a few places: its picture has to be the one on the screen.
+    fn alone(&mut self) -> Result<bool, String> {
+        for part in [1, 3, 5] {
+            let time = f64::from(self.stage.frames * part / 6) / self.stage.fps();
+            let own = self.chrome.run(&format!("__flat({time})"));
+            let Some(own) = own.ok().as_ref().and_then(Value::as_str).map(decoded) else {
+                return Ok(false);
+            };
+            let own = image::load_from_memory(&own?)
+                .map_err(|e| format!("reading the canvas: {e}"))?
+                .to_rgb8();
+            let mut shown = self.shot(time)?;
+            if *crop(&mut shown, 0, 0, own.width(), own.height()).to_image() != *own {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
+    /// One run of frames of such a page as finished video.
+    fn encoded(&mut self, run: u32) -> Result<Vec<u8>, String> {
+        let (from, to) = (run * GROUP, ((run + 1) * GROUP).min(self.stage.frames));
+        let video = self
+            .chrome
+            .run(&format!("__encode({from}, {to}, {QUANTIZER})"))
+            .map_err(|e| format!("in frames {from} to {to}: {e}"))?;
+        decoded(video.as_str().ok_or(NOT_ALONE)?)
     }
 
     /// Leaves the footage out of the page from here on, if the page allows that.
@@ -313,7 +344,7 @@ pub fn render(
     quality: Quality,
     mut progress: impl FnMut(u32),
 ) -> Result<Vec<String>, String> {
-    let (lifted, score) = again(|| {
+    let (alone, lifted, made) = again(|| {
         let mut page = Page::open(stage, name)?;
         page.seek(0.0)?;
         let faults = page.faults();
@@ -321,16 +352,22 @@ pub fn render(
             return Err(format!("the page is broken:\n  {}", faults.join("\n  ")));
         }
         // Motion blur mixes light, footage and all.
-        let lifted = shutter.angle <= 0.0 && page.lift()?;
-        Ok((lifted, page.score()?))
+        let sharp = shutter.angle <= 0.0;
+        let alone = sharp && quality == Quality::Fast && page.alone()?;
+        let lifted = sharp && !alone && page.lift()?;
+        let made = if alone { None } else { page.score()? };
+        Ok((alone, lifted, made))
     })?;
-
-    let sound = match &score {
-        Some((file, _)) => (file.0.as_path(), 0.0, stage.duration()),
-        None => (stage.source.as_path(), stage.from, stage.duration()),
+    let made = match alone {
+        true => match encode(stage, name, out, quality, &mut progress)? {
+            Some(faults) => return Ok(faults),
+            None => score(stage, name)?,
+        },
+        false => made,
     };
-    let sound = Some(sound);
-    let loud = score.as_ref().and_then(|(_, over)| over.clone());
+
+    let sound = Some(sound(stage, &made));
+    let loud = made.as_ref().and_then(|(_, over)| over.clone());
     let all: Vec<u32> = (0..stage.frames).collect();
     let size = (stage.width, stage.height);
     if !lifted {
@@ -386,8 +423,76 @@ pub fn render(
     })
 }
 
+/// The sound a page made, or the clip's.
+fn sound<'a>(stage: &'a Stage, made: &'a Option<(Scratch, Option<String>)>) -> video::Sound<'a> {
+    match made {
+        Some((file, _)) => (file.0.as_path(), 0.0, stage.duration()),
+        None => (stage.source.as_path(), stage.from, stage.duration()),
+    }
+}
+
+/// Renders a page that is alone: Chrome hands out finished video, and the sound is made
+/// meanwhile. None if later on the page showed something else as well, or if this
+/// computer has no chip for it.
+fn encode(
+    stage: &Stage,
+    name: &str,
+    out: &Path,
+    quality: Quality,
+    progress: &mut impl FnMut(u32),
+) -> Result<Option<Vec<String>>, String> {
+    let video = Scratch::new("h264");
+    let mut file =
+        std::fs::File::create(&video.0).map_err(|e| format!("writing the video: {e}"))?;
+    let runs: Vec<u32> = (0..stage.frames.div_ceil(GROUP)).collect();
+    let (done, made) = std::thread::scope(|s| {
+        let made = s.spawn(|| score(stage, name));
+        let done = share(
+            stage,
+            &runs,
+            1,
+            |footage| Page::on(stage, name, footage),
+            Page::encoded,
+            |run, part| {
+                file.write_all(&part)
+                    .map_err(|e| format!("writing the video: {e}"))?;
+                progress(((run + 1) * GROUP).min(stage.frames));
+                Ok(())
+            },
+        );
+        (done, made.join())
+    });
+    let faults = match done {
+        Ok((faults, _)) => faults,
+        Err(e) if e == NOT_ALONE => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    let made = made.map_err(|_| "making the sound stopped early".to_string())??;
+    let sound = Some(sound(stage, &made));
+    let size = (stage.width, stage.height);
+    let pixels = Pixels::Encoded(&video.0);
+    Writer::open(size, &stage.rate, pixels, sound, quality, out)?.finish()?;
+    let loud = made.and_then(|(_, over)| over);
+    Ok(Some(faults.into_iter().chain(loud).collect()))
+}
+
 const LOST: &str =
     "Chrome lost the graphics card three times in a row: does this page, or other work, ask too much of it?";
+
+const NOT_ALONE: &str = "the page is more than one canvas";
+
+/// How coarse the video Chrome encodes itself is, 0 to 51: closer to the picture than
+/// `Quality::Fast`, which it stands for.
+const QUANTIZER: u32 = 22;
+
+/// Frames one Chrome encodes at a time. The first of them stands alone.
+const GROUP: u32 = 60;
+
+fn decoded(text: &str) -> Result<Vec<u8>, String> {
+    STANDARD
+        .decode(text)
+        .map_err(|e| format!("reading from Chrome: {e}"))
+}
 
 /// Neighbouring frames one Chrome draws: long enough that most can be repeated.
 const RUN: usize = 24;

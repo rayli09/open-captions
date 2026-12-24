@@ -586,6 +586,58 @@ fn render_keeps_the_frames_in_order() {
     assert_eq!(count, stage.frames);
 }
 
+/// What a page puts on a canvas is encoded inside Chrome, unless something else shows too.
+#[test]
+fn a_page_that_is_one_canvas_renders_like_any_other() {
+    let bar = "const d = c.getContext('2d'); d.clearRect(0, 0, 320, 180);
+        d.fillStyle = '#e33a'; d.fillRect(20 + stage.frame * 16, 40, 40, 90);";
+    let pages = [
+        ("alone", String::new(), bar.to_string()),
+        // Something else shows, and only later.
+        (
+            "joined",
+            "<p id=p style='position:absolute; left:9px; top:0; margin:0; color:#fff'>".to_string(),
+            format!("{bar} p.textContent = stage.frame === 4 ? 'now' : '';"),
+        ),
+        // The page wants the footage, and only later.
+        (
+            "late",
+            String::new(),
+            format!("{bar} if (stage.frame === 4) d.drawImage(stage.image('plate'), 0, 0);"),
+        ),
+    ];
+    for (name, more, script) in pages {
+        let (stage, folder) = stage(
+            name,
+            &format!(
+                "<body style='margin:0; background:#123'>
+                 <canvas id=c width=320 height=180 style='display:block'></canvas>{more}
+                 <script>stage.draw(() => {{ {script} }})</script>"
+            ),
+        );
+        let films = [Quality::Fast, Quality::Best].map(|quality| {
+            let out = folder.0.join("out.mp4");
+            let said = render(&stage, "index.html", &out, Shutter::OFF, quality, |_| ());
+            assert_eq!(said.unwrap(), Vec::<String>::new(), "{name}");
+            let mut shots = Vec::new();
+            video::read(&out, 0.0, 9.0, u32::MAX, |_, shot| {
+                shots.push(shot);
+                Ok(())
+            })
+            .unwrap();
+            shots
+        });
+        assert_eq!(films[0].len(), stage.frames as usize, "{name}");
+        assert_eq!(films[0].len(), films[1].len(), "{name}");
+        for (frame, (a, b)) in films[0].iter().zip(&films[1]).enumerate() {
+            let pairs = a.as_raw().iter().zip(b.as_raw());
+            let off: u64 = pairs.map(|(a, b)| u64::from(a.abs_diff(*b))).sum();
+            let mean = off as f64 / a.len() as f64;
+            assert!(mean < 2.0, "{name}, frame {frame}: {mean}");
+        }
+    }
+}
+
 /// Chrome keeps sixteen WebGL contexts and takes the oldest away. `when` it does that here.
 fn greedy(when: &str) -> String {
     format!(

@@ -368,10 +368,12 @@ impl Quality {
 
 /// How the bytes of a frame are laid out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Pixels {
+pub enum Pixels<'a> {
     Rgb,
     /// As `Planes` gives them.
     Planes,
+    /// A file of finished H.264, which is not encoded again.
+    Encoded(&'a Path),
 }
 
 /// Takes finished frames and writes them to an MP4.
@@ -383,38 +385,48 @@ impl Writer {
     pub fn open(
         (width, height): (u32, u32),
         rate: &str,
-        pixels: Pixels,
+        pixels: Pixels<'_>,
         sound: Option<Sound>,
         quality: Quality,
         out: &Path,
     ) -> Result<Self, String> {
         let mut ffmpeg = Command::new("ffmpeg");
-        ffmpeg.args(["-y", "-v", "error", "-f", "rawvideo"]);
+        ffmpeg.args(["-y", "-v", "error"]);
+        let size = format!("{width}x{height}");
         match pixels {
-            Pixels::Rgb => ffmpeg.args(["-pix_fmt", "rgb24"]),
-            Pixels::Planes => ffmpeg.args([
-                "-pix_fmt",
-                "yuv420p",
-                "-color_range",
-                "tv",
-                "-colorspace",
-                "bt709",
-            ]),
+            Pixels::Rgb => ffmpeg
+                .args(["-f", "rawvideo", "-pix_fmt", "rgb24"])
+                .args(["-s", &size, "-r", rate, "-i", "-"]),
+            Pixels::Planes => ffmpeg
+                .args(["-f", "rawvideo", "-pix_fmt", "yuv420p"])
+                .args(["-color_range", "tv", "-colorspace", "bt709"])
+                .args(["-s", &size, "-r", rate, "-i", "-"]),
+            Pixels::Encoded(file) => ffmpeg
+                .args(["-f", "h264", "-framerate", rate, "-i"])
+                .arg(file),
         };
-        ffmpeg
-            .args(["-s", &format!("{width}x{height}")])
-            .args(["-r", rate, "-i", "-"]);
         if let Some((file, from, length)) = sound {
             ffmpeg
                 .args(["-ss", &from.to_string(), "-t", &length.to_string(), "-i"])
                 .arg(file)
                 .args(["-map", "1:a:0?"]);
         }
+        ffmpeg.args(["-map", "0:v"]);
+        if matches!(pixels, Pixels::Encoded(_)) {
+            // Bare H.264 has no times of its own. Chrome names the curve of a screen, and
+            // takes the colour of four pixels at the first of them.
+            let (top, bottom) = rate.split_once('/').unwrap_or((rate, "1"));
+            ffmpeg
+                .args(["-c:v", "copy", "-color_trc", "bt709", "-bsf:v"])
+                .arg(format!("h264_metadata=transfer_characteristics=1:chroma_sample_loc_type=2,setts=ts=N*{bottom}/({top}*TB):duration={bottom}/({top}*TB)"));
+        } else {
+            ffmpeg
+                .arg("-vf")
+                .arg("crop=trunc(iw/2)*2:trunc(ih/2)*2,scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+lanczos,format=yuv420p")
+                .args(quality.encoder())
+                .args(["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]);
+        }
         let child = ffmpeg
-            .args(["-map", "0:v", "-vf"])
-            .arg("crop=trunc(iw/2)*2:trunc(ih/2)*2,scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+lanczos,format=yuv420p")
-            .args(quality.encoder())
-            .args(["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"])
             .args(["-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"])
             .arg(out)
             .stdin(Stdio::piped())
