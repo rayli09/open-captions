@@ -142,6 +142,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [the-keys-have-the-day-off](the-keys-have-the-day-off.html) | A launch film for a dictation tool: a mail is spoken and appears as text ("Hi Marta. I am typing this as fast as I can."), while the keys of the keyboard lie by a pool at noon; Shift has gone up a deckchair, Z sleeps on the space bar, "Tuesday, no, Wednesday" puts itself right, "It is very quiet here" and Caps Lock jumps in, the whole team is on it, namely on a towel; only Return has to come to the office, for one stroke, and is back before "Sent from my desk."; square; needs no footage; the page makes its own sound |
 | [a-postcard-to-your-doctor](a-postcard-to-your-doctor.html) | A launch film for private e-mail: an ordinary e-mail is a postcard, so one goes to a doctor about a foot that has started to hum, and at every station somebody has read it and helped, in five handwritings, with stamps, a coffee ring and a voucher for socks, until there is hardly room for the address; then the same words in an envelope over the same four places, where all anybody can add is the time; the doctor has answered, and "We can't read it either."; needs no footage; the page makes its own sound |
 | [many-small-hands](many-small-hands.html) | A launch film for small agents that finish a report: ants take a printed page apart letter by letter, walk it round in rings until it is in order, and walk it back in as words, with the missing bar and a total that is right; the last one is late with the full stop, and when all have gone one comes back and turns "Stolen by ants" into "Tested by ants"; needs no footage; the page makes its own sound |
+| [ten-figures](ten-figures.html) | A launch film for a typeface of ten figures and no letters: it counts down from 9 to 0, and each figure stands in the same place at the same size while the world round it changes at every cut, from a shirt in the wind to skate lines in ice, the discs of a bus, a glass door, a wet road, enamel, a boat, a pool and a pitch; 0 is a candle on a cake, "She is 0 today", and then the ten stand together, each used once: 26.8, 7:05, 3.1 kg, 49 cm; the outlines of the typeface are a table in the page, free to lift; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -337,6 +338,9 @@ Small pieces that work in any design.
   `draw`.
 - A word that comes together out of a crowd and arrives at a given moment: each letter tries ninety moments to
   leave its ring and takes the one whose way is as long as its time: `many-small-hands`, `leave` and `land`.
+- A cut that is a match: the letter stays, the world changes, and at the end all the worlds run at once as tiles
+  of one frame for the price of one, coming out of the dark so that nothing flashes: `ten-figures`, `grid`,
+  `dawn` and `show`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -550,6 +554,9 @@ Small pieces that work in any design.
   the pen, joined to the next or not, the t crossed when the word is done, no two alike, slower in bends:
   `a-postcard-to-your-doctor`, `SENDER`, `SORTER`, `PORTER`, `DEPOT`, `spell` and `timed`; a doctor's hand from
   chance: `scrawl`.
+- Ten figures drawn for this page, as a table of ten paths that SVG and canvas take as they are, with one rule
+  of weight, one width and what is round a little taller: `ten-figures`, `FIGURES`; and a line of words that
+  takes its figures from there: `words`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -953,6 +960,9 @@ Small pieces that work in any design.
   `hinge`; the blue lining of an envelope: `tint`.
 - Letters as things with a paper edge, sharp at any distance: each is kept as the distance from its edge, and
   cut out of five thin leaves: `many-small-hands`, `cut` and `flake`.
+- One drawing in ten materials from one picture of how far every point is from its edge: skate cuts along lines
+  of equal distance, round wax lit through by its flame, mosaic cut along the outline, a glass door ground to a
+  slope, painted grass, discs that turn over: `ten-figures`, `distances` and `PLACES`, one short shader each.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
