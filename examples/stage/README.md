@@ -118,6 +118,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [further-back](further-back.html) | A launch film for version history: one shopping list and one slider, which ends at 3 March until the hand leans on it; behind that lies the same list on a screen of 1998, typed, in pencil on an envelope, with a quill, in wax, and at last pressed into wet clay, while the line at the side goes on saying dryly who changed what; restoring it changes one word; the page makes its own sound; needs no footage |
 | [we-have-your-brand](we-have-your-brand.html) | A launch film for a brand kit, as a ransom note: letters that each come from somewhere else and will not keep still, eighteen looks for any letter; eleven fonts, nineteen blues and four logos as evidence, counted; "USE ONE.", and letter after letter gives up; through the hole of the O into the product, which is one page; under a tube screen that switches itself off; the page makes its own sound; needs no footage |
 | [behind-the-cursor](behind-the-cursor.html) | A launch film for a clipboard: what the cursor copies gets up, shakes itself and walks after her, each in its own way (a web address crawls, a colour rolls over its corners, a plate goes on its fork and knife, "Supper" on its two p's), then all of them in line across an empty frame; on an empty page they hop into place and are an invitation, and the number at the cursor still says 1: the search for lasagne delivery; a loop with no seam; square; the page makes its own sound; needs no footage |
+| [totality](totality.html) | A launch film for a dark mode, given out as an eclipse: a garden planner lies under a tree, today's list says that it gets dark in here at 14:06, all the spots of sun on the page turn into crescents, the hens on the plan walk home, and the round box of the task is ticked by the moon, which stays; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -698,6 +699,12 @@ Small pieces that work in any design.
   `STUFF`.
 - A typewriter that hits each letter by itself, through the weave of its ribbon, with the mistake still under
   the correction: `further-back`, `typed`. A tube screen dot by dot, with shades made of a chequer: `tube`.
+- Sun through leaves that is worked out and not drawn: the uncovered part of the sun is 288 small suns, each
+  sends a ray through gaps at two heights and one twig, so round spots, crescents and shadows sharp one way only
+  come by themselves: `totality`, `sun`, `canopy` and `DAPPLE`.
+- A dark mode without a cut or an inversion: the page is light on paint plus a page that shines by itself and
+  always did, and an eye that opens as the light goes brings it out: `totality`, `SHOW`, `opened`, `DAY` and
+  `LIT`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
@@ -749,3 +756,5 @@ Small pieces that work in any design.
   `all-this-for-a-button`, `soft`, `shape` and `FAT`.
 - What is pasted takes on the new colour exactly at the edge of the page, letter by letter, because it is drawn
   once for each side: `behind-the-cursor`, `cloth`, `dye`.
+- A list whose round boxes are suns, and a task is done when the moon is in front; the same rule makes the large
+  one an eclipse with a corona and the small one a tick: `totality`, `task` and `corona`.
