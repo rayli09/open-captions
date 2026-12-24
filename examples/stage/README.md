@@ -121,6 +121,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [totality](totality.html) | A launch film for a dark mode, given out as an eclipse: a garden planner lies under a tree, today's list says that it gets dark in here at 14:06, all the spots of sun on the page turn into crescents, the hens on the plan walk home, and the round box of the task is ticked by the moon, which stays; the page makes its own sound; needs no footage |
 | [fast-from-here](fast-from-here.html) | A launch film for a router for AI models: a block of cast concrete in a red court reads FAST, under "Engineering wants the AI model that is"; a quarter round it the same block reads CHEAP, under "Finance wants the AI model that is"; in the evening two lamps throw both words on the two walls at once, and in the morning Legal has seen it from above and asks what it is; real geometry, checked by the page; needs no footage; the page makes its own sound |
 | [made-to-measure](made-to-measure.html) | A launch film for software cut for one team: off the peg it comes in two sizes, small business and enterprise, and Dora and Finn have four kayaks and a swan, so their tool is chalked, pinned, cut, basted, let out by two columns nobody else needs, ironed, and then used, still cloth; at the end the label in the collar gives the size as a name; the page makes its own sound; needs no footage |
+| [the-fan-in-the-basement](the-fan-in-the-basement.html) | A launch film told as a small, very serious investigation: a fan has been running in a basement since 1974 and nobody knows what it cools; archive film, a switch marked DO NOT TURN OFF, bills, a board with red marker, then software that reads every meter; when the fan is switched off, the hum and the trembling of the whole film stop with it; rooms, paper and the view from above are all drawn; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -262,6 +263,10 @@ Small pieces that work in any design.
   its edges, two letters for legs, a caterpillar: `behind-the-cursor`, `DRAW`, `feet`.
 - Each part of an open shutter is drawn half a pixel off, so motion blur smooths every edge of a shader for
   nothing: `made-to-measure`, `nudge` in `paint`.
+- One curve that slows the blades, the hum, the tremble and the faults of the tape together:
+  `the-fan-in-the-basement`, `speed`.
+- A wheel at full speed that needs twelve pictures only, and turns so that its blades drift slowly instead of
+  flickering: `the-fan-in-the-basement`, `TURNS`, `NEED`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -434,6 +439,8 @@ Small pieces that work in any design.
 - One solid that is two words: each piece is what two letters share, one pushed through from the front and one
   from the side, and the page proves that it is in one piece and shows both letters whole; a word with fewer
   letters uses one of them twice: `fast-from-here`, `LETTERS`, `away`, `PAIRS` and `solid`.
+- Handwriting from a few points a letter, which can be written stroke by stroke: `the-fan-in-the-basement`,
+  `PEN`, `penned`, `ink`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -722,6 +729,15 @@ Small pieces that work in any design.
 - Stitches that go through the cloth by themselves: each is an arch of yarn that starts and ends below the
   surface, leaves a dimple where it goes in, and is loose until the thread has been pulled on:
   `made-to-measure`, `stitch`, `seam` and `DIMPLES`.
+- Rooms that look filmed, from one kit: solids made of formulas, lit by rays sent by chance, gathered once at
+  half size, cleaned of hot specks and kept: `the-fan-in-the-basement`, `TRACE`, `bake`, `CLEAN`.
+- One film stock over old and new alike, words included, which is what holds a montage of unlike things
+  together: `the-fan-in-the-basement`, `FILM`.
+- An aerial photograph out of drawings: how pale, how high, and one low sun; bare branches, rails and wires,
+  which a map of heights would turn into curtains, are drawn where their shadows fall; then the far lens, haze
+  and bloom: `the-fan-in-the-basement`, `survey`, `shade`, `ABOVE`, `FAROFF`.
+- Heavy light in eight tiles with one dot read back after each, so that the card is never busy for long and is
+  not taken away: `the-fan-in-the-basement`, `handful`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
