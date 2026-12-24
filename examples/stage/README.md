@@ -139,6 +139,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [one-hour-in-common](one-hour-in-common.html) | A launch film for shared documents across time zones, as a love story between two carets: "Pancakes for one", written from Málaga and Auckland, where eight in the morning is eight in the evening, in the light of both places at once; a recipe for one needs half an egg, and "What do I do with the other half?" is held until it is morning over there; then the two clocks show the same city, one light falls on the whole page, and it takes one egg; the page makes its own sound; needs no footage |
 | [the-way-out](the-way-out.html) | A launch film for a billing tool one can really leave: "Cancel" in golden leaves in the middle of a clipped maze, signs at the corners that say what such pages say, a bench in loving memory of a free trial; then shears one only knows by their shadow cut one straight path from the button to the gate, hedge after hedge, 36 m instead of 710; and he comes back in for lunch; needs no footage; the page makes its own sound |
 | [ninety-four-words](ninety-four-words.html) | A launch film for an editor that cuts, in type alone on flat green: a mail of exactly 94 words loses its hedges, which shuffle out small past the row below, its greetings, which bow, "circle back", which rolls off as a wheel, an apology that comes back once, and "key deliverables", which two short words have to carry; the rest closes up round the corners of the lines and grows, until the five words that stood there from the first frame walk together, "I miss working with you."; the count in the corner is true, and the page stops if it is not; the page makes its own sound; needs no footage |
+| [the-keys-have-the-day-off](the-keys-have-the-day-off.html) | A launch film for a dictation tool: a mail is spoken and appears as text ("Hi Marta. I am typing this as fast as I can."), while the keys of the keyboard lie by a pool at noon; Shift has gone up a deckchair, Z sleeps on the space bar, "Tuesday, no, Wednesday" puts itself right, "It is very quiet here" and Caps Lock jumps in, the whole team is on it, namely on a towel; only Return has to come to the office, for one stroke, and is back before "Sent from my desk."; square; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -326,6 +327,9 @@ Small pieces that work in any design.
 - Words that move to another line without fading: the lines are one long tape, so a word goes out on the left
   and comes in on the right one line higher; the foremost starts first, and who comes too near is pushed along:
   `ninety-four-words`, `place` and `stand`.
+- Things without faces that act: turn, hop, crouch and sigh are one list by time, and whatever its turn, a key
+  is set down on its lowest corner, so it rolls over its edges by itself: `the-keys-have-the-day-off`, `keysAt`
+  and `lowest`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -920,6 +924,15 @@ Small pieces that work in any design.
   `the-way-out`, `bread` and `sheet`.
 - Something huge that is never shown, only its shadow, which closes as each thing falls: `the-way-out`, `shears`
   and `blades`.
+- A pool with no mesh and no state: one formula for height and slope gives ripples, the rings of a splash and
+  the skin that climbs up whatever floats; a bent ray finds the tiles and the deep: `the-keys-have-the-day-off`,
+  `water` and `floorAt`; the net of light is the same surface sent down to the floor as a million corners,
+  brighter where a mesh has shrunk, with the shadow of what floats in it: `cast`.
+- Sun through a paper umbrella without a shadow map: each point looks up at the sun, finds where it goes through
+  the cone, and gets the colour of the paper there, with its ribs and printed flowers:
+  `the-keys-have-the-day-off`, `hatted` and `paper`.
+- A splash one can see through: a crown and 1,100 drops from one formula, showing the finished picture behind
+  them, bent: `the-keys-have-the-day-off`, `crownAt`, `many == 2.` in `PUT`, and `mats.wet`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
