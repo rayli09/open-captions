@@ -130,6 +130,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [one-word-a-day](one-word-a-day.html) | A launch film, upright, for a weather app that says one word a day: one window over a harbour, on which the weather writes the word itself, "Umbrella." wiped into steam, "Scarf." grown in frost, "Soup." in drops, "Hat." thrown by the sun onto the blind; one day the window is open and light and leaves come in, and a year later the umbrella is still on the sill; needs no footage; the page makes its own sound |
 | [snail-on-the-loading-bar](snail-on-the-loading-bar.html) | A launch film for a web host: a loading bar, and what one took for its end is a snail, whose trail the blue is; a nature film watches it ("Forthwith, a faster web host, presents: The average page. In its natural habitat."), from near, from below through the glass, and as a feeler touches 61 % and it hops to 62; a visitor's pointer gives up; the same page on the new host is there before the snail has turned its head; at 14:12, as promised, the snail arrives too; true speed, counted figures; needs no footage; the page makes its own sound |
 | [for-people-who-count-whales](for-people-who-count-whales.html) | A launch film for free computing time for small research, one loop without a seam: under the name "Free computing" from the first frame; a humpback made of 60,000 points of light, each somebody's sighting, comes so close that her eye looks back and a point has a date, "14 March, 06:20. One tail, from the ferry."; back again it is "One whale.", until the camera looks from above and there is a small orange one beside her that had only been heard, "Two whales. Count again."; the calf is there in every frame, behind her mother where the film starts; square; the page makes its own sound; needs no footage |
+| [nothing-is-on-fire](nothing-is-on-fire.html) | A launch film for server monitoring as a guided meditation: we lie on our back under a plaster rose with a smoke alarm in it, whose green light breathes; light off the water comes to rest and is 214 squares of sun, the servers, of which one has a moment; a passing car brings a thought and takes it away; then the green light misses a breath, and it is only the battery; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -287,6 +288,8 @@ Small pieces that work in any design.
 - An ending that undoes itself honestly: what is new at the end has been there from the first frame, hidden
   behind something, and only the camera moves; so the loop has no seam and nothing is swapped:
   `for-people-who-count-whales`, `VIEWS` and `stand`.
+- One curve of breath that the lamp, the camera, the water and the bowl all read, so that leaving one breath out
+  is the loudest thing in the film: `nothing-is-on-fire`, `breath`, `BREATHS` and `MISSED`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -826,6 +829,13 @@ Small pieces that work in any design.
   in `POINTS` and `SKIN`.
 - Light bent by waves, as bright lines on a back: where the surface is a lens, one over how far it spreads the
   light, with no picture and in a loop: `for-people-who-count-whales`, `web`.
+- Words, squares and ripples of light from one net of small panes that waves throw about; a pane that is
+  squeezed is brighter, so light off water, with its bright seams, comes by itself, and still water can be read:
+  `nothing-is-on-fire`, `WATER`, `LANDS` and `pass`.
+- Projected light that bends over a relief by as much as the relief stands out, for words, windows and
+  headlights alike: `nothing-is-on-fire`, `look` (`to`, `shade`).
+- Old stucco from one drawing of heights, softened as nine coats of paint soften it, with what each point sees
+  of the window worked out once at the start: `nothing-is-on-fire`, `ROSE` and `SEEN`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
