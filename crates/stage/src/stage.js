@@ -382,6 +382,9 @@ ${tail}`);
         for (int i = 0; i < ${many}; i++) {
           light = paint = glow = facing = vec3(0); far = 1e3; hint = 0.; stage_ray = i;
           ray();
+          // A ray that comes to no number would spread as a black square when it is cleaned. Told by its
+          // bits: one isnan() makes the graphics card work out the whole shader several times slower.
+          if ((floatBitsToUint(dot(light * paint + glow + facing, vec3(1)) + far + hint) & 0x7f800000u) == 0x7f800000u) { light = paint = glow = facing = vec3(0); far = 1e3; hint = 0.; }
           vec3 l = light * paint; float p = dot(paint, LUMA), g = dot(glow, LUMA), k = log(1. + 20. * max(hint, 0.));
           back += l; own += paint; rest += glow; n += facing; z += far; h += k; rays += 1.;
           back_[i] = dot(l, LUMA); own_[i] = p; own2 += p * p; rest2 += g * g;

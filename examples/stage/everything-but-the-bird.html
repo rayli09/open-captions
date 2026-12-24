@@ -18,8 +18,9 @@
   robin's notes (`SONG`) open its beak, swell its throat and run through the pile as rings, each as late as it is far away (`land`).
   The carpet is not a mesh: `land` writes the length and wool of 490,000 threads into a small picture, and a ray steps from thread to thread (`rug`),
   over whole blocks where `peaks` says that nothing is so tall. Each ray meets a slightly thinner or thicker thread, and that is all the fluff there is. Threads
-  only grow straight up, so forms have true sides of standing yarn, and a dye can go by height (windows, the box on the scooter: `wool`). 16 rays a point, each
-  with a sun, a piece of sky, a moment of the shutter and a place on the lens of its own, are laid over each other (`LIGHT`), in tiles; no blur, no cleaning.
+  only grow straight up, so forms have true sides of standing yarn, and a dye can go by height (windows, the box on the scooter: `wool`). Each ray has
+  a sun, a piece of sky, a moment of the shutter and a place on the lens of its own (`LIGHT`). `stage.rays` sends 8 a point, 16 where they disagree, and cleans:
+  what falls on the wool (`light`) apart from its dye (`paint`), so the threads stay, and stand calmer from frame to frame than with 16 rays and no cleaning.
   The robin is one formula (`robinAt`) with plumage by place (`feathers`); its head does not turn, it has turned (`glance`). A caption stands on its source and
   goes down behind the edge of the pile with it.
   Sound (`stage.score`): blows, rails, a small engine, six people talking at once, a trombone with a plunger for the neighbour, whistled notes for the robin.
@@ -144,9 +145,9 @@
 
   const film = document.getElementById("film"), gl = film.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
   if (!gl.getExtension("EXT_color_buffer_float")) throw new Error("this graphics card keeps no fractions");
-  const NX = 768, NZ = 640, SONGS = 64, RAYS = 16;
+  const NX = 768, NZ = 640, SONGS = 64;
 
-  const COMMON = `#version 300 es
+  const COMMON = `
   precision highp float; precision highp int; precision highp sampler2D;
   const float P = .5, PILE = 1.3; const ivec2 N = ivec2(${NX}, ${NZ}); const vec2 ORG = vec2(-${NX / 4}., -90.);
   float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -212,12 +213,12 @@
   // ---------------------------------------------------------------- light: one ray a point, laid over each other
 
   const LIGHT = COMMON + `
-  uniform sampler2D ground, peaks, print; uniform vec3 eye, ex, ey, ez; uniform vec4 lens, phones, birds[2], poses[4]; vec4 bird, pose, pose2; uniform float dial, frame; uniform int ray;
-  out vec4 seen;
+  uniform sampler2D ground, peaks, print; uniform vec3 eye, ex, ey, ez; uniform vec4 lens, phones, birds[2], poses[4]; vec4 bird, pose, pose2; uniform float dial, frame;
+  
   const vec3 SUN = normalize(vec3(-.86, .47, -.10)), SUNLIGHT = vec3(6.9, 5.7, 4.0);
   const vec3 WOOL = vec3(.012, .26, .105), DARK = vec3(.004, .075, .042), CREAM = vec3(.84, .77, .62), RED = vec3(.82, .12, .016);
   int dim = 0; vec2 dots;
-  vec2 roll() { dim++; vec2 o = hash2(dots + vec2(dim) * 17.31 + frame * 3.77); return fract(o + float(ray) * vec2(.7548776662, .5698402910)); }
+  vec2 roll() { dim++; vec2 o = hash2(dots + vec2(dim) * 17.31 + frame * 3.77); return fract(o + float(stage_ray) * vec2(.7548776662, .5698402910)); }
   vec3 heaven(vec3 d) { float up = clamp(d.y, 0., 1.); vec3 c = mix(vec3(.80, .92, .84), vec3(.62, .80, .92), sqrt(up)); return c * .82 + vec3(1.1, .95, .75) * pow(max(dot(d, SUN), 0.), 6.) * .7; }
 
   // ---- threads
@@ -277,7 +278,7 @@
     if (p.z > 6.) { d = box(vec2(u, p.y - 2.75), vec2(.62, 1.55), .55); d = max(d, 6.6 - p.z); best = d < best.x ? vec2(d, 4.) : best; }
     return best;
   }
-  float knit(vec2 q) { float x = abs(fract(q.x) - .5) * 2., y = fract(q.y + x * .62); return sqrt(max(0., 1. - pow(2. * y - 1., 2.))) * smoothstep(0., .22, x) * smoothstep(1.02, .8, x); }
+  float knit(vec2 q) { float x = abs(fract(q.x) - .5) * 2., y = fract(q.y + x * .62); y = 2. * y - 1.; return step(0., y) * sqrt(max(0., 1. - y * y)) * smoothstep(0., .22, x) * smoothstep(1.02, .8, x); }
 
   // ---- the robin, facing x
   float egg(vec3 p, vec3 r) { float a = length(p / r), b = length(p / (r * r)); return a * (a - 1.) / b; }
@@ -352,60 +353,53 @@
     return rug(o, d, far, when, loose, T, n, c, h);
   }
   vec3 ball(vec3 n, vec2 u) { float z = 1. - 2. * u.x, s = sqrt(max(0., 1. - z * z)), a = 6.2831853 * u.y; return normalize(n + .999 * vec3(s * cos(a), s * sin(a), z)); }
-  void main() {
-    dots = gl_FragCoord.xy; vec2 j = roll(), u = (gl_FragCoord.xy + j - .5 - vec2(${W / 2}., ${H / 2}.)) / ${W / 2}.; vec2 l = roll(); float when = roll().x, a = 6.2831853 * l.y;
+  void ray() {
+    dim = 0; dots = gl_FragCoord.xy; vec2 j = roll(), u = (gl_FragCoord.xy + j - .5 - vec2(${W / 2}., ${H / 2}.)) / ${W / 2}.; vec2 l = roll(); float when = roll().x, a = 6.2831853 * l.y;
     vec3 aim = eye + (ez + (ex * u.x + ey * u.y) * lens.x) * lens.y, o = eye + (ex * cos(a) + ey * sin(a)) * sqrt(l.x) * lens.z, d = normalize(aim - o);
-    Hit h; vec3 light; vec3 mist = vec3(.022, .37, .165);
-    if (!meet(o, d, 2000., when, false, h)) light = mist; 
-    else {
-      vec3 p = o + d * h.t, n = h.n; if (dot(n, d) > 0.) n = reflect(n, d); vec3 from = p + n * .02;
-      vec2 s = roll(); float sa = 6.2831853 * s.y; vec3 sx = normalize(cross(SUN, vec3(0, 1, 0))), sy = cross(SUN, sx), sun = normalize(SUN + (sx * cos(sa) + sy * sin(sa)) * sqrt(s.x) * .035);
-      float wrap = h.what < 5. || h.what > 19. ? .22 : 0., nl = max((dot(n, sun) + wrap) / (1. + wrap), 0.); vec3 in_ = vec3(0.); if (nl > 0. && !dark(from, sun, 200., when)) in_ = SUNLIGHT * nl;
-      vec3 b = ball(n, roll()); Hit g; vec3 sky; if (meet(from, b, 60., when, true, g)) { if (g.what > 5.) sky = g.col * .5; else sky = g.col * (.34 + .9 * max(dot(g.n, SUN), 0.) * smoothstep(0., 3., g.t)); } else sky = heaven(b);
-      in_ += sky; light = in_ * h.col;
-      if (h.what < 5. || h.what > 19. && h.gloss < .1) light += h.col * .35 * pow(1. - abs(dot(n, d)), 3.) * in_;
-      if (h.gloss > 0.) { vec3 r = reflect(d, n); float f = .04 + .96 * pow(1. - max(dot(n, -d), 0.), 5.); if (h.what > 14.5 && h.what < 15.5) f = .75; vec3 env = r.y > .05 ? heaven(r) * (1. + 2.2 * smoothstep(.75, .95, dot(r, normalize(vec3(-.5, .8, -.2))))) : WOOL * .5; light += env * f * min(1., h.gloss * 2.); light += SUNLIGHT * h.gloss * step(.01, dot(in_, vec3(1.)) - 1.5) * pow(max(dot(r, SUN), 0.), h.gloss > .9 ? 900. : 40.) * (h.gloss > .9 ? 14. : .30); }
-      light = mix(light, mist, 1. - exp(-max(h.t - (lens.w > 0. ? 95. : 150.), 0.) / (lens.w > 0. ? 60. : 420.)));
-    }
-    if (any(isnan(light))) light = vec3(0.);
-    seen = vec4(min(light, vec3(12.)), 1.);
-  }`;
-  const FILM = COMMON + `
-  uniform sampler2D raw, words; uniform float seed, bright, shade; out vec4 colour;
-  void main() {
-    vec2 at = gl_FragCoord.xy / vec2(${W}., ${H}.); vec4 s = texelFetch(raw, ivec2(gl_FragCoord.xy), 0); vec3 c = s.rgb / s.a;
-    vec2 uv = vec2(at.x, 1. - at.y); vec4 w = textureLod(words, uv, 0.);
-    float near = 0.; for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) near += textureLod(words, uv + vec2(i, j) * 14. / vec2(${W}., ${H}.), 4.).a * float((3 - abs(i)) * (3 - abs(j))) / 81.;      // how many words are close by
+    Hit h; vec3 mist = vec3(.022, .37, .165);
+    if (!meet(o, d, 2000., when, false, h)) { glow = mist; return; }
+    vec3 p = o + d * h.t, n = h.n; if (dot(n, d) > 0.) n = reflect(n, d); vec3 from = p + n * .02;
+    vec2 s = roll(); float sa = 6.2831853 * s.y; vec3 sx = normalize(cross(SUN, vec3(0, 1, 0))), sy = cross(SUN, sx), sun = normalize(SUN + (sx * cos(sa) + sy * sin(sa)) * sqrt(s.x) * .035);
+    float wrap = h.what < 5. || h.what > 19. ? .22 : 0., nl = max((dot(n, sun) + wrap) / (1. + wrap), 0.); vec3 in_ = vec3(0.); if (nl > 0. && !dark(from, sun, 200., when)) in_ = SUNLIGHT * nl;
+    vec3 b = ball(n, roll()); Hit g; vec3 sky; if (meet(from, b, 60., when, true, g)) { if (g.what > 5.) sky = g.col * .5; else sky = g.col * (.34 + .9 * max(dot(g.n, SUN), 0.) * smoothstep(0., 3., g.t)); } else sky = heaven(b);
+    in_ += sky; light = in_; paint = h.col;
+    if (h.what < 5. || h.what > 19. && h.gloss < .1) paint *= 1. + .35 * pow(1. - abs(dot(n, d)), 3.);
+    if (h.gloss > 0.) { vec3 r = reflect(d, n); float f = .04 + .96 * pow(1. - max(dot(n, -d), 0.), 5.); if (h.what > 14.5 && h.what < 15.5) f = .75; vec3 env = r.y > .05 ? heaven(r) * (1. + 2.2 * smoothstep(.75, .95, dot(r, normalize(vec3(-.5, .8, -.2))))) : WOOL * .5; glow += env * f * min(1., h.gloss * 2.); glow += SUNLIGHT * h.gloss * step(.01, dot(in_, vec3(1.)) - 1.5) * pow(max(dot(r, SUN), 0.), h.gloss > .9 ? 400. : 40.) * (h.gloss > .9 ? 14. : .30); }
+    float fog = 1. - exp(-max(h.t - (lens.w > 0. ? 95. : 150.), 0.) / (lens.w > 0. ? 60. : 420.));
+    paint *= 1. - fog; glow = min(mix(glow, mist, fog), vec3(12.)); far = h.t; facing = h.what < 5. ? vec3(0, 1, 0) : n;      // the pile as one floor: by itself every thread faces its own way
+  }
+  uniform sampler2D words; uniform float seed, bright, shade;
+  vec3 finish(vec3 c) {
+    vec4 w = textureLod(words, at, 0.);
+    float near = 0.; for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) near += textureLod(words, at + vec2(i, j) * 14. / vec2(${W}., ${H}.), 4.).a * float((3 - abs(i)) * (3 - abs(j))) / 81.;      // how many words are close by
     c *= bright * (1. - shade * smoothstep(0., .30, near)); vec2 v = at - .5; c *= 1. - .30 * dot(v, v) * 1.6;
     c = c * (1. + c / 7.) / (1. + c * .78); c = max(mix(vec3(dot(c, vec3(.25, .65, .10))), c, .96), 0.);
     c = pow(c, vec3(1. / 2.2)); c = c * .975 + .012;
     c = c * (1. - w.a) + w.rgb * .985;
-    float g = hash(gl_FragCoord.xy + seed * 61.7) + hash(gl_FragCoord.xy * 1.31 + seed * 17.3) - 1.; c += g * .022 * (1. - .6 * w.a);
-    colour = vec4(c, 1.);
+    float g = hash(gl_FragCoord.xy + seed * 61.7) + hash(gl_FragCoord.xy * 1.31 + seed * 17.3) - 1.; return c + g * .028 * (1. - .6 * w.a);
   }`;
+
 
   function program(code) {
     const p = gl.createProgram(), part = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) + ""); gl.attachShader(p, s); };
-    part(gl.VERTEX_SHADER, `#version 300 es\nvoid main() { gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0, 1); }`); part(gl.FRAGMENT_SHADER, code); gl.linkProgram(p);
+    part(gl.VERTEX_SHADER, `#version 300 es\nvoid main() { gl_Position = vec4(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1., 0, 1); }`); part(gl.FRAGMENT_SHADER, `#version 300 es${code}`); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const at = {};
-    return (u) => { gl.useProgram(p); for (const [k, v] of Object.entries(u)) { const l = at[k] ??= gl.getUniformLocation(p, k); if (Array.isArray(v) || v instanceof Float32Array) { if (v.vec) gl["uniform" + v.vec + "fv"](l, v); else gl["uniform" + v.length + "fv"](l, v); } else if (k === "ray" || v?.unit !== undefined) gl.uniform1i(l, v?.unit ?? v); else gl.uniform1f(l, v); } };
+    return (u) => { gl.useProgram(p); for (const [k, v] of Object.entries(u)) { const l = at[k] ??= gl.getUniformLocation(p, k); if (v instanceof WebGLTexture) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, v); } else if (v.length) gl["uniform" + (v.vec ?? v.length) + "fv"](l, v); else gl.uniform1f(l, v); } };
   }
-  const list = (v, n) => Object.assign(new Float32Array(v), { vec: n }), on = (unit) => ({ unit });
-  let units = 0; function board(w, h, format = gl.RGBA16F) { const unit = units++, tex = gl.createTexture(), f = gl.createFramebuffer(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, format, w, h); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); return { unit, f, w, h }; }
-  function picture() { const unit = units++, tex = gl.createTexture(); return { unit, put(c, smooth) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (smooth) gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, smooth ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); } }; }
-  const ground = board(NX, NZ), peaks = board(NX / 8, NZ / 8, gl.RGBA16F), raw = board(W, H), words = picture(), print = picture();
-  const makeGround = program(GROUND), makePeaks = program(PEAKS), trace = program(LIGHT), develop = program(FILM); gl.bindVertexArray(gl.createVertexArray());
-  const draw = (b) => { gl.bindFramebuffer(gl.FRAMEBUFFER, b?.f ?? null); gl.viewport(0, 0, b?.w ?? W, b?.h ?? H); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+  const list = (v, n) => Object.assign(new Float32Array(v), { vec: n });
+  function board(w, h) { const tex = gl.createTexture(), f = gl.createFramebuffer(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, w, h); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); return { f, w, h, tex }; }
+  const ground = board(NX, NZ), peaks = board(NX / 8, NZ / 8);
+  const makeGround = program(GROUND), makePeaks = program(PEAKS), trace = stage.rays(film, LIGHT, { few: 8 });
+  const draw = (b) => { gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.viewport(0, 0, b.w, b.h); gl.drawArrays(gl.TRIANGLES, 0, 3); };
 
   // ---------------------------------------------------------------- the words
 
-  const SWEEP = .80, FACE = "Seravek", CREAM = "#fff6e2", font = (px, w = 500) => `${w} ${px}px ${FACE}`;
+  const SWEEP = .80, FACE = "Seravek", CREAM = "#fff6e2", font = (px, w = 500) => `${w} ${px}px ${FACE}`, print = new OffscreenCanvas(1024, 1024);
   {
-    const S = 1024, c = new OffscreenCanvas(S, S), g = c.getContext("2d"), k = S / 9; g.fillStyle = "#000"; g.fillRect(0, 0, S, S); g.translate(S / 2, S / 2); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+    const S = print.width, g = print.getContext("2d"), k = S / 9; g.fillStyle = "#000"; g.fillRect(0, 0, S, S); g.translate(S / 2, S / 2); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
     const round_ = (text, mid, px) => { g.font = `600 ${px}px ${FACE}`; const R = 3.36 * k, wide = [...text].map((x) => (g.measureText(x).width + px * .04) / R); let a = mid + wide.reduce((p, q) => p + q, 0) / 2; [...text].forEach((x, i) => { a -= wide[i] / 2; g.save(); g.rotate(a); g.translate(0, R); g.fillText(x, 0, 0); g.restore(); a -= wide[i] / 2; }); };
     round_("Street", 1.30, 88); round_("Indoors", -1.35, 88);
     for (let i = 0; i < 7; i++) { g.save(); g.rotate(mix(SWEEP, -SWEEP, i / 6)); g.beginPath(); g.arc(0, 3.34 * k, i % 6 ? 9 : 14, 0, TAU); g.fill(); g.restore(); }
-    print.put(c, true);
   }
   const type = new OffscreenCanvas(W, H), ink = type.getContext("2d");
   const said = (text, fn) => stage.says(text, fn);
@@ -434,17 +428,12 @@
     const LUMPS = [[-13, -2], [-4, 6], [5, -3], [13, 4], [-5, -8], [14, -7]], songs = [];
     for (let i = 0; i < SONGS; i++) songs[i] = sung(SONG, next - i / 40);
     makeGround({ told: list([...now(t), ...now(next)], 4), cafes: list(LUMPS.flatMap(([x, z], k) => [x, z, chat(k, t), chat(k, next)]), 4), song: list(songs, 1), reply: list(Array.from({ length: SONGS }, (_, i) => sung(ANSWER, t - i / 40)), 1), lag: .5 / 30 * 40, phones: [...p.at, p.turn], away: [...second.at, 0, 0], answer: (second.dB - CALM) * CM * step(22.7, 23.1, t) * (t < LAST ? 1 : 0) }); draw(ground);
-    makePeaks({ ground: on(ground.unit) }); draw(peaks);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, raw.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); const one = new Uint8Array(4), some = new Float32Array(4);
-    trace({ ground: on(ground.unit), peaks: on(peaks.unit), print: on(print.unit), eye: e.at, ex: e.x, ey: e.y, ez: e.z, lens: [e.k, e.focus, e.lens, t >= NEAR || t >= TRAM && t < SCOOT ? 1 : 0], phones: [...p.at, p.turn], birds: list([...b.at, b.turn, ...(t >= FAR && t < LAST ? [second.at[0], 1.2 + (second.dB - CALM) * CM * step(22.7, 23.1, t), second.at[1]] : [0, -99, 0]), 2.1], 4), poses: list([b.face, b.tilt, b.lift, b.throat, b.breath, b.tail, b.open, 0, .2, 0, .2, sung(ANSWER, t), 0, 0, sung(ANSWER, t), 0], 4), dial: PI + mix(SWEEP, -SWEEP, dialAt(t) / 6), frame: floor(t * stage.fps + .01) % 211 });
-    gl.enable(gl.SCISSOR_TEST);             // in twelve tiles, so that no draw holds the graphics chip for long; reading a pixel waits for each (in Chrome gl.finish() does not)
-    for (let i = 0; i < RAYS; i++) { trace({ ray: i }); for (let k = 0; k < 12; k++) { gl.scissor(k % 4 * W / 4, (k >> 2) * H / 3, W / 4, H / 3); draw(raw); gl.readPixels(W / 2, H / 2, 1, 1, gl.RGBA, gl.FLOAT, some); } }
-    gl.disable(gl.SCISSOR_TEST);
-    gl.disable(gl.BLEND); say(t, e); words.put(type, true);
+    makePeaks({ ground: ground.tex }); draw(peaks);
+    say(t, e);
     // The wool is a little darker under the words, but not where there is only mist behind them: there one would see it.
-    develop({ raw: on(raw.unit), words: on(words.unit), seed: floor(t * stage.fps + .01) % 97 + 1, bright: .56, shade: t >= TRAM && t < SCOOT || t >= FAR && t < LAST ? 0 : .30 }); draw(null);
+    trace({ ground: ground.tex, peaks: peaks.tex, print, words: type, seed: floor(t * stage.fps + .01) % 97 + 1, bright: .56, shade: t >= TRAM && t < SCOOT || t >= FAR && t < LAST ? 0 : .30, eye: e.at, ex: e.x, ey: e.y, ez: e.z, lens: [e.k, e.focus, e.lens, t >= NEAR || t >= TRAM && t < SCOOT ? 1 : 0], phones: [...p.at, p.turn], birds: [...b.at, b.turn, ...(t >= FAR && t < LAST ? [second.at[0], 1.2 + (second.dB - CALM) * CM * step(22.7, 23.1, t), second.at[1]] : [0, -99, 0]), 2.1], poses: [b.face, b.tilt, b.lift, b.throat, b.breath, b.tail, b.open, 0, .2, 0, .2, sung(ANSWER, t), 0, 0, sung(ANSWER, t), 0], dial: PI + mix(SWEEP, -SWEEP, dialAt(t) / 6), frame: floor(t * stage.fps + .01) % 211 });
     if (gl.isContextLost()) throw new Error("the graphics card has gone");
-    gl.readPixels(W / 2, H / 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); if (one[0] + one[1] + one[2] < 6) throw new Error("a black frame");
+    const one = new Uint8Array(4); gl.readPixels(W / 2, H / 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); if (one[0] + one[1] + one[2] < 6) throw new Error("a black frame");
   });
 
   // ---------------------------------------------------------------- the sound: every source made from its own row, and turned down by the same `level` that lowers the land
