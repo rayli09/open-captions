@@ -151,6 +151,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [written-inside-the-ring](written-inside-the-ring.html) | A launch film for a ring that keeps one sentence, engraved inside where only you look: it lies on a wash basin beside a green soap and says "Don't mention the boat"; its full stop is a small green ball that rolls the old letters flat and writes the next line; the soap gets thinner, which is the clock; and at the end a second, larger ring answers, since size 62 has room for a comma; metal, water, soap and the light thrown by the ring are traced; the page makes its own sound; needs no footage |
 | [knows-what-time-it-is](knows-what-time-it-is.html) | A launch film for a lamp that takes over from the sun: one mint-green room, one day in seven seconds, and a cat that moves with the patch of sunlight; at seven in the evening the window has long been black, the patch lies on the floor as before, and the cat has not noticed; at eleven the lamp goes off and two eyes open; needs no footage; the page makes its own sound |
 | [it-cannot-do-that](it-cannot-do-that.html) | A launch film for a writing machine that is praised for what it lacks: on a ferry bench in the sun, keynote words ask "Mail?" along a side with no sockets, "Notifications?" at a corner with no lamp, and each time its screen of electronic ink is wiped and answers "It cannot do that."; to "Dark mode?" it says "It is dark at night." and shuts; meanwhile somebody writes on it, a gull's shadow reads along, and when the page is whole the writer has a question too: "Can you make it any good?" "It cannot do that. You did."; needs no footage; the page makes its own sound |
+| [kept-like-flowers](kept-like-flowers.html) | A launch film, upright, for a tool that keeps what one finds on the web, as a herbarium: a recipe grows a flower with a step on every petal, is picked with its links as roots, pressed, strapped down and labelled "Looking for: a dentist"; a sentence is a long grass, a chair too dear has gone to seed, a map is a leaf; years later a poppy of four sunsets falls out of the album onto a page that says "Not found."; the plants are painted once and lit in one pass; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -457,6 +458,9 @@ Small pieces that work in any design.
 - From a thing to its shadow in one move: the focus goes to the wall first, the thing goes soft and leaves, and
   distances and widths are moved as logarithms, so a pull back from a page of figures has an even speed:
   `your-year-from-the-side`, `camera`.
+- A camera that travels over print and shadow blinks more than three times a second in `check`. Keep the carried
+  thing still in the picture, open the lens as it rises, and let a small cloud take the window's bars away for
+  the journey: `kept-like-flowers`, `VIEW`, `lensAt`, `cloud`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -603,6 +607,9 @@ Small pieces that work in any design.
 - A pen that writes any typeface, stroke by stroke: each letter is flooded from its first corner as water would
   run through it, and the pen rides on the front of the flood: `written-inside-the-ring`, `engraved` (`path`)
   and `pen`.
+- A word inside a thing and not on it: petals and leaves are drawn in their own terms, along and across, so
+  words, pictures and creases bend with them, and a stalk writes a whole sentence before it comes into ear:
+  `kept-like-flowers`, `petal`, `words`, `grass`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -1071,6 +1078,10 @@ Small pieces that work in any design.
   and `shade`.
 - A visitor who is only a shadow: a flat drawing falls undistorted on one plane, wherever that stands, and runs
   on from there along the sun over everything else: `it-cannot-do-that`, `gull`, `gullZ` and `leaf`.
+- Flat things that are not flat: every plant is painted twice at once, what it lets through (multiplied) and how
+  high it stands (the higher wins), so petals darken over each other, print shows through them and raking light
+  finds every vein: `kept-like-flowers`, `plate`, `petal`, `leaf`; the pass that lights up to six of them, with
+  shadows coloured by the petals: `LIGHT`, `above`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
