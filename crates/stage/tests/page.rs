@@ -679,6 +679,14 @@ fn mistakes_reach_the_author() {
     let faults = page.faults().join("\n");
     assert!(faults.contains("missing file: /nope.png"), "{faults}");
     assert!(faults.contains("missing is not defined"), "{faults}");
+
+    // Pictures of a page whose script stopped would show what nobody meant.
+    std::fs::write(stage.dir.join("index.html"), "<p>Hi</p><script>missing()</script>").unwrap();
+    let told = open_captions_stage::page::frames(&stage, "index.html", &[3], Shutter::OFF, |_, _| {
+        panic!("drawn all the same")
+    });
+    let told = told.unwrap_err();
+    assert!(told.contains("broken") && told.contains("missing is not defined"), "{told}");
 }
 
 #[test]

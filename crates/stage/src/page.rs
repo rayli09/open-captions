@@ -201,7 +201,8 @@ impl Page {
 }
 
 /// Draws these frames, with several Chromes sharing the work, and gives them in
-/// this order. Returns the page's faults and what it wrote to the console.
+/// this order. Returns the page's faults and what it wrote to the console. A page that is
+/// broken from the start is not drawn.
 pub fn frames(
     stage: &Stage,
     name: &str,
@@ -214,7 +215,13 @@ pub fn frames(
         stage,
         frames,
         1,
-        |footage| Page::on(stage, name, footage),
+        |footage| {
+            let mut page = Page::on(stage, name, footage)?;
+            match page.faults() {
+                faults if faults.is_empty() => Ok(page),
+                faults => Err(broken(&faults)),
+            }
+        },
         |page, frame| {
             let start = Instant::now();
             let shot = page.frame(frame, shutter)?;

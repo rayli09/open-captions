@@ -262,7 +262,8 @@ pub enum Tools {
     /// Text the page holds is found by itself. Words on a canvas are measured when they
     /// are drawn inside stage.says(words, draw); a number that runs is one text. Faces are
     /// looked for in the finished picture, on a Mac. Text that waits to be said has
-    /// that contrast told apart.
+    /// that contrast told apart. Contrast is with what is right around the letters, their own
+    /// glow included.
     ///
     /// Flashes are counted in every frame, footage and all, as WCAG 2.3.1 has it: light that
     /// comes and goes, or a strong red, over more than a quarter of what the eye takes in at

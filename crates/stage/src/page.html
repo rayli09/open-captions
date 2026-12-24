@@ -97,10 +97,12 @@
                                  music.start(2);
                                Quieter under a word, soon enough to be out of its way:
                                  level.gain.setTargetAtTime(.2, word.start - .1, .05);
-                               `render shot sound.wav` gives the sound alone, for `hear`
+                               `render shot sound.wav` gives the sound alone, for `hear`,
+                               and is the quick way to find out that a score fails
 
   Frames are drawn out of order, by several browsers: work everything out from t.
-  Math.random gives the same numbers for the same frame.
+  Math.random gives the same numbers for the same frame, and performance.now() and
+  Date.now() tell the clip's time: how long a picture takes to draw, `see` says.
   CSS animations run on the clip's time: animation-delay: 1.2s starts at 1.2 s.
   var(--time) holds the time in seconds. console.log is shown by `see`.
   Motion blur opens at the frame's time: start words on whole frames,
