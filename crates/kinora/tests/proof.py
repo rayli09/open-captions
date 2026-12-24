@@ -192,7 +192,16 @@ def video(kinora):
         out = WORK / f"video-{name}.mp4"; out.unlink(missing_ok=True); done = run(kinora, stage(f"video-{name}", page, 10), out); left = [p.name for p in WORK.glob(f"video-{name}*.mp4")]
         if told is None and (done.returncode or left != [out.name]): wrong.append(f"video {name}: not written: {done.stderr[-200:]}")
         if told and (not done.returncode or left or told not in done.stderr): wrong.append(f"video {name}: code {done.returncode}, left {left}, said: {done.stderr[-200:]}")
-    print(f"video: 4 tried; {len(wrong)} wrong"); [print("  " + w) for w in wrong]
+    # Shared among several, a video is the same to the last bit: 150 pictures, in order, no trace of the pieces.
+    page = """<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff; }</style><canvas id="c" width="480" height="270"></canvas><script>
+    const g = document.getElementById("c").getContext("2d"); stage.draw((t) => { g.reset(); g.fillStyle = `hsl(${t * 90} 80% 40%)`; g.fillRect(t * 60, 20, 90, 60); g.font = "80px Helvetica"; g.fillText(String(stage.frame), 100, 200); });</script>"""
+    folder, seen = stage("video-shared", page, 150), {}
+    for hands in (1, 3):
+        out = WORK / f"video-shared-{hands}.mp4"; out.unlink(missing_ok=True); done = run(kinora, folder, out, "--hands", hands)
+        seen[hands] = run("ffmpeg", "-v", "error", "-i", out, "-map", "0:v", "-f", "framemd5", "-").stdout; many = len([l for l in seen[hands].splitlines() if l[:1] != "#"])
+        if done.returncode or many != 150 or out.with_suffix(".part").exists(): wrong.append(f"video by {hands}: code {done.returncode}, {many} pictures, {done.stderr[-200:]}")
+    if seen[1] != seen[3]: wrong.append("video: shared among three it comes out otherwise than by one")
+    print(f"video: 6 tried; {len(wrong)} wrong"); [print("  " + w) for w in wrong]
     return wrong
 
 # ---- Do the tests bite? ----

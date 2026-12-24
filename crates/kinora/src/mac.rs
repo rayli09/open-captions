@@ -18,6 +18,7 @@ unsafe extern "C" {
     fn mac_fetch(id: u32, w: i32, h: i32, out: *mut u8);
     fn mac_video(path: *const u8, n: usize, w: u32, h: u32, fps: f64) -> i32;
     fn mac_show(frame: i64, shown: u32) -> i32;
+    fn mac_full();
     fn mac_gather(shown: u32, before: u32);
     fn mac_share(many: u32) -> u32;
     fn mac_finish(times: *mut f64, n: usize) -> i32;
@@ -97,6 +98,8 @@ pub fn draw(time: f64) -> Result<u32, Failed> {
     check(unsafe { mac_draw(time, from_mut(&mut canvas)) }).map(|_| canvas)
 }
 
+/// The piece of video opened last has all its frames; the next may be opened at once.
+pub fn full() { unsafe { mac_full() } }
 /// Opens a video, or a folder of pictures if the path does not end in .mp4.
 pub fn video(path: &str, about: &About) -> Result<(), Failed> {
     check(unsafe { mac_video(path.as_ptr(), path.len(), about.width, about.height, about.fps) }).map(drop)

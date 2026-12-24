@@ -73,17 +73,55 @@ fixes came after most of them. `pages` (the three films on every frame) was last
 ## Speed
 
 No table yet: the race against `oc render` is on hold until the work below is done, by the user's word: "do the optimizations first".
-Known so far, all at loads of 5 to 30:
-- Light pages (two-inks, second-draft) are held by the Mac's video encoder, 300 to 400 frames a second at 1920x1080.
-- Heavy shader pages are held by the graphics chip. One second of let-the-light-in took 14.8 and 13.5 s here, 18.5 and 18.2 s with `oc render`: hardly sooner.
-- Pages heavy in HTML are held by the page's script, on one core.
 
-**Next, each one tested, committed and measured on short pieces before the next:**
-1. Profile two or three heavy pages.
-2. Do not draw or encode a frame that is the same as the one before.
-3. A second render of an edited page redoes only the pieces that changed.
-4. Inside a frame, keep what did not change.
-5. Start-up, shader compiling, copies and waits.
-6. A plan for several videos at once.
+### Where a frame's time goes
+
+Measured 24 December on one or two seconds from 40 % into each page, loads 4 to 12. Every fifth or sixth page by name, and a few known heavy ones.
+"Reuse at most": time in passes whose commands were the same as in the frame before; what they read may still have changed, so the true share is lower.
+
+| page | a frame | page's own script | WebGL and the chip | reuse at most |
+|---|---|---|---|---|
+| everything-but-the-bird | 960 ms | 5 | 955 | 32 |
+| let-the-light-in | 465 | 30 | 435 | 28 |
+| candle-clock | 194 | 0 | 193 | 0 |
+| herein-is-the-api | 114 | 100 | 14 | 2 |
+| pop-up-book | 112 | 22 | 90 | 15 |
+| in-the-tunnel | 103 | 3 | 101 | 8 |
+| your-turn | 94 | 9 | 85 | 14 |
+| not-in-the-script | 83 | 3 | 80 | 18 |
+| last-two-here | 74 | 1 | 73 | 0 |
+| one-breath | 74 | 6 | 68 | 16 |
+| marker-notes | 60 | 56 | 4 | 4 |
+| the-fan-in-the-basement | 51 | 42 | 9 | 0 |
+| all-this-for-a-button | 38 | 1 | 37 | 0 |
+| one-valley, if-in-life, lit-by-sound | 30 to 36 | 0 to 6 | 29 to 31 | 0 |
+
+What this says:
+- **Most heavy pages wait for the chip, and it does the same work under Chrome.** Kinora cannot make those much sooner without drawing something else.
+  Several processes do not help there either: candle-clock took 12 s with one, two or four.
+- **Whole frames seldom repeat.** Of 27 pages 22 had none; second-draft had 57 %, two-inks 59 %, open-secret 21 %, one-dot 13 %, the-fan-in-the-basement 6 %. Grain and light change every frame.
+  Those with many are held by the encoder, which takes as long for a repeated picture.
+- **Reuse inside a frame** could save a fifth at the very most, and nothing on half of the pages.
+- **The script of a page runs on one core**, so pages held by it gain from several processes.
+- **The largest gain for daily work is not to draw again what an edit did not touch.**
+
+### Done
+
+**Pieces, shared among processes** (`--hands`, 3 unless said otherwise). A video is made in pieces of 60 frames that each stand alone, as `oc` makes it, and joined by ffmpeg.
+The Mac's encoder may no longer look ahead: with that it gave other pictures each time when several encoded at once. Without, files are a tenth smaller at the same or
+better likeness (second-draft 53.7 dB before 53.6, visual-evidence 45.2 and 45.2, one-valley 38.3 and 38.2), and one or three processes give the same video to the last bit.
+
+| seconds for | before | 1 | 2 | 3 |
+|---|---|---|---|---|
+| marker-notes, 6 s of video | - | 8.9 | 6.4 | 5.1 |
+| pop-up-book, 5 s | - | 11.1 | 5.8 | 5.8 |
+| second-draft, 20 s | 4.2 | 3.5 | 2.3 | 3.0 to 3.5 |
+| candle-clock, let-the-light-in | - | no gain, the chip is the limit | | |
+
+**Next:**
+1. A second render of an edited page redoes only the pieces that changed.
+2. Start-up, shader compiling, copies and waits.
+3. Repeated frames and reuse inside a frame, if there is a gain left in them.
+4. A plan for several videos at once.
 
 Then the finished video of every page, the rest of the sound, and the table.

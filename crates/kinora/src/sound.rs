@@ -920,7 +920,10 @@ pub fn pack(clip: Option<&str>, wav: Option<Vec<u8>>, from: f64, length: f64, ou
     if let (Some(wav), Some(mut into)) = (wav, child.stdin.take()) { drop(into.write_all(&wav)); }
     child.wait().is_ok_and(|s| s.success())
 }
-/// Picture and sound into one file, both as they are.
-pub fn join(video: &str, sound: &str, out: &str) -> bool {
-    Command::new("ffmpeg").args(["-y", "-v", "error", "-nostdin", "-i", video, "-i", sound, "-map", "0:v", "-map", "1:a", "-c", "copy", "-movflags", "+faststart", out]).status().is_ok_and(|s| s.success())
+/// The pieces that a list for ffmpeg names, and the sound, into one file, all as they are.
+pub fn join(list: &str, sound: Option<&str>, out: &str) -> bool {
+    let mut ffmpeg = Command::new("ffmpeg");
+    ffmpeg.args(["-y", "-v", "error", "-nostdin", "-f", "concat", "-safe", "0", "-i", list]);
+    if let Some(sound) = sound { ffmpeg.args(["-i", sound, "-map", "0:v", "-map", "1:a"]); }
+    ffmpeg.args(["-c", "copy", "-video_track_timescale", "90000", "-movflags", "+faststart", out]).status().is_ok_and(|s| s.success())
 }

@@ -1,4 +1,4 @@
-//! kinora STAGE OUT [STAGE_JS [EVERY]]: draws a stage to OUT, a .mp4 or a folder of pictures, of every frame or of every so many.
+//! kinora STAGE OUT: draws a stage to OUT, a .mp4 or a folder of pictures. How else to ask is in HOW.
 //! A video is refused if anything the page does lies outside src/proven.json. A folder of pictures is for tests: what would be
 //! refused is told, as lines that begin with "refused", and drawn all the same.
 
@@ -6,7 +6,7 @@ mod mac;
 mod skia;
 mod sound;
 
-use std::{cell::RefCell, time::{Duration, Instant}};
+use std::{cell::RefCell, io::{Read, Write}, os::fd::FromRawFd, ops::Range, process::{Child, Command}, time::{Duration, Instant}};
 
 /// Skia and what it has done so far. The page calls it while it draws, as often as it has to.
 #[derive(Default)]
@@ -125,8 +125,8 @@ extern "C" fn kinora_voice(out: *mut *const u8) -> usize {
 struct Track { file: String, part: (f64, f64), packing: Option<std::thread::JoinHandle<bool>>, waits: bool }
 impl Track {
     /// part: from this second of the stage on, and so long.
-    fn new(video: &str, part: (f64, f64)) -> Result<Self, mac::Failed> {
-        let mut t = Self { file: format!("{video}.m4a"), part, packing: None, waits: false };
+    fn new(file: String, part: (f64, f64)) -> Result<Self, mac::Failed> {
+        let mut t = Self { file, part, packing: None, waits: false };
         let score = mac::score(true)?;
         t.take(score);
         Ok(t)
@@ -149,17 +149,10 @@ impl Track {
         if let Some(made) = made { let score = mac::sounded(made.join().map_err(|_| mac::Failed)?)?; self.take(score); }
         Ok(())
     }
-    /// Puts it into the finished video.
-    fn join(mut self, video: &str) -> Result<(), mac::Failed> {
+    /// Its file, once it is packed; none for a video without sound.
+    fn packed(mut self) -> Result<Option<String>, mac::Failed> {
         self.look(true)?;
-        let Some(packing) = self.packing else { return Ok(()) };
-        if packing.join().unwrap_or(false) {
-            let whole = format!("{video}.whole.mp4");
-            let done = sound::join(video, &self.file, &whole) && std::fs::rename(&whole, video).is_ok();
-            drop(std::fs::remove_file(&self.file));
-            if !done { drop(std::fs::remove_file(&whole)); eprintln!("ffmpeg could not join picture and sound"); return Err(mac::Failed); }
-        }
-        Ok(())
+        Ok(self.packing.is_some_and(|p| p.join().unwrap_or(false)).then_some(self.file))
     }
 }
 
@@ -167,11 +160,11 @@ impl Track {
 fn draw(time: f64) -> Result<u32, mac::Failed> { DRAWING.with_borrow_mut(|d| d.skia.as_mut().unwrap().turn()); mac::draw(time) }
 
 /// What is asked for: every so many of the frames from one second on, for so many seconds, their motion blurred by a shutter that is open so many
-/// degrees of a frame's 360 and looks so often.
-struct Ask { stage: String, out: String, stage_js: String, every: u32, from: f64, length: f64, shutter: f64, samples: u32 }
+/// degrees of a frame's 360 and looks so often. hands: how many processes share a video; hand: this is one that was called to help.
+struct Ask { stage: String, out: String, stage_js: String, every: u32, from: f64, length: f64, shutter: f64, samples: u32, hands: u32, hand: bool }
 
-fn run(ask: &Ask, out: &str) -> Result<(), mac::Failed> {
-    let Ask { stage, stage_js, .. } = ask;
+fn run(ask: &Ask) -> Result<(), mac::Failed> {
+    let Ask { stage, stage_js, out, .. } = ask;
     let start = Instant::now();
     let stage_js = std::fs::read_to_string(stage_js).map_err(|e| { eprintln!("{stage_js}: {e}"); mac::Failed })?;
     let (device, queue) = mac::gpu(include_str!("planes.metal"))?;
@@ -189,54 +182,112 @@ fn run(ask: &Ask, out: &str) -> Result<(), mac::Failed> {
         eprintln!("the page's sound {} ms", t.elapsed().as_millis());
         return std::fs::write(out, made).map_err(|e| { eprintln!("{out}: {e}"); mac::Failed });
     }
-    let mut track = if out.ends_with(".mp4") { Some(Track::new(out, (f64::from(first) / about.fps, part.len() as f64 / about.fps))?) } else { None };
-    mac::video(out, &about)?;
     let ready = start.elapsed();
-    let (mut page, mut show) = (Duration::ZERO, Duration::ZERO);
-    let film = out.ends_with(".mp4");
-    let (open, samples) = ((ask.shutter / 360.).clamp(0., 1.) / about.fps, if ask.shutter > 0. { ask.samples.max(1) } else { 1 });
-    for f in part.clone().step_by(ask.every as usize) {
-        let t = Instant::now();
-        let at = f64::from(f) / about.fps;
-        let mut shown = draw(at)?;
-        if samples > 1 {
-            mac::gather(shown, 0);
-            for k in 1..samples { mac::gather(draw(at + open / f64::from(samples) * f64::from(k))?, k); }
-            shown = mac::share(samples);
-        }
-        page += t.elapsed();
-        let t = Instant::now();
-        mac::show(if film { f - first } else { f }, shown)?;
-        show += t.elapsed();
-        if let Some(t) = &mut track { t.look(false)?; }
+    let mut spent = Spent::default();
+    // Not std's stdin, which would take numbers ahead that are for others.
+    let mut numbers = std::mem::ManuallyDrop::new(unsafe { std::fs::File::from_raw_fd(0) });
+    if ask.hand { return pieces(ask, &about, &part, &mut *numbers, &mut None, &mut spent).and_then(|()| mac::finish()).map(drop); }
+    if let Some(name) = out.strip_suffix(".mp4") { film(ask, &about, &part, name, &mut spent)?; } else {
+        mac::video(out, &about)?;
+        for f in part.clone().step_by(ask.every as usize) { frame(ask, &about, f, f, &mut spent)?; }
+        spent.last = mac::finish()?;
     }
-    let [waiting, writer, tail] = mac::finish()?.map(Duration::from_secs_f64);
-    let t = Instant::now();
-    if let Some(track) = track { track.join(out)?; }
-    let joining = t.elapsed();
+    let [waiting, writer, tail] = spent.last.map(Duration::from_secs_f64);
     DRAWING.with_borrow(|d| {
-        for (name, time) in [("getting ready", ready), ("page's script", page.saturating_sub(d.reading)), ("reading for Skia", d.reading), ("handing to the chip", show), ("  of that, Skia", d.handing), ("  of that, waiting", waiting), ("tail of the video", tail), ("writer's queue", writer), ("waiting for the sound", joining), ("whole", start.elapsed())] {
-            eprintln!("{name:20} {:6} ms", time.as_millis());
+        for (name, time) in [("getting ready", ready), ("page's script", spent.page.saturating_sub(d.reading)), ("reading for Skia", d.reading), ("handing to the chip", spent.show), ("  of that, Skia", d.handing), ("  of that, waiting", waiting), ("tail of the video", tail), ("writer's queue", writer), ("waiting for the others", spent.others), ("joining", spent.joining), ("whole", start.elapsed())] {
+            eprintln!("{name:22} {:6} ms", time.as_millis());
         }
-        eprintln!("{} frames", part.len());
+        eprintln!("{} frames, {} of them here", part.len(), spent.frames);
     });
     Ok(())
 }
 
-/// A video gets its name only once all of it is drawn and nothing in it was refused; until then an older one stays as it is.
-fn finished(ask: &Ask) -> bool {
-    let out = &ask.out;
-    let Some(name) = out.strip_suffix(".mp4") else { return run(ask, out).is_ok() };
-    let part = format!("{name}.part.mp4");
-    let done = run(ask, &part).is_ok() && std::fs::rename(&part, out).map_err(|e| eprintln!("{out}: {e}")).is_ok();
-    if !done { drop(std::fs::remove_file(&part)); }
-    done
+/// Where the time went, in this process.
+#[derive(Default)]
+struct Spent { page: Duration, show: Duration, others: Duration, joining: Duration, last: [f64; 3], frames: u32 }
+
+/// One frame of the page, as number `at` of what is written.
+fn frame(ask: &Ask, about: &mac::About, f: u32, at: u32, spent: &mut Spent) -> Result<(), mac::Failed> {
+    let (open, samples) = ((ask.shutter / 360.).clamp(0., 1.) / about.fps, if ask.shutter > 0. { ask.samples.max(1) } else { 1 });
+    let t = Instant::now();
+    let time = f64::from(f) / about.fps;
+    let mut shown = draw(time)?;
+    if samples > 1 {
+        mac::gather(shown, 0);
+        for k in 1..samples { mac::gather(draw(time + open / f64::from(samples) * f64::from(k))?, k); }
+        shown = mac::share(samples);
+    }
+    spent.page += t.elapsed();
+    let t = Instant::now();
+    mac::show(at, shown)?;
+    spent.show += t.elapsed();
+    spent.frames += 1;
+    Ok(())
 }
 
-const HOW: &str = "kinora STAGE OUT.mp4|OUT.wav|FOLDER [--from SECONDS] [--for SECONDS] [--shutter DEGREES] [--samples 12] [--every 1] [--stage-js FILE]";
+/// A video is made in pieces of so many frames, each complete in itself; `oc` shares them out by as many.
+const PIECE: u32 = 60;
+fn piece(folder: &str, n: u32) -> String { format!("{folder}/{n:05}.mp4") }
+/// Makes the pieces whose numbers come out of `numbers`, which several processes read from, until there are none left.
+fn pieces(ask: &Ask, about: &mac::About, part: &Range<u32>, numbers: &mut impl Read, track: &mut Option<Track>, spent: &mut Spent) -> Result<(), mac::Failed> {
+    let (folder, mut number) = (ask.out.strip_suffix(".mp4").map_or(ask.out.clone(), |n| format!("{n}.part")), [0; 4]);
+    while numbers.read_exact(&mut number).is_ok() {
+        // Whoever shared the work out is gone.
+        if ask.hand && std::os::unix::process::parent_id() == 1 { return Err(mac::Failed); }
+        let n = u32::from_le_bytes(number);
+        mac::video(&piece(&folder, n), about)?;
+        for f in (part.start + n * PIECE..part.end).take(PIECE as usize) {
+            frame(ask, about, f, f - part.start - n * PIECE, spent)?;
+            if let Some(t) = track { t.look(false)?; }
+        }
+        mac::full();
+    }
+    Ok(())
+}
+
+/// The whole video, by several processes at once: a page's script runs on one core only. It gets its name only once all of it is drawn and nothing in it was refused;
+/// until then an older one stays as it is.
+fn film(ask: &Ask, about: &mac::About, part: &Range<u32>, name: &str, spent: &mut Spent) -> Result<(), mac::Failed> {
+    let told = |what: &str| { let what = what.to_string(); move |e: std::io::Error| { eprintln!("{what}: {e}"); mac::Failed } };
+    let (folder, count) = (format!("{name}.part"), (part.len() as u32).div_ceil(PIECE));
+    let clean = || { for f in (0..count).map(|n| piece(&folder, n)).chain(["sound.m4a", "list.txt", "whole.mp4"].map(|f| format!("{folder}/{f}"))) { drop(std::fs::remove_file(f)); } drop(std::fs::remove_dir(&folder)); };
+    std::fs::create_dir_all(&folder).map_err(told(&folder))?;
+    let (mut numbers, mut give) = std::io::pipe().map_err(told("pipe"))?;
+    let hands = ask.hands.min(count).saturating_sub(1);
+    // More numbers than a pipe holds would never fit in before somebody reads.
+    let giving = std::thread::spawn(move || { for n in 0..count { if give.write_all(&n.to_le_bytes()).is_err() { return; } } });
+    let mut others: Vec<Child> = vec![];
+    let made = (|| {
+        for _ in 0..hands {
+            others.push(Command::new(std::env::current_exe().map_err(told("kinora"))?).args([&ask.stage, &folder, "--hand", "1", "--stage-js", &ask.stage_js]).args(["--from", &ask.from.to_string(), "--for", &ask.length.to_string()])
+                .args(["--shutter", &ask.shutter.to_string(), "--samples", &ask.samples.to_string()]).stdin(numbers.try_clone().map_err(told("pipe"))?).spawn().map_err(told("another kinora"))?);
+        }
+        let mut track = Some(Track::new(format!("{folder}/sound.m4a"), (f64::from(part.start) / about.fps, part.len() as f64 / about.fps))?);
+        pieces(ask, about, part, &mut numbers, &mut track, spent)?;
+        spent.last = mac::finish()?;
+        let t = Instant::now();
+        for o in &mut others { if !o.wait().is_ok_and(|s| s.success()) { return Err(mac::Failed); } }
+        spent.others = t.elapsed();
+        let t = Instant::now();
+        let sound = track.take().unwrap().packed()?;
+        let list: String = (0..count).map(|n| format!("file '{n:05}.mp4'\nduration {:.6}\n", f64::from(PIECE.min(part.len() as u32 - n * PIECE)) / about.fps)).collect();
+        let (listed, whole) = (format!("{folder}/list.txt"), format!("{folder}/whole.mp4"));
+        std::fs::write(&listed, list).map_err(told(&listed))?;
+        if !sound::join(&listed, sound.as_deref(), &whole) { eprintln!("ffmpeg could not join the pieces"); return Err(mac::Failed); }
+        std::fs::rename(&whole, &ask.out).map_err(told(&ask.out))?;
+        spent.joining = t.elapsed();
+        Ok(())
+    })();
+    if made.is_err() { for o in &mut others { drop(o.kill()); drop(o.wait()); } }
+    drop(numbers); drop(giving.join());
+    clean();
+    made
+}
+
+const HOW: &str = "kinora STAGE OUT.mp4|OUT.wav|FOLDER [--from SECONDS] [--for SECONDS] [--shutter DEGREES] [--samples 12] [--every 1] [--hands 3] [--stage-js FILE]";
 fn asked() -> Option<Ask> {
     let mut words = std::env::args().skip(1);
-    let mut ask = Ask { stage: words.next()?, out: words.next()?, stage_js: concat!(env!("CARGO_MANIFEST_DIR"), "/../stage/src/stage.js").into(), every: 1, from: 0., length: f64::INFINITY, shutter: 0., samples: 12 };
+    let mut ask = Ask { stage: words.next()?, out: words.next()?, stage_js: concat!(env!("CARGO_MANIFEST_DIR"), "/../stage/src/stage.js").into(), every: 1, from: 0., length: f64::INFINITY, shutter: 0., samples: 12, hands: 3, hand: false };
     while let Some(name) = words.next() {
         let value = words.next()?;
         match name.as_str() {
@@ -245,6 +296,8 @@ fn asked() -> Option<Ask> {
             "--shutter" => ask.shutter = value.parse().ok()?,
             "--samples" => ask.samples = value.parse().ok()?,
             "--every" => ask.every = value.parse().ok().filter(|n| *n > 0)?,
+            "--hands" => ask.hands = value.parse().ok().filter(|n| *n > 0)?,
+            "--hand" => ask.hand = true,
             "--stage-js" => ask.stage_js = value,
             _ => return None,
         }
@@ -254,7 +307,7 @@ fn asked() -> Option<Ask> {
 
 fn main() {
     let Some(ask) = asked() else { eprintln!("{HOW}"); std::process::exit(2) };
-    let done = finished(&ask);
+    let done = run(&ask).is_ok();
     // At once: threads that still read footage or hold Skia's things need not be taken down one by one.
     unsafe { mac::_exit(i32::from(!done)) }
 }

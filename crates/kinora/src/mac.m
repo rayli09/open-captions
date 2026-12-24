@@ -1,6 +1,7 @@
 // What macOS only offers through Objective-C or blocks, behind plain C calls for Rust:
 // JavaScriptCore, Core Text, Metal and VideoToolbox. No drawing decisions are made here.
 #import "mac.h"
+#import <VideoToolbox/VideoToolbox.h>
 #import <AVFoundation/AVFoundation.h>
 #import <CoreText/CoreText.h>
 #import <ImageIO/ImageIO.h>
@@ -409,17 +410,18 @@ int mac_gpu(const uint8_t *source, size_t n, void **device, void **line) { @auto
 static AVAssetWriter *writer; static AVAssetWriterInput *track; static AVAssetWriterInputPixelBufferAdaptor *into; static CVMetalTextureCacheRef cache;
 static dispatch_queue_t order; static double write_time;
 int mac_video(const uint8_t *path, size_t n, uint32_t w, uint32_t h, double fps) { @autoreleasepool {
-  NSString *out = text(path, n); fps_ = fps; order = dispatch_queue_create("frames", DISPATCH_QUEUE_SERIAL);
+  NSString *out = text(path, n); fps_ = fps; if (!order) order = dispatch_queue_create("frames", DISPATCH_QUEUE_SERIAL);
   if (![out.pathExtension isEqual:@"mp4"]) { stills = out; [NSFileManager.defaultManager createDirectoryAtPath:out withIntermediateDirectories:YES attributes:nil error:nil]; return 0; }
   NSURL *url = [NSURL fileURLWithPath:out]; [NSFileManager.defaultManager removeItemAtURL:url error:nil];
   NSError *e; writer = [AVAssetWriter assetWriterWithURL:url fileType:AVFileTypeMPEG4 error:&e]; if (!writer) return wrong(e.description);
   track = [AVAssetWriterInput assetWriterInputWithMediaType:AVMediaTypeVideo outputSettings:@{AVVideoCodecKey: AVVideoCodecTypeH264, AVVideoWidthKey: @(w), AVVideoHeightKey: @(h),
     AVVideoColorPropertiesKey: @{AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2, AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2, AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2},
-    AVVideoCompressionPropertiesKey: @{AVVideoQualityKey: @.73, AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel, AVVideoAllowFrameReorderingKey: @NO, AVVideoExpectedSourceFrameRateKey: @(fps)}}];
+    AVVideoCompressionPropertiesKey: @{AVVideoQualityKey: @.73, (id)kVTCompressionPropertyKey_SuggestedLookAheadFrameCount: @0 /* else the same pictures come out otherwise each time others encode too, and larger */, AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel, AVVideoAllowFrameReorderingKey: @NO, AVVideoExpectedSourceFrameRateKey: @(fps)}}];
   track.expectsMediaDataInRealTime = NO; track.mediaTimeScale = 90000;
   into = [AVAssetWriterInputPixelBufferAdaptor assetWriterInputPixelBufferAdaptorWithAssetWriterInput:track sourcePixelBufferAttributes:@{(id)kCVPixelBufferPixelFormatTypeKey: @(kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange), (id)kCVPixelBufferWidthKey: @(w), (id)kCVPixelBufferHeightKey: @(h), (id)kCVPixelBufferIOSurfacePropertiesKey: @{}, (id)kCVPixelBufferMetalCompatibilityKey: @YES}];
   [writer addInput:track]; if (![writer startWriting]) return wrong(writer.error.description); [writer startSessionAtSourceTime:kCMTimeZero];
-  CVMetalTextureCacheCreate(NULL, NULL, gpu, NULL, &cache); return 0;
+  if (!cache) CVMetalTextureCacheCreate(NULL, NULL, gpu, NULL, &cache);
+  return 0;
 } }
 static dispatch_group_t saving; static dispatch_semaphore_t hands;   // pictures are packed by several hands at once
 static void save(uint32_t number, NSString *path) {
@@ -501,17 +503,23 @@ int mac_show(int64_t frame, uint32_t shown) { @autoreleasepool {
   if (CVPixelBufferPoolCreatePixelBuffer(NULL, into.pixelBufferPool, &image)) return wrong(@"no room for a frame of video"); size_t w = CVPixelBufferGetWidth(image), h = CVPixelBufferGetHeight(image);
   CVMetalTextureCacheCreateTextureFromImage(NULL, cache, image, NULL, MTLPixelFormatR8Unorm, w, h, 0, &light); CVMetalTextureCacheCreateTextureFromImage(NULL, cache, image, NULL, MTLPixelFormatRG8Unorm, w / 2, h / 2, 1, &tint);
   id<MTLComputeCommandEncoder> c = [mine computeCommandEncoder]; [c setComputePipelineState:plane_way]; [c setTexture:made atIndex:0]; [c setTexture:CVMetalTextureGetTexture(light) atIndex:1]; [c setTexture:CVMetalTextureGetTexture(tint) atIndex:2]; [c dispatchThreads:MTLSizeMake(w / 2, h / 2, 1) threadsPerThreadgroup:MTLSizeMake(32, 8, 1)]; [c endEncoding];
-  close_(mine, YES);
+  close_(mine, YES); AVAssetWriter *film = writer; AVAssetWriterInput *line = track; AVAssetWriterInputPixelBufferAdaptor *end = into;   // the next piece may begin before this frame is written
   dispatch_async(order, ^{ @autoreleasepool {
-    [mine waitUntilCompleted]; double t = mac_now(); while (!track.readyForMoreMediaData) usleep(200);
-    if (![into appendPixelBuffer:image withPresentationTime:CMTimeMakeWithSeconds(frame / fps_, 90000)]) { wrong(writer.error.description); failed = 1; }
+    [mine waitUntilCompleted]; double t = mac_now(); while (!line.readyForMoreMediaData && film.status == AVAssetWriterStatusWriting) usleep(200);
+    if (![end appendPixelBuffer:image withPresentationTime:CMTimeMakeWithSeconds(frame / fps_, 90000)]) { wrong(film.error.description); failed = 1; }
     write_time += mac_now() - t; CFRelease(light); CFRelease(tint); CVPixelBufferRelease(image);
   } });
   return failed ? wrong(@"a frame failed") : 0;
 } }
+// The piece of video begun last is full; nobody waits for it but mac_finish.
+static dispatch_group_t closing;
+void mac_full(void) {
+  if (!closing) closing = dispatch_group_create(); AVAssetWriter *film = writer; AVAssetWriterInput *line = track; writer = nil; dispatch_group_enter(closing);
+  dispatch_async(order, ^{ [line markAsFinished]; [film finishWritingWithCompletionHandler:^{ if (film.status != AVAssetWriterStatusCompleted) { wrong(film.error.description); failed = 1; } dispatch_group_leave(closing); }]; });
+}
 // times: waiting for a free slot, the writer's queue, the last frames of video.
 int mac_finish(double *times, size_t n) {
-  double t = mac_now(); dispatch_sync(order, ^{}); if (saving) dispatch_group_wait(saving, DISPATCH_TIME_FOREVER);
-  if (writer) { [track markAsFinished]; dispatch_semaphore_t done = dispatch_semaphore_create(0); [writer finishWritingWithCompletionHandler:^{ dispatch_semaphore_signal(done); }]; dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER); if (writer.status != AVAssetWriterStatusCompleted) return wrong(writer.error.description); }
+  double t = mac_now(); if (order) dispatch_sync(order, ^{}); if (saving) dispatch_group_wait(saving, DISPATCH_TIME_FOREVER);
+  if (closing) dispatch_group_wait(closing, DISPATCH_TIME_FOREVER);
   times[0] = wait_time; times[1] = write_time; times[2] = mac_now() - t; return failed ? -1 : 0;
 }
