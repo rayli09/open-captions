@@ -67,6 +67,9 @@ oc check shot                                 # can people read it, and is it on
 oc render shot out.mp4 --shutter 180          # finished video, with motion blur (slower)
 ```
 
+No footage at all? `oc stage shot --size 1920x1080 --length 20 --fps 30` starts from nothing, for
+films a page draws from first to last. `play`, `see`, `check` and `render` work the same.
+
 Cutting comes first: `oc cut cut.json clip.mp4` trims, reorders and joins clips and stills from a
 short list, slower or faster and with dissolves where you want them, and moves the word times
 along. Music and sound effects go in the page, timed like everything else.

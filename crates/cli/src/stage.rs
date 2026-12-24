@@ -74,14 +74,26 @@ pub enum Tools {
         #[arg(long, value_parser = size)]
         size: Option<(u32, u32)>,
     },
-    /// Clip + words JSON -> a folder with frames, word times and a web page
+    /// A clip, or nothing, + words JSON -> a folder with frames, word times and a web page
+    ///
+    /// Without a clip it is for films made wholly by code: `oc stage DIR` gives ten seconds
+    /// of 1920x1080 at 30 frames a second, or what --size, --length and --fps say. Run it
+    /// again to change them: a page that is there is kept.
+    #[command(allow_missing_positional = true)]
     Stage {
-        clip: PathBuf,
+        /// Leave it out for a film made wholly by code
+        clip: Option<PathBuf>,
         dir: PathBuf,
         /// Size of the page and the finished video, such as 1080x1920. The
         /// footage keeps its own
         #[arg(long, value_parser = size)]
         size: Option<(u32, u32)>,
+        /// Without a clip: how many seconds it lasts
+        #[arg(long, default_value_t = 10.0, conflicts_with = "clip")]
+        length: f64,
+        /// Without a clip: frames per second, such as 60 or 30000/1001
+        #[arg(long, default_value = "30", conflicts_with = "clip")]
+        fps: String,
         /// JSON: [{"text": "...", "start": 0.0, "end": 1.0}], timed
         /// from the start of the clip, not from --from
         #[arg(long)]
@@ -90,9 +102,9 @@ pub enum Tools {
         #[arg(long)]
         style: Option<String>,
         /// Where in the clip to start and stop, in seconds
-        #[arg(long, default_value_t = 0.0)]
+        #[arg(long, default_value_t = 0.0, requires = "clip")]
         from: f64,
-        #[arg(long)]
+        #[arg(long, requires = "clip")]
         to: Option<f64>,
     },
     /// What is in a clip or a stage: shots, faces, people, writing, free areas
@@ -118,10 +130,14 @@ pub enum Tools {
     ///
     /// On a stage it also lists each word: the jump that seems to start it, how loud
     /// it is and how high. It writes sound.json, which gives the page
-    /// stage.loud(t) and stage.pitch(t).
+    /// stage.loud(t) and stage.pitch(t). A stage without a clip has the sound its page
+    /// makes with stage.score.
     Hear {
         /// A video, or a stage folder
         source: PathBuf,
+        /// The page that makes the sound, in a stage folder without a clip
+        #[arg(long, default_value = "index.html")]
+        page: String,
         /// Which part of a video, in seconds
         #[arg(long, default_value_t = 0.0)]
         from: f64,
@@ -401,6 +417,8 @@ pub fn run(tool: Tools) -> Result<(), String> {
             clip,
             dir,
             size,
+            length,
+            fps,
             words,
             style,
             from,
@@ -416,20 +434,31 @@ pub fn run(tool: Tools) -> Result<(), String> {
                     dir.display()
                 ));
             }
-            let stage = Stage::create(&clip, &dir, from, to, &words, size)?;
+            let stage = match clip {
+                Some(clip) => Stage::create(&clip, &dir, from, to, &words, size)?,
+                None if dir.is_file() => {
+                    return Err(format!(
+                        "{0} is a file: for a stage with that clip, `oc stage {0} DIR`",
+                        dir.display()
+                    ))
+                }
+                None => Stage::blank(&dir, size.unwrap_or((1920, 1080)), length, &fps, &words)?,
+            };
             if let Some(name) = style {
                 dress(&stage, &name)?;
             }
-            println!(
-                "{}: {}x{}, {} frames at {} fps, {} of {} words fall in it",
+            print!(
+                "{}: {}x{}, {} frames at {} fps",
                 stage.dir.join("index.html").display(),
                 stage.width,
                 stage.height,
                 stage.frames,
-                stage.rate,
-                stage.words.len(),
-                words.len()
+                stage.rate
             );
+            if !words.is_empty() {
+                print!(", {} of {} words fall in it", stage.words.len(), words.len());
+            }
+            println!();
             Ok(())
         }
         Tools::Look {
@@ -439,7 +468,12 @@ pub fn run(tool: Tools) -> Result<(), String> {
             to,
             every,
         } => look(&source, out.as_deref(), from, to, every),
-        Tools::Hear { source, from, to } => hear(&source, from, to),
+        Tools::Hear {
+            source,
+            page,
+            from,
+            to,
+        } => hear(&source, &page, from, to),
         Tools::Matte { dir, name, pick } => {
             let stage = Stage::open(&dir)?;
             let pieces = matte::cut(
@@ -586,12 +620,15 @@ pub fn run(tool: Tools) -> Result<(), String> {
                 let sound = match &whose {
                     _ if score.is_some() => {
                         let file = score.as_ref().map(|(file, _)| file.0.as_path());
-                        (file.unwrap_or(&ours), from[0], length)
+                        Some((file.unwrap_or(&ours), from[0], length))
                     }
-                    Some(stage) => (stage.source.as_path(), stage.from + from[0], length),
-                    None => (ours.as_path(), from[0], length),
+                    Some(stage) => stage
+                        .source
+                        .as_deref()
+                        .map(|clip| (clip, stage.from + from[0], length)),
+                    None => Some((ours.as_path(), from[0], length)),
                 };
-                let sound = (speed == 1.0).then_some(sound);
+                let sound = sound.filter(|_| speed == 1.0);
                 compare::film(&a, &b, length, speed, sound, &out)?;
                 println!("{}", out.display());
                 return Ok(());
@@ -674,9 +711,7 @@ fn join(list: &Path, out: &Path, size: Option<(u32, u32)>) -> Result<(), String>
 /// Gives a stage the captions page of a preset, made for its size.
 fn dress(stage: &Stage, name: &str) -> Result<(), String> {
     let style = preset(name, i64::from(stage.width), i64::from(stage.height))?;
-    let page = stage.dir.join("index.html");
-    std::fs::write(&page, captions::page(&style)?)
-        .map_err(|e| format!("writing {}: {e}", page.display()))
+    stage.give_page(&captions::page(&style)?)
 }
 
 /// Captions on a video in one step, over a stage that is gone afterwards.
@@ -717,7 +752,7 @@ fn render(
     let stage = Stage::open(dir)?;
     if out.extension().is_some_and(|e| e == "wav") {
         let (score, over) = page::score(&stage, &look.page)?
-            .ok_or("this page makes no sound: it leaves the clip's as it is")?;
+            .ok_or("this page makes no sound of its own")?;
         std::fs::copy(&score.0, out).map_err(|e| format!("writing {}: {e}", out.display()))?;
         if let Some(over) = over {
             eprintln!("page: {over}");
@@ -766,7 +801,7 @@ fn look(
     let stage = source.is_dir().then(|| Stage::open(source)).transpose()?;
     let stretch = match &stage {
         Some(stage) => Stretch {
-            video: &stage.source,
+            video: stage.clip()?,
             from: stage.from,
             to: stage.from + stage.duration(),
             starts_at: 0.0,
@@ -874,13 +909,20 @@ fn words(clip: &Path, out: &Path, language: &str, download: bool) -> Result<(), 
     Ok(())
 }
 
-fn hear(source: &Path, from: f64, to: Option<f64>) -> Result<(), String> {
+fn hear(source: &Path, page: &str, from: f64, to: Option<f64>) -> Result<(), String> {
     let stage = source.is_dir().then(|| Stage::open(source)).transpose()?;
     let (sound, offset) = match &stage {
-        Some(stage) => (
-            Sound::hear(&stage.source, stage.from, stage.duration())?,
-            0.0,
-        ),
+        Some(stage) => match &stage.source {
+            Some(clip) => (Sound::hear(clip, stage.from, stage.duration())?, 0.0),
+            None => {
+                let (made, over) = page::score(stage, page)?
+                    .ok_or("nothing to hear: no clip, and the page makes no sound")?;
+                if let Some(over) = over {
+                    eprintln!("page: {over}");
+                }
+                (Sound::hear(&made.0, 0.0, stage.duration())?, 0.0)
+            }
+        },
         None => (
             Sound::hear(source, from, to.map_or(1e6, |to| to - from))?,
             from,

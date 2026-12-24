@@ -435,7 +435,7 @@ ${tail}`);
       if (bare) { asked = true; throw new Error("the layers are not loaded"); }
       const image = images[canvas.dataset.layer];
       if (canvas.dataset.layer === "plate" && layers !== clip.layers) continue;
-      if (!image) throw new Error(`no layer "${canvas.dataset.layer}": this stage has ${clip.layers.join(", ")}`);
+      if (!image) throw new Error(`no layer "${canvas.dataset.layer}": this stage has ${clip.layers.join(", ") || "none"}`);
       canvas.width = clip.footage.width;
       canvas.height = clip.footage.height;
       canvas.getContext("2d").drawImage(image, 0, 0);

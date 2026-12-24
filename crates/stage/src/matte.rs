@@ -129,6 +129,7 @@ pub fn cut(
             "{name:?} cannot name a cut-out: use letters, digits, - and _"
         ));
     }
+    stage.clip()?;
     let footage = Footage::open(stage)?;
     let layer = stage.layer(name);
     std::fs::create_dir_all(&layer).map_err(|e| format!("creating {}: {e}", layer.display()))?;

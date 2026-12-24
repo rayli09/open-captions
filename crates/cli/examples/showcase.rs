@@ -20,12 +20,10 @@ fn ffmpeg(args: &[&str]) -> Res<()> {
     done.success().then_some(()).ok_or_else(|| format!("ffmpeg failed: {args:?}").into())
 }
 
-/// A stage of one still colour, `size` large.
-fn stage(dir: &Path, (w, h): (u32, u32), words: &[Word]) -> Res<Stage> {
-    let clip = dir.join(format!("{w}x{h}.mp4"));
-    let grey = format!("color=gray:s={w}x{h}:r=30:d=2.2");
-    ffmpeg(&["-f", "lavfi", "-i", &grey, &clip.to_string_lossy()])?;
-    Ok(Stage::create(&clip, &dir.join(format!("{w}x{h}")), 0.0, None, words, None)?)
+/// A stage of its own for each size.
+fn stage(dir: &Path, size: (u32, u32), words: &[Word]) -> Res<Stage> {
+    let dir = dir.join(format!("{}x{}", size.0, size.1));
+    Ok(Stage::blank(&dir, size, 2.2, "30", words)?)
 }
 
 fn main() -> Res<()> {

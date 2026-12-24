@@ -10,13 +10,16 @@ use crate::{video, Footage};
 
 /// The page a new stage starts with. It is there to be replaced.
 const PAGE: &str = include_str!("page.html");
+/// Where our pages show the footage.
+const PLATE: &str = "<canvas data-layer=\"plate\" data-under></canvas>\n";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Stage {
     #[serde(skip)]
     pub dir: PathBuf,
-    /// The clip the frames come from, and where in it they start, in seconds.
-    pub source: PathBuf,
+    /// The clip the frames come from, and where in it they start, in seconds. None for a
+    /// film made wholly by code.
+    pub source: Option<PathBuf>,
     pub from: f64,
     /// Frames per second as ffmpeg writes it, like `30000/1001`.
     pub rate: String,
@@ -40,9 +43,7 @@ impl Stage {
         words: &[Word],
         size: Option<(u32, u32)>,
     ) -> Result<Self, String> {
-        if size.is_some_and(|(w, h)| w == 0 || h == 0 || w % 2 + h % 2 > 0) {
-            return Err("both sides of the size must be even numbers".to_string());
-        }
+        size.map_or(Ok(()), even)?;
         let source = source
             .canonicalize()
             .map_err(|e| format!("{}: {e}", source.display()))?;
@@ -54,40 +55,89 @@ impl Stage {
                 info.duration
             ));
         }
-        for word in words {
-            word.validate()?;
-        }
-        std::fs::create_dir_all(dir).map_err(|e| format!("creating {}: {e}", dir.display()))?;
-        let layers = dir.join("layers");
-        if layers.exists() {
-            std::fs::remove_dir_all(&layers).map_err(|e| format!("clearing old layers: {e}"))?;
-        }
         let promised = ((to - from) * info.fps()).round().max(1.0) as u32;
         let mut stage = Self {
-            dir: dir
-                .canonicalize()
-                .map_err(|e| format!("{}: {e}", dir.display()))?,
-            source,
+            dir: dir.to_path_buf(),
+            source: Some(source),
             from,
             rate: info.rate,
             width: 0,
             height: 0,
             footage: (0, 0),
             frames: promised,
-            words: shift(words, from, to),
+            words: shift(words, from, to)?,
         };
         let footage = Footage::open(&stage)?;
         stage.frames = footage.count(promised)?;
         stage.footage = footage.picture(0)?.dimensions();
         (stage.width, stage.height) = size.unwrap_or(stage.footage);
-        let json = serde_json::to_string_pretty(&stage).map_err(|e| e.to_string())?;
-        std::fs::write(dir.join("stage.json"), json)
-            .map_err(|e| format!("writing stage.json: {e}"))?;
-        let page = dir.join("index.html");
-        if !page.exists() {
-            std::fs::write(&page, PAGE).map_err(|e| format!("writing the page: {e}"))?;
+        stage.lay_out()
+    }
+
+    /// A stage without a clip, for a film made wholly by code: so many seconds long, at
+    /// `rate` frames a second, written as ffmpeg does. An existing page is kept here too.
+    pub fn blank(
+        dir: &Path,
+        size: (u32, u32),
+        length: f64,
+        rate: &str,
+        words: &[Word],
+    ) -> Result<Self, String> {
+        even(size)?;
+        let fps = video::rate(rate).ok_or_else(|| format!("{rate} is not a frame rate"))?;
+        let frames = (length * fps).round();
+        if !(1.0..=f64::from(u32::MAX)).contains(&frames) {
+            return Err(format!("{length}s at {rate} frames a second is no film"));
         }
-        Ok(stage)
+        let stage = Self {
+            dir: dir.to_path_buf(),
+            source: None,
+            from: 0.0,
+            rate: rate.to_string(),
+            width: size.0,
+            height: size.1,
+            footage: size,
+            frames: frames as u32,
+            words: shift(words, 0.0, length)?,
+        };
+        stage.lay_out()
+    }
+
+    /// Writes the folder.
+    fn lay_out(mut self) -> Result<Self, String> {
+        let dir = &self.dir;
+        std::fs::create_dir_all(dir).map_err(|e| format!("creating {}: {e}", dir.display()))?;
+        self.dir = dir
+            .canonicalize()
+            .map_err(|e| format!("{}: {e}", dir.display()))?;
+        let layers = self.dir.join("layers");
+        if layers.exists() {
+            std::fs::remove_dir_all(&layers).map_err(|e| format!("clearing old layers: {e}"))?;
+        }
+        let json = serde_json::to_string_pretty(&self).map_err(|e| e.to_string())?;
+        std::fs::write(self.dir.join("stage.json"), json)
+            .map_err(|e| format!("writing stage.json: {e}"))?;
+        if !self.dir.join("index.html").exists() {
+            self.give_page(PAGE)?;
+        }
+        Ok(self)
+    }
+
+    /// Makes one of our pages the stage's, without the footage where there is none.
+    pub fn give_page(&self, page: &str) -> Result<(), String> {
+        let path = self.dir.join("index.html");
+        let page = match self.source {
+            Some(_) => page.to_string(),
+            None => page.replace(PLATE, ""),
+        };
+        std::fs::write(&path, page).map_err(|e| format!("writing {}: {e}", path.display()))
+    }
+
+    /// The clip, for what cannot do without one.
+    pub fn clip(&self) -> Result<&Path, String> {
+        self.source
+            .as_deref()
+            .ok_or_else(|| format!("{} was made without a clip: it has no footage", self.dir.display()))
     }
 
     pub fn open(dir: &Path) -> Result<Self, String> {
@@ -122,7 +172,7 @@ impl Stage {
 
     /// The layers with a picture for every frame.
     pub fn layers(&self) -> Vec<String> {
-        let mut names = vec!["plate".to_string()];
+        let mut names: Vec<String> = self.source.iter().map(|_| "plate".to_string()).collect();
         names.extend(
             std::fs::read_dir(self.dir.join("layers"))
                 .into_iter()
@@ -147,8 +197,17 @@ pub fn frame_file(layer: &Path, frame: u32) -> PathBuf {
     layer.join(format!("{frame:05}.png"))
 }
 
-fn shift(words: &[Word], from: f64, to: f64) -> Vec<Word> {
-    words
+fn even((width, height): (u32, u32)) -> Result<(), String> {
+    if width == 0 || height == 0 || width % 2 + height % 2 > 0 {
+        return Err("both sides of the size must be even numbers".to_string());
+    }
+    Ok(())
+}
+
+/// The words said between two times, counted from the first of them.
+fn shift(words: &[Word], from: f64, to: f64) -> Result<Vec<Word>, String> {
+    words.iter().try_for_each(Word::validate)?;
+    Ok(words
         .iter()
         .filter(|w| w.end > from && w.start < to)
         .map(|w| Word {
@@ -156,7 +215,7 @@ fn shift(words: &[Word], from: f64, to: f64) -> Vec<Word> {
             start: (w.start - from).max(0.0),
             end: w.end.min(to) - from,
         })
-        .collect()
+        .collect())
 }
 
 #[cfg(test)]
@@ -176,7 +235,7 @@ mod tests {
             start: s,
             end: e,
         });
-        let shown = shift(&words, 1.0, 2.0);
+        let shown = shift(&words, 1.0, 2.0).unwrap();
         assert_eq!(shown.len(), 2);
         assert_eq!(
             (shown[0].text.as_str(), shown[0].start, shown[0].end),

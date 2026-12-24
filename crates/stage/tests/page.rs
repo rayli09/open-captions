@@ -55,6 +55,17 @@ fn stage(name: &str, page: &str) -> (Stage, Folder) {
     (stage, folder)
 }
 
+/// Half a second of nothing, with this page.
+fn blank(name: &str, page: &str) -> (Stage, Folder) {
+    let folder = Folder(
+        std::env::temp_dir().join(format!("open-captions-test-{}-{name}", std::process::id())),
+    );
+    let words = [Word::new("hi", 0.1, 0.3).unwrap()];
+    let stage = Stage::blank(&folder.0, (320, 180), 0.5, "30", &words).unwrap();
+    std::fs::write(stage.dir.join("index.html"), page).unwrap();
+    (stage, folder)
+}
+
 fn plate(stage: &Stage, frame: u32) -> image::RgbImage {
     Footage::open(stage).unwrap().picture(frame).unwrap()
 }
@@ -543,6 +554,76 @@ fn a_stage_keeps_its_page() {
         (again.frames, again.layers()),
         (9, vec!["plate".to_string()])
     );
+}
+
+#[test]
+fn a_stage_needs_no_clip() {
+    let (stage, folder) = blank(
+        "blank",
+        "<body style='margin:0; background:#000'><i style='position:absolute; width:10px; height:180px; background:#fff'></i>
+         <script>if (stage.layers.length || stage.duration !== .5 || stage.width !== 320) throw new Error('stage');
+         stage.draw(() => document.querySelector('i').style.left = stage.frame * 20 + 'px')</script>",
+    );
+    let stage = Stage::open(&stage.dir).unwrap();
+    assert_eq!((stage.frames, stage.words.len()), (15, 1));
+    let mut page = Page::open(&stage, "index.html").unwrap();
+    let shot = page.frame(4, Shutter::OFF).unwrap();
+    assert_eq!(shot.dimensions(), (320, 180));
+    assert_eq!((0..320).find(|x| shot.get_pixel(*x, 90).0[0] > 200), Some(80));
+    assert_eq!(page.faults(), Vec::<String>::new());
+    assert_eq!(check(&stage, "index.html", 0.2, |_| {}).unwrap().text.len(), 0);
+
+    let out = folder.0.join("out.mp4");
+    let sounds = |stage: &Stage, quality| {
+        let said = render(stage, "index.html", &out, Shutter::OFF, quality, |_| ());
+        assert_eq!(said.unwrap(), Vec::<String>::new());
+        let mut count = 0;
+        let each = |_, _| {
+            count += 1;
+            Ok(())
+        };
+        video::read(&out, 0.0, 9.0, u32::MAX, each).unwrap();
+        assert_eq!(count, stage.frames);
+        open_captions_stage::hear::Sound::hear(&out, 0.0, 0.5).is_ok()
+    };
+    assert!(!sounds(&stage, Quality::Fast) && !sounds(&stage, Quality::Best));
+    let tone = "<script>stage.score((audio, voice) => {
+        voice.connect(audio.destination);
+        const tone = audio.createOscillator(); tone.connect(audio.destination); tone.start();
+      })</script>";
+    std::fs::write(stage.dir.join("index.html"), tone).unwrap();
+    assert!(sounds(&stage, Quality::Fast) && sounds(&stage, Quality::Best));
+
+    std::fs::write(stage.dir.join("index.html"), "<canvas data-layer=plate>").unwrap();
+    let mut page = Page::open(&stage, "index.html").unwrap();
+    let error = page.frame(0, Shutter::OFF).unwrap_err();
+    assert!(error.contains("no layer \"plate\": this stage has none"), "{error}");
+}
+
+#[test]
+fn the_first_page_of_a_stage_without_a_clip_works() {
+    let (stage, folder) = blank("first", "");
+    std::fs::remove_file(stage.dir.join("index.html")).unwrap();
+    for made in [
+        Stage::blank(&folder.0, (64, 63), 0.5, "30", &[]),
+        Stage::blank(&folder.0, (64, 64), 0.0, "30", &[]),
+        Stage::blank(&folder.0, (64, 64), 0.5, "often", &[]),
+    ] {
+        assert!(made.is_err());
+    }
+    let stage = Stage::blank(&folder.0, (320, 180), 0.5, "30000/1001", &stage.words).unwrap();
+    let style = open_captions::styles::preset("default", 320, 180).unwrap();
+    let style = open_captions::styles::Style { bottom: 40, ..style };
+    for look in [None, Some(open_captions_stage::captions::page(&style).unwrap())] {
+        if let Some(page) = look {
+            stage.give_page(&page).unwrap();
+        }
+        let mut page = Page::open(&stage, "index.html").unwrap();
+        let [before, said] = [0, 7].map(|frame| page.frame(frame, Shutter::OFF).unwrap());
+        assert!(before.pixels().all(|p| p.0 == before.get_pixel(0, 0).0));
+        assert!(before != said, "the word does not show");
+        assert_eq!(page.faults(), Vec::<String>::new());
+    }
 }
 
 #[test]

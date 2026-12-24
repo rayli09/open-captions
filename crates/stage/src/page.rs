@@ -331,7 +331,8 @@ pub fn render(
         let (film, sound) = std::thread::scope(|s| {
             let sound = s.spawn(|| {
                 let made = score(stage, name)?;
-                Ok::<_, String>((video::aac(sound(stage, &made))?, made))
+                let sound = sound(stage, &made).map(video::aac).transpose()?;
+                Ok::<_, String>((sound.flatten(), made))
             });
             (film(stage, name, &mut progress), sound.join())
         });
@@ -353,7 +354,7 @@ pub fn render(
         Ok((sharp && page.lift()?, page.score()?))
     })?;
     let loud = loud(&made);
-    let sound = Some(sound(stage, &made));
+    let sound = sound(stage, &made);
     let all: Vec<u32> = (0..stage.frames).collect();
     if !lifted {
         let mut writer = Writer::open(size, &stage.rate, Pixels::Rgb, sound, quality, out)?;
@@ -369,7 +370,7 @@ pub fn render(
     let size = (size.0 & !1, size.1 & !1);
     let mut writer = Writer::open(size, &stage.rate, Pixels::Planes, sound, quality, out)?;
     let size = (size.0 as usize, size.1 as usize);
-    let mut plates = Planes::open(&stage.source, stage.from, 1.0, &stage.rate, size, Fit::Own)?;
+    let mut plates = Planes::open(stage.clip()?, stage.from, 1.0, &stage.rate, size, Fit::Own)?;
     std::thread::scope(|s| {
         let (sender, plates_read) = std::sync::mpsc::sync_channel(8);
         s.spawn(move || {
@@ -409,10 +410,13 @@ pub fn render(
 }
 
 /// The sound a page made, or the clip's.
-fn sound<'a>(stage: &'a Stage, made: &'a Option<(Scratch, Option<String>)>) -> video::Sound<'a> {
+fn sound<'a>(
+    stage: &'a Stage,
+    made: &'a Option<(Scratch, Option<String>)>,
+) -> Option<video::Sound<'a>> {
     match made {
-        Some((file, _)) => (file.0.as_path(), 0.0, stage.duration()),
-        None => (stage.source.as_path(), stage.from, stage.duration()),
+        Some((file, _)) => Some((file.0.as_path(), 0.0, stage.duration())),
+        None => Some((stage.source.as_deref()?, stage.from, stage.duration())),
     }
 }
 
@@ -505,7 +509,9 @@ pub(crate) fn serve(stage: &Stage, footage: Arc<Footage>) -> Serve {
         if path == "/__sound" {
             // The clip's, or silence as long.
             let sound = sound.get_or_init(|| {
-                let mut sound = video::sound(&stage.source, stage.from, stage.duration(), 1.0);
+                let clip = stage.source.as_deref();
+                let read = |clip| video::sound(clip, stage.from, stage.duration(), 1.0);
+                let mut sound = clip.map(read).unwrap_or_default();
                 let length = (stage.duration() * f64::from(SOUND_RATE)).ceil() as usize * 2;
                 sound.resize(length, 0);
                 Arc::new(video::wav(&sound))

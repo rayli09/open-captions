@@ -6,7 +6,8 @@
 
   <canvas data-layer="plate">  the footage. Also any other layer by name, such as
                                "subject", the cut-out made by `matte`, or "room",
-                               the footage without them, made by `room`.
+                               the footage without them, made by `room`. A stage made
+                               without a clip has no layers, and stage.layers is empty
   data-under                   on that canvas, for a page that only lays things over
                                the footage: many times faster to render. Take it off
                                to move, change, read or blend with the footage
@@ -78,7 +79,8 @@
                                makes the video's sound with Web Audio: music, effects,
                                anything timed from the same numbers as the picture.
                                Connect what is to be heard to audio.destination, voice
-                               (the clip's own sound) included. A file from this folder:
+                               included: the clip's own sound, or silence without a clip.
+                               A file from this folder, such as music or a voice:
                                  const music = audio.createBufferSource(), level = audio.createGain();
                                  music.buffer = await audio.decodeAudioData(
                                    await (await fetch("music.mp3")).arrayBuffer());
@@ -98,7 +100,7 @@
   Set text near its final size: scaled down a lot, its edges turn rough.
 -->
 <style>
-  body { margin: 0; overflow: hidden; }
+  body { margin: 0; overflow: hidden; background: #111; }
   canvas, p { position: absolute; margin: 0; }
   canvas { width: 100%; height: 100%; object-fit: cover; }
   p { left: 8%; bottom: 10%; font: 600 5vw sans-serif; color: white; }

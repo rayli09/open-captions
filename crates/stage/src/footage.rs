@@ -21,7 +21,8 @@ const LEAD: u32 = 2;
 
 pub struct Footage {
     stage: Stage,
-    info: Info,
+    /// None where the stage has no clip.
+    info: Option<Info>,
     open: Mutex<Open>,
 }
 
@@ -36,7 +37,7 @@ impl Footage {
     pub fn open(stage: &Stage) -> Result<Self, String> {
         Ok(Self {
             stage: stage.clone(),
-            info: video::probe(&stage.source)?,
+            info: stage.source.as_deref().map(video::probe).transpose()?,
             open: Mutex::default(),
         })
     }
@@ -61,7 +62,7 @@ impl Footage {
             let n = reader.next;
             let file = reader
                 .read()?
-                .ok_or_else(|| format!("{} has no frame {frame}", self.stage.source.display()))?;
+                .ok_or_else(|| self.lacks(frame))?;
             let file = Arc::new(file);
             if open.kept.len() >= KEPT {
                 open.kept.pop_front();
@@ -91,7 +92,7 @@ impl Footage {
                 return Ok(reader.next);
             }
             if start == 0 {
-                return Err(format!("{} gave no frames", self.stage.source.display()));
+                return Err(format!("{} gave no frames", self.stage.clip()?.display()));
             }
             back = back.saturating_mul(10);
         }
@@ -99,9 +100,11 @@ impl Footage {
 
     /// The next frame it gives is `frame`.
     fn reader(&self, frame: u32) -> Result<Reader, String> {
+        let clip = self.stage.clip()?;
+        let info = self.info.as_ref().ok_or("the clip was never read")?;
         let lead = frame.min(LEAD);
         let from = self.stage.from + f64::from(frame - lead) / self.stage.fps();
-        let mut child = video::decode(&self.stage.source, &self.info, from, None, "")
+        let mut child = video::decode(clip, info, from, None, "")
             .args(["-f", "image2pipe", "-c:v", "bmp", "-"])
             .stdout(Stdio::piped())
             .spawn()
@@ -117,6 +120,13 @@ impl Footage {
         }
         reader.next = frame;
         Ok(reader)
+    }
+
+    fn lacks(&self, frame: u32) -> String {
+        match self.stage.clip() {
+            Ok(clip) => format!("{} has no frame {frame}", clip.display()),
+            Err(e) => e,
+        }
     }
 
     fn lock(&self) -> MutexGuard<'_, Open> {

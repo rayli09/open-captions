@@ -30,16 +30,21 @@ pub fn render(host: &str, stage: &Stage, out: &Path, options: &[String]) -> Resu
         return Err(format!("{host:?} is not a host"));
     }
     let _place = wait(host)?;
-    let clip = stage
-        .source
-        .metadata()
-        .map_err(|e| format!("{}: {e}", stage.source.display()))?;
-    let clip = key((&stage.source, clip.len(), clip.modified().ok()));
+    // Where the clip goes, if there is one.
+    let clip = stage.source.as_ref().map(|clip| {
+        let about = clip
+            .metadata()
+            .map_err(|e| format!("{}: {e}", clip.display()))?;
+        let name = key((clip, about.len(), about.modified().ok()));
+        Ok::<_, String>((clip, format!("clips/{name}")))
+    });
+    let clip = clip.transpose()?;
+    let place = clip.as_ref().map_or("clips", |(_, place)| place);
     let job = key(&stage.dir);
     let kind = ssh(host)
         .arg(format!(
-            "mkdir -p {HOME}/clips/{clip} {HOME}/jobs/{job}/stage {HOME}/fonts {HOME}/chrome && cd {HOME} && \
-             touch clips/{clip} jobs/{job} && \
+            "mkdir -p {HOME}/{place} {HOME}/jobs/{job}/stage {HOME}/fonts {HOME}/chrome && cd {HOME} && \
+             touch {place} jobs/{job} && \
              find clips jobs -mindepth 1 -maxdepth 1 -mtime +14 -exec rm -rf {{}} + ; uname -sm"
         ))
         .stderr(Stdio::inherit())
@@ -74,13 +79,15 @@ pub fn render(host: &str, stage: &Stage, out: &Path, options: &[String]) -> Resu
     std::thread::scope(|s| {
         let mut sends = vec![
             s.spawn(|| send(host, &[&program], "oc", &[])),
-            s.spawn(|| send(host, &[&stage.source], &format!("clips/{clip}/clip"), &[])),
             s.spawn(|| {
                 let options = ["--delete", "--exclude=/stage.json"];
                 let dir = stage.dir.join("");
                 send(host, &[&dir], &format!("jobs/{job}/stage/"), &options)
             }),
         ];
+        if let Some((clip, place)) = &clip {
+            sends.push(s.spawn(move || send(host, &[clip], &format!("{place}/clip"), &[])));
+        }
         if !fonts.is_empty() {
             let fonts: Vec<&Path> = fonts.iter().map(PathBuf::as_path).collect();
             sends.push(s.spawn(move || send(host, &fonts, "fonts/", &[])));
@@ -94,7 +101,7 @@ pub fn render(host: &str, stage: &Stage, out: &Path, options: &[String]) -> Resu
     })?;
 
     let mut there = stage.clone();
-    there.source = PathBuf::from(format!("clips/{clip}/clip"));
+    there.source = clip.map(|(_, place)| Path::new(&place).join("clip"));
     let json = serde_json::to_string(&there).map_err(|e| e.to_string())?;
     let browser = match browser {
         Some(_) => "OPEN_CAPTIONS_CHROME=$PWD/chrome/chrome-headless-shell",
