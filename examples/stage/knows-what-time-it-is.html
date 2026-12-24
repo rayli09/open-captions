@@ -362,7 +362,7 @@
     }`);
 
   // ---------------------------------------------------------------- frame by frame
-  // What the cat does: from when, how, which way it faces, and perhaps how far beside the middle of the light.
+  // What the cat does: from when, how, which way it faces, and perhaps how far beside the place that `lightAt` gives.
   const CATS = [[0, "curl", 0], [4.4, "sit", 2.3], [5.3, "loaf", .5], [6.1, "flop", .2], [7.0, "loaf", 2.6], [7.8, "curl", .3], [8.6, "flop", -.5], [9.5, "sit", 1.9], [10.3, "loaf", -.8], [11.4, "curl", -.2], [WINDOW, "flop", -.35, [-.24, 0, .06]], [CLOSE, "loaf", 3.3]];
   const SHOTS = [
     { from: 0, eye: [[2.9, 1.42, 9.1], [2.9, 1.42, 9.1]], to: [[2.0, .70, 3], [2.0, .70, 3]], wide: 52, focus: 5.5, lens: .004 },
@@ -381,7 +381,7 @@
     const strength = 9 * (t < OFF ? 1 : 0), sunI = gold.map((x) => x * strength * (1 - over)), lampI = gold.map((x, i) => x * late[i] * strength * over);
     const dusk = soft(ramp(hour, 15.6, 17.9)), sky = mix(mix([2.4, 2.9, 3.4], [.35, .55, 1.15], ramp(hour, 15.4, 17)), t < OFF ? [.012, .02, .05] : [.03, .05, .11], ramp(hour, 16.8, 18.3));
     const fill = mix([.36, .40, .41], [.45, .46, .43], ramp(hour, 17, 19.5)); const flux = 3.2 * .8, amb = [0, 1, 2].map((i) => ((sunI[i] + lampI[i]) * -H[0] * flux * .02 + sky[i] * flux * .03) + fill[i] * over * (strength / 9));
-    const stay = STAYS.findLast(({ at }) => t >= at - 1e-4), jump = t < WINDOW ? Math.sin(Math.floor(t * 7.5) * 12.9) * .035 : 0, c = cat(stay.pose, stay.place, stay.yaw + jump, .02 * Math.sin(t * 2 * Math.PI / BREATH), soft(ramp(t, EYES - .3, EYES)));
+    const stay = STAYS.findLast(({ at }) => t >= at - 1e-4), jump = t > 3.8 && t < 11.3 ? Math.sin(Math.floor(t * 7.5) * 12.9) * .035 : 0, c = cat(stay.pose, stay.place, stay.yaw + jump, -.02 * Math.cos(t * 2 * Math.PI / BREATH), soft(ramp(t, EYES - .3, EYES)));
     const n = SHOTS.findLastIndex((s) => t >= s.from - 1e-4), shot = SHOTS[n], p = ramp(t, shot.from, SHOTS[n + 1]?.from ?? OFF), from = shot.near ? stay.place : [0, 0, 0], eye = add(mix(...shot.eye, p), from), to = add(mix(...shot.to, p), from), ahead = unit(add(to, eye, -1)), right = unit(cross(ahead, [0, 1, 0])), up = cross(right, ahead);
     const dark = ramp(t, OFF, OFF + 2.2), lids = t < EYES ? 0 : soft(ramp(t, EYES, EYES + .12)) * (1 - Math.max(0, 1 - Math.abs(t - 26.6) / .1));
     film({ hour, eye, right, up, ahead, S, H, sunI, lampI, sky, amb, head: LAMP.head, aim: unit(add(spot, LAMP.head, -1)), ...c, tan2: Math.tan(shot.wide * DEG / 2) * 9 / 16, focus: shot.focus, lens: shot.lens, seed: Math.floor(t * stage.fps + .01) % 97, expo: t < OFF ? shot.near ? .30 : .54 : mix(.6, 4.2, soft(dark)), night: dusk, glowing: over, shine_: .5 * (lids > 0 ? 1 : 0), open: lids });
@@ -395,6 +395,7 @@
     const gain = (v, to) => { const g = audio.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
     const all = gain(1.6, audio.destination), room = audio.createConvolver(), long = audio.createBuffer(2, PER * 1.6, PER);
     for (let c = 0; c < 2; c++) { const d = long.getChannelData(c); let low = 0; for (let i = 0; i < d.length; i++) { low += (any() * 2 - 1 - low) * .4; d[i] = low * Math.exp(-i / PER * 4.2); } }
+    all.gain.setValueAtTime(1.6, stage.duration - .5); all.gain.linearRampToValueAtTime(0, stage.duration);
     room.buffer = long; room.connect(gain(.5, all)); const both = gain(1, all); both.connect(gain(.6, room));
     const hiss = audio.createBuffer(1, PER * 6, PER), h = hiss.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = any() * 2 - 1;
     const filter = (type, f, q, to) => { const b = audio.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; };
