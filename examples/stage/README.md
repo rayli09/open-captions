@@ -157,6 +157,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [nobody-came](nobody-came.html) | A launch film for a calendar that cancels meetings nobody comes to: six note-taking machines, a pen, a felt speaker, a white bell, a telephone, a tape recorder and a microphone on a mug, hold the Tuesday sync at a red lacquer table, take notes, are on mute and send round a summary of the summaries, until the smallest asks "Is anybody here?"; six times "No.", and six people get 45 minutes back, every Tuesday; the lamps go out because nothing moved, and through the window are six mugs on a mossy wall in the sun, a football, and the shadows of people one never sees, one of whom jumps; an example of captions for several speakers; needs no footage; the page makes its own sound |
 | [somebody-should](somebody-should.html) | A launch film for a thing with which people who cannot program make a small app: the name is written by its own rolling o, through which one goes in; eight questions a word at a time over things from very near, whose last word drips, runs over, hops, ripens or is forgotten; a planet that is a pea on the kitchen floor; two dozen round things with the name of the tool somebody made for each; "Somebody should fix that." until somebody did; every picture drawn from heights with one light; the page makes its own sound; needs no footage; no film made yet, sound not measured |
 | [spent-on-the-servers](spent-on-the-servers.html) | A launch film for cheap cloud storage, as the trailer of an epic: "BOXROOM, CLOUD STORAGE" over mountains at sunrise, "EVERY FILE" over the sea at night, "FOR EVER" over a planet, "FOR TWO EUROS"; then one step back, and the black bars are a card with a slot, the title stands on a sheet of film, and behind it are old invoices, cotton wool, a bin bag, a stapler and a tangerine; the light goes on, "This film cost 58 cents. The rest went on the servers.", the bill adds up, and in the last shot the planet has been lunch; one traced scene and one lamp for all of it; the page makes its own sound; needs no footage and a graphics card |
+| [you-slept-through-it](you-slept-through-it.html) | A launch film for an on-call agent: a bedside table at night, a phone on its stand, a glass of water, spectacles and the edge of a quilt that breathes; "If the site breaks tonight, Eiderdown gets up. You don't."; from 02:14 to 02:26 the phone says that the checkout is down, why, that it is mended, and that somebody has bought an umbrella, and each message throws a net of light through the water in its own colour; the snoring stops once; then the sun comes through the same glass, and you slept through the alarm too; glass, water and light are traced; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -1153,6 +1154,15 @@ Small pieces that work in any design.
   `paper`, which walks a ray through eight sheets at once.
 - Clouds that are cotton wool: five soft lumps with noise, each lit through itself, and the threads it hangs on:
   `spent-on-the-servers`, `wool` and `clouds`.
+- A net of light on a wall from any lamp, near or far: 150 000 grains go through the glass and are added up on
+  one map of table and wall, beside maps of the light that falls straight and its shadows, so the water, the
+  dark screen and the table show the same light at the price of three look-ups: `you-slept-through-it`, `sow`,
+  `fall` and `fell`. Sent three times, each colour bent a little differently, it has a rainbow.
+- A glass that is blown and not quite even: a lattice of shallow dents in its normals turns the one bright
+  stripe behind a tumbler into a net, and shaking the same normals makes the net tremble:
+  `you-slept-through-it`, `normal_`, `DENT` and `shake`.
+- Heavy pictures that never hold the graphics card: any draw, in rows or in points, goes in portions that are
+  waited for and size themselves to 80 ms by the true clock: `you-slept-through-it`, `portions` and `strips`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
