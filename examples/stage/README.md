@@ -136,6 +136,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [on-second-thought](on-second-thought.html) | A launch film for undo send, thirteen seconds: a letter "To everyone" goes into a pink pillar box whose plate counts down ten real seconds; a pigeon looks into the slot, the box coughs, and the letter climbs out again, now "To Ben", which a pigeon can carry; then another one jumps out behind it, in capitals and with a ring of red wine: "TO MY EX"; square, moved on twos like stop motion; needs no footage; the page makes its own sound |
 | [as-advertised-in-1974](as-advertised-in-1974.html) | A launch film, upright, for a calendar a whole family writes in, as a full-page magazine advertisement of October 1974, "shown here as furniture": the eye jumps from headline to picture to small print, and the print is alive, for "Dad: dentist" leaves Wednesday dot by dot and is printed on Thursday, and the copy puts itself right; then scissors cut out the coupon, which is as large as the telephone one is watching on, and Gran joins, with plans for Sunday; needs no footage; the page makes its own sound |
 | [monday-by-itself](monday-by-itself.html) | A launch film for a scheduler of routine jobs, as a musical box: the brass cylinder is the week, every pin a job engraved with its hour, every tooth it plucks that job done; on Friday the tune stops short of its last note, the cylinder unrolls into a calendar, one pin is added ("17:00 Thank everyone") and Friday comes home; Sunday has no pins and a whole-bar rest, then Monday starts by itself and the film runs into its own beginning; one table gives cylinder, comb, engraving, sound and times; needs no footage; the page makes its own sound |
+| [one-hour-in-common](one-hour-in-common.html) | A launch film for shared documents across time zones, as a love story between two carets: "Pancakes for one", written from Málaga and Auckland, where eight in the morning is eight in the evening, in the light of both places at once; a recipe for one needs half an egg, and "What do I do with the other half?" is held until it is morning over there; then the two clocks show the same city, one light falls on the whole page, and it takes one egg; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -317,6 +318,9 @@ Small pieces that work in any design.
 - A film that loops through a turning thing: whole numbers of teeth and frames bring every wheel back to where
   it stood, and notes struck just before the end ring over into the start: `monday-by-itself`, `START`, `FROM`,
   `whirl` and `play`.
+- Two clocks and two skies from one list of world time, through the browser's own time zones and the height of
+  the sun, so that hours can run, stand or jump and light, clock and ticking stay right: `one-hour-in-common`,
+  `HOURS`, `world`, `sun` and `light`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -515,6 +519,9 @@ Small pieces that work in any design.
   cannot be taken one by one: `it-fits-in-finnish`, `field` and `flow`.
 - Columns justified as a compositor would, all ways to break a paragraph weighed at once, with places where a
   word may be broken: `as-advertised-in-1974`, `justify`, `column` and `COLUMNS`.
+- Carets with a character, by timing alone: they are thin walls on the paper that sink to blink and lie flat to
+  sleep; one types in bursts, the other with two fingers: `one-hour-in-common`, `caret`, `HANDS`, `type` and
+  `back`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -888,6 +895,9 @@ Small pieces that work in any design.
 - Turned brass: marks that run round it bend the light only sideways, so a window is drawn out along the metal
   and stays sharp across it: `monday-by-itself`, `look` (BRASS) and `room`; a mirror needs a room with a dark
   side.
+- Two lights that add up to white: the page is blue from one side, amber from the other and white only where
+  both fall, and whatever stands up throws two shadows, each filled with the other light: `one-hour-in-common`,
+  `falls`, `past` and `glow`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
