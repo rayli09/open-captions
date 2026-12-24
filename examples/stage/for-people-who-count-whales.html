@@ -4,7 +4,7 @@
   A launch film for free computing time for small research, which is one loop without a seam.
   A humpback made of points of light swims for ever. Every point is somebody's note: a tail, a
   photograph, a call. "Small Hours. Free computing" stands small at the top from the first frame,
-  so "For people who count whales", who date pollen, who listen to glaciers, is understood at once.
+  so "For people who count whales", who listen to glaciers, is understood at once.
   One goes in until her eye looks back, and until a point has a date: "14 March, 06:20. One tail,
   from the ferry." Orange points were "heard, not seen". Back again: "60,000 sightings. One
   whale." Then from above, beside the offer, there is a small one, all orange. "Two whales. Count
@@ -12,7 +12,7 @@
   Suits a grant, a fellowship, an open archive, a citizens' science project; anything that is made
   of many small careful contributions.
   Why it works: the end does not cheat for the loop. The calf is there in every frame, on the far
-  side of her mother, as calves swim; from where the film starts nobody can see her. She was only
+  side of her mother, as calves swim; from where the film starts one sees no more of her than the tip of an arm, for a second, below the belly. She was only
   heard: her voice is in the sound of the first round already, and orange was explained. So who
   sees the film twice, sees another film.
   Change first (all of it at the top of the script): `WORDS` and `CARDS` with their seconds;
@@ -36,8 +36,8 @@
   True of humpbacks: arms about a third of the body, knobs with a hair in each, grooves from chin to
   navel, white under arms and flukes, a tail that beats up and down, a calf that swims close beside
   its mother. Invented: every number, date and sighting, the ferry, the hours, and Small Hours.
-  `check`: the words of one line fade over a third of a second and are faint then. No words from 7
-  to 10 s, on purpose: she looks at us. Without the shutter it counts more flashes than the film
+  `check`: the words of one line fade over a third of a second and are faint then. No words from 7.7
+  to 9.75 s, on purpose: she looks at us. Without the shutter it counts more flashes than the film
   has: count them in the finished video.
   Needs: no footage. 1080x1080, 22 s, 30 a second, shutter 180, 8 samples:
     oc stage DIR --size 1080x1080 --length 22
@@ -58,11 +58,10 @@
   const WHITE = "#f4ead9", HEARD = "#ff7a4a";
   const FACE = "Optima";
   const WORDS = [
-    { from: 21.15, to: 6.6, lines: ["For people"] },
+    { from: 21.15, to: 6.75, lines: ["For people"] },
     { from: 21.15, to: 2.35, lines: ["", "who count whales."] },
-    { from: 2.35, to: 3.5, lines: ["", "who date pollen."] },
-    { from: 3.5, to: 4.8, lines: ["", "who listen to glaciers."] },
-    { from: 4.8, to: 6.6, lines: ["", "who know what the", "moss did in 1911."] },
+    { from: 2.35, to: 4, lines: ["", "who listen to glaciers."] },
+    { from: 4, to: 6.75, lines: ["", "who know what the", "moss did in 1911."] },
     { from: 13.4, to: 15.3, lines: ["60,000 sightings.", "One whale."] },
     { from: 15.6, to: 18.6, lines: ["Free computing", "for small research,", "midnight to six."] },
     { from: 18.8, to: 21, lines: ["Two whales.", "Count again."], then: 1 },
@@ -70,8 +69,8 @@
   const BLINK = 8.5; // she sees us
   // Two of the sightings, looked at one by one: where on her (how far back, the angle round her), seen or heard, and what is known.
   const CARDS = [
-    { from: 9.75, to: 11.25, spot: [.475, 1.5], lines: ["14 March, 06:20.", "One tail, from the ferry."] },
-    { from: 11.4, to: 13, spot: [.56, 1.72], heard: true, lines: ["15 March, 02:40.", "Heard, not seen."] },
+    { from: 9.75, to: 11.4, spot: [.475, 1.5], lines: ["14 March, 06:20.", "One tail, from the ferry."] },
+    { from: 11.4, to: 13.35, spot: [.56, 1.72], heard: true, lines: ["15 March, 02:40.", "Heard, not seen."] },
   ];
   // [second, where the camera is, what it looks at, what is up, angle of view, sharp at (metres), opening]
   const VIEWS = [
