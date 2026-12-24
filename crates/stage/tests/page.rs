@@ -256,6 +256,31 @@ fn check_knows_what_waits_to_be_said() {
 }
 
 #[test]
+fn check_takes_a_typed_line_for_one() {
+    let (stage, _folder) = blank(
+        "typed",
+        "<body style='margin:0;background:#000'><canvas id=c width=320 height=180 style='display:block'></canvas>
+         <script>const g = c.getContext('2d'), n = () => stage.frame;
+         stage.draw(() => {
+           g.reset(); g.font = '20px sans-serif'; g.fillStyle = '#fff';
+           const say = (text, y) => stage.says(text, () => g.fillText(text, 9, y));
+           say('Send it to Ada at 9.30'.slice(0, n() * 2) + (n() % 4 < 2 ? '|' : ''), 40);
+           say('Send it now'.slice(0, n()), 80);
+           say(`undefined ${n() + 10}`, 120);
+         })</script>",
+    );
+    let found = check(&stage, "index.html", 0.1, |_| {}).unwrap();
+    let texts: Vec<(&str, u32)> = found.text.iter().map(|t| (t.text.as_str(), t.numbers)).collect();
+    let [ada, missing, now] = texts[..] else {
+        panic!("{texts:?}");
+    };
+    assert_eq!(ada.0.trim_end_matches('|'), "Send it to Ada at 9.30");
+    assert_eq!((now.0, missing.1), ("Send it now", 15));
+    let slips: Vec<_> = found.notes.iter().filter(|n| n.contains("missing")).collect();
+    assert_eq!(slips.len(), 1, "{:?}", found.notes);
+}
+
+#[test]
 fn check_measures_text_built_anew_in_every_frame() {
     let page = |draw: &str| {
         format!(
@@ -319,11 +344,13 @@ fn check_lists_what_the_page_only_tells() {
         "<script>stage.draw(t => {
            if (t >= .2) stage.says('Four logos');
            if (t >= .1 && t < .3) stage.says('hi');
+           stage.says('Four times now'.slice(0, stage.frame));
          })</script>",
     );
     let found = check(&stage, "index.html", 0.2, |_| {}).unwrap();
     // What is spoken is with the words.
-    assert_eq!(found.told, [("Four logos".to_string(), 0.2, 0.5)]);
+    let told = |text: &str, from: f64| (text.to_string(), from, 0.5);
+    assert_eq!(found.told, [told("Four times now", 1.0 / 30.0), told("Four logos", 0.2)]);
     assert_eq!(found.words[0].seen, Some((0.1, 0.3)));
 }
 
@@ -622,15 +649,15 @@ fn mistakes_reach_the_author() {
 #[test]
 fn a_stage_keeps_its_page() {
     let (stage, folder) = stage("kept", "mine");
-    Stage::create(
-        &folder.0.join("clip.mp4"),
-        &stage.dir,
-        0.1,
-        Some(0.4),
-        &[],
-        None,
-    )
-    .unwrap();
+    let again = |size| {
+        let clip = folder.0.join("clip.mp4");
+        let made = Stage::create(&clip, &stage.dir, 0.1, Some(0.4), &[], size).unwrap();
+        (made.width, made.height)
+    };
+    let own = again(None);
+    assert_eq!(own, stage.footage);
+    // A size that was asked for stays until there is another.
+    assert_eq!([again(Some((90, 160))), again(None), again(Some(own))], [(90, 160), (90, 160), own]);
     assert_eq!(
         std::fs::read_to_string(stage.dir.join("index.html")).unwrap(),
         "mine"
@@ -1173,6 +1200,28 @@ fn footage_under_the_page_must_stay_as_it_is() {
         let mut page = Page::open(&stage, "index.html").unwrap();
         let error = page.frame(0, Shutter::OFF).unwrap_err();
         assert!(error.contains("take data-under off"), "{error}");
+    }
+}
+
+#[test]
+fn a_wrong_sound_stops_the_film() {
+    let folder = Folder(
+        std::env::temp_dir().join(format!("open-captions-test-{}-mute", std::process::id())),
+    );
+    let stage = Stage::blank(&folder.0, (320, 180), 60.0, "30", &[]).unwrap();
+    let page = "<p>hi</p><script>
+        stage.draw(() => new Promise((done) => setTimeout(done, 20)));
+        stage.score(() => { throw new Error('no such note'); })</script>";
+    std::fs::write(stage.dir.join("index.html"), page).unwrap();
+    let out = folder.0.join("out.mp4");
+    for quality in [Quality::Fast, Quality::Best] {
+        let mut told = 0;
+        let done = |n| told = n;
+        let all = 0..stage.frames;
+        let said = render(&stage, "index.html", all, &out, Shutter::OFF, quality, done);
+        let said = said.unwrap_err();
+        assert!(said.contains("the page's sound") && said.contains("no such note"), "{said}");
+        assert!(told < stage.frames / 2, "{told} frames were drawn");
     }
 }
 

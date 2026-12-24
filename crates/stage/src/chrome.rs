@@ -16,6 +16,8 @@ use serde_json::{json, Value};
 use crate::server::{Serve, Server, KEY};
 
 const ORIGIN: &str = "http://stage.localhost";
+/// What a page calls to say that a long call goes on.
+pub(crate) const ALIVE: &str = "__alive";
 /// A busy Mac may need minutes for one picture.
 const PATIENCE: Duration = Duration::from_secs(300);
 /// The same for a page from the web, which may be stuck for good.
@@ -47,7 +49,8 @@ pub struct Chrome {
     next: u64,
     /// The stage's files. None for a page from the web.
     server: Option<Server>,
-    patience: Duration,
+    /// How long a call may go without an answer or a sign of life.
+    pub(crate) patience: Duration,
     /// What a page from the web asked for and got, for `grab` to take.
     pub(crate) events: Vec<Value>,
     pub(crate) loaded: bool,
@@ -247,6 +250,7 @@ impl Chrome {
         chrome.session = attached["sessionId"].as_str().map(str::to_string);
         chrome.call("Page.enable", json!({}))?;
         chrome.call("Runtime.enable", json!({}))?;
+        chrome.call("Log.enable", json!({}))?;
         let all = chrome.browser(|chrome| chrome.call(PROCESSES, json!({})))?;
         chrome.painter = painter(&all);
         Ok(chrome)
@@ -270,9 +274,12 @@ impl Chrome {
 
     pub fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
         let id = self.send(method, params)?;
-        let deadline = Instant::now() + self.patience;
+        let mut deadline = Instant::now() + self.patience;
         loop {
             let message = self.receive(deadline, method)?;
+            if message["method"] == "Runtime.bindingCalled" {
+                deadline = Instant::now() + self.patience;
+            }
             if message["id"].as_u64() == Some(id) {
                 if let Some(error) = message["error"]["message"].as_str() {
                     return Err(format!("{method}: {error}"));
@@ -385,6 +392,13 @@ impl Chrome {
                     self.faults.push(text);
                 } else {
                     self.console.push(text);
+                }
+            }
+            // What Chrome itself advises. Most of it is about the web, but this makes pages slow.
+            Some("Log.entryAdded") => {
+                let text = params["entry"]["text"].as_str().unwrap_or("");
+                if text.contains("willReadFrequently") {
+                    self.console.push(text.to_string());
                 }
             }
             Some("Inspector.targetCrashed") => return Err("the page crashed".to_string()),

@@ -4,7 +4,7 @@ use std::ops::Range;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 use std::thread::ScopedJoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use image::RgbImage;
@@ -207,16 +207,37 @@ pub fn frames(
     name: &str,
     frames: &[u32],
     shutter: Shutter,
-    each: impl FnMut(u32, RgbImage) -> Result<(), String>,
+    mut each: impl FnMut(u32, RgbImage) -> Result<(), String>,
 ) -> Result<Told, String> {
-    share(
+    let mut took = Vec::new();
+    let (faults, mut console) = share(
         stage,
         frames,
         1,
         |footage| Page::on(stage, name, footage),
-        |page, frame| page.frame(frame, shutter),
-        each,
-    )
+        |page, frame| {
+            let start = Instant::now();
+            let shot = page.frame(frame, shutter)?;
+            Ok((shot, start.elapsed().as_secs_f64()))
+        },
+        |frame, (shot, long)| {
+            took.push((long, f64::from(frame) / stage.fps()));
+            each(frame, shot)
+        },
+    )?;
+    console.extend(pace(took, hands(frames.len())));
+    Ok((faults, console))
+}
+
+/// How long pictures took, given with the time each shows. The first of a page has to get
+/// everything ready, so the usual one is told apart from the slowest.
+fn pace(mut took: Vec<(f64, f64)>, hands: usize) -> Option<String> {
+    took.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let (usual, _) = took.get(took.len() / 2)?;
+    let (most, at) = took.last()?;
+    Some(format!(
+        "a picture took {usual:.2}s to draw, {hands} at a time; the slowest {most:.2}s, at {at:.3}s"
+    ))
 }
 
 /// A page's faults, and what it wrote to the console.
@@ -361,17 +382,22 @@ pub fn render(
     // Motion blur mixes light, footage and all.
     let sharp = shutter.angle <= 0.0;
     if sharp && quality == Quality::Fast && !lies_over(stage, name) {
-        let (film, sound) = std::thread::scope(|s| {
-            let sound = s.spawn(|| {
-                let made = score(stage, name)?;
-                let sound = sound(stage, &made, &part).map(video::aac).transpose()?;
-                Ok::<_, String>((sound.flatten(), made))
+        let heard = OnceLock::new();
+        let film = std::thread::scope(|s| {
+            s.spawn(|| {
+                let _ = heard.set(score(stage, name).and_then(|made| {
+                    let sound = sound(stage, &made, &part).map(video::aac).transpose()?;
+                    Ok((sound.flatten(), made))
+                }));
             });
-            (film(stage, name, &part, &mut progress), sound.join())
+            film(stage, name, &part, &mut |done| {
+                progress(done);
+                // Nobody waits for the last picture to hear that the sound is wrong.
+                heard.get().map_or(Ok(()), |made| made.as_ref().map(|_| ()).map_err(String::clone))
+            })
         });
         if let Some((film, faults)) = film? {
-            let (sound, made) =
-                sound.map_err(|_| "making the sound stopped early".to_string())??;
+            let (sound, made) = heard.into_inner().ok_or("making the sound stopped early")??;
             let sound = sound.as_ref().map(|file| file.0.as_path());
             video::join(&film.0, &stage.rate, sound, out)?;
             return Ok(faults.into_iter().chain(loud(&made)).collect());

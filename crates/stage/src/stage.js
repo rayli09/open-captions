@@ -108,6 +108,9 @@
     // These words are on a canvas now. If draw() puts them there, `check` can leave
     // it out to see what they change; it gives what draw() returns.
     says(text, draw) {
+      if (text == null) throw new Error(`stage.says: the words are ${text}`);
+      // A line that is yet to be typed.
+      if (!String(text).trim()) return draw?.();
       const here = muted === "all" || muted?.includes(said.length);
       said.push({ text: String(text), drawn: Boolean(draw) });
       if (draw && !here) return draw();

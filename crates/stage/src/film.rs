@@ -12,7 +12,7 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use image::{imageops, RgbImage};
 use serde_json::{json, Value};
 
-use crate::chrome::ended;
+use crate::chrome::{ended, ALIVE};
 use crate::clip::Stage;
 use crate::footage::Footage;
 use crate::page::{begin, broken, hands, surely, told, Page, LOST};
@@ -38,11 +38,12 @@ const LOOKS: u32 = 6;
 
 /// The film of these frames of a page without its sound, and the page's faults. None if this page cannot be
 /// filmed, or this computer cannot do it: then its pictures have to be taken one by one.
+/// It stops when `progress` fails.
 pub(crate) fn film(
     stage: &Stage,
     name: &str,
     part: &Range<u32>,
-    progress: &mut impl FnMut(u32),
+    progress: &mut impl FnMut(u32) -> Result<(), String>,
 ) -> Result<Option<(Scratch, Vec<String>)>, String> {
     match shoot(stage, name, part, progress) {
         Ok(done) => Ok(Some(done)),
@@ -55,7 +56,7 @@ fn shoot(
     stage: &Stage,
     name: &str,
     part: &Range<u32>,
-    progress: &mut impl FnMut(u32),
+    progress: &mut impl FnMut(u32) -> Result<(), String>,
 ) -> Result<(Scratch, Vec<String>), String> {
     let video = Scratch::new("h264");
     let mut file = File::create(&video.0).map_err(|e| format!("writing the video: {e}"))?;
@@ -144,7 +145,7 @@ fn gather(
     count: u32,
     parts: &Receiver<Part>,
     file: &mut File,
-    progress: &mut impl FnMut(u32),
+    progress: &mut impl FnMut(u32) -> Result<(), String>,
 ) -> Result<(), String> {
     let mut early = BTreeMap::new();
     let mut run = 0;
@@ -157,7 +158,7 @@ fn gather(
             file.write_all(&part)
                 .map_err(|e| format!("writing the video: {e}"))?;
             run += 1;
-            progress((run * GROUP).min(count));
+            progress((run * GROUP).min(count))?;
         }
     }
     Ok(())
@@ -166,6 +167,7 @@ fn gather(
 impl Page {
     /// Moves the page into `film.html`, `without` its layers until it asks for one.
     fn enter(&mut self, name: &str, without: bool) -> Result<(), String> {
+        self.chrome.call("Runtime.addBinding", json!({"name": ALIVE}))?;
         self.chrome.goto(PATH)?;
         let name = json!(format!("/{name}"));
         match self.chrome.run(&format!("__open({name}, {without})"))? {
@@ -240,4 +242,28 @@ fn decoded(text: &Value) -> Result<Vec<u8>, String> {
     STANDARD
         .decode(text.as_str().unwrap_or(""))
         .map_err(|e| format!("reading from Chrome: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[test]
+    fn many_slow_frames_are_not_a_page_that_hangs() {
+        let folder = Scratch::new("stage");
+        let stage = Stage::blank(&folder.0, (64, 64), 1.0, "30", &[]).unwrap();
+        let slow = |wait: &str| {
+            let page = format!("<script>stage.draw(() => new Promise((done) => {wait}))</script>");
+            std::fs::write(stage.dir.join("index.html"), page).unwrap();
+            let mut page = Page::open(&stage, "index.html").unwrap();
+            page.enter("index.html", true).unwrap();
+            page.chrome.patience = Duration::from_secs(3);
+            page.encoded(0..20)
+        };
+        assert!(slow("setTimeout(done, 300)").is_ok());
+        let hangs = slow("stage.frame < 9 && done()").unwrap_err();
+        assert!(hangs.contains("did not answer within 3s"), "{hangs}");
+        std::fs::remove_dir_all(&folder.0).unwrap();
+    }
 }

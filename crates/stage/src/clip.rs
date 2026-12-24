@@ -34,7 +34,8 @@ pub struct Stage {
 }
 
 impl Stage {
-    /// Lays a clip out as a stage. An existing page in the folder is kept.
+    /// Lays a clip out as a stage. An existing page in the folder is kept, and so is a size
+    /// that was asked for.
     pub fn create(
         source: &Path,
         dir: &Path,
@@ -44,6 +45,9 @@ impl Stage {
         size: Option<(u32, u32)>,
     ) -> Result<Self, String> {
         size.map_or(Ok(()), even)?;
+        let had = Self::open(dir).ok().map(|had| ((had.width, had.height), had.footage));
+        let had = had.filter(|(size, footage)| size != footage);
+        let size = size.or(had.map(|(size, _)| size));
         let source = source
             .canonicalize()
             .map_err(|e| format!("{}: {e}", source.display()))?;

@@ -68,6 +68,8 @@
       painted = { done, fail };
       film.requestPaint();
     });
+    // Many frames are one call, and a busy graphics card may need long for each.
+    __alive("");
   }
   const text = async (blob) => new Uint8Array(await blob.arrayBuffer()).toBase64();
   window.__film = async (time) => {

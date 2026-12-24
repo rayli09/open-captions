@@ -83,22 +83,22 @@ pub enum Tools {
     ///
     /// Without a clip it is for films made wholly by code: `oc stage DIR` gives ten seconds
     /// of 1920x1080 at 30 frames a second, or what --size, --length and --fps say. Run it
-    /// again to change them: a page that is there is kept.
+    /// again to change some of that: the rest stays, and so does a page that is there.
     #[command(allow_missing_positional = true)]
     Stage {
         /// Leave it out for a film made wholly by code
         clip: Option<PathBuf>,
         dir: PathBuf,
         /// Size of the page and the finished video, such as 1080x1920. The
-        /// footage keeps its own
+        /// footage keeps its own, and is the page's if nothing else was ever asked for
         #[arg(long, value_parser = size)]
         size: Option<(u32, u32)>,
         /// Without a clip: how many seconds it lasts
-        #[arg(long, default_value_t = 10.0, conflicts_with = "clip")]
-        length: f64,
+        #[arg(long, conflicts_with = "clip")]
+        length: Option<f64>,
         /// Without a clip: frames per second, such as 60 or 30000/1001
-        #[arg(long, default_value = "30", conflicts_with = "clip")]
-        fps: String,
+        #[arg(long, conflicts_with = "clip")]
+        fps: Option<String>,
         /// JSON: [{"text": "...", "start": 0.0, "end": 1.0}], timed
         /// from the start of the clip, not from --from
         #[arg(long)]
@@ -526,10 +526,7 @@ pub fn run(tool: Tools) -> Result<(), String> {
             from,
             to,
         } => {
-            let words: Vec<Word> = match words {
-                Some(path) => crate::read_words(&path)?,
-                None => Vec::new(),
-            };
+            let words = words.map(|path| crate::read_words(&path)).transpose()?;
             if style.is_some() && dir.join("index.html").exists() {
                 return Err(format!(
                     "{} has a page already: --style is for a new stage",
@@ -537,14 +534,17 @@ pub fn run(tool: Tools) -> Result<(), String> {
                 ));
             }
             let stage = match clip {
-                Some(clip) => Stage::create(&clip, &dir, from, to, &words, size)?,
+                Some(clip) => {
+                    let words = words.as_deref().unwrap_or_default();
+                    Stage::create(&clip, &dir, from, to, words, size)?
+                }
                 None if dir.is_file() => {
                     return Err(format!(
                         "{0} is a file: for a stage with that clip, `oc stage {0} DIR`",
                         dir.display()
                     ))
                 }
-                None => Stage::blank(&dir, size.unwrap_or((1920, 1080)), length, &fps, &words)?,
+                None => blank(&dir, size, length, fps, words.as_deref())?,
             };
             if let Some(name) = style {
                 dress(&stage, &name)?;
@@ -557,7 +557,7 @@ pub fn run(tool: Tools) -> Result<(), String> {
                 stage.frames,
                 stage.rate
             );
-            if !words.is_empty() {
+            if let Some(words) = words.filter(|words| !words.is_empty()) {
                 print!(", {} of {} words fall in it", stage.words.len(), words.len());
             }
             println!();
@@ -893,6 +893,34 @@ fn take_apart(link: &str, dir: &Path) -> Result<(), String> {
 }
 
 /// Gives a stage the captions page of a preset, made for its size.
+/// A stage without a clip. What is not asked for stays as it was, if there was one.
+fn blank(
+    dir: &Path,
+    size: Option<(u32, u32)>,
+    length: Option<f64>,
+    fps: Option<String>,
+    words: Option<&[Word]>,
+) -> Result<Stage, String> {
+    let had = Stage::open(dir).ok();
+    if had.as_ref().is_some_and(|had| had.source.is_some()) {
+        return Err(format!(
+            "{0} has a clip: name it again, `oc stage CLIP {0}`",
+            dir.display()
+        ));
+    }
+    let had = had.as_ref();
+    let size = size.or(had.map(|had| (had.width, had.height)));
+    let length = length.or(had.map(Stage::duration));
+    let fps = fps.or(had.map(|had| had.rate.clone()));
+    Stage::blank(
+        dir,
+        size.unwrap_or((1920, 1080)),
+        length.unwrap_or(10.0),
+        fps.as_deref().unwrap_or("30"),
+        words.or(had.map(|had| &had.words[..])).unwrap_or_default(),
+    )
+}
+
 fn dress(stage: &Stage, name: &str) -> Result<(), String> {
     let style = preset(name, i64::from(stage.width), i64::from(stage.height))?;
     stage.give_page(&captions::page(&style)?)
@@ -1580,6 +1608,25 @@ pub(crate) fn meanwhile<T>(what: &str, work: impl FnOnce() -> T) -> T {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stage_keeps_what_is_not_asked_for_again() {
+        let dir = std::env::temp_dir().join(format!("oc-again-{}", std::process::id()));
+        let word = Word::new("hi", 0.5, 1.0).unwrap();
+        let about = |stage: Stage| {
+            let size = (stage.width, stage.height);
+            (size, stage.frames, stage.rate, stage.words.len())
+        };
+        let new = about(blank(&dir, None, None, None, None).unwrap());
+        assert_eq!(new, ((1920, 1080), 300, "30".to_string(), 0));
+        let fps = Some("60".to_string());
+        blank(&dir, Some((1080, 1080)), Some(4.0), fps, Some(&[word])).unwrap();
+        let longer = about(blank(&dir, None, Some(5.0), None, None).unwrap());
+        assert_eq!(longer, ((1080, 1080), 300, "60".to_string(), 1));
+        let slower = about(blank(&dir, None, None, Some("24".to_string()), None).unwrap());
+        assert_eq!(slower, ((1080, 1080), 120, "24".to_string(), 1));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn lists_need_every_number() {

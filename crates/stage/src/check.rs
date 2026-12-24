@@ -8,7 +8,7 @@ use std::hash::Hash;
 use std::path::Path;
 use std::sync::Arc;
 
-use image::{RgbImage, RgbaImage};
+use image::{imageops, RgbImage, RgbaImage};
 use serde::Deserialize;
 use serde_json::json;
 
@@ -110,16 +110,19 @@ const FAINT: u8 = 12;
 /// More blocks than a page has: each time it is opened anew, their numbers go on from there.
 const ANEW: u32 = 1_000_000;
 
-/// How much smaller the pictures are in which flashes are counted.
-const SMALL: f64 = 0.2;
+/// How much smaller the pictures are in which flashes are counted. At exactly half, Chrome
+/// mixes every pixel in: any smaller and it skips some, so thin lines that move flicker.
+const HALF: f64 = 0.5;
+/// How much smaller those are again in which nothing changes or nothing is there.
+const SMALL: f64 = 0.4;
 
 /// The flashes in a finished film, blurred and packed as it is.
 pub fn flashes(film: &Path) -> Result<Flashes, String> {
     let info = video::probe(film)?;
     let size = video::first(film)?.dimensions();
-    let small = (f64::from(size.0) * SMALL).ceil() as u32;
+    let half = (f64::from(size.0) * HALF).ceil() as u32;
     let mut counter = Counter::new(info.fps(), size);
-    video::read(film, 0.0, f64::INFINITY, small, |_, picture| {
+    video::read(film, 0.0, f64::INFINITY, half, |_, picture| {
         counter.see(&picture);
         Ok(())
     })?;
@@ -158,7 +161,7 @@ pub fn check(
     let mut last: Vec<(u32, Key, String)> = Vec::new();
     let mut said: Vec<Said> = Vec::new();
     let mut told = false;
-    let mut telling: Vec<(String, u32, u32)> = Vec::new();
+    let mut telling: Vec<Told> = Vec::new();
     let mut notes = Vec::new();
     // What each text says, and for how long.
     let mut lives: Vec<Life> = Vec::new();
@@ -179,13 +182,33 @@ pub fn check(
             Ok((blocks, words, shot.transpose()?))
         })?;
         told |= !words.is_empty();
+        let mut tells: Vec<&str> = Vec::new();
         for word in words.iter().filter(|w| !w.drawn) {
-            match telling
-                .iter_mut()
-                .find(|(text, _, end)| *text == word.text && *end >= frame)
-            {
-                Some((.., end)) => *end = frame + 1,
-                None => telling.push((word.text.clone(), frame, frame + 1)),
+            if !tells.contains(&word.text.as_str()) {
+                tells.push(&word.text);
+            }
+        }
+        let on: Vec<usize> = (0..telling.len())
+            .filter(|n| telling[*n].to == frame)
+            .collect();
+        let had: Vec<&str> = on.iter().map(|n| telling[*n].now.as_str()).collect();
+        for (now, had) in tells.iter().zip(follow(&had, &tells)) {
+            let now = now.to_string();
+            match had {
+                Some(n) => {
+                    let it = &mut telling[on[n]];
+                    it.to = frame + 1;
+                    if now.chars().count() > it.most.chars().count() {
+                        it.most.clone_from(&now);
+                    }
+                    it.now = now;
+                }
+                None => telling.push(Told {
+                    most: now.clone(),
+                    now,
+                    from: frame,
+                    to: frame + 1,
+                }),
             }
         }
         before.extend(shot.map(|shot| (frame, shot)));
@@ -215,6 +238,15 @@ pub fn check(
 
         let mut due: Vec<Due> = Vec::new();
         let mut drew: Vec<Drew> = Vec::new();
+        // Drawn words that come back later are new ones, but a number may run on, and a line
+        // may be typed.
+        let had: Vec<&str> = running.iter().map(|d| d.says.as_str()).collect();
+        let now: Vec<&str> = words
+            .iter()
+            .filter(|w| w.drawn)
+            .map(|w| w.text.as_str())
+            .collect();
+        let had = follow(&had, &now);
         let mut living = Vec::new();
         for (n, key) in keys.iter().enumerate() {
             let block = blocks.get(n);
@@ -224,19 +256,7 @@ pub fn check(
             }
             let entry = match key {
                 Key::Block(id) => known.get(id).copied(),
-                // Drawn words that come back later are new ones, but a number may run on.
-                Key::Drawn(said, _) => {
-                    let went = || {
-                        let shape = number(said)?;
-                        running.iter().find(|d| {
-                            d.shape.as_ref() == Some(&shape)
-                                && !keys.contains(&d.key)
-                                && !drew.iter().any(|now| now.text == d.text)
-                        })
-                    };
-                    running.iter().find(|d| d.key == *key).or_else(went)
-                }
-                .map(|d| d.text),
+                Key::Drawn(..) => had[drew.len()].map(|n| running[n].text),
             };
             let new = entry.is_none();
             let entry = match entry {
@@ -267,15 +287,14 @@ pub fn check(
                     known.insert(*id, entry);
                 }
                 Key::Drawn(said, _) => {
-                    let shape = number(said);
-                    let same = running.iter().any(|d| d.key == *key && d.text == entry);
-                    it.numbers += u32::from(shape.is_some() && !same);
+                    let had = running.iter().find(|d| d.text == entry);
+                    let ran = had.is_none_or(|d| runs(&d.says, said) && !typed(&d.says, said));
+                    it.numbers += u32::from(ran && number(said).is_some());
                     if said.chars().count() > it.text.chars().count() {
                         it.text.clone_from(said);
                     }
                     drew.push(Drew {
-                        key: key.clone(),
-                        shape,
+                        says: said.clone(),
                         text: entry,
                     });
                 }
@@ -331,14 +350,16 @@ pub fn check(
         open,
         |page, frame| {
             page.seek(f64::from(frame) / stage.fps())?;
-            let small = page.chrome.small(size, SMALL)?.to_rgb8();
+            let half = page.chrome.small(size, HALF)?.to_rgb8();
             let due = &asked[frame as usize];
             let found = (!due.is_empty()).then(|| samples(page, stage, frame, due));
-            Ok((small, found.transpose()?))
+            Ok((half, found.transpose()?))
         },
-        |frame, (small, found)| {
-            flashes.see(&small);
-            watch.see(&small);
+        |frame, (half, found)| {
+            flashes.see(&half);
+            let [w, h] =
+                [half.width(), half.height()].map(|v| (f64::from(v) * SMALL).ceil() as u32);
+            watch.see(&imageops::thumbnail(&half, w, h));
             let (samples, blind) = found.unwrap_or_default();
             for ((_, life), found) in asked[frame as usize].iter().zip(samples) {
                 let Some((mut sample, area)) = found else {
@@ -407,9 +428,14 @@ pub fn check(
         .iter()
         .flat_map(|w| w.text.split_whitespace().map(bare))
         .collect();
-    telling.retain(|(said, ..)| !said.split_whitespace().all(|w| spoken.contains(&bare(w))));
     let at = |frame: u32| f64::from(frame) / stage.fps();
-    let telling = telling.into_iter().map(|(text, a, b)| (text, at(a), at(b)));
+    let all = text.iter().map(|t| (&t.text, t.start));
+    let all = all.chain(telling.iter().map(|t| (&t.most, at(t.from))));
+    notes.extend(all.filter(|(said, _)| slipped(said)).map(|(said, from)| {
+        format!("{said:?} from {from:.2}s on: a value that was missing, or meant so?")
+    }));
+    telling.retain(|t| !t.most.split_whitespace().all(|w| spoken.contains(&bare(w))));
+    let telling = telling.into_iter().map(|t| (t.most, at(t.from), at(t.to)));
     Ok(Check {
         told: telling.collect(),
         text,
@@ -463,13 +489,14 @@ fn lines(
         };
         let goes_on = |(entry, had, _, lasted): &&mut (usize, Line, bool, f64)| {
             let (a, b) = (&had.text, &life.says);
-            let typed = a.starts_with(b.as_str()) || b.starts_with(a.as_str());
+            let typed = typed(a, b);
             // Drawn words are new ones with every letter that is typed.
             let next = (life.from - had.to).abs() < 0.5 * frame;
-            let runs = || number(a).is_some_and(|shape| number(b) == Some(shape));
             let passes = *lasted < PASSING || long < PASSING;
             next && typed
-                || *entry == life.entry && life.from - had.to < 0.1 && (typed || runs() || passes)
+                || *entry == life.entry
+                    && life.from - had.to < 0.1
+                    && (typed || runs(a, b) || passes)
         };
         match chains.iter_mut().rev().find(goes_on) {
             Some((_, had, was_said, lasted)) => {
@@ -620,9 +647,67 @@ fn read<T: serde::de::DeserializeOwned>(page: &mut Page, script: &str) -> Result
 
 /// Words drawn in one frame, and which text they are.
 struct Drew {
-    key: Key,
-    shape: Option<String>,
+    says: String,
     text: usize,
+}
+
+/// Words that are only told, from frame to frame. A line that is typed is one.
+struct Told {
+    now: String,
+    /// The most it said.
+    most: String,
+    from: u32,
+    to: u32,
+}
+
+/// Which text of the frame before each of these goes on, if any: the same, one whose numbers
+/// run, or one that is typed. Lines may be typed side by side, so the closest go first.
+fn follow(before: &[&str], now: &[&str]) -> Vec<Option<usize>> {
+    let mut found = vec![None; now.len()];
+    let mut gone = vec![true; before.len()];
+    for (n, text) in now.iter().enumerate() {
+        found[n] = (0..before.len()).find(|b| gone[*b] && before[*b] == *text);
+        found[n].into_iter().for_each(|b| gone[b] = false);
+    }
+    let mut pairs = Vec::new();
+    for (n, text) in now.iter().enumerate().filter(|(n, _)| found[*n].is_none()) {
+        for (b, had) in before.iter().enumerate().filter(|(b, _)| gone[*b]) {
+            if runs(had, text) {
+                pairs.push((0, n, b));
+            } else if typed(had, text) {
+                // More is typed than taken back.
+                let back = usize::from(text.len() < had.len());
+                pairs.push((1 + 2 * had.len().abs_diff(text.len()) + back, n, b));
+            }
+        }
+    }
+    pairs.sort_unstable();
+    for (_, n, b) in pairs {
+        if found[n].is_none() && gone[b] {
+            (found[n], gone[b]) = (Some(b), false);
+        }
+    }
+    found
+}
+
+/// Whether one is the other with something put in, at one place. A caret may blink at its end.
+fn typed(a: &str, b: &str) -> bool {
+    const CARETS: [char; 7] = ['|', '_', '▏', '▎', '▍', '▌', '█'];
+    let [c, d] = [a, b].map(|text| text.trim_end_matches(CARETS));
+    grew(a, b) || grew(c, d)
+}
+
+fn grew(a: &str, b: &str) -> bool {
+    let (short, long) = if a.len() < b.len() { (a, b) } else { (b, a) };
+    let start = short.bytes().zip(long.bytes()).take_while(|(a, b)| a == b);
+    let end = short.bytes().rev().zip(long.bytes().rev());
+    let end = end.take_while(|(a, b)| a == b);
+    !short.is_empty() && start.count() + end.count() >= short.len()
+}
+
+/// Whether they are the same but for their numbers.
+fn runs(a: &str, b: &str) -> bool {
+    number(a).is_some_and(|shape| number(b) == Some(shape))
 }
 
 /// What stays the same of a text while its numbers run. None if it has no numbers.
@@ -748,14 +833,13 @@ fn apart(pictures: &[Vec<u8>], code: u32) -> Option<Vec<u8>> {
 
 /// The fonts a block is drawn in, and those it asked for first in vain.
 fn fonts(page: &mut Page, id: u32) -> Result<(Vec<String>, Vec<String>), String> {
-    const GENERIC: [&str; 7] = [
+    const GENERIC: [&str; 6] = [
         "serif",
         "sans-serif",
         "monospace",
         "cursive",
         "fantasy",
         "system-ui",
-        "-apple-system",
     ];
     let asked: Vec<String> = serde_json::from_value(page.chrome.run(&format!("__fonts({id})"))?)
         .map_err(|e| e.to_string())?;
@@ -773,6 +857,8 @@ fn fonts(page: &mut Page, id: u32) -> Result<(Vec<String>, Vec<String>), String>
             let name = font.unwrap_or_else(|| first.to_string());
             let (a, b) = (name.to_lowercase(), first.to_lowercase());
             found |= a.starts_with(&b) || b.starts_with(&a);
+            // Only a Chrome with windows knows this one.
+            found |= first == "-apple-system" && !name.starts_with("Times");
             if !used.contains(&name) {
                 used.push(name);
             }
@@ -1000,6 +1086,13 @@ impl Ink {
     }
 }
 
+/// Whether a text holds what a script writes for something that is not there.
+fn slipped(text: &str) -> bool {
+    const SLIPS: [&str; 2] = ["undefined", "NaN"];
+    let mut words = text.split(|c: char| !c.is_alphanumeric());
+    words.any(|w| SLIPS.contains(&w)) || text.contains("[object Object]")
+}
+
 /// A word as it sounds: no case, no marks around it, small numbers as digits.
 fn bare(word: &str) -> String {
     const NUMBERS: [&str; 13] = [
@@ -1130,6 +1223,29 @@ mod tests {
         let key = |n| Key::Block(n);
         let said = Said::read([(key(0), "Cur"), (key(1), "sor for")].into_iter());
         assert!(said.has("cursor") && said.has("for") && !said.has("or"));
+    }
+
+    #[test]
+    fn a_typed_line_goes_on() {
+        assert!(typed("He", "Hel") && typed("Hel", "He") && typed("He|", "Hel|"));
+        assert!(typed("He|", "Hell") && typed("|", "H|"));
+        // Of two lines, each goes on with its own.
+        let before = ["Four ", "Four l", "7%", "Hi"];
+        let now = ["Four lo", "Hi", "Four t", "8%", "Four"];
+        assert_eq!(
+            follow(&before, &now),
+            [Some(1), Some(3), Some(0), Some(2), None]
+        );
+        assert_eq!(
+            follow(&["Send", "Se"], &["Sen", "Send i"]),
+            [Some(1), Some(0)]
+        );
+        assert!(typed("naïve", "naïveté") && typed("a c", "a b c"));
+        assert!(!typed("", "Hello") && !typed("Now", "Know how") && !typed("one", "two"));
+        assert!(runs("12 s", "9 s") && !runs("12 s", "12 m") && !runs("s", "s"));
+        assert!(
+            slipped("Hello undefined!") && slipped("NaN%") && !slipped("Nan is undefinedly good")
+        );
     }
 
     #[test]
