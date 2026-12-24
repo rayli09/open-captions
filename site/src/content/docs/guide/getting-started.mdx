@@ -53,6 +53,6 @@ While `oc play` runs, right-click the picture or press N to leave a note on that
 
 Set `OPEN_CAPTIONS_ON=HOST`, where `HOST` is a Mac of the same kind that `ssh HOST` reaches without a password, and `render`, `burn` and `check` run on whichever of the two has room first. That Mac needs `ffmpeg` and nothing else: `oc` sends itself, its Chrome, your fonts, the clip and the page to `~/.cache/open-captions` there, and later sends only what changed.
 
-Work waits in one line, first come, first served, and says how many are before it and where it runs. The other Mac takes three at a time. Yours takes two, and only while no more than two thirds of it are busy, so you can go on working. If the other Mac cannot be reached, yours does the work. `--on HOST` uses that Mac alone, and `--on ''` only yours.
+Work waits in one line, first come, first served, and says how many are before it and where it runs. The other Mac takes three at a time. Yours takes one, after everything else you run on it, and only while no more than two thirds of it are busy; `see` has a place of its own there, so a look never waits for a film. If the other Mac cannot be reached, yours does all the work, one after the other, and the other is tried again ten minutes later. `--on HOST` uses that Mac alone, and `--on ''` only yours.
 
 See the [CLI reference](/cli/) for the options, and the [README](https://github.com/rayli09/open-captions#dynamic-captions) for dynamic captions.

@@ -667,7 +667,7 @@ pub fn run(tool: Tools) -> Result<(), String> {
         } => {
             let (mut shots, mut times) = (Vec::new(), Vec::new());
             let count = moments.count()?;
-            meanwhile("still drawing", || moments.read(|time, part| {
+            let mut draw = || meanwhile("still drawing", || moments.read(|time, part| {
                 let across = count.min(columns).max(1);
                 let down = count.div_ceil(across);
                 let most = (across * part.width()).max(down * part.height());
@@ -682,7 +682,11 @@ pub fn run(tool: Tools) -> Result<(), String> {
                 shots.push(image::imageops::resize(&part, w, h, filter));
                 times.push(format!("{time:.3}s"));
                 Ok(())
-            }))?;
+            }));
+            match moments.source.is_dir() {
+                true => away::look(draw)?,
+                false => draw()?,
+            }
             let sheet = page::sheet(&shots, columns).ok_or("no moments to draw")?;
             for row in times.chunks(columns.max(1) as usize) {
                 println!("{}", row.join("  "));

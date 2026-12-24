@@ -25,22 +25,64 @@ const LOST: i32 = 255;
 
 /// The Mac this runs on, among the names of hosts.
 const HERE: &str = "";
-/// Someone works on this Mac, so only this share of its cores may be busy when work begins.
+/// Its second place, for a few pictures only: they need not wait until a film is done.
+const LOOK: &str = "look";
+/// Someone works on this Mac: with more than this share of its cores busy, work goes to another.
 const BUSY: f64 = 2.0 / 3.0;
+/// How long nothing is sent to a Mac that could not be reached.
+const REST: Duration = Duration::from_secs(600);
 
-/// How many renders at a time: one keeps a third of twelve cores busy.
-fn places(mac: &str) -> usize {
+/// The files that keep a Mac's places. A film keeps a graphics card busy, or a third of twelve
+/// cores, and someone works on this Mac.
+fn places(mac: &str) -> Vec<String> {
     match mac {
-        HERE => 2,
-        _ => 3,
+        HERE => vec!["here.1".to_string()],
+        LOOK => vec!["here.2".to_string()],
+        host => (1..=3).map(|n| format!("{}.{n}", file(host))).collect(),
+    }
+}
+
+/// The part of a file's name that stands for a Mac.
+fn file(mac: &str) -> String {
+    match mac {
+        HERE => "here".to_string(),
+        host => host.replace('/', "_"),
     }
 }
 
 fn called(mac: &str) -> &str {
     match mac {
-        HERE => "this Mac",
+        HERE | LOOK => "this Mac",
         host => host,
     }
+}
+
+/// The note that a Mac could not be reached.
+fn lost(dir: &Path, mac: &str) -> PathBuf {
+    dir.join(format!("{}.lost", file(mac)))
+}
+
+fn is_lost(dir: &Path, mac: &str) -> bool {
+    let noted = lost(dir, mac).metadata().and_then(|note| note.modified());
+    noted.is_ok_and(|noted| noted.elapsed().is_ok_and(|long| long < REST))
+}
+
+/// Where the places are kept, and when this program came for one.
+fn line() -> Result<(PathBuf, u128), String> {
+    let home = std::env::var_os("HOME").ok_or("HOME is not set")?;
+    let since = SystemTime::now().duration_since(UNIX_EPOCH);
+    Ok((Path::new(&home).join(HOME), since.map_or(0, |since| since.as_nanos())))
+}
+
+/// Draws a few pictures on this Mac, when it has room for them.
+pub fn look(draw: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
+    if std::env::var_os("OPEN_CAPTIONS_ON").is_none() {
+        return draw();
+    }
+    let (dir, since) = line()?;
+    let _place = wait(&dir, since, &[LOOK, HERE], load)?;
+    step_back();
+    draw()
 }
 
 /// Why work on another Mac did not end well.
@@ -64,16 +106,13 @@ pub fn share(
     there: impl Fn(&str) -> Result<(), Wrong>,
 ) -> Result<(), String> {
     let named = std::env::var("OPEN_CAPTIONS_ON").ok();
-    let mut macs = match (on, named.as_deref()) {
+    let macs = match (on, named.as_deref()) {
         (Some(only), _) => vec![only],
         (None, Some(HERE)) => vec![HERE],
         (None, Some(host)) => vec![host, HERE],
         (None, None) => return here(),
     };
-    let home = std::env::var_os("HOME").ok_or("HOME is not set")?;
-    let dir = Path::new(&home).join(HOME);
-    let since = SystemTime::now().duration_since(UNIX_EPOCH);
-    let since = since.map_or(0, |since| since.as_nanos());
+    let (dir, since) = line()?;
     loop {
         let (mac, _place) = wait(&dir, since, &macs, load)?;
         eprintln!("running on {}", called(mac));
@@ -81,10 +120,15 @@ pub fn share(
             step_back();
             return here();
         }
-        match there(mac) {
+        let done = there(mac);
+        if !matches!(done, Err(Wrong::Lost(_))) {
+            let _ = std::fs::remove_file(lost(&dir, mac));
+        }
+        match done {
             Err(Wrong::Lost(why)) if macs.contains(&HERE) => {
                 eprintln!("{why}; this Mac takes it");
-                macs.retain(|other| *other != mac);
+                let note = lost(&dir, mac);
+                std::fs::write(&note, "").map_err(|e| format!("{}: {e}", note.display()))?;
             }
             Err(Wrong::Lost(why)) => return Err(format!("{why}; --on '' works here")),
             Err(Wrong::Failed(why)) => return Err(why),
@@ -165,11 +209,12 @@ fn work(
              touch {place} jobs/{job} && \
              find clips jobs -mindepth 1 -maxdepth 1 -mtime +14 -exec rm -rf {{}} + ; uname -sm"
         ))
-        .stderr(Stdio::inherit())
         .output()
         .map_err(|e| format!("running ssh: {e}"))?;
     if !kind.status.success() {
-        return Err(Wrong::Lost(format!("{host} cannot be reached with ssh")));
+        let why = String::from_utf8_lossy(&kind.stderr);
+        let why = why.trim().lines().last().unwrap_or("ssh does not say why");
+        return Err(Wrong::Lost(format!("{host} cannot be reached ({why})")));
     }
     let kind = String::from_utf8_lossy(&kind.stdout).trim().to_string();
     let ours = match std::env::consts::ARCH {
@@ -264,7 +309,7 @@ struct Ticket {
 
 impl Ticket {
     fn draw(dir: &Path, since: u128, macs: &[&str]) -> Result<Self, String> {
-        let macs: Vec<String> = macs.iter().map(|mac| lock(mac)).collect();
+        let macs: Vec<String> = macs.iter().map(|mac| file(mac)).collect();
         let own = format!("wait-{since:020}-{}-{}", std::process::id(), macs.join(","));
         let path = dir.join(own);
         let held = File::create(&path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -301,14 +346,6 @@ impl Drop for Ticket {
     }
 }
 
-/// What the files that keep a Mac's places are called.
-fn lock(mac: &str) -> String {
-    match mac {
-        HERE => "here".to_string(),
-        host => host.replace('/', "_"),
-    }
-}
-
 /// Waits for the first free place on one of these Macs, first come, first served, and without
 /// holding a connection: macOS answers 42 at once, and a long line of them shut everyone out.
 fn wait<'a>(
@@ -319,8 +356,8 @@ fn wait<'a>(
 ) -> Result<(&'a str, File), String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let free = |mac: &str| {
-        for n in 1..=places(mac) {
-            let path = dir.join(format!("{}.{n}", lock(mac)));
+        for place in places(mac) {
+            let path = dir.join(place);
             let place = File::create(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             if place.try_lock().is_ok() {
                 return Ok::<_, String>(Some(place));
@@ -333,19 +370,23 @@ fn wait<'a>(
     loop {
         let before = ticket.before();
         let mut why = Vec::new();
-        for mac in macs {
-            let load = if *mac == HERE { load() } else { 0.0 };
+        // The only one is tried in any case.
+        let there: Vec<_> = macs.iter().filter(|mac| macs.len() == 1 || !is_lost(dir, mac)).collect();
+        let choice = there.iter().any(|mac| called(mac) != called(HERE));
+        for mac in there {
+            let load = if *mac == HERE && choice { load() } else { 0.0 };
             let name = called(mac);
             if load > BUSY {
                 why.push(format!("{name} has a load of {:.0}%", load * 100.0));
-            } else if before.iter().any(|others| others.contains(&lock(mac))) {
+            } else if before.iter().any(|others| others.contains(&file(mac))) {
                 why.push(format!("others go first on {name}"));
             } else if let Some(place) = free(mac)? {
                 return Ok((mac, place));
             } else {
-                why.push(format!("{name} has {} others", places(mac)));
+                why.push(format!("{name} is full"));
             }
         }
+        why.dedup();
         if told != Some(before.len()) || said.elapsed() > Duration::from_secs(60) {
             let long = start.elapsed().as_secs();
             eprintln!(
@@ -427,9 +468,11 @@ fn quote(word: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{places, quote, wait, Ticket, HERE};
-    use std::path::PathBuf;
+    use super::{lost, quote, wait, Ticket, HERE, LOOK};
+    use std::path::{Path, PathBuf};
     use std::time::Duration;
+
+    const BOTH: [&str; 2] = ["mac", HERE];
 
     fn line(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("oc-{name}-{}", std::process::id()));
@@ -437,39 +480,52 @@ mod tests {
         dir
     }
 
+    /// Whether this waits, and on what Mac it goes on after `then`.
+    fn waits(dir: &Path, macs: &[&'static str], load: f64, then: impl FnOnce()) -> &'static str {
+        std::thread::scope(|s| {
+            let next = s.spawn(|| wait(dir, 9, macs, || load).unwrap().0);
+            std::thread::sleep(Duration::from_millis(1300));
+            assert!(!next.is_finished(), "it did not wait");
+            then();
+            next.join().unwrap()
+        })
+    }
+
     #[test]
     fn work_goes_where_there_is_room_first() {
         let dir = line("room");
         let next = |macs: &[&'static str]| wait(&dir, 1, macs, || 0.1).unwrap();
-        let both = ["mac", HERE];
-        let mut held: Vec<_> = (0..5).map(|_| next(&both)).collect();
+        let mut held: Vec<_> = (0..4).map(|_| next(&BOTH)).collect();
         let took: Vec<_> = held.iter().map(|(mac, _)| *mac).collect();
-        assert_eq!(took, ["mac", "mac", "mac", HERE, HERE]);
-        assert_eq!((places("mac"), places(HERE)), (3, 2));
-        // Every place is taken, so the next one gets what is given back.
-        std::thread::scope(|s| {
-            let sixth = s.spawn(|| next(&both).0);
-            std::thread::sleep(Duration::from_millis(300));
-            assert!(!sixth.is_finished());
-            held.pop();
-            assert_eq!(sixth.join().unwrap(), HERE);
-        });
+        assert_eq!(took, ["mac", "mac", "mac", HERE]);
+        // A few pictures need not wait for the films.
+        assert_eq!(next(&[LOOK, HERE]).0, LOOK);
+        assert_eq!(waits(&dir, &BOTH, 0.1, || drop(held.pop())), HERE);
         std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
-    fn a_busy_mac_is_left_to_who_works_on_it() {
+    fn a_busy_mac_leaves_work_to_the_other() {
         let dir = line("busy");
-        let load = std::sync::Mutex::new(0.8);
-        let go = |macs: &[&'static str]| wait(&dir, 1, macs, || *load.lock().unwrap()).unwrap().0;
-        assert_eq!(go(&[HERE, "mac"]), "mac");
-        std::thread::scope(|s| {
-            let only = s.spawn(|| go(&[HERE]));
-            std::thread::sleep(Duration::from_millis(1300));
-            assert!(!only.is_finished());
-            *load.lock().unwrap() = 0.5;
-            assert_eq!(only.join().unwrap(), HERE);
-        });
+        let go = |macs: &[&'static str]| wait(&dir, 1, macs, || 0.8).unwrap();
+        assert_eq!(go(&[HERE, "mac"]).0, "mac");
+        // It takes what no other can.
+        assert_eq!(go(&[HERE]).0, HERE);
+        let _held: Vec<_> = (0..3).map(|_| go(&["mac"])).collect();
+        let gone = || std::fs::write(lost(&dir, "mac"), "").unwrap();
+        assert_eq!(waits(&dir, &BOTH, 0.8, gone), HERE);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_lost_mac_is_tried_again_later() {
+        let dir = line("lost");
+        let note = std::fs::File::create(lost(&dir, "mac")).unwrap();
+        let go = |macs: &[&'static str]| wait(&dir, 1, macs, || 0.1).unwrap().0;
+        assert_eq!((go(&BOTH), go(&["mac"])), (HERE, "mac"));
+        let before = std::time::SystemTime::now() - Duration::from_secs(601);
+        note.set_modified(before).unwrap();
+        assert_eq!(go(&BOTH), "mac");
         std::fs::remove_dir_all(dir).unwrap();
     }
 
@@ -479,20 +535,12 @@ mod tests {
         let first = Ticket::draw(&dir, 2, &["mac"]).unwrap();
         // Its holder was killed.
         std::fs::write(dir.join("wait-00000000000000000001-1-mac,here"), "").unwrap();
-        let second = Ticket::draw(&dir, 3, &["mac", HERE]).unwrap();
+        let second = Ticket::draw(&dir, 3, &BOTH).unwrap();
         assert_eq!((first.before().len(), second.before()), (0, vec![vec!["mac".to_string()]]));
         drop(second);
         assert!(Ticket::draw(&dir, 3, &[HERE]).unwrap().before().is_empty());
-        let go = |macs: &[&'static str]| wait(&dir, 3, macs, || 0.1).unwrap().0;
-        assert_eq!(go(&["mac", HERE]), HERE);
-        assert_eq!(go(&["other"]), "other");
-        std::thread::scope(|s| {
-            let next = s.spawn(|| go(&["mac"]));
-            std::thread::sleep(Duration::from_millis(1300));
-            assert!(!next.is_finished(), "it went before others");
-            drop(first);
-            next.join().unwrap();
-        });
+        assert_eq!(wait(&dir, 3, &BOTH, || 0.1).unwrap().0, HERE);
+        assert_eq!(waits(&dir, &["mac"], 0.1, || drop(first)), "mac");
         std::fs::remove_dir_all(dir).unwrap();
     }
 
