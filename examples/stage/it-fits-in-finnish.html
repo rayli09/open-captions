@@ -8,7 +8,7 @@
   Suits a launch for anything that has to fit many people: translation, layout, type, access, sizes. No voice.
   Why it works: a sausage dog is the one animal that shows how long a word is, so nobody has to be told what the tool does.
   The question never changes, so by Japanese one reads it without knowing the language. What the tool did stands below as a dry fact
-  (the button let out by 67 px, the box taken in by 702), and those numbers are measured on the page while it draws.
+  (the button let out by 67 px, the box taken in by some 700, one or two more or less on another Mac), and those numbers are measured on the page while it draws.
   The one line that will not fit is not made smaller. It is said in other words.
   Change first: `STOPS` (when, where, what the dialog says, what the note says), `NAME` and `DOES`, then `REPLY`, `SAYS`, `KEPT`; the
   tune in `TUNE` has one line for each stop. Every size follows from the words.
@@ -31,7 +31,7 @@
   Least sure, and all of them buttons: the Arabic احتفاظ (or إبقاء) and the Icelandic Geyma (or Halda); less so the Korean 유지 (그대로 두기,
   "leave as it is", is softer). Then the Thai question, which a very polite program would ask with a longer word.
   True as well: it is 20:00 in Greenwich on 21 June 2027. The clocks come from the browser's time zones, sun and moon are worked out for each
-  city (`SUN`, `MOON`, `stands`), so the evening, the night and the morning come by themselves, the moon is two days past full, and
+  city (`SUN`, `MOON`, `stands`), so the evening, the night and the morning come by themselves, the moon is two and a half days past full, and
   in Reykjavík it is still light. The places go strictly east. The sky is unrolled: left is east, except in São Paulo.
   In Arabic and Hebrew the dialog is mirrored, the photograph is not, as is the custom; the dog turned round of his own accord.
   Craft: `flow` turns any line into any other, whatever the script: both are kept as distances to their edges, and the distances are
@@ -42,8 +42,8 @@
   `check` finds the Vietnamese line too brief to read. So it is: it comes ninth, and by then one knows what it says.
   It finds words faint only while they flow into one another. At most 2 flashes a second.
   Fonts, all of macOS: Avenir Next, Geeza Pro, Arial Hebrew, Thonburi, PingFang SC, Apple SD Gothic Neo, Hiragino Sans.
-  1920x1080, 24 s at 60 a second, no shutter, no graphics card. The page makes the sound: one tune, and everywhere somebody else plays it. No footage:
-    oc stage shot --size 1920x1080 --length 24 --fps 60
+  1920x1080, 26 s at 60 a second, no shutter, no graphics card. The page makes the sound: one tune, and everywhere somebody else plays it. No footage:
+    oc stage shot --size 1920x1080 --length 26 --fps 60
   After Perplexity's film for Personal Computer (2026), whose end changes one word and means more by it. The dialog, the dog, the way
   round the earth, the words and the sound are this page's own. Otherwise is an invented product.
 -->
@@ -72,22 +72,22 @@
     { at: 4, name: "Finnish", city: "Helsinki", zone: "Europe/Helsinki", lat: 60.2, lon: 24.9, ask: "Haluatko varmasti poistaa tämän valokuvan?", no: "Poista", yes: "Säilytä", note: "Too long." },
     { at: 5.6, same: true, ask: "Poistetaanko tämä valokuva?", no: "Poista", yes: "Säilytä", note: "Reworded, not squeezed." },
     { at: 7.2, name: "Turkish", city: "Istanbul", zone: "Europe/Istanbul", lat: 41, lon: 29, ask: "Bu fotoğraf silinsin mi?", no: "Sil", yes: "Kalsın", note: "The i keeps its dot." },
-    { at: 8.4, name: "Ukrainian", city: "Kyiv", zone: "Europe/Kiev", lat: 50.5, lon: 30.5, ask: "Видалити це фото?", no: "Видалити", yes: "Залишити", note: "" },
-    { at: 9.2, name: "Arabic", city: "Cairo", zone: "Africa/Cairo", lat: 30, lon: 31.2, ask: "هل تريد حذف هذه الصورة؟", no: "حذف", yes: "احتفاظ", note: "Turned round.", face: ARAB, rtl: true, size: 80 },
-    { at: 10.8, name: "Hebrew", city: "Jerusalem", zone: "Asia/Jerusalem", lat: 31.8, lon: 35.2, ask: "למחוק את התמונה הזאת?", no: "למחוק", yes: "להשאיר", note: "The dog did that himself.", face: HEBREW, rtl: true, size: 80 },
-    { at: 12.4, name: "Thai", city: "Bangkok", zone: "Asia/Bangkok", lat: 13.8, lon: 100.5, ask: "ต้องการลบรูปนี้ไหม", no: "ลบ", yes: "เก็บไว้", note: "Raised by {rise} px, for the marks.", face: THAI, tall: 34, photo: 350 },
-    { at: 13.6, name: "Vietnamese", city: "Hanoi", zone: "Asia/Ho_Chi_Minh", lat: 21, lon: 105.8, ask: "Bạn có muốn xóa ảnh này không?", no: "Xóa", yes: "Giữ lại", note: "", tall: 20, photo: 334 },
-    { at: 14.5, name: "Chinese", city: "Beijing", zone: "Asia/Shanghai", lat: 39.9, lon: 116.4, ask: "删除这张照片？", no: "删除", yes: "保留", note: "Taken in by {in} px.", face: HAN, photo: 262 },
-    { at: 15.7, name: "Korean", city: "Seoul", zone: "Asia/Seoul", lat: 37.6, lon: 127, ask: "이 사진을 삭제할까요?", no: "삭제", yes: "유지", note: "", face: HANGUL },
-    { at: 16.5, name: "Japanese", city: "Tokyo", zone: "Asia/Tokyo", lat: 35.7, lon: 139.7, ask: "この写真を削除しますか？", no: "削除", yes: "残す", note: "", face: KANA, size: 68 },
-    { at: 17.4, name: "Portuguese", city: "São Paulo", zone: "America/Sao_Paulo", lat: -23.5, lon: 313.4, ask: "Quer mesmo apagar esta foto?", no: "Apagar", yes: "Manter", note: "Asks if you really mean it." },
-    { at: 19, name: "Icelandic", city: "Reykjavík", zone: "Atlantic/Reykjavik", lat: 64.1, lon: 338.1, ask: "Eyða þessari mynd?", no: "Eyða", yes: "Geyma", note: "" },
+    { at: 8.8, name: "Ukrainian", city: "Kyiv", zone: "Europe/Kiev", lat: 50.5, lon: 30.5, ask: "Видалити це фото?", no: "Видалити", yes: "Залишити", note: "" },
+    { at: 9.6, name: "Arabic", city: "Cairo", zone: "Africa/Cairo", lat: 30, lon: 31.2, ask: "هل تريد حذف هذه الصورة؟", no: "حذف", yes: "احتفاظ", note: "Turned round.", face: ARAB, rtl: true, size: 80 },
+    { at: 11.2, name: "Hebrew", city: "Jerusalem", zone: "Asia/Jerusalem", lat: 31.8, lon: 35.2, ask: "למחוק את התמונה הזאת?", no: "למחוק", yes: "להשאיר", note: "The dog did that himself.", face: HEBREW, rtl: true, size: 80 },
+    { at: 12.8, name: "Thai", city: "Bangkok", zone: "Asia/Bangkok", lat: 13.8, lon: 100.5, ask: "ต้องการลบรูปนี้ไหม", no: "ลบ", yes: "เก็บไว้", note: "Raised by {rise} px, for the marks.", face: THAI, tall: 34, photo: 350 },
+    { at: 14.4, name: "Vietnamese", city: "Hanoi", zone: "Asia/Ho_Chi_Minh", lat: 21, lon: 105.8, ask: "Bạn có muốn xóa ảnh này không?", no: "Xóa", yes: "Giữ lại", note: "", tall: 20, photo: 334 },
+    { at: 15.3, name: "Chinese", city: "Beijing", zone: "Asia/Shanghai", lat: 39.9, lon: 116.4, ask: "删除这张照片？", no: "删除", yes: "保留", note: "Taken in by {in} px.", face: HAN, photo: 262 },
+    { at: 16.9, name: "Korean", city: "Seoul", zone: "Asia/Seoul", lat: 37.6, lon: 127, ask: "이 사진을 삭제할까요?", no: "삭제", yes: "유지", note: "", face: HANGUL },
+    { at: 17.7, name: "Japanese", city: "Tokyo", zone: "Asia/Tokyo", lat: 35.7, lon: 139.7, ask: "この写真を削除しますか？", no: "削除", yes: "残す", note: "", face: KANA, size: 68 },
+    { at: 18.6, name: "Portuguese", city: "São Paulo", zone: "America/Sao_Paulo", lat: -23.5, lon: 313.4, ask: "Quer mesmo apagar esta foto?", no: "Apagar", yes: "Manter", note: "Asks if you really mean it." },
+    { at: 20.2, name: "Icelandic", city: "Reykjavík", zone: "Atlantic/Reykjavik", lat: 64.1, lon: 338.1, ask: "Eyða þessari mynd?", no: "Eyða", yes: "Geyma", note: "" },
   ];
-  const REPLY = 20.6, SAYS = "Amma getur notað þetta núna.", MEANS = "Grandma can use this now.", LAST = 22.2, KEPT = "She kept the dog.";
+  const REPLY = 21.8, SAYS = "Amma getur notað þetta núna.", MEANS = "Grandma can use this now.", LAST = 23.4, KEPT = "She kept the dog.";
 
   // ---------------------------------------------------------------- MEASURES
   const HORIZON = 846, MID = 474, R = 48, EDGE = 16, IN = 28, PAD = 46, BAR = 92, GAP = 12, MOST = 1400;
-  const RED = "#a8431a", INK = "#1b1a19", SEA = "#fff6e6", LINE = 88;
+  const LINE = 88;
   const width = (text, font) => { g.font = font; return g.measureText(text).width; };
   const big = (s) => `700 ${s.size ?? 76}px ${s.face ?? LATIN}`, small = (s) => `600 40px ${s.face ?? LATIN}`;
   for (const s of STOPS) {
@@ -157,7 +157,7 @@
     g.fillStyle = rgb(top); g.fillRect(0, 0, W, HORIZON); const sunny = over([232, 66, 32], [255, 249, 222], ramp(sun.alt, 3, 17));
     if (night > 0) for (const [a, b, c] of STARS) { const X = ((a * 2600 - lon * 11) % 2600 + 2600) % 2600 - 100; g.fillStyle = rgb([255, 244, 220], night * (.25 + .6 * c)); g.beginPath(); g.arc(X, 12 + b * (HORIZON - 40), 1.2 + 1.9 * c * c, 0, TAU); g.fill(); }
     g.save(); g.beginPath(); g.rect(0, 0, W, HORIZON); g.clip(); g.fillStyle = rgb(sunny); g.beginPath(); g.arc(x(sun), y(sun), 92, 0, TAU); g.fill();
-    // The moon, two days past full; its dark rim is on the side away from the sun.
+    // The moon, two and a half days past full; its dark rim is on the side away from the sun.
     if (night > 0 && moon.alt > -8) { const mx = x(moon), my = y(moon); g.globalAlpha = night; g.fillStyle = "#f1ead6"; g.beginPath(); g.arc(mx, my, 62, 0, TAU); g.fill(); g.clip(); g.translate(mx, my); g.scale(face, 1); g.fillStyle = rgb(top); g.beginPath(); g.arc(0, 0, 63, Math.PI / 2, -Math.PI / 2, true); g.ellipse(0, 0, 63 * (2 * LIT - 1), 63, 0, -Math.PI / 2, Math.PI / 2, false); g.fill(); }
     g.restore();
     g.fillStyle = rgb(sea); g.fillRect(0, HORIZON, W, H - HORIZON);
@@ -252,7 +252,7 @@
     const near = (key, a) => WORDS.reduce((v, q, k) => k ? v + a(t - q.at, k, q) : v, 0), dw = follow("w", t, { fast: 15, loss: .42, late: .03 }), quick = Math.abs(follow("w", t + .03, { fast: 15, loss: .42, late: .03 }) - follow("w", t - .03, { fast: 15, loss: .42, late: .03 })) / 30;
     const way = follow("side", t, { fast: 9, loss: .85, late: .45 }), stretch = clamp((dw - 900) / 480), stuck = ease(ramp(t, long + .2, long + .55)) * (1 - ease(ramp(t, short + .05, short + .35)));
     const joy = near("", (v) => v < 0 ? 0 : Math.exp(-3.2 * v)) + 1.2 * out, up = clamp(follow("tall", t, { fast: 12 }) / 34 * 1.1, -.2, 1.2), k = ph / 320;
-    const flap = near("", (v, n_, q) => v < 0 ? 0 : .5 * Math.exp(-6 * v) * Math.sin(20 * v)), lid = [1.3, 4.95 + 1.9, 8.1, 10.4, 12.1, 14.1, 16.0, 18.5, 20.2, 21.7, 23.1].reduce((v, b) => Math.max(v, hump(ramp(t, b, b + .16))), 0);
+    const flap = near("", (v, n_, q) => v < 0 ? 0 : .5 * Math.exp(-6 * v) * Math.sin(20 * v)), lid = [1.3, 6.85, 8.1, 10.8, 12.5, 14.9, 17.2, 19.7, 21.4, 22.9, 24.3].reduce((v, b) => Math.max(v, hump(ramp(t, b, b + .16))), 0);
     const gaze = way * mix(.56, .1, stuck) + .1 * Math.sin(t * .9), len = Math.max(200, Math.min(dw, w + 50) - 2 * EDGE - 250 * k) / k;
     dog(t, { long: len * .94, way, look: clamp(gaze + way * .2 * Math.sin(t * 1.7) * (1 - stuck), -1, 1), up, wide: stuck, sag: 26 * stretch + 3 * flap * 8, wag: .25 + .75 * clamp(joy) * (1 - stuck), step: clamp(quick), flap, blink: lid * (1 - stuck), tongue: ease(ramp(t, REPLY + .15, REPLY + .5)), worry: stuck });
     const off = Math.round(cx - LAWN[0] / 2), oy = base - Math.round(LAWN[1] * FEET); pic.drawImage(garden.canvas, off, oy);
@@ -307,7 +307,7 @@
     // A plucked string: a burst of noise that runs round a loop as long as the note, and loses its brightness.
     const string = (note, secs, bright, keep, hard) => { const n = Math.round(rate * secs), b = audio.createBuffer(1, n, rate), d = b.getChannelData(0), want = rate / hz(note) - .5, P = Math.floor(want), fr = want - P; let lp = 0; for (let i = 0; i < n; i++) { const e = i < P ? (lp += hard * ((r() * 2 - 1) - lp)) * .5 : 0, a = i > P + 1 ? d[i - P] * (1 - fr) + d[i - P - 1] * fr : 0, a2 = i > P + 2 ? d[i - P - 1] * (1 - fr) + d[i - P - 2] * fr : 0; d[i] = e + keep * (bright * a + (1 - bright) * a2); } let top = 0; for (const v of d) top = Math.max(top, Math.abs(v)); for (let i = 0; i < n; i++) d[i] *= Math.min(1, (n - i) / 2000) / top; return b; };
     const pluck = (at, note, much, { secs = 1.4, bright = .5, keep = .994, hard = .5, side = 0, bend } = {}) => { const s = audio.createBufferSource(); s.buffer = string(note, secs, bright, keep, hard); if (bend) bend(s.playbackRate, at); s.connect(out(much, side)); s.start(at); };
-    const tone = (at, f, much, long, type = "sine", side = 0) => { const o = audio.createOscillator(), a = out(0, side); o.type = type; o.frequency.value = f; a.gain.setValueAtTime(0, at); a.gain.linearRampToValueAtTime(much, at + .004); a.gain.setTargetAtTime(0, at + .004, long); o.connect(a); o.start(at); o.stop(at + long * 8); return o; };
+    const tone = (at, f, much, long, type = "sine", side = 0) => { const o = audio.createOscillator(), a = out(0, side); o.type = type; o.frequency.setValueAtTime(f, at); a.gain.setValueAtTime(0, at); a.gain.linearRampToValueAtTime(much, at + .004); a.gain.setTargetAtTime(0, at + .004, long); o.connect(a); o.start(at); o.stop(at + long * 8); return o; };
     const reed = (at, note, long, much, from = 0) => { const o = audio.createOscillator(), f = audio.createBiquadFilter(), a = out(0), v = audio.createOscillator(), vd = audio.createGain(); o.type = "square"; o.frequency.setValueAtTime(hz(note - from), at); o.frequency.exponentialRampToValueAtTime(hz(note), at + .07); f.type = "lowpass"; f.frequency.value = hz(note) * 2.6; v.frequency.value = 5.2; vd.gain.setValueAtTime(0, at); vd.gain.linearRampToValueAtTime(hz(note) * .012, at + long); v.connect(vd).connect(o.frequency); a.gain.setValueAtTime(0, at); a.gain.linearRampToValueAtTime(much, at + .04); a.gain.setValueAtTime(much, at + long * .75); a.gain.linearRampToValueAtTime(0, at + long); o.connect(f).connect(a); for (const x of [o, v]) { x.start(at); x.stop(at + long + .05); } };
     const PLAY = {
       pick: (t, n) => pluck(t, n, .42, { hard: .5 }), nylon: (t, n) => { pluck(t, n, .4, { hard: .3 }); pluck(t + .012, n - 5, .2, { hard: .25 }); },
@@ -316,7 +316,7 @@
       bars: (t, n) => { for (const [k, m] of [[0, 1], [.1, .5]]) { tone(t + k, hz(n), .3 * m, .11); tone(t + k, hz(n) * 3.93, .07 * m, .03); } },
       bend: (t, n) => { const o = tone(t, hz(n), .32, .3, "sine"), h = tone(t, hz(n) * 2, .08, .2); for (const [x, k] of [[o, 1], [h, 2]]) { x.frequency.setValueAtTime(hz(n - 3) * k, t); x.frequency.exponentialRampToValueAtTime(hz(n) * k, t + .13); x.frequency.exponentialRampToValueAtTime(hz(n + .4) * k, t + .22); x.frequency.exponentialRampToValueAtTime(hz(n) * k, t + .32); } },
       zither: (t, n) => pluck(t, n, .4, { hard: .9, keep: .997, secs: 1.8, bend: (p) => { p.setValueAtTime(1, t + .1); p.linearRampToValueAtTime(1.035, t + .17); p.linearRampToValueAtTime(1, t + .26); } }),
-      deep: (t, n) => pluck(t, n, .5, { hard: .45, keep: .996, secs: 1.6, bend: (p) => { for (let k = 0; k < 9; k++) p.linearRampToValueAtTime(k % 2 ? 1.022 : .985, t + .08 + k * .06); p.linearRampToValueAtTime(1, t + .7); } }), koto: (t, n) => { pluck(t, n, .38, { hard: 1, keep: .993 }); },
+      deep: (t, n) => pluck(t, n, .5, { hard: .45, keep: .996, secs: 1.6, bend: (p) => { p.setValueAtTime(1, t); for (let k = 0; k < 9; k++) p.linearRampToValueAtTime(k % 2 ? 1.022 : .985, t + .08 + k * .06); p.linearRampToValueAtTime(1, t + .7); } }), koto: (t, n) => { pluck(t, n, .38, { hard: 1, keep: .993 }); },
       box: (t, n) => { tone(t, hz(n + 12), .15, .4); tone(t, hz(n + 12) * 2.76, .035, .1); pluck(t, n, .22, { hard: .4 }); } };
     WORDS.forEach((s, i) => { const [who, bass, ...notes] = TUNE[i], at = Math.max(0, s.at) + (i ? 0 : .04), end = i + 1 < WORDS.length ? WORDS[i + 1].at : LAST; for (const [n, k] of notes) PLAY[who](at + k * .2, n);
       for (let t = at, k = 0; t < end - .15; t += .4, k++) pluck(t, k % 2 ? bass + 7 : bass, k % 2 ? .2 : .36, { hard: .16, keep: .985, secs: .7 }); });
@@ -325,6 +325,6 @@
     // Finnish: a bow drawn up and up until something has to give.
     { const a = STOPS[2].at + .4, b = STOPS[3].at - .04, o = audio.createOscillator(), f = audio.createBiquadFilter(), v = out(0); o.type = "sawtooth"; o.frequency.setValueAtTime(hz(57), a); o.frequency.exponentialRampToValueAtTime(hz(68.4), b); f.type = "lowpass"; f.frequency.setValueAtTime(500, a); f.frequency.linearRampToValueAtTime(1900, b); v.gain.setValueAtTime(0, a); v.gain.linearRampToValueAtTime(.1, b - .1); v.gain.linearRampToValueAtTime(0, b); o.connect(f).connect(v); o.start(a); o.stop(b + .02); }
     // The end: home, and three knocks of a tail on the grass.
-    [50, 57, 62, 66, 74].forEach((n, k) => pluck(LAST + k * .035, n, .34, { secs: 1.6, keep: .997, hard: .4 })); tone(LAST, hz(86), .09, .5); for (const k of [.8, 1, 1.2]) tone(LAST + k, 92, .3, .035).frequency.exponentialRampToValueAtTime(60, LAST + k + .08);
+    [50, 57, 62, 66, 74].forEach((n, k) => pluck(LAST + k * .035, n, .34, { secs: 2.4, keep: .997, hard: .4 })); tone(LAST, hz(86), .09, .5); for (const k of [.8, 1, 1.2]) tone(LAST + k, 92, .3, .035).frequency.exponentialRampToValueAtTime(60, LAST + k + .08);
   });
 </script>
