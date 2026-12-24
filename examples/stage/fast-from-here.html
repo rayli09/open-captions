@@ -28,8 +28,8 @@
   five slow ones for the other from one chord, so they fit when both lamps are on; two switches, a projector, one bird.
   What `check` says: white paint on red plaster is 3.5 to 4.1 to 1, which is enough at this size (50 to 85 px) and as far as sunlit red goes;
   the two lamps and the cut to the morning are its three flashes in a second at most, and meant.
-  Font: Futura, which comes with macOS; the letters of the block are drawn here. 1920x1080, 22 s at 30 a second. Needs no footage.
-    oc stage shot --size 1920x1080 --length 22
+  Font: Futura, which comes with macOS; the letters of the block are drawn here. 1920x1080, 26 s at 30 a second. Needs no footage.
+    oc stage shot --size 1920x1080 --length 26
   Invented: the product, the questions, the seconds and the prices, which are examples and no measurement.
   After Baseten's film (2026) in which every thought is a printed solid: its exactness and its slow, certain camera. A block that throws a
   different letter to each side is known from the cover of Douglas Hofstadter's "Gödel, Escher, Bach" (1979). Court, words, light and turn are this page's own.
@@ -45,7 +45,7 @@
 
   // ---------------------------------------------------------------- the times
 
-  const GO = 2.4, THERE = 6.8, BACK = 8.6, DUSK = 10.9, LAMPS = [11.1, 12.1], SLIDES = [13.2, 15.8], ABOVE = 18.4, ANSWER = 20.1;
+  const GO = 2.4, THERE = 6.8, BACK = 8.6, DUSK = 10.9, LAMPS = [11.1, 12.1], SLIDES = [13.2, 16.8], ABOVE = 21, ANSWER = 23;
 
   // ---------------------------------------------------------------- the block
 
@@ -62,7 +62,7 @@
     H: (w, h) => [["bar", 0, 0, STROKE, h], ["bar", w - STROKE, 0, w, h], ["bar", 0, h * .5 - S2, w, h * .5 + S2]],
     E: (w, h) => [["bar", 0, 0, STROKE, h], ["bar", 0, h - STROKE, w, h], ["bar", 0, 0, w, STROKE], ["bar", 0, h * .5 - S2, w * .88, h * .5 + S2]],
     P: (w, h) => { const b = h * .56, q = w / 2; return [["bar", 0, 0, STROKE, h], ["bar", 0, h - STROKE, w - q, h], ["bar", 0, h - b, w - q, h - b + STROKE], ["arc", w - q, h - q, r(w), 0, .25], ["arc", w - q, h - b + q, r(w), .75, 1], ["bar", w - STROKE, h - b + q, w, h - q]]; },
-    S: (w, h) => { const m = h / 2, q = w / 2, up = m + S2 - 0, lo = m - S2; return [["arc", q, h - q, r(w), 0, .5], ["bar", w - STROKE, h - q - .12, w, h - q], ["bar", 0, up + r(w) - S2, STROKE, h - q], ["arc", q, m + r(w), r(w), .5, .75], ["arc", q, m - r(w), r(w), 0, .25], ["bar", w - STROKE, q, w, m - r(w)], ["arc", q, q, r(w), .5, 1], ["bar", 0, q, STROKE, q + .12]]; },
+    S: (w, h) => { const m = h / 2, q = w / 2, up = m + S2, lo = m - S2; return [["arc", q, h - q, r(w), 0, .5], ["bar", w - STROKE, h - q - .12, w, h - q], ["bar", 0, up + r(w) - S2, STROKE, h - q], ["arc", q, m + r(w), r(w), .5, .75], ["arc", q, m - r(w), r(w), 0, .25], ["bar", w - STROKE, q, w, m - r(w)], ["arc", q, q, r(w), .5, 1], ["bar", 0, q, STROKE, q + .12]]; },
   };
   // How far a point is from a letter: below nought inside it.
   const away = (shape, x, y) => {
@@ -172,7 +172,7 @@
       return h;
     }
     float ground(vec3 p, out vec3 tone) {
-      vec2 q = p.xz, g = abs(fract(q / 3. + .5) - .5) * 3.; float broad = fbm(q * .6 + 50.), blot = fbm(q * 3. + 8.), fine = noise(q * 55.) * .5 + noise(q * 120.) * .5, joint = smoothstep(.022, .010, min(g.x, g.y) + (noise(q * 9.) - .5) * .008); vec2 cell = floor(q / 3. + .5 - .5 * vec2(0));
+      vec2 q = p.xz, g = abs(fract(q / 3. + .5) - .5) * 3.; float broad = fbm(q * .6 + 50.), blot = fbm(q * 3. + 8.), fine = noise(q * 55.) * .5 + noise(q * 120.) * .5, joint = smoothstep(.022, .010, min(g.x, g.y) + (noise(q * 9.) - .5) * .008); 
       float corner = exp(-(p.x + W) / .5) + exp(-(p.z + W) / .5) + .45 * exp(-max(max(abs(q.x), abs(q.y)) - 3., 0.) / .16);
       tone = FLOOR * (1. + .3 * (broad - .5) + .34 * (blot - .5) * .7 + .22 * (fine - .5) + .16 * (hash(floor(q / 3.) + 7.) - .5)); tone = mix(tone, vec3(.45, .19, .14), clamp(corner * (.35 + .9 * blot) * .8 + .10 * smoothstep(.5, .75, broad), 0., .75));
       float grit = pores(q + 3., .07, .03); tone = mix(tone, vec3(.55, .30, .23), .5 * grit); tone *= 1. - .62 * joint; return blot * 9. + fine * 5. - joint * 22. + grit * 9.;
@@ -210,7 +210,7 @@
     }
     vec3 finish(vec3 v) {
       vec2 px = at * vec2(1920, 1080), c = at - .5; v *= (1. - .5 * dot(c, c)) * iris; v = v * (2.51 * v + .03) / (v * (2.43 * v + .59) + .14); v = pow(clamp(v, 0., 1.), vec3(1. / 2.2));
-      v = mix(v, v * v * (3. - 2. * v), .30); float g = dot(v, vec3(.3, .6, .1)); v = mix(vec3(g), v, .90); g = hash(px * .73 + seed * 91.7) + hash(floor(px / 2.) + seed * 37.1) - 1.; return .018 + .965 * (v + g * .033 * (.25 + g * 0. + 2. * dot(v, vec3(.33)) * (1. - dot(v, vec3(.33)))));
+      v = mix(v, v * v * (3. - 2. * v), .30); float g = dot(v, vec3(.3, .6, .1)); v = mix(vec3(g), v, .90); g = hash(px * .73 + seed * 91.7) + hash(floor(px / 2.) + seed * 37.1) - 1.; return .018 + .965 * (v + g * .033 * (.25 + 2. * dot(v, vec3(.33)) * (1. - dot(v, vec3(.33)))));
     }`, { few: 6, many: 20 });
   const gl = canvas.getContext("webgl2"), letters = gl.createTexture();
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, letters); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, FW, FH, 0, gl.RED, gl.FLOAT, field);
