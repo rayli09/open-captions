@@ -135,6 +135,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [it-fits-in-finnish](it-fits-in-finnish.html) | A launch film for software that translates software: one small dialog asks in fourteen languages whether to delete the photo of a dachshund, eastwards round the earth in one and the same minute; the box takes the room each language needs, the dog is as long as the sentence, and somebody always presses Keep; sun, moon and clocks are true; the page makes its own sound; needs no footage |
 | [on-second-thought](on-second-thought.html) | A launch film for undo send, thirteen seconds: a letter "To everyone" goes into a pink pillar box whose plate counts down ten real seconds; a pigeon looks into the slot, the box coughs, and the letter climbs out again, now "To Ben", which a pigeon can carry; then another one jumps out behind it, in capitals and with a ring of red wine: "TO MY EX"; square, moved on twos like stop motion; needs no footage; the page makes its own sound |
 | [as-advertised-in-1974](as-advertised-in-1974.html) | A launch film, upright, for a calendar a whole family writes in, as a full-page magazine advertisement of October 1974, "shown here as furniture": the eye jumps from headline to picture to small print, and the print is alive, for "Dad: dentist" leaves Wednesday dot by dot and is printed on Thursday, and the copy puts itself right; then scissors cut out the coupon, which is as large as the telephone one is watching on, and Gran joins, with plans for Sunday; needs no footage; the page makes its own sound |
+| [monday-by-itself](monday-by-itself.html) | A launch film for a scheduler of routine jobs, as a musical box: the brass cylinder is the week, every pin a job engraved with its hour, every tooth it plucks that job done; on Friday the tune stops short of its last note, the cylinder unrolls into a calendar, one pin is added ("17:00 Thank everyone") and Friday comes home; Sunday has no pins and a whole-bar rest, then Monday starts by itself and the film runs into its own beginning; one table gives cylinder, comb, engraving, sound and times; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -310,6 +311,12 @@ Small pieces that work in any design.
   `FLAP`; the whole box jumps at each clack, by moving the camera: `JOLT`.
 - A tune that is undone: three notes go down with the letter and come back in the opposite order:
   `on-second-thought`, `stage.score`.
+- One table is the tune, the calendar and the machine: day, hour, note, words; pins, teeth, engraving, sound and
+  the film's own moments all come from it: `monday-by-itself`, `JOBS`, `NOTES_AT`, `clock`; labels find by
+  themselves on which side of their pin there is room: `pick`.
+- A film that loops through a turning thing: whole numbers of teeth and frames bring every wheel back to where
+  it stood, and notes struck just before the end ring over into the start: `monday-by-itself`, `START`, `FROM`,
+  `whirl` and `play`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -876,6 +883,11 @@ Small pieces that work in any design.
 - A magazine leaf: the next page showing through back to front, a crease with cracked ink, a corner that has
   lifted, gloss that breaks on the waves of the paper: `as-advertised-in-1974`, `leaf`, `light` and `seen`; the
   sun through a window laid over all of it: `afternoon`.
+- A cylinder that unrolls into a flat sheet with its engraving and pins in place: one surface of any roundness
+  down to none, met exactly by a ray: `monday-by-itself`, `leaf` and `curve`.
+- Turned brass: marks that run round it bend the light only sideways, so a window is drawn out along the metal
+  and stays sharp across it: `monday-by-itself`, `look` (BRASS) and `room`; a mirror needs a room with a dark
+  side.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
