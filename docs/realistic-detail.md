@@ -129,8 +129,8 @@ which evidence counts. Grain on everything makes every page the same page.
 |---|---|---|
 | Print and paper | Thickness and a pale cut edge, shadows that grow where it lifts, ink that misses, inks out of register, one lamp | `sliced-titles`, `paper-collage`, `quiet-pages` |
 | Marks by hand | The tool: bristles, a pool where it stops, wet that dries, a smear where it was wiped | `marker-notes`, `marked-transcript` |
-| Words in a filmed room | The footage's own softness, white, light side and grain. Then what the word is made of, what shades it and what it shades | `hero-behind`, `on-the-wall`, `through-the-letters` |
-| Light | An uneven lamp, fall-off, dust in the beam. It multiplies what it lands on, so the weave shows | `light-behind`, `ribbon-of-light`, `signs-in-the-room` |
+| Words in a filmed room | The footage's own softness, white, light side and grain. Then what the word is made of, what shades it and what it shades | `hero-behind`, `signs-in-the-room`, `worn-words` |
+| Light | An uneven lamp, fall-off, dust in the beam. It multiplies what it lands on, so the weave shows | `ribbon-of-light`, `signs-in-the-room` |
 | Old film | Each stock its own grain; the words exposed into it, under the same scratches | `archive-flicker` |
 | Flat and graphic | No dirt. Real numbers, optical margins, states, whole-pixel hairlines, weight in the movement | `guides-and-handles`, `loud-tiles`, `cursors-at-work` |
 

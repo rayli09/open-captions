@@ -23,23 +23,18 @@ comment alone.
 | Page | Idea |
 |---|---|
 | [quiet-pages](quiet-pages) | Still magazine pages; crops of the shot act out the verbs |
-| [documentary-names](documentary-names) | Type below a wide picture; a line grows while someone speaks |
 | [footnotes](footnotes) | A podcast clip: calm captions, and a gold number that leads to a note beside him, a source, a name or a chart; wide or upright |
 | [visual-evidence](visual-evidence) | A sentence is stopped and checked against its own picture: the words found on the wall, laid beside the sound, measured, and the hidden wall put together from 24 moments |
 | [one-word-lit](one-word-lit) | A calm column where only the word being said has colour |
 | [hero-behind](hero-behind) | One huge word rises behind the person |
-| [on-the-wall](on-the-wall) | A tilted lockup stuck to the wall while the camera moves |
-| [light-behind](light-behind) | Letters mix with the room's light and turn over at a bright window |
 | [signs-in-the-room](signs-in-the-room) | Words are neon and lit glass that belong to the place |
 | [marker-notes](marker-notes) | Someone draws on the picture while he talks |
 | [paper-collage](paper-collage) | People and words cut from paper act out the story |
 | [loud-tiles](loud-tiles) | Words shove each other, and the footage, around the frame |
 | [words-in-the-air](words-in-the-air) | Words hang at real depths and the camera pushes in through them |
-| [through-the-letters](through-the-letters) | The camera dives past one giant word and follows the next line |
 | [standing-letters](standing-letters) | Solid letters stand on a floor under lamps |
 | [racing-clock](racing-clock) | A clock as big as the room races down, and its hour lights the room |
 | [framed-on-a-wall](framed-on-a-wall) | Things from the story hang on a gallery wall |
-| [room-bursts-open](room-bursts-open) | Rings and paper burst the room away behind the people on the punchline |
 | [archive-flicker](archive-flicker) | Still words over old film that is swapped every few frames |
 | [two-person-chat](two-person-chat) | Each speaker's words fill a bubble on their own side |
 | [worn-words](worn-words) | The sentence is printed on people's clothes, and one print's ink runs into the next |
@@ -65,7 +60,6 @@ comment alone.
 | [dead-straight](dead-straight) | A catalogue film for a machine that says no: an invented object seen square on, turned by quarters, pulled apart and put to work on one monday; the page makes its own voice; needs no footage |
 | [second-draft](second-draft) | An event's identity on three screens, wide, tall and square: the same words at the same times, set as three different posters, and every line is corrected before your eyes; the page makes its own sound; needs no footage |
 | [seconds-minutes-hours](seconds-minutes-hours) | A story told by one chart: dots leave the frame, the scale runs after them, and then the ruler itself bends from equal steps to equal doublings; the ground is painted in the units; numbers in one table at the top; the page makes its own sound; needs no footage |
-| [in-the-right-light](in-the-right-light) | A research paper in half a minute: a knot of bent steel throws a mess of a shadow, until the lamp is in the right place and the shadow is the paper's figure; one sentence is marked in red pencil; the page makes its own sound; needs no footage |
 | [plain-characters](plain-characters) | Everything is a character in a cell, 128 by 36: log lines become a sea at night, a lighthouse finds the one that matters, and a bell rings in the day; one function puts any drawing or footage into the grid; the page makes its own sound; needs no footage |
 | [the-day-goes-down](the-day-goes-down) | A loop with no seam: a sentence without an end on stairs that only go down and come back to the top, with one ball, one day and one scale that falls for ever; the page makes its own sound; needs no footage |
 | [if-in-life](if-in-life) | A game of go played by the rules, in which white's stones say LIFE and black's last moves take it letter by letter; the two lines are inked on the front of the board; the page makes its own sound; needs no footage |
@@ -92,9 +86,7 @@ comment alone.
 | [one-thing-leads](one-thing-leads) | A small board that says hi. falls against a larger one, and so on, each 1.7 times as large, up to marry me. and yes.; behind that a very small one is standing already; needs no footage; the page makes its own sound |
 | [pop-up-book](pop-up-book) | A pop-up book called A FIELD GUIDE: a field, in it a house, around it a street, around that a city; then the leaves go back, and there is a field; needs no footage; the page makes its own sound |
 | [candle-clock](candle-clock) | A table of contents that is the timeline: the whole talk is printed round a candle, which burns as fast as the talk goes; a nail falls into the dish at the head of every chapter, and when it is over it is morning; needs no footage; the page makes its own sound |
-| [sunday-outlook](sunday-outlook) | The weather forecast for a Sunday dinner: the map is the plan of a house, the symbols are magnets, and there is fog in Grandfather's chair until somebody aged six walks over; the page makes its own sound; needs no footage |
 | [turn-it-over](turn-it-over) | Iron filings on a red card show what two magnets do: ME pushes YOU away; turned over, ME is WE, and YOU comes; needs no footage; the page makes its own sound |
-| [not-in-the-script](not-in-the-script) | A talk printed as a stage play, pauses, laughs and slips included: a lamp with shutters finds each line in the dark, and the one honest sentence stands beside the book, on the boards; needs no footage; the page makes its own sound |
 | [still-on-the-board](still-on-the-board) | How old is the Earth? Five answers from 1650 to 1956 on one blackboard, each wiped away with a dry felt, each still there to read under the next; needs no footage; the page makes its own sound |
 | [one-more-try](one-more-try) | A small game: every failed jump falls into the hole and becomes a row of floor with its reason written on it, until he can walk across, and then the camera shows what all the other ground is made of; needs no footage |
 | [not-responding](not-responding) | A program hangs, someone drags its dead message about, and the copies it leaves become a landscape while the message turns into an art critic; needs no footage |
@@ -102,12 +94,10 @@ comment alone.
 | [true-as-you-read](true-as-you-read) | Release notes that come true on the page they are written on: it opens as a bare web page of 1994, "New typeface" sets it in one, dark mode comes at sunset, undo goes back to the first frame, and "20 times faster" plays it all again; needs no footage; the page makes its own sound |
 | [only-the-code-knew](only-the-code-knew) | Three lines of code read aloud, and one number followed through them: each word of the code lights up as it is said, 32 lamps under every line hold the bits it has just made, and a counter says what the code takes them for; a 4 goes in, for one line it is a senseless billion, and it comes out as very nearly a half; needs no footage |
 | [she-would-know](she-would-know) | A conversation with an assistant as a play for two chairs and a lamp: what the person says is a shadow on the lit table, and when the lamp answers the table goes dark and its words are the only light; asked to write to a sister it only asks back, then holds the light while a hand writes; for any talk between two unequal voices; needs no footage; the page makes its own sound |
-| [eleven-millimetres](eleven-millimetres) | A chip as a city at night: a captain talks us down over downtown, which is eight cores, a dark district that is switched off to keep the place cool, and suburbs where every house is one light, on or off; we land on the bus, a lamp goes on, and the whole city is eleven millimetres wide; needs no footage |
 | [leaving-out-leaving](leaving-out-leaving) | Every um, restart and slip kept: a sentence is written along its own tape, an editor cuts the slips out and plays what was meant, and then the pieces from the bench are joined and played as well; needs no footage; the page makes its own sound |
 | [since-this-morning](since-this-morning) | A page of comics that is one house in twelve panels: an old man looks for his glasses from morning till night, everybody can see where they are, and a cat walks back through the gutters to the first panel; needs no footage; the page makes its own sound |
 | [last-two-here](last-two-here) | The end credits of a film are about the last two people still in the cinema, and the gap between the two columns is the number of seats between them; needs no footage |
 | [one-cat](one-cat) | A wall of statements about a missing cat, whom every house calls by another name; the red thread between them is read one pin at a time, until the lamps go down and it has drawn him; then somebody pulls it out; the page makes its own sound; needs no footage |
-| [every-cut-closer](every-cut-closer) | A sentence written over one long picture, a word to a frame: each time the old film is shown it has lost some frames, and the sentence comes to say what it had denied; needs no footage |
 | [effortless](effortless) | EFFORTLESS is embroidered in gold; the back shows the tangle that made it; then LESS is unpicked, and the holes stay; needs no footage; the page makes its own sound |
 | [worse-and-better](worse-and-better) | A very polite no is copied, larger each time, until nothing but no is left, huge and broken, on every colour of paper; needs no footage; the page makes its own sound |
 | [hardly](hardly) | A film for a perfume in which every word stays as long as the smell it names, and in the end there is an empty bottle's worth of light on a wall; needs no footage |
@@ -116,21 +106,17 @@ comment alone.
 | [late-for-lunch](late-for-lunch) | A nature film in one drop of rain: a water bear is after her lunch, the sea dries up, nine years go by, and it rains; needs no footage |
 | [only-the-cards](only-the-cards) | A silent shadow film shown twice: the pictures are the same, but strips are pasted over the title cards, and the romance is a robbery; needs no footage |
 | [your-turn](your-turn) | A dull book about the edges of lawns; when its leaves run, a letter i drawn in the corners hops, loses its dot, writes that it was here, and leaves the rest to you; needs no footage; the page makes its own sound |
-| [one-lamp](one-lamp) | Opening titles made from one key and one lamp: the cast are the people through whose hands the key went; needs no footage |
 | [one-breath](one-breath) | Three times "it's fine." with one brush, one breath to each: lightly, then so hard that it spits, then until nothing is left; and once, quietly, "it's not."; needs no footage; the page makes its own sound |
 | [mind-the-gap](mind-the-gap) | A family as a metro map in enamel: lines are people, stations are what happened, the captions are the loudspeaker's, and the child's line turns out to be the stitch between two parted parents; the page makes its own sound; needs no footage |
 | [the-rest-is-a-drawing](the-rest-is-a-drawing) | An app doing one job for somebody who needs a ladder, and only what one looks at is finished: the rest of its five screens is a pencil sketch, notes and arrows too, and colour, type and glass fill in stroke by stroke where the camera looks; for a product before there is a product; needs no footage; the page makes its own sound |
 | [open-at-nine](open-at-nine) | The window of a clockmaker, where nineteen stopped clocks are each right twice a day, and the camera is there when they are; needs no footage |
 | [blue-and-yellow](blue-and-yellow) | A launch film for a colour tool: on a screen, blue dragged over yellow is grey, #808080; the same two bars again in wet paint under a knife, and the last word of the sentence is another one; then a slider, a painting whose grass turns green, and a paint maker's chart in which grey is discontinued; the mixing is worked out as paint does it, and the page stops if its claim is not so; the page makes its own sound; needs no footage |
-| [plus-one](plus-one) | Seven years of one small wish on the forum of a calendar app, scrolled faster and faster through every +1, "bump" and "any news?" until it stops at one word, "Done.", and a small switch that puts the month below it right; three stories run down the thread, and the one who asked first has the last line; needs no footage; the page makes its own sound |
-| [friday-at-five](friday-at-five) | A launch film for safe deploys, told by one key in the last sun of a Friday: Return is pressed, a phone lights up out of focus, and nothing happens, twice; needs no footage |
 | [all-this-for-a-button](all-this-for-a-button) | A launch film for a design system that shows one button: as large as a car it is taken apart into its eleven layers, each with its true value, goes back to 160 by 48 on a white page, and somebody misses it by five pixels and it works, because of the layer nobody sees; needs no footage; the page makes its own sound |
 | [in-the-tunnel](in-the-tunnel) | A train at dusk, a phone on the folding table writing what to say to somebody not seen for eleven years; the tunnel comes, the bars drop from four to none, the answer simply goes on, and when the signal is back it brings a person; needs no footage; the page makes its own sound |
 | [the-goldfish-remembers](the-goldfish-remembers) | A launch film for a memory for assistants: a goldfish passes the same plaster castle and thinks "Oh, a castle.", three times; an assistant says the same hello three days running; then a switch goes over, the fish comes round again and knows the castle, and asks how your driving test was; bowl, water, light on the sill and fish are traced; needs no footage; the page makes its own sound |
 | [read-the-small-print](read-the-small-print) | A launch film for insurance that covers AI agents, on one engraved certificate that asks to be read: its wavy lines are text, the hairline under one of them is text, and in the full stop of that, where the catch would be, it says "If it goes wrong, we pay."; one zoom of 80,000 times, all the way back, and a stamp; needs no footage; the page makes its own sound |
 | [further-back](further-back) | A launch film for version history: one shopping list and one slider, which ends at 3 March until the hand leans on it; behind that lies the same list on a screen of 1998, typed, in pencil on an envelope, with a quill, in wax, and at last pressed into wet clay, while the line at the side goes on saying dryly who changed what; restoring it changes one word; the page makes its own sound; needs no footage |
 | [we-have-your-brand](we-have-your-brand) | A launch film for a brand kit, as a ransom note: letters that each come from somewhere else and will not keep still, eighteen looks for any letter; eleven fonts, nineteen blues and four logos as evidence, counted; "USE ONE.", and letter after letter gives up; through the hole of the O into the product, which is one page; under a tube screen that switches itself off; the page makes its own sound; needs no footage |
-| [behind-the-cursor](behind-the-cursor) | A launch film for a clipboard: what the cursor copies gets up, shakes itself and walks after her, each in its own way (a web address crawls, a colour rolls over its corners, a plate goes on its fork and knife, "Supper" on its two p's), then all of them in line across an empty frame; on an empty page they hop into place and are an invitation, and the number at the cursor still says 1: the search for lasagne delivery; a loop with no seam; square; the page makes its own sound; needs no footage |
 | [totality](totality) | A launch film for a dark mode, given out as an eclipse: a garden planner lies under a tree, today's list says that it gets dark in here at 14:06, all the spots of sun on the page turn into crescents, the hens on the plan walk home, and the round box of the task is ticked by the moon, which stays; the page makes its own sound; needs no footage |
 | [fast-from-here](fast-from-here) | A launch film for a router for AI models: a block of cast concrete in a red court reads FAST, under "Engineering wants the AI model that is"; a quarter round it the same block reads CHEAP, under "Finance wants the AI model that is"; in the evening two lamps throw both words on the two walls at once, and in the morning Legal has seen it from above and asks what it is; real geometry, checked by the page; needs no footage; the page makes its own sound |
 | [made-to-measure](made-to-measure) | A launch film for software cut for one team: off the peg it comes in two sizes, small business and enterprise, and Dora and Finn have four kayaks and a swan, so their tool is chalked, pinned, cut, basted, let out by two columns nobody else needs, ironed, and then used, still cloth; at the end the label in the collar gives the size as a name; the page makes its own sound; needs no footage |
@@ -149,7 +135,6 @@ comment alone.
 | [on-second-thought](on-second-thought) | A launch film for undo send, thirteen seconds: a letter "To everyone" goes into a pink pillar box whose plate counts down ten real seconds; a pigeon looks into the slot, the box coughs, and the letter climbs out again, now "To Ben", which a pigeon can carry; then another one jumps out behind it, in capitals and with a ring of red wine: "TO MY EX"; square, moved on twos like stop motion; needs no footage; the page makes its own sound |
 | [as-advertised-in-1974](as-advertised-in-1974) | A launch film, upright, for a calendar a whole family writes in, as a full-page magazine advertisement of October 1974, "shown here as furniture": the eye jumps from headline to picture to small print, and the print is alive, for "Dad: dentist" leaves Wednesday dot by dot and is printed on Thursday, and the copy puts itself right; then scissors cut out the coupon, which is as large as the telephone one is watching on, and Gran joins, with plans for Sunday; needs no footage; the page makes its own sound |
 | [monday-by-itself](monday-by-itself) | A launch film for a scheduler of routine jobs, as a musical box: the brass cylinder is the week, every pin a job engraved with its hour, every tooth it plucks that job done; on Friday the tune stops short of its last note, the cylinder unrolls into a calendar, one pin is added ("17:00 Thank everyone") and Friday comes home; Sunday has no pins and a whole-bar rest, then Monday starts by itself and the film runs into its own beginning; one table gives cylinder, comb, engraving, sound and times; needs no footage; the page makes its own sound |
-| [one-hour-in-common](one-hour-in-common) | A launch film for shared documents across time zones, as a love story between two carets: "Pancakes for one", written from Málaga and Auckland, where eight in the morning is eight in the evening, in the light of both places at once; a recipe for one needs half an egg, and "What do I do with the other half?" is held until it is morning over there; then the two clocks show the same city, one light falls on the whole page, and it takes one egg; the page makes its own sound; needs no footage |
 | [the-way-out](the-way-out) | A launch film for a billing tool one can really leave: "Cancel" in golden leaves in the middle of a clipped maze, signs at the corners that say what such pages say, a bench in loving memory of a free trial; then shears one only knows by their shadow cut one straight path from the button to the gate, hedge after hedge, 36 m instead of 710; and he comes back in for lunch; needs no footage; the page makes its own sound |
 | [ninety-four-words](ninety-four-words) | A launch film for an editor that cuts, in type alone on flat green: a mail of exactly 94 words loses its hedges, which shuffle out small past the row below, its greetings, which bow, "circle back", which rolls off as a wheel, an apology that comes back once, and "key deliverables", which two short words have to carry; the rest closes up round the corners of the lines and grows, until the five words that stood there from the first frame walk together, "I miss working with you."; the count in the corner is true, and the page stops if it is not; the page makes its own sound; needs no footage |
 | [the-keys-have-the-day-off](the-keys-have-the-day-off) | A launch film for a dictation tool: a mail is spoken and appears as text ("Hi Marta. I am typing this as fast as I can."), while the keys of the keyboard lie by a pool at noon; Shift has gone up a deckchair, Z sleeps on the space bar, "Tuesday, no, Wednesday" puts itself right, "It is very quiet here" and Caps Lock jumps in, the whole team is on it, namely on a towel; only Return has to come to the office, for one stroke, and is back before "Sent from my desk."; square; needs no footage; the page makes its own sound |
@@ -172,7 +157,6 @@ comment alone.
 | [you-slept-through-it](you-slept-through-it) | A launch film for an on-call agent: a bedside table at night, a phone on its stand, a glass of water, spectacles and the edge of a quilt that breathes; "If the site breaks tonight, Eiderdown gets up. You don't."; from 02:14 to 02:26 the phone says that the checkout is down, why, that it is mended, and that somebody has bought an umbrella, and each message throws a net of light through the water in its own colour; the snoring stops once; then the sun comes through the same glass, and you slept through the alarm too; glass, water and light are traced; needs no footage; the page makes its own sound |
 | [tuned-to-lena](tuned-to-lena) | A launch film for a radio that gets only the family: on the lit glass stand Lena, Tom, the twins, Aunt Bea and the dentist, set out by their kilometres from Grandma's armchair; she turns the knob through hiss and whistles ("I lost the tooth. It's in the soup."), and late in the evening, where no name stands, somebody breathes, and the name comes up: Ida, 3 days; the words are light behind the speaker cloth, smeared and doubled until she is on the station; the page makes its own sound, without a voice; needs no footage; no film made of this version, sound measured only in an older draft |
 | [drew-this](drew-this) | A trailer for a whole reel of finished work: title cards that look like a page nobody has styled, "A web page drew this.", and each click on the blue link is a cut to the next shot, faster and faster; needs the videos of thirteen of these pages, cut with its `cut.json` |
-| [pictures-that-rhyme](pictures-that-rhyme) | A launch loop for a search that finds pictures by their shape: three small windows on a nearly white page, twelve pictures that have nothing to do with each other (yellow paint, the sea, a fern in blueprint, a petal, an engraved section of the ground, the moon, an X-ray of a fish, a cloud in newsprint, a record, sand, ice, a stamp), changed together twice a second; a fine line is drawn through all three, and every picture has its own edge there; the pictures go, "Lookalike" stands on the line, "finds pictures that rhyme" under it, the line runs out and the film begins again; the page makes its own sound; needs no footage and a graphics card |
 | [somebody-should](somebody-should) | A launch film for a thing with which people who cannot program make a small app: the name is written by its own rolling o, one line says what it is, and one goes in through the o; eight questions a word at a time over things from very near, whose last word drips, runs over, hops, ripens or is forgotten; a planet that is a pea on the kitchen floor; two dozen worlds from nearer still (milk as ice, a biscuit as a dry lake, a bus route as a town at night), each with the name of the tool somebody made there; "Somebody should fix that." until somebody did; every picture drawn from heights with one light; the page makes its own sound; needs no footage; no film made yet, sound not measured |
 | [say-it-then-turn-it](say-it-then-turn-it) | A launch film for a tool that makes things and then gives you dials for them: one button becomes the box one types in, the paper turns to night at the word "Dark", and a chart of the sky over Whitby on 23 January 1991 puts itself together; the hour, the size of the names and night or paper are turned from very near and the whole picture answers; a tide clock in six paints, a folded sheet with two plates like old lithographs, a slide whose bars fall to beans, a menu of ways out; then thirty-six finished works on one wall, some of them still moving, which stands on a mantelpiece, which is the mark; one camera without a cut that stands still where there is something to see; the page makes its own sound; needs no footage and a graphics card |
 
@@ -194,7 +178,6 @@ Small pieces that work in any design.
   `paper-collage`, `drawing`.
 - Step printing: each picture held for four frames and exposed for all of them, so that what moves
   smears and what stands stays sharp, while the voice runs on: `after-midnight`, `BEAT` and the shader.
-- Grow a line for as long as someone speaks: `documentary-names`, `grow`.
 - Notes that come on words and number themselves, in the note and in the caption, straight from
   the HTML: `footnotes`, `data-on` and `data-till`.
 - A number that runs while the thing it counts grows, from one to thousands in even doublings:
@@ -207,8 +190,6 @@ Small pieces that work in any design.
 - Data one can hear: a doubling is always three semitones, so that a straight line on a log chart is an even
   scale: `seconds-minutes-hours`, `note` in `stage.score`.
 - A zoom one can hear: a harp string for every 1.6 times nearer, so in climbs and out runs down: `cut-open`, `string`.
-- Steps that are alike sound alike: every pair is the same interval, eleven times over:
-  `in-the-right-light`, `NOTE` in `stage.score`.
 - One spring that each new word pushes further: `two-person-chat`, `push` and
   `follow`.
 - A stop that hits: drive everything from one number that is still moving fast in
@@ -265,8 +246,6 @@ Small pieces that work in any design.
   one it hit: `one-thing-leads`, `angles` and `on`.
 - One curve that answers "how much is left now", asked by the light, the wax, the chapter marks, the camera
   and the words, so that nothing can get out of step: `candle-clock`, `level`.
-- Things thrown on from where a presenter would stand, which land, slide to their place and are pulled off again:
-  `sunday-outlook`, `pose`.
 - Writing and wiping as pictures of time: every point of the board knows when chalk came and when felt went
   over it, so any moment can be drawn at once: `still-on-the-board`, `stroke`, `felt` and `board`.
 - Play the game once, note every jump and landing, and let picture, camera and sound read from that
@@ -279,8 +258,6 @@ Small pieces that work in any design.
   picture, so cutting, joining and playing are all the same few numbers: `leaving-out-leaving`, `path` and `pieces`.
 - A canon whose delay in beats is the number of seats between two people: `last-two-here`, `tune`
   and `apartAt`.
-- Cut words out of the picture, not the text, and the sentence turns by itself: `every-cut-closer`,
-  `SHOWINGS`.
 - A word that gets louder and more broken in sound as it does in print: `worse-and-better`, `word`.
 - A chord that loses a note with every word that goes: `hardly`, `stage.score`.
 - What is deleted does not go: each version slides off the screen and stays beside it, so that the viewer sees all
@@ -293,13 +270,10 @@ Small pieces that work in any design.
   `CARDS`.
 - A flip book that is one: every leaf has its own drawing, made anew by a hand that shakes, and one sees
   whichever leaf lies on top: `your-turn`, `GO`, `drawing` and `curve`.
-- The teeth of the key are the tune, and the copy has one note wrong: `one-lamp`, `CUTS`.
 - Let the hour run fast between the stops and stand still at each, and take sun, lamps and sound
   from that one hour: `open-at-nine`, `STOPS` and `hour`.
 - A stroke that grows under a knife with no state between frames: the board is kept before and after, with the
   moment each point was laid: `blue-and-yellow`, `freeze`, `here` and `moves` (the shutter, inside the shader).
-- A thumb on a page: every flick takes hold in a twentieth of a second and dies away, a new one may start on top
-  of the last, and a long run stops dead when the thumb is laid on it: `plus-one`, `FLICKS`, `RUN` and `glide`.
 - A ride whose wires, lamps, rail joints and tunnel mouth all hang on one curve of speed, each layer smeared by
   as far as the train goes in one exposure, worked out and not sampled: `in-the-tunnel`, `SPEED`, `way` and
   `LAND`.
@@ -308,11 +282,6 @@ Small pieces that work in any design.
 - Two clocks: letters hold a look for some frames and then have another at once, one or two at a time, while
   camera and ground glide and know nothing of it; what settles comes 13 % too large and is right two frames
   later: `we-have-your-brand`, `dress`, `word` and `HITS`, which is the sound of the same moments.
-- A walk without a simulation: what is kept is a list of steps, made once at the start, from which any moment is
-  read, later for the far end of a thing, and one knock each for the sound; equal speed and a start 0.13 s apart
-  space a line evenly: `behind-the-cursor`, `go`, `gone`, `air`.
-- A way of walking for each thing, with feet that stay where they are put: a square over its corners, a table by
-  its edges, two letters for legs, a caterpillar: `behind-the-cursor`, `DRAW`, `feet`.
 - Each part of an open shutter is drawn half a pixel off, so motion blur smooths every edge of a shader for
   nothing: `made-to-measure`, `nudge` in `paint`.
 - One curve that slows the blades, the hum, the tremble and the faults of the tape together:
@@ -355,9 +324,6 @@ Small pieces that work in any design.
 - A film that loops through a turning thing: whole numbers of teeth and frames bring every wheel back to where
   it stood, and notes struck just before the end ring over into the start: `monday-by-itself`, `START`, `FROM`,
   `whirl` and `play`.
-- Two clocks and two skies from one list of world time, through the browser's own time zones and the height of
-  the sun, so that hours can run, stand or jump and light, clock and ticking stay right: `one-hour-in-common`,
-  `HOURS`, `world`, `sun` and `light`.
 - Words that move to another line without fading: the lines are one long tape, so a word goes out on the left
   and comes in on the right one line higher; the foremost starts first, and who comes too near is pushed along:
   `ninety-four-words`, `place` and `stand`.
@@ -405,8 +371,6 @@ Small pieces that work in any design.
 - Tuning a radio: a whistle for each station that sinks to nothing as one reaches it and rises on the other
   side, over hiss and crackle, all sampled from the pointer: `tuned-to-lena`, `stage.score`, `curve` and
   `world_`.
-- Unrest in three small places on a ground that never changes: twelve hard cuts in four seconds without one
-  flash of the whole frame: `pictures-that-rhyme`, `CUTS`.
 - Questions as a table of words, pictures and frames on a grid of nines, in which a word and a picture never
   change together: `somebody-should`, `ASKED` and `plan`.
 - A way in through a letter, with edges that bend and blur, and the first word already standing there:
@@ -419,11 +383,14 @@ Small pieces that work in any design.
   `say-it-then-turn-it`, `ratchet`.
 
 **Camera**
+- A whip that is at full speed after two frames and then lands softly, `x` from 0 to 1:
+  `1 - (1 - x ** 1.6) ** 4`.
+- A page scrolled by a thumb: each flick takes hold in a twentieth of a second and dies away, and a new
+  one may start on top of the last. `u` is seconds since the flick, `long` about .2, `grip` .05:
+  `1 - (long * Math.exp(-u / long) - grip * Math.exp(-u / grip)) / (long - grip)`.
 - One camera over words at real depths. Say where a word is on screen when heard
   and how deep, and work back to its place: `words-in-the-air`, `words`.
 - One wide shot cut like three cameras, each a face, a place for it and a zoom: `footnotes`, `cameras`.
-- Whip, land, then let each word pull the camera along: `through-the-letters`,
-  `whip` and `follow`.
 - Drive over the caption: stop at each line, creep while it is read, go on to the next:
   `words-gone-by`, `drive`.
 - A flat page seen through a real lens, with tilt and shallow focus:
@@ -461,8 +428,6 @@ Small pieces that work in any design.
   noise that gets finer as one comes closer: `one-thing-leads`, `shot` and `grounds`.
 - Step back in whole pixels only, and on the beat, so pixel art stays sharp at every distance:
   `one-more-try`, `ZOOM`.
-- Two hundred thousand lights thrown through the camera one by one and added to a grid of plain numbers, in a
-  few milliseconds; far ones are smaller than a pixel and add up to a horizon: `eleven-millimetres`, `fly`.
 - Over a page full of contrast a glide flickers however slow it is; a jump of five frames with heavy blur does
   not: `since-this-morning`, `look`.
 - Something drawn in close-ups where nobody can see it is a drawing, then one step back: `one-cat`, `DAY`, `CALLS` and `VIEW`.
@@ -472,8 +437,6 @@ Small pieces that work in any design.
   bends as in a dome: `same-five-stars`, `point` and `ground`.
 - While the camera hurries, let the drawing go soft and pale, or every dark line that rushes by is a flash:
   `the-rest-is-a-drawing`, `rush`.
-- The lens keeps a secret: either the key is sharp or the screens are, so one sees that an answer came and
-  cannot read it until the focus is pulled: `friday-at-five`, `FOCUS` and `seen`.
 - Take something apart across a flat page without tilting the page: look straight down, but stand far to one
   side: `all-this-for-a-button`, `aside` in `stand`.
 - One drawing from the whole sheet into a full stop and back, 80,000 times nearer, with nothing swapped: every
@@ -482,8 +445,6 @@ Small pieces that work in any design.
 - A dive through the hole of a letter into a page that has been lying there all along, sharp at every size since
   letter and page are drawn anew for each frame, and level with the screen when it lands: `we-have-your-brand`,
   `HOLE`, `cam` and `slab`.
-- Going back until a whole line is in the picture, and a little more for the one behind: the frame is worked out
-  from its two ends, not from a zoom: `behind-the-cursor`, `cam`, `lead`, `rear`.
 - A walk round a thing that is flat as a sign at both ends and deep in the middle: low and very far away where
   it has to line up, higher and nearer on the way: `fast-from-here`, `place`.
 - One walk as one table, a row for each place where one stands, looks and focuses, and a curve through all of it
@@ -551,11 +512,9 @@ Small pieces that work in any design.
   amber while said, grey again after: `words-gone-by`, `rowOf` and the shader.
 - A sign of lamps, five by seven to a letter: `words-gone-by`, `DOTS` and `lamps`.
 - Fill any box using the font's width axis: `loud-tiles`, `fill`.
-- Letters that swing up into place on a spring: `room-bursts-open`, `swing`.
 - Words of the caption that wear the live colour of the thing they name: `downhill`, `captions`.
 - A word stretched to fill its band, so that the lettering shows what the scale does:
   `seconds-minutes-hours`, `band`.
-- An alphabet bent from wire, a piece for each stroke, from SVG paths: `in-the-right-light`, `WIRE`.
 - Letters driven by the sound itself, a little before and after each one is said:
   `voice-weight`, `level`, `melody` and `swell`.
 - Letters wider the longer they are held and higher the higher they are sung: `one-thread`, where `s.x` and `y`
@@ -567,7 +526,6 @@ Small pieces that work in any design.
 - Letters that look cut out by hand, from any heavy font: `sliced-titles`, `set`.
 - Handwriting with no font, from centre lines and a bristle nib: `marker-notes`,
   `strokes` and `pull`.
-- Set text on a surface in perspective, from four points: `on-the-wall`, `plane`.
 - Letters of one lump: the same amount of clay for every word, so that a short word is a thick one:
   `same-clay`, `laid`.
 - One map of distances from the edge of each letter gives the metal face, its slopes, the dent in the paper
@@ -605,12 +563,8 @@ Small pieces that work in any design.
   to go: `only-the-cards`, `board`.
 - A letter as a character, with hops, squeezes and a dot that can be lost: `your-turn`, `letter`, `hop` and
   `HOPS`.
-- One alphabet of single lines, stamped into metal and written as thin type: `one-lamp`, `ABC`,
-  `stamp` and `write`.
 - Handwriting that is a voice: a phrase is one line with a time, a width and a direction at every point, and
   `voice` says how hard the brush is pressed: `one-breath`, `SAID`, `HAND` and `STROKES`.
-- The shorter a post, the larger it is set, so a long thread gets a beat: `plus-one`, `SIZES`.
-- Doubts as comments typed behind a command and taken back: `friday-at-five`, `DOUBTS`.
 - Text that is honestly a line from far off, with as much ink in it as its letters hold, so nothing jumps when
   it turns into words: `read-the-small-print`, `MASS`, `hairline` and `along`.
 - Any material on any letter: a look gets a letter that can only be filled and stroked, from a font or from a
@@ -636,9 +590,6 @@ Small pieces that work in any design.
   cannot be taken one by one: `it-fits-in-finnish`, `field` and `flow`.
 - Columns justified as a compositor would, all ways to break a paragraph weighed at once, with places where a
   word may be broken: `as-advertised-in-1974`, `justify`, `column` and `COLUMNS`.
-- Carets with a character, by timing alone: they are thin walls on the paper that sink to blink and lie flat to
-  sleep; one types in bursts, the other with two fingers: `one-hour-in-common`, `caret`, `HANDS`, `type` and
-  `back`.
 - A stage for words: one table with every phrase, the group it leaves with and its part in it, another with when
   each group goes and how, and manners of one or two lines each, a bow made of slant, a line that bends into a
   wheel, a load that sags between two short words: `ninety-four-words`, `MAIL`, `GROUPS`, `MANNERS`.
@@ -675,8 +626,6 @@ Small pieces that work in any design.
 - Words that are only as legible as the reception: one number, how far the pointer is from the station, doubles,
   smears, tears and cuts any picture of words, while hiss, whistle and tuning eye follow from the same place of
   the pointer: `tuned-to-lena`, `tuned` and `heard`.
-- A name on the line and a smaller one under it, every letter turned to the curve: `pictures-that-rhyme`,
-  `curved`.
 - Last words that do what they mean: `somebody-should`, `drips`, `runsOver` (the run of milk takes the word with
   it), `passed`, `twoHalves`, `madeOut`, `ripens`, `forgotten`, `tornPast`.
 - One word turning into another, or getting fat, by distance to its edge: `somebody-should`, `field` and
@@ -689,15 +638,28 @@ Small pieces that work in any design.
 - A headline that is really set again while its size is dragged: `say-it-then-turn-it`, `heading` and `wrap`.
 
 **Footage**
+- Words that lie on a wall, a sign or a page in the shot: take four points of the flat text and where they
+  are in the picture. What comes back is a 3x3, rows first; `oc track` says how the four move.
+  ```js
+  function plane(from, to) {
+    const A = from.flatMap(([x, y], i) => { const [u, v] = to[i];
+      return [[x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]]; });
+    for (let i = 0; i < 8; i++) {
+      let p = i; for (let r = i; r < 8; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
+      [A[i], A[p]] = [A[p], A[i]];
+      for (let r = 0; r < 8; r++) if (r !== i) { const k = A[r][i] / A[i][i];
+        for (let c = i; c < 9; c++) A[r][c] -= k * A[i][c]; }
+    }
+    return [...A.map((r, i) => r[8] / r[i]), 1];
+  }
+  ```
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
   them shows, so that a guess never passes for a picture: `visual-evidence`, `wall` and `never`.
 - Turn everything but the evidence grey, pale and dark, and take its light along as the
   camera goes in: `visual-evidence`, `spot`.
 - A strip that is the whole footage from end to end, where every jump in time is a distance:
   `visual-evidence`, `strip` and `measure`.
-- Move room and people apart with the `room` layer behind: `through-the-letters`,
-  `words-in-the-air`.
-- Wipe the room away and keep the people: `room-bursts-open`, `.ring`.
+- Move room and people apart with the `room` layer behind: `words-in-the-air`.
 - Stick words to one thing that moves, under the hands that pass: `worn-words`,
   `cloth`, with `oc track --on`.
 - Footage as a poster in three flat colours: `sliced-titles`, `poster`.
@@ -763,10 +725,7 @@ Small pieces that work in any design.
 - Paint as a map of thickness and wetness, so that strokes shine wet and dull as they
   dry: `marker-notes`, `paint`.
 - Letters that are part of the place, not on it: linen boards shaded by the window bars
-  (`hero-behind`), a lit sign whose glow shows the weave (`on-the-wall`), roller paint
-  with the wall's writing under it (`through-the-letters`), concrete with a wet foot and
-  foam (`out-of-the-sea`), chipped enamel (`standing-letters`).
-- Projected light that breaks where it crosses the window bars: `light-behind`, the shader.
+  (`hero-behind`), concrete with a wet foot and foam (`out-of-the-sea`), chipped enamel (`standing-letters`).
 - Another place behind a window: signs and passing lights for the glass, the bars left as they are, the
   person cut out moment by moment inside the smear: `after-midnight`, `street`.
 - A fixed mesh over digits that race, which puts them behind glass: `racing-clock`.
@@ -780,7 +739,6 @@ Small pieces that work in any design.
 - A felt pen of forty hairs, each running dry by itself: `to-do`, `pen`.
 - Two printing plates, multiplied only at the end, so type can cross any shape and still be read:
   `two-inks`, `plate` and `bare`.
-- Mix ink with the room in linear light: `light-behind`, the shader.
 - A word that stands among the clouds of a photo and is cleared bit by bit: `one-table`, `weather`.
 - A room of simple shapes with one sun behind the window, haze in its beam, and lamps that turn
   redder as they are dimmed: `fade-by-hand`, `SET`.
@@ -808,10 +766,6 @@ Small pieces that work in any design.
   `dead-straight`, `map` and `look`. The same solids, pulled apart by one distance: `PULLED`.
 - A curved glass surface, rings and rim sharp at any size, from one equation for each pixel; drawings can
   go under it: `downhill`, `room` and `below`.
-- A thing whose shadow is a drawing from one lamp only: move each point some way along its line to the lamp:
-  `in-the-right-light`, `toward` and `LAMP`.
-- Shadows of thin things on a wall, softer the further they hang from it: `in-the-right-light`, `shadows`.
-- A page of a paper that shows one sentence and leaves the rest as grey bars: `in-the-right-light`, `print`.
 - Things that arrive closed and are sawn open, cut faces yellow with slanting lines: `cut-open`, `shut` and `box`.
 - Watercolour and an unsteady pen over any flat drawing, fixed to the sheet through a deep zoom: `cut-open`, "On paper".
 - Letters reflected in moving water: `out-of-the-sea`, `mirror`.
@@ -819,7 +773,6 @@ Small pieces that work in any design.
   `standing-letters`, `distance` and `trace`.
 - Gilt, brass, plaster and thick paint from a height map: `framed-on-a-wall`, `relief`.
 - Old film that is not a filter, worked in density: `archive-flicker`, `STOCKS`.
-- Bent, flying paper with no 3D: `room-bursts-open`, `fly`.
 - Torn paper and scissor outlines: `paper-collage`, `tear` and `snip`.
 - Flat shapes cut by hand, no two copies alike, with grain that goes along, a pale edge and real
   holes: `open-secret`, `cut`, `lay` and `hole`.
@@ -863,15 +816,8 @@ Small pieces that work in any design.
   parallel to both: `pop-up-book`, `leaf` and `sheets`.
 - Wax that glows from inside, because every point is lit by its distance from the flame and red light reaches
   farthest, and a flame with no surface, added up along the way through it: `candle-clock`, `waxLight` and `fire`.
-- Everything drawn twice, once in colours and once as heights, so that a new symbol is one path and gets its edge, shadow
-  and gloss for nothing: `sunday-outlook`, `scene`.
-- A colour television camera of the 1980s, its colour much coarser than its light, its edges too hard: `sunday-outlook`, `film`.
 - Iron filings: the field of 150 poles along the letters, and noise smeared along that field, gives the
   threads and where each filing lies: `turn-it-over`, `field` and `lines`.
-- A theatre lamp whose four shutters close round a line of print, with its coloured edge and the light it throws
-  back from the paper: `not-in-the-script`, `compose` and `frames`.
-- A leaf of a book that bends as it turns, and forty plain drawings of it added up to soft shadows, depth and
-  clean edges: `not-in-the-script`, `sheet`.
 - A folded sheet as four boards met by hand-written rays, whose fold glows in its own colour because the light
   is carried on from paper to paper: `when-you-have-said-it`.
 - Old things from one shader: each material is painted once, as colour and gloss and as the way it leans, with its own
@@ -893,10 +839,6 @@ Small pieces that work in any design.
 - The lamps go down for a big camera move, so that one lit thing is seen first and a hundred white sheets do not flicker
   past: `one-cat`, `lit`.
 - Wool with two strands, hairs and a shadow beside it, and what it does when it is pulled off its pins: `one-cat`, `knit` and `path`.
-- One shader draws the same frame of film on the screen and lying on a light table:
-  `every-cut-closer`, `frame` and `reel`.
-- A print that fades as real dyes do, blue-green first, and film that burns or rots cell by cell:
-  `every-cut-closer`, `stock`, `burnt` and `rotten`.
 - Inks that darken each other on plaster, and window light that goes from evening to a passing car
   to morning: `hardly`, `WORDS` and `window`.
 - Bedclothes with real folds, from threads a little too long for the bed, over a duvet with hills; slept-in creases;
@@ -912,8 +854,6 @@ Small pieces that work in any design.
   is inside: `late-for-lunch`, `skin` and `her`.
 - Paper figures with pins in their joints, moved on every second frame, with the light coming
   through what is cut out: `only-the-cards`, `limb` and `cut`.
-- Twenty rays for each point, through an open lens to one narrow lamp, give true blur and soft
-  shadows: `one-lamp`, `shade`.
 - Ink that knows when it came: the picture of the strokes keeps amount and time, so wet ink shows the window
   and dry ink has crept into the paper: `one-breath`, `foot`, `inked` and `paper`.
 - One drawing in two worlds: the same code runs twice a frame, once in colour, once in red for lines and green for
@@ -931,8 +871,6 @@ Small pieces that work in any design.
   themselves: `blue-and-yellow`, `lay`; light, shadows and a window mirrored in the wet: `LIT`, `room`.
 - Two colours mixed as paint mixes, from 16 bands of light, the same in the shader and in the figures shown:
   `blue-and-yellow`, `paint`, `mixed` and `body`.
-- A whole keyboard for the price of one key, since a point asks only about the key it is over and how far the
-  next one is; dust, hairs and legends are one drawing: `friday-at-five`, `map`, `key` and `print`.
 - Sharp surface grain under `stage.rays`: light is smoothed there and paint is not, so how much more light each
   grain takes goes into the paint; and a window that is asked for by name leaves no black specks: `ray` ("The
   grain of a surface") and `window`.
@@ -1062,9 +1000,6 @@ Small pieces that work in any design.
 - Turned brass: marks that run round it bend the light only sideways, so a window is drawn out along the metal
   and stays sharp across it: `monday-by-itself`, `look` (BRASS) and `room`; a mirror needs a room with a dark
   side.
-- Two lights that add up to white: the page is blue from one side, amber from the other and white only where
-  both fall, and whatever stands up throws two shadows, each filled with the other light: `one-hour-in-common`,
-  `falls`, `past` and `glow`.
 - Hedges, and words clipped as hedges, from one picture of distances for the whole ground, so that a ray crosses
   it in a few long steps; near the eye the face is pushed in and out by a tile of single leaves: `the-way-out`,
   `plan`, `leaves` and `green`.
@@ -1205,16 +1140,6 @@ Small pieces that work in any design.
 - The lit dial of an old radio: print, pointer and painted board one behind another, met by one straight ray,
   with shadows from the bulbs and a glass that is brighter at its edge: `tuned-to-lena`, `glass`, `dialled` and
   `lamps`.
-- Twelve stuffs that look scanned or photographed at 356 pixels, each with its edge on one curve:
-  `pictures-that-rhyme`, `STUFF`. Lift one alone: a cloud in halftone over a flat second ink, an X-ray of a fish
-  on its spine, a cyanotype fern, a petal, grooves of a record, an engraved stamp with its postmark, ice lit
-  from behind, the moon seen along the ground.
-- A camera for each picture: its own blur above and below the line, its own film. One lamp and one grain for all
-  is what gives a set of drawn pictures away: `pictures-that-rhyme`, `lens`.
-- One shader for all of them, each picture taken once and kept, so the film costs next to nothing after the
-  first frame: `pictures-that-rhyme`, `picture`.
-- Edges cut by hand and a pen on dry paper: half a pixel of straying is enough to take the machine out of a flat
-  page: `pictures-that-rhyme`, `SHAPES` and `hairline`.
 - A film look for drawn pictures in one pass, over pictures, paper and words alike: lifted cold blacks, a warm
   shoulder, colour deep only in the middle tones, light spilling round bright places, soft corners, grain of
   three sizes, a gate that is not quite still: `somebody-should`, `FILM`.
@@ -1263,7 +1188,6 @@ Small pieces that work in any design.
 - Margins measured from the ink, not the box: `loud-tiles`, `side`.
 - A point's shape says what it is, square for a corner, round for a curve, and ink floods
   up the outline behind a wet edge: `guides-and-handles`, `handles` and `flood`.
-- Turn one person's lamp down instead of laying a veil over them: `documentary-names`, the shader.
 - One outline whose corner turns into a tail, handed on to the last bubble: `two-person-chat`, `shape`.
 - Handwriting that is really written: one path a letter, a time for every point of it, and the pen, its shadow and its
   scratch all follow that: `she-would-know`, `HAND` and `TRACE`.
@@ -1278,15 +1202,8 @@ Small pieces that work in any design.
   `not-responding`, `STROKES` and `stage.score`.
 - Nothing typed in twice: lamps, counters and every step of a subtraction are worked out from the one number that
   goes in: `only-the-code-knew`, `X`, `STEPS` and `READ`.
-- One floor plan in millimetres drawn twice, as a city from the air and as the thing on the desk beside a ruler:
-  `eleven-millimetres`, `CITY`.
-- Dark type that races over a light page without flashing: paler the faster and the larger it is, and blurred
-  along its way by laying the picture over itself six times, which makes 64 copies: `plus-one`, `pale` and
-  `rush`.
 - Browser shadows, borders and inset lines in a shader, checked against a real `<button>`:
   `all-this-for-a-button`, `soft`, `shape` and `FAT`.
-- What is pasted takes on the new colour exactly at the edge of the page, letter by letter, because it is drawn
-  once for each side: `behind-the-cursor`, `cloth`, `dye`.
 - A list whose round boxes are suns, and a task is done when the moon is in front; the same rule makes the large
   one an eclipse with a corona and the small one a tick: `totality`, `task` and `corona`.
 - Two inks and their true overprint from one `multiply` on a clear sheet of their own, without a seam at the
