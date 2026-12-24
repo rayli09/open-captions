@@ -145,6 +145,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [ten-figures](ten-figures.html) | A launch film for a typeface of ten figures and no letters: it counts down from 9 to 0, and each figure stands in the same place at the same size while the world round it changes at every cut, from a shirt in the wind to skate lines in ice, the discs of a bus, a glass door, a wet road, enamel, a boat, a pool and a pitch; 0 is a candle on a cake, "She is 0 today", and then the ten stand together, each used once: 26.8, 7:05, 3.1 kg, 49 cm; the outlines of the typeface are a table in the page, free to lift; the page makes its own sound; needs no footage |
 | [herein-is-the-api](herein-is-the-api.html) | A launch film for documentation: an API reference as a book of about 1400, with a gilded G for GET and a hand in the margin at "required"; then a knight in the margin fetches what is asked for: GET /foes/dragon is a hole in the vellum, 404, in which an eye opens once he has gone; GET /foes/snail is 200 and "undefeated"; for DELETE /foes/snail he charges, the lance bends over the snail and breaks on its golden house, he climbs down and kneels: 409 Conflict; a hare in the border keeps the score; the whole opening with all its gold; "Last updated: this morning.", still being written; no font at all, textura and capitals are drawn by the page; needs no footage; the page makes its own sound |
 | [same-door](same-door.html) | A launch film for a library of easing curves: one pink door is closed eight times in the same frame, seven times in the same 1.2 seconds, each time with another curve, and each time one knows who it was: "Somebody who lives here", "Somebody who used to", somebody with two soups; the light on the floor keeps the curve when the door has long been shut; the last one stops a hand's breadth short, and a voice from the dark asks for a bit more; the page makes its own sound; needs no footage |
+| [let-the-light-in](let-the-light-in.html) | A launch film for a calendar that protects free time: a full week seen from above throws shadows, tilts and is a town, one floor for every person for every hour, and dark at the bottom; the tool moves two meetings together, cuts one short and sends one away, the sun reaches the ground of Wednesday from two to four, and back up there it is an entry called "Nothing."; one table makes calendar, town and light, and the page stops if the sun does not do what is said; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -349,6 +350,8 @@ Small pieces that work in any design.
   `herein-is-the-api`, `charge`, `rests`, `CHIPS`.
 - One number that moves a thing, its light, its shadow and the muffling of the room behind it, from a table of
   eight curves to lift out: `same-door`, `ease`, `shutness` and `behind` in `stage.score`.
+- A house cut shorter: it is six slices, one for each quarter of an hour, which sink one by one and show rooms
+  where they were cut: `let-the-light-in`, `house`, `quarters`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -430,6 +433,9 @@ Small pieces that work in any design.
 - A shutter inside the shader that stays open longer the faster the camera goes, so that hedges rushing past
   smear and do not flicker, and that stays short round the one thing to look at: `the-way-out`, `place`,
   `shutter` and `lane`.
+- From a flat interface to a place in one move: no perspective at all from straight above, a lens only on the
+  way down, the sun overhead at first so that nothing throws a shadow, and whatever sticks out of a wall folded
+  flat against it: `let-the-light-in`, `camera`, `folded`, `sunAt`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -569,6 +575,8 @@ Small pieces that work in any design.
   figures and brackets in five to ten points each, and a nib held at 40 degrees makes thick, thin and diamonds
   by itself; it can stop in the middle of a stroke: `herein-is-the-api`, `HAND`, `edge` and `write`; painted
   capitals from stems and bows: `BUILT`.
+- Nine sign painters from the fonts of the Mac, each shop with its own board, colours and hand:
+  `let-the-light-in`, `signed`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -987,6 +995,11 @@ Small pieces that work in any design.
 - Gloss paint without a reflection pass: a window behind the camera, mirrored in slopes of a tenth of a
   millimetre, slides over the panels as the door turns: `same-door`, `leafHigh` and `seen`; coloured light that
   stays coloured where it is bright, half by channel and half by hue: `film`.
+- Coloured light in the shade without a path tracer: only plain boxes, a small square of light for each of their
+  sides, gathered three times over and worked out anew for each frame; the fine model is drawn as usual and
+  looks its light up there: `let-the-light-in`, `bounce`, `calm`, `onBox`, `onGround`.
+- Soft shadows, depth of field and motion blur from one loop: 48 plain pictures, each from another point of the
+  sun, the lens and the shutter: `let-the-light-in`, `render`, `sum`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
@@ -1049,3 +1062,4 @@ Small pieces that work in any design.
   point cuts; while they open, the pivot is pushed on: `as-advertised-in-1974`, `snips`, `scissors` and `WAY`.
 - A real maze, grown lane by lane from a number, with one row kept shut so that there is something to cut;
   solved, measured, and the page stops if the measure is another: `the-way-out`, `shut`, `way` and `REAL`.
+- The page works its own claim out and throws if it is not so: `let-the-light-in`, `sunny`, `free`.
