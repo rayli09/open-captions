@@ -149,6 +149,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [your-year-from-the-side](your-year-from-the-side.html) | A launch film for a tool that turns tables into shapes: 365 rows of sleep, rain and coffee become 365 glass beads on pins, a cloud that turns; the camera goes to the wall, where the coloured shadow of the year falls together into a line and stops dead, "You sleep better when it rains", with axes and r = 0.84; except for fourteen nights in June, over which the shadow of a name is written in red; the rows are made by a rule in the page, and the page stops if they do not bear the words out; a loop; the page makes its own sound; needs no footage, but a graphics card |
 | [the-blue-door](the-blue-door.html) | A launch film for picture search in your own words: four hundred front doors, all different, and somebody who remembers one of them; with each remark all doors that do not fit turn round and are wall, 400, 61, 9, 2, 1, until one opens a hand's width and a cat comes out into the last sun and sits down; every remark is a true filter over one table, and the page stops if a figure is not so; the page makes its own sound; needs no footage |
 | [written-inside-the-ring](written-inside-the-ring.html) | A launch film for a ring that keeps one sentence, engraved inside where only you look: it lies on a wash basin beside a green soap and says "Don't mention the boat"; its full stop is a small green ball that rolls the old letters flat and writes the next line; the soap gets thinner, which is the clock; and at the end a second, larger ring answers, since size 62 has room for a comma; metal, water, soap and the light thrown by the ring are traced; the page makes its own sound; needs no footage |
+| [knows-what-time-it-is](knows-what-time-it-is.html) | A launch film for a lamp that takes over from the sun: one mint-green room, one day in seven seconds, and a cat that moves with the patch of sunlight; at seven in the evening the window has long been black, the patch lies on the floor as before, and the cat has not noticed; at eleven the lamp goes off and two eyes open; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -1054,6 +1055,13 @@ Small pieces that work in any design.
   dark and its lower side bright, or they look raised: `written-inside-the-ring`, `engraved`, `deep` and `side`.
 - The bright curve that a ring throws on the table, with its engraving in it the wrong way round: sun counted
   ray by ray in plain JavaScript, once for each place: `written-inside-the-ring`, `thrown`, `lace`.
+- One light takes over from another and nothing jumps: the lamp follows its ray to the floor and asks what the
+  sun would have done there, window bars and all: `knows-what-time-it-is`, `pane`, `beam` and `over`.
+- A cat: thick bones that melt together, a list for each way to lie, in a coat that is thin air in which a ray
+  sooner or later meets a hair; near a joint chance decides whose hair it is, so no seam shows:
+  `knows-what-time-it-is`, `POSES`, `cat`, `furry` and `coat`.
+- A bright patch of sun lights the whole room without speckles, when every point asks a point of the patch
+  instead of looking for it by chance: `knows-what-time-it-is`, the end of `falls`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
