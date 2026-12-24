@@ -133,6 +133,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [nothing-is-on-fire](nothing-is-on-fire.html) | A launch film for server monitoring as a guided meditation: we lie on our back under a plaster rose with a smoke alarm in it, whose green light breathes; light off the water comes to rest and is 214 squares of sun, the servers, of which one has a moment; a passing car brings a thought and takes it away; then the green light misses a breath, and it is only the battery; needs no footage; the page makes its own sound |
 | [two-shapes-forty-verbs](two-shapes-forty-verbs.html) | A launch film for a courier whose mark is a verb: a disc and a square, and a sentence whose end keeps changing, "Trundle is a courier", collects, carries, meets a dog, loses it, looks for it with the square's corners sticking out behind it, apologises; then the frame is the middle of a sheet on which forty verbs run at once, all come home to the mark, and the square "arrives. between 8 and 6"; a loop without a seam; the page makes its own sound; needs no footage |
 | [it-fits-in-finnish](it-fits-in-finnish.html) | A launch film for software that translates software: one small dialog asks in fourteen languages whether to delete the photo of a dachshund, eastwards round the earth in one and the same minute; the box takes the room each language needs, the dog is as long as the sentence, and somebody always presses Keep; sun, moon and clocks are true; the page makes its own sound; needs no footage |
+| [on-second-thought](on-second-thought.html) | A launch film for undo send, thirteen seconds: a letter "To everyone" goes into a pink pillar box whose plate counts down ten real seconds; a pigeon looks into the slot, the box coughs, and the letter climbs out again, now "To Ben", which a pigeon can carry; then another one jumps out behind it, in capitals and with a ring of red wine: "TO MY EX"; square, moved on twos like stop motion; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -303,6 +304,11 @@ Small pieces that work in any design.
   cell on the right comes into the next on the left.
 - A spring without memory: every change adds its own answer to all before it, so any moment can be asked for
   alone, and a button can give a tenth of a second after its label: `it-fits-in-finnish`, `answer` and `follow`.
+- Stop motion: everything that acts moves on twos while the camera moves on every frame, and it acts by where it
+  stops: a shove, a rest, a small correction, a look to each side: `on-second-thought`, `FIRST`, `AGAIN`,
+  `FLAP`; the whole box jumps at each clack, by moving the camera: `JOLT`.
+- A tune that is undone: three notes go down with the letter and come back in the opposite order:
+  `on-second-thought`, `stage.score`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -854,6 +860,10 @@ Small pieces that work in any design.
   headlights alike: `nothing-is-on-fire`, `look` (`to`, `shade`).
 - Old stucco from one drawing of heights, softened as nine coats of paint soften it, with what each point sees
   of the window worked out once at the start: `nothing-is-on-fire`, `ROSE` and `SEEN`.
+- Old gloss paint that chips in rings: one noise cut at four heights gives four coats and the iron under them,
+  and the drops of rain on it are dark towards the sun, bright on the far side and glint only where the sun
+  reaches: `on-second-thought`, `coat`, `chip` and `drops`; words cast on it from a map of distances, so they
+  throw real shadows: `relief`, `raised`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
