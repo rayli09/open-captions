@@ -10,7 +10,7 @@
   Why it works: the pane is the screen. The viewer has learned the app after one word, so the film may stop explaining and play; yellow is
   kept for the thing the word names, so one looks for it, and that is why one sees at the end that it was left behind.
   Change first: `DAYS` (the date, the word, its place, the thing, when it is taken) and `LIGHT`, the weather of each day; `how` in the pane's shader is
-  the material: 0 steam, 1 frost, 2 drops, 3 sunlight. A new word needs its letters in `HAND`, and it fits itself between `x` and `to`.
+  the material: 0 steam, 1 frost, 2 drops, 3 sunlight, which is the day's place in `DAYS` (the last day is steam again). A new word needs its letters in `HAND`, and it fits itself between `x` and `to`.
   A new thing is one more shape in `SILL`. The times are together below.
 
   Craft: a word is strokes with a width and a clock (`write`). `field` turns them once into a picture of numbers: how far to the stroke's edge, when
@@ -31,8 +31,8 @@
   Sound (`stage.score`): one note for one word; the last day has two, falling. The ticks of the frost and the squeak of the finger come from the times above.
   What `check` says: the words on the glass have 2.3 to 3.3 to 1 (the drops 7.7), because they are water on water and frost on dawn, and less while
   they come and go; they are some 250 px tall, and the phone says each one again in white at 7 to 8. The name and its lines have 4 to 8. "Out." is on the phone alone, on purpose.
-  Font: Gill Sans, which comes with macOS; the words on the glass are drawn here. 1080x1920, 24 s at 30 a second. Needs no footage.
-    oc stage shot --size 1080x1920 --length 24
+  Font: Gill Sans, which comes with macOS; the words on the glass are drawn here. 1080x1920, 25 s at 30 a second. Needs no footage.
+    oc stage shot --size 1080x1920 --length 25
   Invented: the app, the harbour, the weather. The dates have their right weekdays, 2025 and 2026.
   After the launch film of Tangent by Chisel: tall, and to be read at arm's length. Window, words and weather are this page's own.
 -->
@@ -47,7 +47,7 @@
 
   // ---------------------------------------------------------------- the times
 
-  const WINTER = 5.0, FOG = 9.1, DOWN = 12.45, SUMMER = 12.95, UP = 15.9, AGAIN = 18.5, NAME = 21.05, END = 24;
+  const WINTER = 5.0, FOG = 9.1, DOWN = 12.45, SUMMER = 12.95, UP = 15.9, AGAIN = 18.5, NAME = 21.05, END = 25;
   // One day each: from when, what the phone says, when the thing on the sill is taken, and the word on the pane:
   // how it is made, where it stands (left, baseline, size of a small x), when it is begun and how fast it is written.
   const DAYS = [
@@ -448,7 +448,7 @@
         c = mix(c, fogged, s); c = mix(c, street(P + vec2(30, -90)) * .55 + warm * .10, rim * .40);
         // Frost.
         if (frostOn > 0.) { vec4 n = texture(needles, u); float now = cold * 250. / 255., h = n.r * smoothstep(now + .004, now - .012, n.g); float hx = texture(needles, u + vec2(E.x * 1.5, 0)).r - texture(needles, u - vec2(E.x * 1.5, 0)).r, hy = texture(needles, u + vec2(0, E.y * 1.5)).r - texture(needles, u - vec2(0, E.y * 1.5)).r;
-          float in_word = inkOn * smoothstep(3., -7., k.x) * smoothstep(0., .5, inkT - k.y), film_ = smoothstep(4., -14., k.x + (noise(P * .11) - .5) * 26. + (noise(P * .4) - .5) * 14.) * inkOn * smoothstep(.25, 1.0, inkT - k.y) * (.30 + .5 * noise(P * .28) * noise(P * .06 + 2.)), left = 1. - smoothstep(melt * 1.5 - .5, melt * 1.5, noise(P * .035) * .7 + .3 * noise(P * .2)) * step(.001, melt); left = 1. - clamp((melt * 1.7 - noise(P * .03) * .7) * 1.6, 0., 1.);
+          float in_word = inkOn * smoothstep(3., -7., k.x) * smoothstep(0., .5, inkT - k.y), film_ = smoothstep(4., -14., k.x + (noise(P * .11) - .5) * 26. + (noise(P * .4) - .5) * 14.) * inkOn * smoothstep(.25, 1.0, inkT - k.y) * (.30 + .5 * noise(P * .28) * noise(P * .06 + 2.)), left = 1. - clamp((melt * 1.7 - noise(P * .03) * .7) * 1.6, 0., 1.);
           float isW = step(k.x, 60.) * smoothstep(75., 30., k.x), a = clamp(max(smoothstep(.03, .5, h) * mix(.72, .96, isW), film_), 0., 1.) * left * mix(1., inkOn, isW); vec3 lit_ = m * .55 + win * mix(.55, 1.45, isW) * (.8 + .5 * h) + warm * .3; float side = dot(vec2(hx, hy), normalize(vec2(.55, -.8))); lit_ *= 1. + clamp(side * 1.8, -.28, 1.2) * smoothstep(.0, .2, h + .1); lit_ += win * vec3(1.25, .8, .62) * max(side, 0.) * mix(1.6, 2.6, isW); float spark = step(.9965, hash(floor(P / 2.) + 3.)) * h; lit_ += win * spark * 5.; c = mix(c, lit_, a); }
         float haze = how > 1.5 && how < 2.5 ? inkOn * smoothstep(14., -8., k.x) * smoothstep(0., .6, inkT - k.y) * .85 : 0.; c = mix(c, c * .12 + vec3(.006, .010, .013), haze);
         c = lens(c, w.g, vec2(wx.g, wy.g), P, 1., 1.);
@@ -564,16 +564,16 @@
   function draw(t) {
     const L = stage.keys(t, LIGHT), day = today(t), n = DAYS.indexOf(day), seed = Math.floor(t * stage.fps + .01) % 89 + 1;
     // Which word is on the pane: the last one stays a little while the next weather comes.
-    const k = t < 5.0 ? 0 : t < 9.55 ? 1 : t < SUMMER ? 2 : t < UP + .3 ? 3 : t < AGAIN ? 3 : 5, d = DAYS[k]; let inkOn = 0; if (k !== 3 || t < UP + .1) stage.says(d.word, () => { inkOn = 1; });
+    const k = t < 5.0 ? 0 : t < 9.55 ? 1 : t < SUMMER ? 2 : t < AGAIN ? 3 : 5, d = DAYS[k]; let inkOn = 0; if (k !== 3 || t < UP + .1) stage.says(d.word, () => { inkOn = 1; });
     let shown = 0, words = 0; stage.says(day.word, () => { shown = 1; }); const lightUp = day.from === 0 ? 1 : ramp(t, day.from + .05, day.from + .2); phone(shown ? day : { ...day, word: "" }, lightUp);
     type.clearRect(0, 0, 1080, 480); if (t < DAYS[0].taken) { type.fillStyle = "#fff"; stage.says("Mizzle", () => { type.font = `500 118px ${FACE}`; type.fillText("Mizzle", 128, 254); }); stage.says("The weather in one word.", () => { type.font = `500 50px ${FACE}`; type.fillText("The weather in one word.", 134, 336); }); words = 1; }
     if (t >= NAME) { type.fillStyle = "#fff"; stage.says("Mizzle", () => { type.font = `500 118px ${FACE}`; type.fillText("Mizzle", 128, 190); }); type.font = `500 50px ${FACE}`; if (t >= NAME + .5) stage.says("One word a day.", () => type.fillText("One word a day.", 134, 272)); if (t >= NAME + 1.05) stage.says("Two if it was right.", () => type.fillText("Two if it was right.", 134, 336)); words = 1; }
     water(t); if (!inkOn) { for (let i = 0; i < count; i++) if (store[i * 7 + 6] === 1 && k !== 0) store[i * 7 + 5] = 0; }
     // Down there: who has listened, and who has not.
     let man = 0, face = -1; const walk = (from, to, a, b, wears, run = 0) => { if (t < from || t > to) return; const p = (t - from) / (to - from); man = mix(a, b, p); face = 1; someone((man / (run ? 62 : 44)) * 1.0, wears, run); };
-    walk(2.9, 4.9, 60, 560, 1); walk(7.2, 9.4, 690, 1230, 2); walk(7.2, 9.6, 90, 700, 2); walk(UP - .3, AGAIN, 60, 520, 4); walk(18.7, 20.7, -120, 1180, 0, 1); if (face < 0) him.clearRect(0, 0, 300, 320);
+    walk(2.9, 4.9, 60, 560, 1); walk(7.2, 11.4, 20, 1081, 2); walk(UP - .3, AGAIN, 60, 520, 4); walk(18.7, 20.7, -120, 1180, 0, 1); if (face < 0) him.clearRect(0, 0, 300, 320);
     const put = (x, c, mips) => { gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); if (mips) gl.generateMipmap(gl.TEXTURE_2D); }; put(PIC.folk, folk); put(PIC.screen, glass, true); put(PIC.card, card);
-    const time = t + 20, bus = t < 6 ? mix(1090, -620, ramp(t, -2.5, 8)) : t > AGAIN ? -900 : t < 10 ? mix(-560, 1100, ramp(t, 4, 11.5)) : -900, sail = mix(660, -20, ramp(t, UP, AGAIN));
+    const time = t + 20, bus = t < 5.2 ? mix(1090, -510, ramp(t, -2.5, 5.2)) : t < 12 ? mix(-510, 1000, ramp(t, 5.2, 12)) : -900, sail = mix(660, -20, ramp(t, UP, AGAIN));
     paint(OUTSIDE, seen, { ...PIC, ...L, time, bus, sail: t > UP - .1 && t < AGAIN ? sail : -900, man, face }, 3);
     paint(LENS, quarter, { img: seen.t, size: [810, 1080], reach: 2.2, turns: 16, halo: 0 }); paint(LENS, mild, { img: quarter.t, size: [270, 360], reach: 8.5, turns: 110, halo: .22 });
     const open = t >= UP && t < AGAIN ? 1 : 0; if (open) { paint(LENS, view, { img: quarter.t, size: [270, 360], reach: 9, turns: 118, halo: 0 }, 4); glints(t, sail, man); } else paint(LENS, view, { img: seen.t, size: [810, 1080], reach: L.soft, turns: 100, halo: 0 }, 3);
@@ -627,7 +627,7 @@
     // It melts: drops, each a small falling tone that ends upwards.
     for (let t = MELT + .25; t < 10.6; t += .07 + any() * .16) { const f = 700 + any() * 1100, o = tone(f, t, t + .09, hit(t, .022 + .03 * any(), .018, both)); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.7, t + .06); }
     // A horn in the fog, far out.
-    for (const [f, v] of [[98, .055], [147, .030], [196, .026], [294, .009]]) tone(f, 9.95, 12.0, line([[9.95, 0], [10.25, v], [11.35, v * .9], [11.95, 0]], both)); noise(FOG, DOWN, filter("lowpass", 300, .4, line([[FOG, 0], [9.6, .11], [DOWN, .11], [DOWN + .4, 0]], out)));
+    for (const [f, v] of [[98, .055], [147, .030], [196, .026], [294, .009]]) tone(f, 9.95, 12.0, line([[9.95, 0], [10.25, v], [11.35, v * .9], [11.95, 0]], both)); noise(FOG, DOWN + .4, filter("lowpass", 300, .4, line([[FOG, 0], [9.6, .11], [DOWN, .11], [DOWN + .4, 0]], out)));
     // The blind comes down on its ratchet, and flies up.
     for (let t = DOWN, k = 0; t < DOWN + .38; t += .019 + k * .0012, k++) tick(t, 1500 + 40 * k, .07, .006, 2); noise(DOWN, DOWN + .42, filter("bandpass", 900, .8, line([[DOWN, 0], [DOWN + .08, .09], [DOWN + .42, 0]], both))); knock(DOWN + .42, 120, .16);
     noise(UP - .02, UP + .2, filter("bandpass", 2100, .7, line([[UP - .02, 0], [UP + .11, .28], [UP + .2, 0]], both))); knock(UP + .13, 170, .20); for (let k = 0; k < 5; k++) tick(UP + .17 + k * .055, 1300, .13 * .6 ** k, .010);
@@ -643,5 +643,4 @@
     knock(AGAIN, 70, .34); tick(AGAIN, 1200, .16, .012); noise(AGAIN + .1, AGAIN + 2.4, filter("lowpass", 110, .8, line([[AGAIN + .1, 0], [AGAIN + .35, .42], [AGAIN + .8, .2], [AGAIN + 1.05, .30], [AGAIN + 2.4, 0]], both)));
     ring(NAME, 196, .09, 1.1); ring(NAME, 329.63, .06, 1.1);
   });
-  console.log(DAYS.filter((d) => d.ink).map((d) => `${d.word} ${d.begin} to ${d.ink.done.toFixed(2)}, to x ${Math.round(d.ink.right)}`).join("; "), SOUP.length, MELTED.length);
 </script>
