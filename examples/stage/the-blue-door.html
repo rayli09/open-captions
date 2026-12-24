@@ -29,9 +29,9 @@
   The sun goes down while one remembers (`dusk`). Sound (`stage.score`): a latch and a thud for each of the 399, a bell a step lower for every remark, one lock,
   and a tune of our own on a piano in the hall, muffled until the door is open.
   What `check` says: every line has a contrast of 5 or more, its weakest part (a single letter as it is typed, under a leaf shadow) 3.9; at most two flashes in a second, as the doors close ranks after a wave.
-  Fonts: Seravek and Superclarendon, which come with macOS. 1920x1080, 26 s at 30 a second. Needs no footage. Render with --shutter 180 --samples 8: the shadows
+  Fonts: Seravek and Superclarendon, which come with macOS. 1920x1080, 27.2 s at 30 a second. Needs no footage. Render with --shutter 180 --samples 8: the shadows
   are thrown a little differently for every sample, and their edges get soft only that way.
-    oc stage shot --size 1920x1080 --length 26
+    oc stage shot --size 1920x1080 --length 27.2
   After Parallel's film for its image search (2026): a question, hundreds of pictures, the right one. The wall, the doors, the words, the light and the tune are this
   page's own, and here nothing is typed that a machine would like to hear.
 -->
@@ -53,8 +53,8 @@
   const REMARKS = [
     { say: "the blue door", from: 1.5, ring: 2.9, keep: (d) => isBlue(d.paint) && !d.half },
     { say: "we lived there one summer", from: 6.0, ring: 7.6, keep: (d) => d.month >= 6 && d.month <= 8 },
-    { say: "with the dent from the bike", from: 10.0, ring: 11.5, keep: (d) => d.dent },
-    { say: "and the cat flap somebody painted over", from: 13.9, ring: 15.9, keep: (d) => d.flap === "painted over" },
+    { say: "with the dent from the bike", from: 9.8, ring: 11.5, keep: (d) => d.dent },
+    { say: "and the cat flap somebody painted over", from: 13.55, ring: 15.9, keep: (d) => d.flap === "painted over" },
   ];
   const LEFT = [400, 61, 9, 2, 1];
   const HELLO = { say: "hello, you", from: 23.9 };
@@ -128,7 +128,7 @@
   const count = (t) => DOORS.filter((d) => { const go = leaving(d, t); return go <= 0 || go < 1 && swung(d, go) < .5; }).length;
 
   // The first look is from near, at a few dozen; then two steps back, on the beat, until all four hundred are there. The last is near again.
-  const NEAR = 3.1, FOCUS = [20.5, 5.4], STEPS = [[0, NEAR], [1.3, 1.78], [1.3 + 4 * BEAT, 1]];
+  const STAY = 1.2, NEAR = 3.1, FOCUS = [20.5, 5.4], STEPS = [[-STAY, NEAR], [1.3, 1.78], [1.3 + 4 * BEAT, 1]];
   const PUSH = [17.7, 20.1], push = (t) => softer(ramp(t, ...PUSH));
   function camera(t) { let z = 1; for (const [at, v] of STEPS) if (t >= at - 1e-4) z = v === 1 ? 1 : v * (1 - .012 * (t - at)); const k = (z - 1) / (NEAR - 1); return { z, x: mix(960, FOCUS[0] * 48, k), y: mix(450, FOCUS[1] * 90, k) }; }
   function place(d, t) {
@@ -605,7 +605,7 @@
   function catAt(t) {
     const O = OPEN, z = keys(t, [[O + .7, -62], [O + 1.45, -33, "ease-out"], [O + 1.85, -33], [O + 3.0, 4.2, "ease-in-out"]]), sit = softer(ramp(t, O + 2.45, O + 3.25)), breath = .13 * sin((t - 24) * 2.7);
     const x = keys(t, [[O + 1.85, 33], [O + 3.0, 28.6, "ease-in-out"]]), turn = -.66 * softer(ramp(t, O + 2.2, O + 3.2)), lean = keys(t, [[O + 2.5, 0], [O + 3.15, -.30, "ease-in-out"], [O + 3.5, -.16, "ease-in-out"]]);
-    const blink = keys(t, [[O + 1.6, .1], [O + 1.7, 1], [O + 1.76, 1], [O + 1.92, .1], [O + 2.6, .15], [O + 3.0, .85, "ease-in-out"], [O + 3.3, .1, "ease-in-out"], [23.6, .1], [24.1, .34, "ease-in-out"], [24.75, .34], [25.15, 1, "ease-in-out"], [25.36, 1], [25.85, .36, "ease-in-out"]]);
+    const blink = keys(t, [[O + 1.6, .1], [O + 1.7, 1], [O + 1.76, 1], [O + 1.92, .1], [O + 2.6, .15], [O + 3.0, .85, "ease-in-out"], [O + 3.3, .1, "ease-in-out"], [24.3, .34, "ease-in-out"], [24.75, .34], [25.15, 1, "ease-in-out"], [25.36, 1], [25.85, .36, "ease-in-out"]]);
     const f = 1 / (1 - z / 330); return { pose: [sit, (z + 62) * .40, breath, sin(t * 2.1)], face: [blink, keys(t, [[24.25, 0], [24.32, 1, "ease-out"], [24.44, .9], [24.62, 0, "ease-in-out"]]), keys(t, [[O + 1.35, .20], [O + 1.6, -.35, "ease-in-out"], [O + 1.95, -.30], [O + 2.4, .05, "ease-in-out"], [23.6, -.10, "ease-in-out"], [24.1, 0, "ease-in-out"]]), keys(t, [[O + 2.4, .10], [O + 3.2, .34, "ease-in-out"]])], set: [x, z, turn, lean], roll_: 0, rect: [x * f - 18 + ((t * 480 * .618) % 1 - .5) * .05, 125 - 110.6 * f - 6 + ((t * 480 * .755) % 1 - .5) * .05, ...RECT] };
   }
   function draw(t) {
@@ -641,14 +641,14 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); film({ seen, seed: floor(t * stage.fps + .01) % 97 + 1, bloom: .35 }); all(); gl.finish();
     const one = new Uint8Array(4); gl.readPixels(120, 60, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); if (gl.isContextLost() || one[0] + one[1] + one[2] < 3) throw new Error("a black frame");
   }
-  stage.draw(draw);
+  stage.draw((now_) => draw(now_ - STAY));   // all times in this page count from STAY seconds after the first frame, so that the line at the foot can be read
 
   // ---------------------------------------------------------------- what is heard: every door that goes, from the same table
 
   stage.score((audio) => {
-    const RATE = audio.sampleRate, any = dice(23), END = stage.duration;
+    const RATE = audio.sampleRate, any = dice(23), END = stage.duration - STAY;
     const gain = (v, to) => { const g = audio.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, filter = (type, f, q, to) => { const b = audio.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; };
-    const cap = audio.createWaveShaper(); cap.curve = Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048 - 1) * 3, a = abs(x); return Math.sign(x) * (a < .45 ? a : .45 + .34 * Math.tanh((a - .45) / .34)); }); cap.connect(audio.destination); const all = gain(1.62 / 3, cap);
+    const cap = audio.createWaveShaper(); cap.curve = Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048 - 1) * 3, a = abs(x); return Math.sign(x) * (a < .45 ? a : .45 + .34 * Math.tanh((a - .45) / .34)); }); cap.connect(audio.destination); const later = audio.createDelay(2); later.delayTime.value = STAY; later.connect(cap); const all = gain(1.62 / 3, later);
     const make = (sec, f) => { const b = audio.createBuffer(1, Math.ceil(RATE * sec), RATE), d = b.getChannelData(0); let low = 0, lower = 0; for (let i = 0; i < d.length; i++) { const n = any() * 2 - 1; low += (n - low) * .30; lower += (low - lower) * .06; d[i] = f(i / RATE, n, low, lower); } return b; };
     const street = audio.createConvolver(); { const b = audio.createBuffer(2, RATE * 1.3, RATE); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let l = 0; for (let i = 0; i < d.length; i++) { l += (any() * 2 - 1 - l) * .4; const t = i / RATE; d[i] = l * exp(-t * 6) * min(1, t * 90) * .5; } } street.buffer = b; } street.connect(gain(.34, all));
     const play = (buffer, at, v, side = 0, speed = 1, to = all) => { const s = audio.createBufferSource(), p = audio.createStereoPanner(); s.buffer = buffer; s.playbackRate.value = speed; p.pan.value = side; const g = gain(v, p); s.connect(g); p.connect(to); if (to === all) p.connect(street); s.start(max(0, at)); };
@@ -666,7 +666,7 @@
     const hiss = make(4, (t, n) => n), roll = (from, to, v) => { const s = audio.createBufferSource(), g = gain(0, all); s.buffer = hiss; s.loop = true; s.connect(filter("lowpass", 260, .8, g)); g.gain.setValueAtTime(0, from); g.gain.linearRampToValueAtTime(v, from + (to - from) * .4); g.gain.linearRampToValueAtTime(0, to); s.start(from); s.stop(to); };
     SLIDES.forEach((m, k) => { roll(m.at, m.at + m.takes, .20); if (k < 3) for (let i = 0; i < [8, 5, 2][k]; i++) play(thud[3], m.at + m.takes * .74 + i * BEAT * .5, [.10, .16, .30][k], (any() - .5) * 1.2, 1.25); }); roll(PUSH[0], PUSH[1], .14); for (const [at] of STEPS.slice(1)) { play(thud[0], at, .55); play(latch, at, .30); }
     // The street: air, and sparrows
-    { const s = audio.createBufferSource(), g = gain(.045, all); s.buffer = hiss; s.loop = true; s.connect(filter("lowpass", 700, .3, g)); g.gain.setTargetAtTime(0, END - .5, .15); s.start(0); }
+    { const s = audio.createBufferSource(), g = gain(.045 * 1.62 / 3, cap); s.buffer = hiss; s.loop = true; s.connect(filter("lowpass", 700, .3, g)); g.gain.setTargetAtTime(0, stage.duration - .5, .15); s.start(0); }
     for (const [at, n, side] of [[.25, 4, .6], [5.55, 3, -.6], [14.8, 2, .5], [18.6, 5, -.5], [19.4, 3, .7]]) for (let i = 0, t = at; i < n; i++, t += .11 + .07 * any()) { const o = audio.createOscillator(), g = gain(0, all), f = 3500 + 900 * any(); g.connect(street); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * (any() < .5 ? .78 : 1.2), t + .05); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.030, t + .01); g.gain.setTargetAtTime(0, t + .03, .015); o.connect(g); o.start(t); o.stop(t + .2); }
     // One lock turns; one hinge complains
     play(latch, LOCK, .75, .1, .62); play(latch, LOCK + .19, .55, .1, .7); play(thud[1], LOCK + .43, .85, .1, 1.35); play(latch, LOCK + .43, .9, .1, .5); play(latch, OPEN, .5, .1, .8);
