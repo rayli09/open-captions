@@ -140,6 +140,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [the-way-out](the-way-out.html) | A launch film for a billing tool one can really leave: "Cancel" in golden leaves in the middle of a clipped maze, signs at the corners that say what such pages say, a bench in loving memory of a free trial; then shears one only knows by their shadow cut one straight path from the button to the gate, hedge after hedge, 36 m instead of 710; and he comes back in for lunch; needs no footage; the page makes its own sound |
 | [ninety-four-words](ninety-four-words.html) | A launch film for an editor that cuts, in type alone on flat green: a mail of exactly 94 words loses its hedges, which shuffle out small past the row below, its greetings, which bow, "circle back", which rolls off as a wheel, an apology that comes back once, and "key deliverables", which two short words have to carry; the rest closes up round the corners of the lines and grows, until the five words that stood there from the first frame walk together, "I miss working with you."; the count in the corner is true, and the page stops if it is not; the page makes its own sound; needs no footage |
 | [the-keys-have-the-day-off](the-keys-have-the-day-off.html) | A launch film for a dictation tool: a mail is spoken and appears as text ("Hi Marta. I am typing this as fast as I can."), while the keys of the keyboard lie by a pool at noon; Shift has gone up a deckchair, Z sleeps on the space bar, "Tuesday, no, Wednesday" puts itself right, "It is very quiet here" and Caps Lock jumps in, the whole team is on it, namely on a towel; only Return has to come to the office, for one stroke, and is back before "Sent from my desk."; square; needs no footage; the page makes its own sound |
+| [a-postcard-to-your-doctor](a-postcard-to-your-doctor.html) | A launch film for private e-mail: an ordinary e-mail is a postcard, so one goes to a doctor about a foot that has started to hum, and at every station somebody has read it and helped, in five handwritings, with stamps, a coffee ring and a voucher for socks, until there is hardly room for the address; then the same words in an envelope over the same four places, where all anybody can add is the time; the doctor has answered, and "We can't read it either."; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -539,6 +540,10 @@ Small pieces that work in any design.
   wheel, a load that sags between two short words: `ninety-four-words`, `MAIL`, `GROUPS`, `MANNERS`.
 - Text that sets itself again at the largest size that fits each time words have gone, first as a full block
   with its commas hanging outside, later with an even right edge: `ninety-four-words`, `lay` and `SETTINGS`.
+- Handwritings that are different people and not one font leaned over: each letter a few points on the way of
+  the pen, joined to the next or not, the t crossed when the word is done, no two alike, slower in bends:
+  `a-postcard-to-your-doctor`, `SENDER`, `SORTER`, `PORTER`, `DEPOT`, `spell` and `timed`; a doctor's hand from
+  chance: `scrawl`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -933,6 +938,13 @@ Small pieces that work in any design.
   `the-keys-have-the-day-off`, `hatted` and `paper`.
 - A splash one can see through: a crown and 1,100 drops from one formula, showing the finished picture behind
   them, bent: `the-keys-have-the-day-off`, `crownAt`, `many == 2.` in `PUT`, and `mats.wet`.
+- A card that is written on at any moment without a state between frames: one map keeps for each dot how far it
+  is from the line, how hard the pen was, which pen, and when; from it come pooling ink, a ballpoint that dents
+  the card, pencil and felt: `a-postcard-to-your-doctor`, `trace` and `written`; rubber stamps with ink missing:
+  `rubber`.
+- One sheet that slides, turns over and falls towards the table with its true shadow, and an envelope whose flap
+  folds on its hinge as the eye sees it, all in one flat shader pass: `a-postcard-to-your-doctor`, `pose` and
+  `hinge`; the blue lining of an envelope: `tint`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
