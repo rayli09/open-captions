@@ -11,7 +11,8 @@
   table the button is drawn from, so film and claim cannot disagree. The label says Continue, and the film
   waits until it is pressed. The one invisible layer, first to be lifted off, decides the story later.
   Change first: `LAYERS` (the button, its values and its pressed state in one table), then `LABEL`, `SAYS`,
-  the times under "When", and `camera`. Another part needs only its size, corner and label: see `BOX`, the checkbox.
+  the times under "When", and `camera`. The layers are known by number in `shape` and `ray`, and each has its note: change values
+  freely, but a new layer, or another width of an edge or the ring, has to be drawn in `shape` too. Another part needs only its size, corner and label: see `BOX`, the checkbox.
   Craft: every ray goes down through the layers, from the hit area to the page, and is added up twice (`ray`): once with the
   plain colours, as a browser paints, and once as things under a lamp. `studio` goes from the second to the first
   while the camera backs off to one pixel for one pixel. Beside a real <button> with the same values
@@ -269,8 +270,8 @@
   const words = document.getElementById("words"), lines = document.getElementById("lines");
   const line = (text, x, y, from, to, cls) => { const p = document.createElement("p"); p.textContent = text; p.style.left = x + "px"; p.style.top = y + "px"; if (cls) p.className = cls; words.append(p); return { p, from, to }; };
   const SAYS = [
-    line("This is a button.", 130, 96, 0, LIFT - .3),
-    line("From Shim, a design system.", 131, 186, .9, LIFT - .3),
+    line("This is a button.", 130, 96, 0, LIFT),
+    line("From Shim, a design system.", 131, 186, .6, LIFT),
     line("You will never notice.", LEFT - 1, 470, REAL + .2, SLOW),
     line("Missed by 5 px.", 1180, 700, SLOW + .3, END),
     line("It counts.", 1180, 790, SLOW + 2.1, END),
@@ -301,7 +302,7 @@
     const ticked = box ? clamp((t - TICK) / .1) : 1, apart = LAYERS.map((l, i) => slow ? .16 : off(i, t));
     const now = (l, i) => mix(mix(l.name === "Hairline" ? .5 : 0, l.rest, ticked), l.down ?? l.rest, press), lifted = (i) => slow ? .6 : smooth(apart[i] * 2);
     const held = (l, i) => mix(now(l, i), slow && l.name === "Pressed" ? .2 : slow && l.name === "Sheen" ? .26 : HELD[l.name] ?? l.apart ?? l.rest, l.apart && slow ? press : lifted(i));
-    const from = t - (box ? END + .5 : REAL + .9), go = smooth(from / 1.1) , cursor = slow || from > 0 ? 1 : 0;
+    const from = t - (box ? END + .5 : REAL + .9), go = smooth(from / 1.1) , cursor = slow ? 1 : clamp(from / .15);
     const tip = slow ? TIP : box ? [mix(120, 6, go), mix(110, 5, go)] : [mix(560, TIP[0], go), mix(260, TIP[1], go * (2 - go))];
     paint({
       ...Object.fromEntries(["eye", "ahead", "right", "up", "focus", "scale", "far", "lens"].map((k) => [k, c[k]])), put: [c.x, c.y],
