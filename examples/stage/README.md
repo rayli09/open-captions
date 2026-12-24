@@ -134,6 +134,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [two-shapes-forty-verbs](two-shapes-forty-verbs.html) | A launch film for a courier whose mark is a verb: a disc and a square, and a sentence whose end keeps changing, "Trundle is a courier", collects, carries, meets a dog, loses it, looks for it with the square's corners sticking out behind it, apologises; then the frame is the middle of a sheet on which forty verbs run at once, all come home to the mark, and the square "arrives. between 8 and 6"; a loop without a seam; the page makes its own sound; needs no footage |
 | [it-fits-in-finnish](it-fits-in-finnish.html) | A launch film for software that translates software: one small dialog asks in fourteen languages whether to delete the photo of a dachshund, eastwards round the earth in one and the same minute; the box takes the room each language needs, the dog is as long as the sentence, and somebody always presses Keep; sun, moon and clocks are true; the page makes its own sound; needs no footage |
 | [on-second-thought](on-second-thought.html) | A launch film for undo send, thirteen seconds: a letter "To everyone" goes into a pink pillar box whose plate counts down ten real seconds; a pigeon looks into the slot, the box coughs, and the letter climbs out again, now "To Ben", which a pigeon can carry; then another one jumps out behind it, in capitals and with a ring of red wine: "TO MY EX"; square, moved on twos like stop motion; needs no footage; the page makes its own sound |
+| [as-advertised-in-1974](as-advertised-in-1974.html) | A launch film, upright, for a calendar a whole family writes in, as a full-page magazine advertisement of October 1974, "shown here as furniture": the eye jumps from headline to picture to small print, and the print is alive, for "Dad: dentist" leaves Wednesday dot by dot and is printed on Thursday, and the copy puts itself right; then scissors cut out the coupon, which is as large as the telephone one is watching on, and Gran joins, with plans for Sunday; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -505,6 +506,8 @@ Small pieces that work in any design.
 - Any line of type flows into any other, whatever the script: both are kept as distances to their edges, and
   these are mixed in a wave from the side where one begins to read; for Arabic and Thai too, where letters
   cannot be taken one by one: `it-fits-in-finnish`, `field` and `flow`.
+- Columns justified as a compositor would, all ways to break a paragraph weighed at once, with places where a
+  word may be broken: `as-advertised-in-1974`, `justify`, `column` and `COLUMNS`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -864,6 +867,15 @@ Small pieces that work in any design.
   and the drops of rain on it are dark towards the sun, bright on the far side and glint only where the sun
   reaches: `on-second-thought`, `coat`, `chip` and `drops`; words cast on it from a map of distances, so they
   throw real shadows: `relief`, `raised`.
+- Any canvas drawing printed in four inks, each with its own angle, a small slip and rosettes, in one shader
+  pass; line work beside the screens stays sharp, and from afar the dots turn into a tone, so nothing shimmers:
+  `as-advertised-in-1974`, `page`, `plates`, `dot_` and `printed` in `PRESS`.
+- Living dots: the shader has the page before and after, and every dot its own moment, so what goes shrinks to
+  nothing and what comes grows a little too big first; letters break up into dots the same way:
+  `as-advertised-in-1974`, `alive` and `state`.
+- A magazine leaf: the next page showing through back to front, a crease with cracked ink, a corner that has
+  lifted, gloss that breaks on the waves of the paper: `as-advertised-in-1974`, `leaf`, `light` and `seen`; the
+  sun through a window laid over all of it: `afternoon`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
@@ -922,3 +934,5 @@ Small pieces that work in any design.
 - One flat colour for a place and an hour, from how high the sun really stands there, others in the evening than
   in the morning, with the moon where it belongs and its right phase: `it-fits-in-finnish`, `stands`, `LIGHT`
   and `whereAt`.
+- Scissors that cut as real ones do: the blades cross further and further out while they shut, and only that
+  point cuts; while they open, the pivot is pushed on: `as-advertised-in-1974`, `snips`, `scissors` and `WAY`.
