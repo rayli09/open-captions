@@ -604,12 +604,14 @@ fn a_film_shows_what_the_screen_shows() {
             String::new(),
             format!("{bar} if (stage.frame === 4) d.drawImage(stage.image('plate'), 0, 0);"),
         ),
-        // It is wanted for something that is made once.
+        // It is wanted for something that is made once. What that shows of the footage would
+        // hang on the frame each Chrome starts at, so it only shows that it was made.
         (
             "once",
             String::new(),
             "if (!window.made) { made = true;
-             c.getContext('2d').drawImage(stage.image('plate'), 0, 0); }"
+             stage.image('plate');
+             const d = c.getContext('2d'); d.fillStyle = '#fff'; d.fillRect(40, 40, 200, 90); }"
                 .to_string(),
         ),
         // A canvas that is not in the corner.

@@ -46,10 +46,11 @@
     page.contentDocument.head.prepend(style);
   };
   // Gives whether this Chrome and this computer can do it.
-  window.__open = async (name) => {
+  window.__open = async (name, bare) => {
     if (!pen.drawElementImage || !film.requestPaint || !window.VideoEncoder) return false;
     if (!(await VideoEncoder.isConfigSupported(how)).supported) return false;
     address = name;
+    without = bare;
     film.append(page);
     document.body.append(film);
     await load();

@@ -462,4 +462,10 @@ ${code}`);
     try { await move(to, true); } catch (e) { if (!asked) throw e; }
     return !asked;
   };
+  // The same on the screen, for `film.html` to be held against.
+  window.__show = async (to, without) => {
+    const whole = await __place(to, without);
+    if (whole) await new Promise((done) => nativeFrame(() => nativeFrame(done)));
+    return whole;
+  };
 })();

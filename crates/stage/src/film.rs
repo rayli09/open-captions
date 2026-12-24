@@ -1,0 +1,240 @@
+//! Whole pages as finished video, made inside Chrome: see `film.html`.
+
+use std::collections::BTreeMap;
+use std::fs::File;
+use std::io::Write;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::Arc;
+
+use base64::{engine::general_purpose::STANDARD, Engine};
+use image::{imageops, RgbImage};
+use serde_json::{json, Value};
+
+use crate::chrome::GONE;
+use crate::clip::Stage;
+use crate::footage::Footage;
+use crate::page::{hands, surely, told, Page, LOST};
+use crate::video::Scratch;
+
+/// Where Chrome finds `film.html`.
+pub(crate) const PATH: &str = "/__film";
+const NO_CHIP: &str = "the video chip gave up";
+const UNLIKE: &str = "the film is not like the screen";
+
+/// How far a colour in the film may be from the screen's.
+const ALIKE: u8 = 10;
+
+/// How coarse the video is, 0 to 51: closer to the picture than `Quality::Fast`, which it
+/// stands for.
+const QUANTIZER: u32 = 22;
+
+/// Frames one Chrome encodes at a time. The first of them stands alone.
+const GROUP: u32 = 60;
+
+/// Moments at which the film is held against the screen, shared among the Chromes.
+const LOOKS: u32 = 6;
+
+/// A page's film without its sound, and the page's faults. None if this page cannot be
+/// filmed, or this computer cannot do it: then its pictures have to be taken one by one.
+pub(crate) fn film(
+    stage: &Stage,
+    name: &str,
+    progress: &mut impl FnMut(u32),
+) -> Result<Option<(Scratch, Vec<String>)>, String> {
+    match shoot(stage, name, progress) {
+        Ok(done) => Ok(Some(done)),
+        Err(e) if [NO_CHIP, UNLIKE, LOST].contains(&e.as_str()) || e.contains(GONE) => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+fn shoot(
+    stage: &Stage,
+    name: &str,
+    progress: &mut impl FnMut(u32),
+) -> Result<(Scratch, Vec<String>), String> {
+    let video = Scratch::new("h264");
+    let mut file = File::create(&video.0).map_err(|e| format!("writing the video: {e}"))?;
+    let runs = stage.frames.div_ceil(GROUP);
+    let hands = hands(runs as usize) as u32;
+    let footage = &Arc::new(Footage::open(stage)?);
+    let next = &AtomicU32::new(0);
+    let open = &|| {
+        let mut page = Page::on(stage, name, footage)?;
+        page.enter(name, true)?;
+        Ok(page)
+    };
+    std::thread::scope(|s| {
+        let (ready, all_ready) = channel();
+        let (sender, parts) = channel();
+        let mut starts = Vec::new();
+        let mut workers = Vec::new();
+        for hand in 0..hands {
+            let (start, started) = channel::<()>();
+            starts.push(start);
+            let (ready, sender) = (ready.clone(), sender.clone());
+            workers.push(s.spawn(move || {
+                let looks = (hand..LOOKS).step_by(hands as usize);
+                let looks = looks.map(|n| stage.frames * (2 * n + 1) / (2 * LOOKS));
+                let opened = Page::on(stage, name, footage)
+                    .and_then(|mut page| page.fits(name, looks).map(|()| page));
+                let mut page = match opened {
+                    Ok(page) => page,
+                    Err(e) => {
+                        let _ = ready.send(Err(e));
+                        return Default::default();
+                    }
+                };
+                let _ = ready.send(Ok(()));
+                // Nobody starts before all have looked: a run may take long, for nothing.
+                if started.recv().is_ok() {
+                    work(&mut page, open, runs, next, &sender);
+                }
+                (page.faults(), page.console())
+            }));
+        }
+        drop((ready, sender));
+        all_ready
+            .iter()
+            .take(starts.len())
+            .collect::<Result<(), String>>()?;
+        for start in starts {
+            let _ = start.send(());
+        }
+        let done = gather(stage, runs, &parts, &mut file, progress);
+        if done.is_err() {
+            next.store(runs, Ordering::Relaxed);
+        }
+        done?;
+        Ok((video, told(workers).0))
+    })
+}
+
+type Part = Result<(u32, Vec<u8>), String>;
+
+/// Films one run after the other, until none is left.
+fn work(
+    page: &mut Page,
+    open: impl Fn() -> Result<Page, String>,
+    runs: u32,
+    next: &AtomicU32,
+    sender: &Sender<Part>,
+) {
+    loop {
+        let run = next.fetch_add(1, Ordering::Relaxed);
+        if run >= runs {
+            return;
+        }
+        let part = surely(page, &open, |page| page.encoded(run));
+        let failed = part.is_err();
+        if sender.send(part.map(|part| (run, part))).is_err() || failed {
+            return;
+        }
+    }
+}
+
+/// Writes the runs in order, as they come.
+fn gather(
+    stage: &Stage,
+    runs: u32,
+    parts: &Receiver<Part>,
+    file: &mut File,
+    progress: &mut impl FnMut(u32),
+) -> Result<(), String> {
+    let mut early = BTreeMap::new();
+    let mut run = 0;
+    while run < runs {
+        let (n, part) = parts
+            .recv()
+            .map_err(|_| "a page stopped early".to_string())??;
+        early.insert(n, part);
+        while let Some(part) = early.remove(&run) {
+            file.write_all(&part)
+                .map_err(|e| format!("writing the video: {e}"))?;
+            run += 1;
+            progress((run * GROUP).min(stage.frames));
+        }
+    }
+    Ok(())
+}
+
+impl Page {
+    /// Moves the page into `film.html`, `without` its layers until it asks for one.
+    fn enter(&mut self, name: &str, without: bool) -> Result<(), String> {
+        self.chrome.goto(PATH)?;
+        let name = json!(format!("/{name}"));
+        match self.chrome.run(&format!("__open({name}, {without})"))? {
+            Value::Bool(true) => Ok(()),
+            _ => Err(NO_CHIP.to_string()),
+        }
+    }
+
+    /// Moves the page into `film.html` if it looks there as on the screen.
+    fn fits(&mut self, name: &str, looks: impl Iterator<Item = u32>) -> Result<(), String> {
+        let times: Vec<f64> = looks.map(|n| f64::from(n) / self.stage.fps()).collect();
+        let mut without = true;
+        let mut screen = Vec::new();
+        for time in &times {
+            let show = |page: &mut Self| {
+                let shown = page.chrome.run(&format!("__show({time}, {without})"));
+                shown.map_err(|e| format!("at {time:.3}s: {e}"))
+            };
+            if show(self)? == false {
+                without = false;
+                self.chrome.goto(&format!("/{name}"))?;
+                self.chrome.run(&format!("__show({time}, false)"))?;
+            }
+            screen.push(self.chrome.screenshot(None)?.to_rgb8());
+        }
+        let faults = self.faults();
+        if !faults.is_empty() {
+            return Err(format!("the page is broken:\n  {}", faults.join("\n  ")));
+        }
+        self.enter(name, without)?;
+        for (time, shown) in times.iter().zip(&screen) {
+            // What is wrong with the page is told by the other way.
+            let own = self
+                .chrome
+                .run(&format!("__film({time})"))
+                .map_err(|_| UNLIKE)?;
+            let own = image::load_from_memory(&decoded(&own)?)
+                .map_err(|e| format!("reading the film: {e}"))?
+                .to_rgb8();
+            if !alike(&own, shown) {
+                return Err(UNLIKE.to_string());
+            }
+        }
+        Ok(())
+    }
+
+    /// One run of frames as finished video.
+    fn encoded(&mut self, run: u32) -> Result<Vec<u8>, String> {
+        let (from, to) = (run * GROUP, ((run + 1) * GROUP).min(self.stage.frames));
+        let fps = self.stage.fps();
+        let video = self
+            .chrome
+            .run(&format!("__encode({from}, {to}, {fps}, {QUANTIZER})"))
+            .map_err(|e| format!("in frames {from} to {to}: {e}"))?;
+        if video.is_null() {
+            return Err(NO_CHIP.to_string());
+        }
+        decoded(&video)
+    }
+}
+
+/// Letters may sit a fraction of a pixel elsewhere: squares of eight tell. The film lacks
+/// the last line of an odd picture.
+fn alike(own: &RgbImage, shown: &RgbImage) -> bool {
+    let shown = imageops::crop_imm(shown, 0, 0, own.width(), own.height()).to_image();
+    let [a, b] = [own, &shown]
+        .map(|shot| imageops::thumbnail(shot, shot.width().div_ceil(8), shot.height().div_ceil(8)));
+    a.iter().zip(b.iter()).all(|(a, b)| a.abs_diff(*b) <= ALIKE)
+}
+
+/// Bytes that came as text.
+fn decoded(text: &Value) -> Result<Vec<u8>, String> {
+    STANDARD
+        .decode(text.as_str().unwrap_or(""))
+        .map_err(|e| format!("reading from Chrome: {e}"))
+}

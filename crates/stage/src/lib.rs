@@ -10,6 +10,7 @@ pub mod chrome;
 pub mod clip;
 pub mod compare;
 pub mod cut;
+mod film;
 pub mod flash;
 pub mod fonts;
 pub mod footage;
