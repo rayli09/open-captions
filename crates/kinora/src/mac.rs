@@ -13,7 +13,7 @@ unsafe extern "C" {
     fn mac_keep(bytes: *const u8, w: i32, h: i32, place: *mut i32, n: usize) -> i32;
     fn mac_new_letters();
     fn mac_video(path: *const u8, n: usize, w: u32, h: u32, fps: f64) -> i32;
-    fn mac_submit(edges: *const f32, en: usize, shapes: *const f32, sn: usize, passes: *const u32, pn: usize, used: u32) -> i32;
+    fn mac_submit(edges: *const f32, en: usize, shapes: *const f32, sn: usize, passes: *const u32, pn: usize, paints: *const f32, an: usize, used: u32) -> i32;
     fn mac_show(frame: i64, shown: u32) -> i32;
     fn mac_finish(times: *mut f64, n: usize) -> i32;
 }
@@ -93,8 +93,8 @@ pub fn video(path: &str, about: &About) -> Result<(), Failed> {
     check(unsafe { mac_video(path.as_ptr(), path.len(), about.width, about.height, about.fps) }).map(drop)
 }
 
-pub fn submit(edges: &[f32], shapes: &[f32], passes: &[u32], used: u32) -> Result<(), Failed> {
-    check(unsafe { mac_submit(edges.as_ptr(), edges.len(), shapes.as_ptr(), shapes.len(), passes.as_ptr(), passes.len(), used) }).map(drop)
+pub fn submit(edges: &[f32], shapes: &[f32], passes: &[u32], paints: &[f32], used: u32) -> Result<(), Failed> {
+    check(unsafe { mac_submit(edges.as_ptr(), edges.len(), shapes.as_ptr(), shapes.len(), passes.as_ptr(), passes.len(), paints.as_ptr(), paints.len(), used) }).map(drop)
 }
 
 /// A canvas becomes this frame of the video.

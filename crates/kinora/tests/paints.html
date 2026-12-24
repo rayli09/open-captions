@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Gradients, patterns, pictures and pixels, one thing per frame, 480x270. Chrome's picture of each frame is the expected result. -->
+<style>body { margin: 0; background: #fff; } canvas { position: absolute; inset: 0; }</style>
+<canvas id="c" width="480" height="270"></canvas>
+<script>
+  const g = document.getElementById("c").getContext("2d"), W = 480, H = 270;
+  const flat = (draw, w = W, h = H) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")); return c; };
+  const checks = (w = 64, h = 48, n = 8) => flat((p) => { for (let i = 0; i < w / n; i++) for (let j = 0; j < h / n; j++) { p.fillStyle = `rgb(${i * 30 % 256},${j * 40 % 256},${(i * 37 + j * 91) % 256})`; p.fillRect(i * n, j * n, n, n); } p.strokeStyle = "#fff"; p.lineWidth = 3; p.beginPath(); p.arc(w / 2, h / 2, h / 3, 0, 7); p.stroke(); }, w, h);
+  const glass = () => flat((p) => { p.fillStyle = "rgba(240,57,31,.5)"; p.fillRect(4, 4, 40, 30); p.fillStyle = "rgba(20,90,200,.25)"; p.beginPath(); p.arc(40, 28, 16, 0, 7); p.fill(); }, 64, 48);
+  const star = (x, y, r) => { g.beginPath(); for (let i = 0; i < 5; i++) g.lineTo(x + r * Math.sin(i * 4 * Math.PI / 5), y - r * Math.cos(i * 4 * Math.PI / 5)); g.closePath(); };
+  const with_ = (a, ...stops) => { stops.forEach(([o, c]) => a.addColorStop(o, c)); return a; };
+  const fire = (a) => with_(a, [0, "#fff"], [.4, "#ffc21a"], [.7, "#f0391f"], [1, "#0b0b0c"]), clear = (a) => with_(a, [0, "rgba(255,60,20,1)"], [1, "rgba(20,60,255,0)"]);
+  const TESTS = {
+    "line": () => { g.fillStyle = fire(g.createLinearGradient(40, 0, 440, 200)); g.fillRect(20, 20, 440, 230); },
+    "line-clear": () => { g.fillStyle = clear(g.createLinearGradient(0, 30, 0, 240)); g.fillRect(0, 0, W, H); },
+    "line-steps": () => { g.fillStyle = with_(g.createLinearGradient(50, 0, 430, 0), [0, "#f00"], [.25, "#f00"], [.25, "#0f0"], [.5, "#00f"], [.5, "#fff"], [.75, "#000"], [1, "#ff0"]); g.fillRect(0, 0, W, H); },
+    "line-order": () => { g.fillStyle = with_(g.createLinearGradient(50, 0, 430, 0), [1, "#f00"], [0, "#0f0"], [.5, "#00f"], [.5, "#fff"]); g.fillRect(0, 0, W, H); },
+    "line-inside": () => { g.fillStyle = with_(g.createLinearGradient(50, 0, 430, 0), [.3, "#f00"], [.6, "#00f"]); g.fillRect(0, 0, W, H); },
+    "line-many": () => { const a = g.createLinearGradient(0, 0, 480, 270); for (let i = 0; i < 12; i++) a.addColorStop(i / 11, `rgb(${i * 77 % 256},${i * 131 % 256},${i * 23 % 256})`); g.fillStyle = a; g.fillRect(0, 0, W, H); },
+    "line-none": () => { g.fillStyle = g.createLinearGradient(0, 0, 100, 0); g.fillRect(0, 0, 100, 100); g.fillStyle = fire(g.createLinearGradient(50, 50, 50, 50)); g.fillRect(100, 0, 100, 100); g.fillStyle = with_(g.createLinearGradient(0, 0, 100, 0), [.5, "#2a62dc"]); g.fillRect(200, 0, 100, 100); },
+    "line-turned": () => { g.translate(240, 135); g.rotate(.5); g.scale(1.5, .8); g.fillStyle = fire(g.createLinearGradient(-100, 0, 100, 30)); g.fillRect(-120, -80, 240, 160); },
+    "line-later": () => { g.fillStyle = fire(g.createLinearGradient(-100, 0, 100, 0)); g.translate(140, 80); g.fillRect(-60, -60, 160, 60); g.translate(200, 80); g.scale(.5, 2); g.fillRect(-160, -40, 320, 60); },
+    "line-shapes": () => { g.fillStyle = fire(g.createLinearGradient(40, 40, 440, 240)); star(120, 130, 100); g.fill(); g.beginPath(); g.arc(320, 130, 90, 0, 7); g.fill(); g.strokeStyle = clear(g.createLinearGradient(0, 0, 480, 0)); g.lineWidth = 12; g.strokeRect(30, 30, 420, 210); },
+    "line-alpha": () => { g.fillStyle = "#1c6f70"; g.fillRect(0, 100, W, 60); g.globalAlpha = .5; g.fillStyle = fire(g.createLinearGradient(0, 0, 480, 0)); g.fillRect(40, 40, 400, 190); },
+    "line-mixed": () => { g.fillStyle = "#ffc21a"; g.fillRect(0, 60, W, 100); g.globalCompositeOperation = "multiply"; g.fillStyle = fire(g.createLinearGradient(0, 0, 480, 0)); g.fillRect(40, 40, 400, 190); g.globalCompositeOperation = "destination-out"; g.fillStyle = clear(g.createLinearGradient(0, 0, 0, 270)); g.fillRect(100, 0, 100, 270); },
+    "line-text": () => { g.fillStyle = with_(g.createLinearGradient(20, 0, 440, 0), [0, "#f0391f"], [1, "#2a62dc"]); g.font = '700 90px "Helvetica Neue"'; g.fillText("Gradient", 20, 130); g.font = "400 18px Georgia"; g.fillText("small words in many colours, one after the other", 20, 200); },
+    "round": () => { g.fillStyle = fire(g.createRadialGradient(240, 135, 0, 240, 135, 130)); g.fillRect(0, 0, W, H); },
+    "round-ring": () => { g.fillStyle = fire(g.createRadialGradient(240, 135, 40, 240, 135, 130)); g.fillRect(0, 0, W, H); },
+    "round-aside": () => { g.fillStyle = fire(g.createRadialGradient(200, 120, 10, 240, 135, 130)); g.fillRect(0, 0, W, H); },
+    "round-apart": () => { g.fillStyle = fire(g.createRadialGradient(120, 120, 30, 340, 135, 70)); g.fillRect(0, 0, W, H); },
+    "round-alike": () => { g.fillStyle = fire(g.createRadialGradient(120, 120, 40, 340, 135, 40)); g.fillRect(0, 0, W, H); },
+    "round-inward": () => { g.fillStyle = fire(g.createRadialGradient(240, 135, 130, 200, 120, 10)); g.fillRect(0, 0, W, H); },
+    "round-touching": () => { g.fillStyle = fire(g.createRadialGradient(150, 135, 40, 210, 135, 100)); g.fillRect(0, 0, W, H); },
+    "round-clear": () => { g.fillStyle = "#123"; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "lighter"; g.fillStyle = with_(g.createRadialGradient(240, 135, 0, 240, 135, 200), [0, "rgba(255,240,200,.9)"], [.3, "rgba(255,120,40,.3)"], [1, "rgba(255,60,20,0)"]); g.fillRect(0, 0, W, H); },
+    "round-flat": () => { g.translate(240, 135); g.scale(2, .6); g.fillStyle = fire(g.createRadialGradient(0, 0, 5, 0, 0, 100)); g.beginPath(); g.arc(0, 0, 100, 0, 7); g.fill(); },
+    "about": () => { g.fillStyle = with_(g.createConicGradient(.4, 240, 135), [0, "#f0391f"], [.5, "#2a62dc"], [1, "#f0391f"]); g.fillRect(0, 0, W, H); },
+    "about-steps": () => { g.fillStyle = with_(g.createConicGradient(0, 200, 100), [0, "#fff"], [.25, "#fff"], [.25, "#000"], [.6, "#1c6f70"], [1, "#ffc21a"]); g.beginPath(); g.arc(200, 100, 90, 0, 7); g.fill(); },
+    "again": () => { g.fillStyle = g.createPattern(checks(), "repeat"); g.fillRect(0, 0, W, H); },
+    "again-across": () => { g.fillStyle = g.createPattern(checks(), "repeat-x"); g.fillRect(0, 0, W, H); },
+    "again-down": () => { g.fillStyle = g.createPattern(checks(), "repeat-y"); g.fillRect(0, 0, W, H); },
+    "again-once": () => { g.translate(30.5, 20.25); g.fillStyle = g.createPattern(checks(), "no-repeat"); g.fillRect(-20, -20, 200, 200); },
+    "again-turned": () => { g.fillStyle = g.createPattern(checks(), "repeat"); g.translate(200, 100); g.rotate(.3); g.scale(1.7, 1.7); star(0, 20, 90); g.fill(); },
+    "again-moved": () => { const p = g.createPattern(glass(), "repeat"); p.setTransform(new DOMMatrix([.8, .2, -.2, .8, 13.5, 7])); g.fillStyle = p; g.fillRect(20, 20, 440, 230); },
+    "again-line": () => { g.strokeStyle = g.createPattern(checks(), "repeat"); g.lineWidth = 30; g.beginPath(); g.moveTo(40, 200); g.bezierCurveTo(100, 0, 300, 300, 440, 60); g.stroke(); },
+    "again-text": () => { g.fillStyle = g.createPattern(checks(16, 16, 4), "repeat"); g.font = '700 120px "Helvetica Neue"'; g.fillText("Tiles", 60, 170); },
+    "again-sharp": () => { g.imageSmoothingEnabled = false; g.scale(3.3, 3.3); g.fillStyle = g.createPattern(checks(16, 16, 4), "repeat"); g.fillRect(4, 4, 130, 70); },
+    "picture": () => { g.drawImage(checks(), 20.5, 20, 200, 200); g.drawImage(checks(), 260, 40, 30, 30); g.translate(380, 130); g.rotate(.4); g.drawImage(checks(), -50, -50, 100, 100); },
+    "picture-part": () => { g.drawImage(checks(), 8, 8, 24, 16, 30, 30, 240, 160); g.drawImage(checks(), 10.5, 8.25, 20.3, 16.7, 300, 30, 100, 80); g.drawImage(checks(), 8, 8, 24, 16, 300, 150, 24, 16); },
+    "picture-shifted": () => { g.drawImage(checks(), 20.3, 20.6); g.drawImage(glass(), 120.5, 20.5); g.drawImage(checks(200, 200, 10), 200.25, 40.75); },
+    "picture-over": () => { g.drawImage(checks(), -8, -8, 80, 64, 30, 30, 240, 160); g.drawImage(checks(), 40, 30, 60, 60, 300, 30, 120, 120); },
+    "picture-back": () => { g.drawImage(checks(), 200, 200, -150, -150); g.drawImage(checks(), 60, 44, -40, -30, 250, 40, 160, 120); g.translate(450, 170); g.scale(-1, 1); g.drawImage(checks(), 0, 0, 120, 90); },
+    "picture-glass": () => { g.fillStyle = "#ffc21a"; g.fillRect(0, 100, W, 60); g.globalAlpha = .7; g.drawImage(glass(), 40, 20, 300, 225); },
+    "picture-tiny": () => { g.drawImage(checks(256, 192, 4), 20, 20, 60, 45); g.drawImage(checks(256, 192, 4), 100, 20, 17, 13); },
+    "picture-sharp": () => { g.imageSmoothingEnabled = false; g.drawImage(checks(), 20.37, 20.21, 200, 200); g.drawImage(checks(), 260.11, 40.13, 30, 30); g.translate(380, 130); g.rotate(.4); g.drawImage(checks(), -50, -50, 100, 100); },
+    "picture-medium": () => { g.imageSmoothingQuality = "medium"; g.drawImage(checks(256, 192, 4), 20, 20, 60, 45); g.drawImage(checks(256, 192, 4), 100, 20, 100, 75); g.drawImage(checks(), 220, 20, 200, 200); },
+    "picture-high": () => { g.imageSmoothingQuality = "high"; g.drawImage(checks(256, 192, 4), 20, 20, 60, 45); g.drawImage(checks(256, 192, 4), 100, 20, 100, 75); g.drawImage(checks(), 220, 20, 200, 200); },
+    "picture-mixed": () => { g.fillStyle = "#1c6f70"; g.fillRect(60, 60, 300, 120); g.globalCompositeOperation = "source-atop"; g.drawImage(checks(), 40, 20, 300, 225); g.globalCompositeOperation = "overlay"; g.drawImage(checks(), 200, 90, 200, 150); },
+    "picture-self": () => { g.fillStyle = "#f0391f"; g.fillRect(20, 20, 100, 100); g.fillStyle = "#1c6f70"; g.beginPath(); g.arc(100, 100, 50, 0, 7); g.fill(); g.drawImage(g.canvas, 0, 0, 200, 200, 200, 20, 240, 240); },
+    "pixels-in": () => { const d = g.createImageData(100, 80); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = i / 40; d.data[i + 1] = i / 160 % 256; d.data[i + 2] = i * 7 % 256; d.data[i + 3] = 100 + i / 4 % 100; } g.fillStyle = "#ffc21a"; g.fillRect(0, 0, 200, 200); g.putImageData(d, 50, 40); g.globalAlpha = .2; g.translate(9, 9); g.putImageData(d, 250, 40); g.putImageData(d, 300, 150, 20, 20, 30, 40); g.putImageData(d, 430, 220); g.putImageData(d, -50, 220); },
+    "pixels-out": () => { g.drawImage(glass(), 20, 20, 128, 96); g.fillStyle = "#1c6f70"; g.fillRect(100, 60, 90, 90); const d = g.getImageData(10, 10, 200, 160); let sum = 0; for (let i = 0; i < d.data.length; i += 4) { d.data[i] = 255 - d.data[i]; sum += d.data[i + 3]; } g.putImageData(d, 240, 60); g.fillStyle = "#0b0b0c"; g.fillRect(0, 250, sum / 80000, 10); },
+    "pixels-edge": () => { g.fillStyle = "#1c6f70"; g.fillRect(0, 0, 60, 60); const d = g.getImageData(-20, -10, 100, 90); g.putImageData(d, 200, 100); g.putImageData(new ImageData(new Uint8ClampedArray(400).fill(200), 10, 10), 350, 50); },
+    "pixels-words": () => { const c = flat((p) => { p.font = '700 60px "Helvetica Neue"'; p.fillText("Dots", 10, 70); }, 200, 100), d = c.getContext("2d").getImageData(0, 0, 200, 100).data; g.fillStyle = "#f0391f"; for (let y = 0; y < 100; y += 4) for (let x = 0; x < 200; x += 4) if (d[(y * 200 + x) * 4 + 3] > 128) g.fillRect(x * 2, y * 2, 6, 6); },
+  };
+  const names = Object.keys(TESTS);
+  stage.draw(() => { const n = Math.min(stage.frame, names.length - 1); g.reset(); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); TESTS[names[n]](); console.log(`${String(n).padStart(5, "0")} ${names[n]}`); });
+</script>

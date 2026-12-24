@@ -93,6 +93,7 @@
     // Somebody is about to draw this canvas.
     give(reader) { this.flush_(); if (reader) this.readers.add(reader); }
     shown() { if (!this.own.preserveDrawingBuffer) this.stale = true; }
+    get high() { return this.canvas.height; }
     get how() { return 1 | (this.own.alpha ? 0 : 2) | (this.own.premultipliedAlpha || !this.own.alpha ? 0 : 4); }
 
     // ---- Asking ----

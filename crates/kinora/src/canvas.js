@@ -37,7 +37,7 @@
     room(more) { if (this.n + more > this.data.length) { const next = new Float32Array(Math.max(this.data.length * 2, this.n + more)); next.set(this.data.subarray(0, this.n)); this.data = next; } }
     add(list) { this.room(list.n); this.data.set(list.data.subarray(0, list.n), this.n); this.n += list.n; }
   }
-  const TARGET = 1, CLEAR = 2, RECT = 3, PATH = 4, GLYPHS = 5, IMAGE = 6, MASK = 7, STROKE = 8, OUTLINED = 9, OVAL = 10, FRAME = 11, TURN = 12, HEAD = 16;
+  const TARGET = 1, CLEAR = 2, RECT = 3, PATH = 4, GLYPHS = 5, MASK = 7, STROKE = 8, OUTLINED = 9, OVAL = 10, FRAME = 11, TURN = 12, PAINT = 13, HEAD = 16;
   const MOVE = 0, LINE = 1, QUAD = 2, CUBIC = 3, CLOSE = 4, CONIC = 5;
   const OPS = ["source-over", "destination-out", "destination-in", "source-in", "source-atop", "destination-over", "lighter", "xor", "copy", "source-out", "destination-atop", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion"];
 
@@ -161,10 +161,32 @@
   }
   const times = (m, a, b, c, d, e, f) => [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]];
 
-  const CAPS = ["butt", "round", "square"], JOINS = ["miter", "round", "bevel"];
-  const PLAIN = { fillStyle: "#000000", strokeStyle: "#000000", globalAlpha: 1, globalCompositeOperation: "source-over", lineWidth: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 10, lineDashOffset: 0, shadowBlur: 0, shadowColor: "rgba(0, 0, 0, 0)", shadowOffsetX: 0, shadowOffsetY: 0, textAlign: "start", textBaseline: "alphabetic", letterSpacing: "0px", wordSpacing: "0px", filter: "none" };
+  const inverse = (m) => { const det = m[0] * m[3] - m[1] * m[2]; return [m[3] / det, -m[1] / det, -m[2] / det, m[0] / det, (m[2] * m[5] - m[3] * m[4]) / det, (m[1] * m[4] - m[0] * m[5]) / det]; };
+  const over = (m, n) => times(m, ...n);
 
-  const FORM = (text) => typeof text !== "string" ? "gradient or pattern" : text[0] === "#" ? "hex" : /^rgba?\(/.test(text) ? "rgb" : "name";
+  // ---- Paints that are not one colour. kind: 1 along a line, 2 from circle to circle, 3 round a point, 4 a picture ----
+  const wrongly = (name, text) => Object.assign(new Error(text), { name });
+  class CanvasGradient {
+    constructor(row, kind, ...q) { this.row = row; this.kind = kind; this.q = q; this.stops = []; if (!q.every(Number.isFinite)) throw new TypeError(`${row}: a value that is not finite`); }
+    addColorStop(at, text) { at = +at; if (!(at >= 0 && at <= 1)) throw wrongly("IndexSizeError", `${at} is not between 0 and 1`); const c = colour(text); let i = this.stops.length; while (i && this.stops[i - 1][0] > at) i--; this.stops.splice(i, 0, [Math.fround(at), ...c]); }
+    // Nothing at all is drawn with one of these.
+    get void() { const [a, b, c, d, e, f] = this.q; return !this.stops.length || (this.kind === 1 ? a === c && b === d : this.kind === 2 && a === d && b === e && c === f); }
+    // m: from its own units to the canvas's pixels.
+    numbers(m) { const n = this.stops.length; return [this.kind, -1, n, 0, ...inverse(m), ...this.q, ...Array(10 - this.q.length).fill(0), ...this.stops.flat()]; }
+  }
+  const REPEATS = { repeat: [1, 1], "repeat-x": [1, 0], "repeat-y": [0, 1], "no-repeat": [0, 0], "": [1, 1] };
+  class CanvasPattern {
+    constructor(source, wide, high, repeats) { Object.assign(this, { source, wide, high, repeats, m: [1, 0, 0, 1, 0, 0] }); }
+    setTransform(m) { const { a, b, c, d, e, f } = DOMMatrix.from(m); this.m = [a, b, c, d, e, f]; }
+    numbers(m, smooth) { return picture_numbers(this.source, over(m, this.m), [0, 0, this.wide, this.high], smooth, this.repeats); }
+  }
+  // A picture as a paint. m: from its pixels to the canvas's. part: what of it may be read. repeats: 0 nothing beside it, 1 again and again, 2 its last pixels.
+  const picture_numbers = (source, m, part, smooth, repeats = [2, 2]) => [4, source.id, 0, smooth, ...inverse(m), ...part, ...repeats, source.how, source.high, 0, 0];
+
+  const CAPS = ["butt", "round", "square"], JOINS = ["miter", "round", "bevel"];
+  const PLAIN = { fillStyle: "#000000", strokeStyle: "#000000", globalAlpha: 1, globalCompositeOperation: "source-over", lineWidth: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 10, lineDashOffset: 0, shadowBlur: 0, shadowColor: "rgba(0, 0, 0, 0)", shadowOffsetX: 0, shadowOffsetY: 0, textAlign: "start", textBaseline: "alphabetic", letterSpacing: "0px", wordSpacing: "0px", filter: "none", imageSmoothingEnabled: true, imageSmoothingQuality: "low" };
+
+  const FORM = (text) => text[0] === "#" ? "hex" : /^rgba?\(/.test(text) ? "rgb" : "name";
   // A colour's row, and the mixing every drawing goes through.
   const px = (m, w, h) => ({ width: Math.abs(w) * Math.hypot(m[0], m[1]), height: Math.abs(h) * Math.hypot(m[2], m[3]) });
   const curved = (v) => { for (let i = 0; i < v.length;) { if (v[i] === QUAD || v[i] === CUBIC || v[i] === CONIC) return true; i += [3, 3, 5, 7, 1, 6][v[i]]; } return false; };
@@ -184,7 +206,7 @@
   const UNSET = { ...font("10px Helvetica") };
 
   class Context2D {
-    #font = UNSET; #saved = []; #m = [1, 0, 0, 1, 0, 0]; #clip; #trace = new Trace(); #list = new List(); #readers = new Set(); #dashes = []; #again = false; #lists = 0; #masks = 0;
+    #font = UNSET; #saved = []; #m = [1, 0, 0, 1, 0, 0]; #clip; #trace = new Trace(); #list = new List(); #readers = new Set(); #dashes = []; #again = false; #lists = 0; #masks = 0; #paints = 0; #seen = null;
     constructor(canvas) { this.canvas = canvas; this.id = canvases++; this.size(); }
     size() { check("canvas", { width: this.canvas.width, height: this.canvas.height }); this.#list.n = 0; this.#put(CLEAR, 4, this.canvas.width, this.canvas.height); this.#plain(); }
     #plain() { Object.assign(this, PLAIN); this.#font = UNSET; this.#saved = []; this.#dashes = []; this.#m = [1, 0, 0, 1, 0, 0]; this.#clip = { box: [0, 0, this.canvas.width, this.canvas.height], masks: [] }; this.#trace = new Trace(); }
@@ -195,16 +217,16 @@
     // What others have still to read from this canvas must be read before it changes.
     #before() { if (this.#readers.size) { for (const r of this.#readers) r.flush(); this.#readers.clear(); } }
     #put(...numbers) { const l = this.#list; l.room(numbers.length); l.data.set(numbers, l.n); l.n += numbers.length; }
-    flush() { if (this.#list.n) { frame.room(5); frame.data.set([TARGET, 5, this.id, this.canvas.width, this.canvas.height], frame.n); frame.n += 5; frame.add(this.#list); this.#list.n = 0; this.#lists++; this.#masks = 0; } }
+    flush() { if (this.#list.n) { frame.room(5); frame.data.set([TARGET, 5, this.id, this.canvas.width, this.canvas.height], frame.n); frame.n += 5; frame.add(this.#list); this.#list.n = 0; this.#lists++; this.#masks = this.#paints = 0; this.#seen = null; } }
     // Somebody is about to draw this canvas, as it is now. taken: he has, on the chip.
     give(reader) { this.flush(); if (reader) this.#readers.add(reader); else send(); }
-    get how() { return 0; }
+    get how() { return 0; } get high() { return this.canvas.height; }
 
     save() { check("save", { depth: this.#saved.length + 1 }); const s = { m: this.#m, clip: this.#clip, font: this.#font, dashes: this.#dashes }; for (const k in PLAIN) s[k] = this[k]; this.#saved.push(s); }
     restore() { const s = this.#saved.pop(); if (!s) return; this.#m = s.m; this.#clip = s.clip; this.#font = s.font; this.#dashes = s.dashes; for (const k in PLAIN) this[k] = s[k]; }
-    setTransform(a = 1, b = 0, c = 0, d = 1, e = 0, f = 0) { this.#m = typeof a === "object" ? [a.a, a.b, a.c, a.d, a.e, a.f] : [a, b, c, d, e, f]; }
+    setTransform(a = 1, b = 0, c = 0, d = 1, e = 0, f = 0) { if (typeof a === "object") { const m = DOMMatrix.from(a); this.#m = [m.a, m.b, m.c, m.d, m.e, m.f]; } else this.#m = [a, b, c, d, e, f]; }
     resetTransform() { this.#m = [1, 0, 0, 1, 0, 0]; }
-    getTransform() { const [a, b, c, d, e, f] = this.#m; return { a, b, c, d, e, f }; }
+    getTransform() { return new DOMMatrix(this.#m); }
     transform(a, b, c, d, e, f) { this.#m = times(this.#m, a, b, c, d, e, f); }
     translate(x, y) { this.#m = times(this.#m, 1, 0, 0, 1, x, y); }
     scale(x, y) { check("scale", { factor: Math.min(Math.abs(x), Math.abs(y)) }); check("scale", { factor: Math.max(Math.abs(x), Math.abs(y)) }); this.#m = times(this.#m, x, 0, 0, y, 0, 0); }
@@ -240,18 +262,26 @@
     // Code, length, then how to put it down: colour, mixing, clip.
     #head(code, more, style, row = "fillStyle") {
       this.#before(); this.#plainly();
-      if (typeof style !== "string") missing(style.made ?? row);
-      check(row, { form: FORM(style) }); check("globalAlpha", { value: this.globalAlpha }); check("globalCompositeOperation", { value: this.globalCompositeOperation }); check("clip", { "not rectangles": this.#clip.masks.length });
+      const plain = typeof style === "string"; if (plain) check(row, { form: FORM(style) }); else if (style.row) check(style.row, { stops: style.stops.length }); check("globalAlpha", { value: this.globalAlpha }); check("globalCompositeOperation", { value: this.globalCompositeOperation }); check("clip", { "not rectangles": this.#clip.masks.length });
       const op = OPS.indexOf(this.globalCompositeOperation), { box, masks } = this.#clip, l = this.#list, n = 2 + HEAD + more;
       if (op < 0) missing("globalCompositeOperation", this.globalCompositeOperation);
       if (masks.length > 4) missing("clip", "more than four clips that are not rectangles");
       for (const m of masks) if (m.list !== this.#lists) { m.list = this.#lists; const id = m.id = this.#masks++, { rule, v } = m; this.#put(MASK, 4 + v.length, id, rule === "evenodd" ? 1 : 0, ...v); }   // the clip's mask has to be in the same list
-      const c = colour(style); l.room(n); const d = l.data; let i = l.n;
+      // Text drawn with a paint is as thick as if it were gray (SkPaintPriv::ComputeLuminanceColor).
+      const c = plain ? colour(style) : [127 / 255, 128 / 255, 127 / 255, 1], paint = plain ? 0 : this.#paint(style); l.room(n); const d = l.data; let i = l.n;
       d[i++] = code; d[i++] = n; d[i++] = c[0]; d[i++] = c[1]; d[i++] = c[2]; d[i++] = c[3] * this.globalAlpha; d[i++] = op;
       d[i++] = box[0]; d[i++] = box[1]; d[i++] = box[2]; d[i++] = box[3]; d[i++] = masks.length;
       for (let k = 0; k < 4; k++) d[i++] = masks[k]?.id ?? -1;
-      d[i] = d[i + 1] = 0; i += HEAD - 14; l.n += n; return i;
+      d[i] = 0; d[i + 1] = paint; i += HEAD - 14; l.n += n; return i;
     }
+    // Its number in this list, from 1.
+    #paint(style) {
+      if (this.#seen?.style === style && style.stops && this.#seen.m === this.#m && this.#seen.stops === style.stops.length) return this.#paints;
+      const n = style.numbers(this.#m, this.#smooth); this.#put(PAINT, 2 + n.length, ...n); this.#seen = { style, m: this.#m, stops: style.stops?.length }; return ++this.#paints;
+    }
+    get #smooth() { return this.imageSmoothingEnabled ? 1 + ["low", "medium", "high"].indexOf(this.imageSmoothingQuality) : 0; }
+    // A paint that puts nothing down.
+    #nothing(style) { return typeof style !== "string" && style.void; }
     #box(b, style) {
       const i = this.#head(RECT, 4, style), d = this.#list.data; d[i] = b[0]; d[i + 1] = b[1]; d[i + 2] = b[2]; d[i + 3] = b[3]; }
     #path(trace, rule, style) {
@@ -266,7 +296,7 @@
     // A part of a circle. s: half the line's width, 0 for a filled one. round: its ends.
     #turn(turn, s, round, style, row) { const i = this.#head(TURN, 10, style, row), d = this.#list.data; d.set(turn, i); d[i + 8] = s; d[i + 9] = round; }
 
-    fillRect(x, y, w, h) { check("fillRect", { ...px(this.#m, w, h), matrix: kind(this.#m) }); const t = new Trace(); t.rect(this.#m, x, y, w, h); if (t.box) this.#box(t.box, this.fillStyle); else this.#path(t, "nonzero", this.fillStyle); }
+    fillRect(x, y, w, h) { if (this.#nothing(this.fillStyle)) return; check("fillRect", { ...px(this.#m, w, h), matrix: kind(this.#m) }); const t = new Trace(); t.rect(this.#m, x, y, w, h); if (t.box) this.#box(t.box, this.fillStyle); else this.#path(t, "nonzero", this.fillStyle); }
     clearRect(x, y, w, h) {
       check("clearRect", { ...px(this.#m, w, h), matrix: kind(this.#m) });
       const t = new Trace(); t.rect(this.#m, x, y, w, h);
@@ -277,7 +307,7 @@
       const [op, alpha] = [this.globalCompositeOperation, this.globalAlpha];
       this.globalCompositeOperation = "destination-out"; this.globalAlpha = 1; this.#box([a, b, c, d], "#000"); this.globalCompositeOperation = op; this.globalAlpha = alpha;
     }
-    fill(a = "nonzero") { if (typeof a === "object") missing("Path2D"); const t = this.#trace; if (!t.v.length || point(t.v)) return; check("fill", { rule: a, reach: far(t.v) }); if (t.huge && !t.plain) refuse("fill", "a huge circle with anything else in its path"); if (empty(t.v)) refuse("fill", "a shape without any area"); if (t.box) this.#box(t.box, this.fillStyle); else this.#path(t, a, this.fillStyle); }
+    fill(a = "nonzero") { if (typeof a === "object") missing("Path2D"); const t = this.#trace; if (!t.v.length || point(t.v) || this.#nothing(this.fillStyle)) return; check("fill", { rule: a, reach: far(t.v) }); if (t.huge && !t.plain) refuse("fill", "a huge circle with anything else in its path"); if (empty(t.v)) refuse("fill", "a shape without any area"); if (t.box) this.#box(t.box, this.fillStyle); else this.#path(t, a, this.fillStyle); }
     clip(rule = "nonzero") {
       if (typeof rule === "object") missing("Path2D");
       check("clip", { rule, reach: far(this.#trace.v) }); if (this.#trace.huge && !this.#trace.plain) refuse("clip", "a huge circle with anything else in its path");
@@ -305,15 +335,15 @@
       if (cap === "round") this.#frame([0, 0, long, 0, ...on], 0, s, -1, 1, this.strokeStyle, "strokeStyle"); else { const more = cap === "square" ? s : 0; this.#frame([-more, -s, long + more, s, ...on], 0, 0, 1, 1, this.strokeStyle, "strokeStyle"); }
       return true;
     }
-    #stroke(trace) { if (!trace.v.length) return; this.#width(); if (trace.dot && this.lineCap !== "butt") refuse("stroke", "a stretch without length, with round or square ends"); check("stroke", { reach: far(trace.v), matrix: kind(this.#m) }); if (trace.plain && trace.frame && trace.sides && Math.max(trace.sides.width, trace.sides.height) < proven.strokeRect.height[0]) refuse("stroke", "a rectangle smaller than strokeRect's"); if (this.#alone(trace)) return; if (this.lineCap !== "butt" && dots(trace.v)) refuse("stroke", "a stretch without length, with round or square ends"); if (trace.needle) refuse("stroke", "a line round an ellipse as flat as a needle"); if (turns(trace.v)) refuse("stroke", "a line that goes almost straight back"); if (curved(trace.v)) { const m = this.#m; check("stroke", { "width along a curve": this.lineWidth * Math.min(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])) }); } const pen = this.#pen(), i = this.#head(STROKE, pen.length + trace.v.length, this.strokeStyle, "strokeStyle"), d = this.#list.data; d[i - 2] = trace.plain && this.#dashes.length ? 1 : 0; d.set(pen, i); d.set(trace.v, i + pen.length); }
+    #stroke(trace) { if (!trace.v.length || this.#nothing(this.strokeStyle)) return; this.#width(); if (trace.dot && this.lineCap !== "butt") refuse("stroke", "a stretch without length, with round or square ends"); check("stroke", { reach: far(trace.v), matrix: kind(this.#m) }); if (trace.plain && trace.frame && trace.sides && Math.max(trace.sides.width, trace.sides.height) < proven.strokeRect.height[0]) refuse("stroke", "a rectangle smaller than strokeRect's"); if (this.#alone(trace)) return; if (this.lineCap !== "butt" && dots(trace.v)) refuse("stroke", "a stretch without length, with round or square ends"); if (trace.needle) refuse("stroke", "a line round an ellipse as flat as a needle"); if (turns(trace.v)) refuse("stroke", "a line that goes almost straight back"); if (curved(trace.v)) { const m = this.#m; check("stroke", { "width along a curve": this.lineWidth * Math.min(Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])) }); } const pen = this.#pen(), i = this.#head(STROKE, pen.length + trace.v.length, this.strokeStyle, "strokeStyle"), d = this.#list.data; d[i - 2] = trace.plain && this.#dashes.length ? 1 : 0; d.set(pen, i); d.set(trace.v, i + pen.length); }
     stroke(path) { if (path) missing("Path2D"); this.#stroke(this.#trace); }
     strokeRect(x, y, w, h) { check("strokeRect", { ...px(this.#m, w, h), matrix: kind(this.#m) }); const t = new Trace(); t.rect(this.#m, x, y, w, h); this.#stroke(t); }
     setLineDash(list) { const l = [...list].map(Number); if (l.every((v) => v >= 0 && v < Infinity)) this.#dashes = l.length % 2 ? [...l, ...l] : l; }
     getLineDash() { return [...this.#dashes]; }
-    createLinearGradient() { return { made: "createLinearGradient", addColorStop() {} }; }
-    createRadialGradient() { return { made: "createRadialGradient", addColorStop() {} }; }
-    createConicGradient() { return { made: "createConicGradient", addColorStop() {} }; }
-    createPattern() { return { made: "createPattern", setTransform() {} }; }
+    createLinearGradient(...q) { return new CanvasGradient("createLinearGradient", 1, ...q.slice(0, 4).map(Number)); }
+    createRadialGradient(...q) { if (q[2] < 0 || q[5] < 0) throw wrongly("IndexSizeError", "a radius below 0"); return new CanvasGradient("createRadialGradient", 2, ...q.slice(0, 6).map(Number)); }
+    createConicGradient(...q) { return new CanvasGradient("createConicGradient", 3, ...q.slice(0, 3).map(Number)); }
+    createPattern(from, how) { const repeats = REPEATS[how ?? ""]; if (!repeats) throw wrongly("SyntaxError", `${how} is no way to repeat`); check("createPattern", { repeats: how || "repeat" }); const c = frozen(from); return new CanvasPattern(c, c.wide, c.high, repeats); }
 
     // What a font and the settings of a text must be, whether it is drawn or measured.
     #text0(text) {
@@ -333,7 +363,7 @@
       text = String(text).replace(/[\t\n\f\r]/g, " "); this.#text0(text);
       { const [a, b, c, d] = this.#m, u = a * a + b * b + c * c + d * d, det = a * d - b * c, size = this.#font.size * Math.sqrt((u + Math.sqrt(Math.max(0, u * u - 4 * det * det))) / 2); check(row, { size, matrix: kind(this.#m), reach: Math.max(...this.#at(x, y).map(Math.abs)), mixing: this.globalCompositeOperation }); }
       const f = this.#font, gap = this.#gaps(), s = shape(f, text, gap), n = (s.length - 8) / 2, wide = s[0];
-      if (!n) return;
+      if (!n || this.#nothing(style)) return;
       if (this.textAlign === "center") x -= wide / 2; else if (this.textAlign === "right" || this.textAlign === "end") x -= wide;
       y += { alphabetic: 0, top: s[7], hanging: .8 * s[1], middle: s[7] - f.size / 2, ideographic: -s[2], bottom: s[7] - f.size }[this.textBaseline];
       // Blink leaves out a text whose ink lies outside what can be seen.
@@ -345,23 +375,77 @@
     drawImage(from, ...a) {
       const source = from.__context; if (!(from instanceof Canvas)) missing("drawImage", "of anything but a canvas");
       if (!source) return;
-      const [sx, sy, sw, sh, x, y, w, h] = a.length > 4 ? a : [0, 0, from.width, from.height, a[0], a[1], a[2] ?? from.width, a[3] ?? from.height];
-      if (source === this) missing("drawImage", "a canvas drawn on itself");
-      { const m = this.#m, [ox, oy] = this.#at(x, y), whole = (v) => Math.abs(v - Math.round(v)) < 1e-6, same = kind(m) === "plain" && Math.abs(m[0] - 1) < 1e-9 && w === sw && h === sh; check("drawImage", { size: same ? "as it is" : "scaled or turned", place: whole(ox) && whole(oy) && whole(sx) && whole(sy) ? "whole pixels" : "part pixels", width: Math.abs(sw), height: Math.abs(sh), mixing: this.globalCompositeOperation });
-        if (sx < 0 || sy < 0 || sx + sw > from.width || sy + sh > from.height) refuse("drawImage", "a part that lies outside the picture"); if (!(w >= 0 && h >= 0 && sw >= 0 && sh >= 0)) refuse("drawImage", "a negative size"); }
+      let [sx, sy, sw, sh, x, y, w, h] = a.length > 4 ? a : [0, 0, from.width, from.height, a[0], a[1], a[2] ?? from.width, a[3] ?? from.height];
+      if (source === this) return this.drawImage(frozen(from).canvas, sx, sy, sw, sh, x, y, w, h);
+      { const m = this.#m, [ox, oy] = this.#at(x, y), whole = (v) => Math.abs(v - Math.round(v)) < 1e-6, same = kind(m) === "plain" && Math.abs(m[0] - 1) < 1e-9 && w === sw && h === sh; check("drawImage", { size: same ? "as it is" : "scaled or turned", place: whole(ox) && whole(oy) && whole(sx) && whole(sy) ? "whole pixels" : "part pixels", width: Math.abs(sw), height: Math.abs(sh), mixing: this.globalCompositeOperation }); }
+      // Turned the right way round, and no more of it than there is.
+      if (sw < 0) { sx += sw; sw = -sw; } if (sh < 0) { sy += sh; sh = -sh; } if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
+      const l = Math.max(0, sx), u = Math.max(0, sy), r = Math.min(from.width, sx + sw), d = Math.min(from.height, sy + sh); if (!(r > l && d > u && w && h)) return;
+      { const p = w / sw, q = h / sh; x += (l - sx) * p; y += (u - sy) * q; w = (r - l) * p; h = (d - u) * q; sx = l; sy = u; sw = r - l; sh = d - u; }
       source.give(this);
-      const m = this.#m, i = this.#head(IMAGE, 17, "#000"), d = this.#list.data;
-      d.set([source.id, sx, sy, sw, sh, x, y, w, h, ...m, source.how, from.height], i);
+      // The picture is the paint of a rectangle.
+      const smooth = this.#smooth, paint = { numbers: (m) => picture_numbers(source, over(m, [w / sw, 0, 0, h / sh, x - sx * w / sw, y - sy * h / sh]), [0, 0, from.width, from.height], smooth) }, t = new Trace();
+      t.rect(this.#m, x, y, w, h);
+      // Square to the pixels, those whose middle it misses get nothing, unless it is thinner than one (ShouldDrawImageAntialiased in Blink).
+      if (t.box) { const [a, b, c, d] = t.box, near = (v) => Math.floor(v + .5); this.#box(c - a < 1 || d - b < 1 ? t.box : [Math.max(a, near(a)), Math.max(b, near(b)), Math.min(c, near(c)), Math.min(d, near(d))], paint); } else this.#frame(t.frame, 0, 0, 1, 0, paint);
     }
-    getImageData() { missing("getImageData"); }
-    putImageData() { missing("putImageData"); }
-    createImageData() { missing("createImageData"); }
+    getImageData(x, y, w, h) {
+      [x, y, w, h] = [x, y, w, h].map(Math.trunc); if (!w || !h) throw wrongly("IndexSizeError", "a size of 0"); if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
+      check("getImageData", { width: w, height: h }); this.give(null); const out = new ImageData(w, h); native.read(this.id, x, y, w, h, out.data, 1); return out;
+    }
+    // Straight into the canvas, whatever its clip, mixing and matrix.
+    putImageData(from, x, y, a = 0, b = 0, w = from.width, h = from.height) {
+      [x, y, a, b, w, h] = [x, y, a, b, w, h].map(Math.trunc); if (w < 0) { a += w; w = -w; } if (h < 0) { b += h; h = -h; }
+      const l = Math.max(a, 0, -x), t = Math.max(b, 0, -y), r = Math.min(a + w, from.width, this.canvas.width - x), d = Math.min(b + h, from.height, this.canvas.height - y);
+      check("putImageData", {}); this.#before(); if (r <= l || d <= t) return; this.give(null); native.write(this.id, x + l, y + t, r - l, d - t, from.data, (t * from.width + l) * 4, from.width * 4, 1);
+    }
+    createImageData(w, h) { check("createImageData", {}); return typeof w === "object" ? new ImageData(w.width, w.height) : new ImageData(Math.abs(w), Math.abs(h)); }
     isPointInPath() { missing("isPointInPath"); }
     isPointInStroke() { missing("isPointInStroke"); }
   }
+  // A picture as it is now, whatever becomes of its canvas.
+  const frozen = (from) => { const own = from.__context; if (!(from instanceof Canvas)) missing("createPattern", "of anything but a canvas"); const c = new Canvas(); c.width = from.width; c.height = from.height; const to = c.getContext("2d"); if (own) { to.drawImage(from, 0, 0); to.give(null); } return Object.assign(to, { wide: from.width }); };
   // Settings that nothing here reads: only their default is let through.
-  for (const [name, plain] of Object.entries({ fontKerning: "auto", direction: "ltr", fontStretch: "normal", fontVariantCaps: "normal", textRendering: "auto", lang: "inherit", imageSmoothingEnabled: true, imageSmoothingQuality: "low" }))
+  for (const [name, plain] of Object.entries({ fontKerning: "auto", direction: "ltr", fontStretch: "normal", fontVariantCaps: "normal", textRendering: "auto", lang: "inherit" }))
     Object.defineProperty(Context2D.prototype, name, { get: () => plain, set(v) { if (v !== plain) refuse(name, proven[name] ?? "not in proven.json"); } });
+
+  // ---- Points and matrices ----
+  class DOMPoint { constructor(x = 0, y = 0, z = 0, w = 1) { Object.assign(this, { x, y, z, w }); } static fromPoint(p) { return new DOMPoint(p.x, p.y, p.z, p.w); } matrixTransform(m) { return DOMMatrix.from(m).transformPoint(this); } }
+  // Sixteen numbers, column by column.
+  class DOMMatrix {
+    constructor(from) {
+      this.n = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+      if (typeof from === "string") this.n = window.__inside.matrix(from); else if (from?.length === 6 || from?.length === 16) { const a = [...from].map(Number); this.n = a.length === 16 ? a : [a[0], a[1], 0, 0, a[2], a[3], 0, 0, 0, 0, 1, 0, a[4], a[5], 0, 1]; }
+    }
+    static from(m) { if (m instanceof DOMMatrix) return m; const o = new DOMMatrix(); for (const k in m ?? {}) if (k in SPOTS) o[k] = m[k]; return o; }
+    static fromMatrix(m) { return DOMMatrix.from(m).#copy(); } static fromFloat32Array(a) { return new DOMMatrix(a); } static fromFloat64Array(a) { return new DOMMatrix(a); }
+    #copy() { const o = new DOMMatrix(); o.n = [...this.n]; return o; }
+    get is2D() { const n = this.n; return !n[2] && !n[3] && !n[6] && !n[7] && !n[8] && !n[9] && n[10] === 1 && !n[11] && !n[14] && n[15] === 1; }
+    get isIdentity() { return this.n.every((v, i) => v === (i % 5 ? 0 : 1)); }
+    multiplySelf(m) { const a = this.n, b = DOMMatrix.from(m).n; this.n = a.map((_, i) => { const c = i >> 2, r = i & 3; return a[r] * b[4 * c] + a[4 + r] * b[4 * c + 1] + a[8 + r] * b[4 * c + 2] + a[12 + r] * b[4 * c + 3]; }); return this; }
+    preMultiplySelf(m) { this.n = DOMMatrix.from(m).multiply(this).n; return this; }
+    translateSelf(x = 0, y = 0, z = 0) { return this.multiplySelf(new DOMMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1])); }
+    scaleSelf(x = 1, y = x, z = 1, ox = 0, oy = 0, oz = 0) { this.translateSelf(ox, oy, oz).multiplySelf(new DOMMatrix([x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1])); return ox || oy || oz ? this.translateSelf(-ox, -oy, -oz) : this; }
+    scale3dSelf(k = 1, ox = 0, oy = 0, oz = 0) { return this.scaleSelf(k, k, k, ox, oy, oz); }
+    rotateSelf(x = 0, y, z) { if (y === undefined && z === undefined) [x, z] = [0, x]; return this.rotateAxisAngleSelf(0, 0, 1, z ?? 0).rotateAxisAngleSelf(0, 1, 0, y ?? 0).rotateAxisAngleSelf(1, 0, 0, x); }
+    rotateFromVectorSelf(x = 0, y = 0) { return this.rotateSelf(Math.atan2(y, x) * 180 / Math.PI); }
+    rotateAxisAngleSelf(x = 0, y = 0, z = 0, a = 0) { const l = Math.hypot(x, y, z); if (!l || !a) return this; x /= l; y /= l; z /= l; const r = a * Math.PI / 180, s = Math.sin(r), c = Math.cos(r), t = 1 - c; return this.multiplySelf(new DOMMatrix([t * x * x + c, t * x * y + s * z, t * x * z - s * y, 0, t * x * y - s * z, t * y * y + c, t * y * z + s * x, 0, t * x * z + s * y, t * y * z - s * x, t * z * z + c, 0, 0, 0, 0, 1])); }
+    skewXSelf(a = 0) { return this.multiplySelf(new DOMMatrix([1, 0, Math.tan(a * Math.PI / 180), 1, 0, 0])); } skewYSelf(a = 0) { return this.multiplySelf(new DOMMatrix([1, Math.tan(a * Math.PI / 180), 0, 1, 0, 0])); }
+    invertSelf() {
+      const m = [0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => this.n[4 * c + r]).concat([0, 1, 2, 3].map((c) => +(c === r))));
+      for (let c = 0; c < 4; c++) { let p = c; for (let r = c + 1; r < 4; r++) if (Math.abs(m[r][c]) > Math.abs(m[p][c])) p = r; if (!m[p][c]) { this.n = Array(16).fill(NaN); return this; } [m[c], m[p]] = [m[p], m[c]]; const k = m[c][c]; m[c] = m[c].map((v) => v / k); for (let r = 0; r < 4; r++) if (r !== c && m[r][c]) { const f = m[r][c]; m[r] = m[r].map((v, i) => v - f * m[c][i]); } }
+      this.n = this.n.map((_, i) => m[i & 3][4 + (i >> 2)]); return this;
+    }
+    transformPoint(p = {}) { const { x = 0, y = 0, z = 0, w = 1 } = p, n = this.n, at = (r) => n[r] * x + n[4 + r] * y + n[8 + r] * z + n[12 + r] * w; return new DOMPoint(at(0), at(1), at(2), at(3)); }
+    toFloat32Array() { return new Float32Array(this.n); } toFloat64Array() { return new Float64Array(this.n); }
+    toString() { const n = this.n; return this.is2D ? `matrix(${[n[0], n[1], n[4], n[5], n[12], n[13]].join(", ")})` : `matrix3d(${n.join(", ")})`; }
+    setMatrixValue(text) { this.n = new DOMMatrix(text).n; return this; }
+  }
+  for (const name of ["multiply", "translate", "scale", "scale3d", "rotate", "rotateFromVector", "rotateAxisAngle", "skewX", "skewY"]) DOMMatrix.prototype[name] = function (...a) { return DOMMatrix.fromMatrix(this)[`${name}Self`](...a); };
+  DOMMatrix.prototype.inverse = function () { return DOMMatrix.fromMatrix(this).invertSelf(); }; DOMMatrix.prototype.flipX = function () { return this.multiply(new DOMMatrix([-1, 0, 0, 1, 0, 0])); }; DOMMatrix.prototype.flipY = function () { return this.multiply(new DOMMatrix([1, 0, 0, -1, 0, 0])); };
+  const SPOTS = { a: 0, b: 1, c: 4, d: 5, e: 12, f: 13 }; for (let i = 0; i < 16; i++) SPOTS[`m${(i >> 2) + 1}${(i & 3) + 1}`] = i;
+  for (const [k, i] of Object.entries(SPOTS)) Object.defineProperty(DOMMatrix.prototype, k, { enumerable: true, get() { return this.n[i]; }, set(v) { this.n[i] = +v; } });
+  Object.assign(window, { DOMMatrix, DOMMatrixReadOnly: DOMMatrix, WebKitCSSMatrix: DOMMatrix, DOMPoint, DOMPointReadOnly: DOMPoint });
 
   // ---- As much of a document as pages with one canvas need ----
   class Element {
@@ -385,10 +469,12 @@
   window.window = window; window.self = window;
   window.HTMLCanvasElement = Canvas; window.HTMLImageElement = class {}; 
   window.OffscreenCanvas = function (w, h) { const c = new Canvas(); c.width = w; c.height = h; return c; };
-  for (const name of ["Path2D", "ImageData"]) window[name] = class { constructor() { missing(name === "ImageData" ? "createImageData" : name); } };
+  window.Path2D = class { constructor() { missing("Path2D"); } };
+  const ImageData = window.ImageData = class { constructor(a, b, c) { if (typeof a === "number") { this.width = a | 0; this.height = b | 0; this.data = new Uint8ClampedArray(this.width * this.height * 4); } else { this.data = a; this.width = b; this.height = c ?? a.length / 4 / b; } this.colorSpace = "srgb"; } };
   window.location = { pathname: "/index.html", href: "http://stage.localhost/index.html", origin: "http://stage.localhost", search: "", hash: "" };
   window.performance = {};
   window.CSSStyleSheet = class { replaceSync() {} };
+  window.CanvasGradient = CanvasGradient; window.CanvasPattern = CanvasPattern; window.CanvasRenderingContext2D = Context2D;
   window.requestAnimationFrame = (fn) => { Promise.resolve().then(fn); return 0; };
   const byId = new Map(), root = new Element("html"), body = new Element("body");
   window.document = {
@@ -427,6 +513,7 @@
   window.__inside = { refuse, missing, check, frames: {
     canvas: () => canvases++, send,
     picture(from) { const c = same(from); return c && { id: c.id, how: c.how, give: () => c.give(null), taken() {} }; },
-    pixels: () => missing("texImage2D", "a picture as numbers"),
+    // Its colours as numbers, red, green, blue, alpha, rows from the top. multiplied: by their alpha.
+    pixels(from, multiplied) { const plain = !multiplied; const c = same(from); if (!c) return null; const w = from.width, h = from.height, out = new Uint8Array(w * h * 4); c.give(null); native.read(c.id, 0, 0, w, h, out, plain ? 1 : 0); return { width: w, height: h, data: out, multiplied: !plain }; },
   } };
 })();

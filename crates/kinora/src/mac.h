@@ -16,3 +16,5 @@ extern uint64_t sent;
 extern id<MTLSharedEvent> gl_drawn;   // the same for WebGL's work
 extern uint64_t gl_sent, gl_awaited;
 void gl_page(JSValue *native);
+void mac_read(uint32_t number, int x, int y, int w, int h, uint8_t *out, int plain);
+void mac_write(uint32_t number, int x, int y, int w, int h, const uint8_t *from, int row, int plain);

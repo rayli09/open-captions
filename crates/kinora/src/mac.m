@@ -102,6 +102,17 @@ static JSValueRef submit(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t
   JSObjectRef o = (JSObjectRef)v[0]; const float *list = (float *)((char *)JSObjectGetTypedArrayBytesPtr(c, o, NULL) + JSObjectGetTypedArrayByteOffset(c, o, NULL));
   if (kinora_submit(list, JSObjectGetTypedArrayLength(c, o, NULL)) && !fault) fault = @"the engine could not draw this"; return JSValueMakeUndefined(c);
 }
+// A part of a canvas as bytes: read(canvas, x, y, w, h, into, plain) and write(canvas, x, y, w, h, from, where in it, bytes a row, plain).
+// Red, green, blue, alpha. plain: not multiplied by alpha, which the canvas's own always are. Beside the canvas there is nothing.
+static uint8_t *bytes_of(JSContextRef c, JSValueRef v, size_t *n) { JSObjectRef o = (JSObjectRef)v; *n = JSObjectGetTypedArrayByteLength(c, o, NULL); return (uint8_t *)JSObjectGetTypedArrayBytesPtr(c, o, NULL) + JSObjectGetTypedArrayByteOffset(c, o, NULL); }
+static JSValueRef read_part(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) {
+  int a[5]; for (int i = 0; i < 5; i++) a[i] = JSValueToNumber(c, v[i], NULL); size_t room; uint8_t *out = bytes_of(c, v[5], &room);
+  if (room >= (size_t)a[3] * a[4] * 4) mac_read(a[0], a[1], a[2], a[3], a[4], out, JSValueToBoolean(c, v[6])); return JSValueMakeUndefined(c);
+}
+static JSValueRef write_part(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) {
+  int a[9]; for (int i = 0; i < 9; i++) if (i != 5) a[i] = JSValueToNumber(c, v[i], NULL); size_t room; uint8_t *from = bytes_of(c, v[5], &room);
+  if (room >= (size_t)a[6] + (size_t)a[7] * (a[4] - 1) + a[3] * 4) mac_write(a[0], a[1], a[2], a[3], a[4], from + a[6], a[7], a[8]); return JSValueMakeUndefined(c);
+}
 int mac_page(const uint8_t *dir, size_t dn, const uint8_t *stage_js, size_t sn, const uint8_t *canvas_js, size_t cn, float *about, size_t about_n) { @autoreleasepool {
   NSString *folder = text(dir, dn), *(^read)(NSString *) = ^(NSString *p) { return [NSString stringWithContentsOfFile:p encoding:NSUTF8StringEncoding error:nil]; };
   NSData *raw = [NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:@"stage.json"]]; if (!raw) return wrong(@"no stage.json in this folder");
@@ -114,6 +125,7 @@ int mac_page(const uint8_t *dir, size_t dn, const uint8_t *stage_js, size_t sn, 
   native[@"face"] = ^(NSString *family, int weight, int italic) { return face(family, weight, italic); };
   native[@"shape"] = ^(int f, double size, NSString *t, double gap) { return shape(f, size, t, gap); };
   native[@"submit"] = [JSValue valueWithJSValueRef:JSObjectMakeFunctionWithCallback(page.JSGlobalContextRef, NULL, submit) inContext:page]; gl_page(native);
+  native[@"read"] = [JSValue valueWithJSValueRef:JSObjectMakeFunctionWithCallback(page.JSGlobalContextRef, NULL, read_part) inContext:page]; native[@"write"] = [JSValue valueWithJSValueRef:JSObjectMakeFunctionWithCallback(page.JSGlobalContextRef, NULL, write_part) inContext:page];
   [page evaluateScript:text(canvas_js, cn)]; if (fault) return wrong(fault);
   NSString *json = [[NSString alloc] initWithData:[NSJSONSerialization dataWithJSONObject:clip options:0 error:nil] encoding:NSUTF8StringEncoding];
   // The footage is left out: a page that asks for it is refused.
@@ -283,9 +295,9 @@ static id<MTLBuffer> fill(const void *p, size_t n, size_t *from) {
   *from = kept_n; memcpy((char *)kept[turn].contents + kept_n, p, n); kept_n = (kept_n + n + 255) & ~255; return kept[turn];
 }
 // What the engine made of a list: the edges, the shapes. edges: 12 numbers each. shapes: 52 each.
-int mac_submit(const float *edges, size_t en, const float *shapes, size_t sn, const uint32_t *passes, size_t pn, uint32_t used) { @autoreleasepool {
+int mac_submit(const float *edges, size_t en, const float *shapes, size_t sn, const uint32_t *passes, size_t pn, const float *paints, size_t an, uint32_t used) { @autoreleasepool {
   if (failed) return wrong(@"a frame failed");
-  opened(); size_t ef, sf; id<MTLBuffer> eb = fill(edges, en * 4, &ef), sb = fill(shapes, sn * 4, &sf);
+  opened(); size_t ef, sf, pf; id<MTLBuffer> eb = fill(edges, en * 4, &ef), sb = fill(shapes, sn * 4, &sf), pb = fill(paints, an * 4, &pf);
   if (used) {
     MTLRenderPassDescriptor *d = [MTLRenderPassDescriptor new]; d.colorAttachments[0].texture = sheet; d.colorAttachments[0].loadAction = MTLLoadActionClear; d.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0); d.colorAttachments[0].storeAction = MTLStoreActionStore; d.renderTargetWidth = SHEET_W; d.renderTargetHeight = used;
     id<MTLRenderCommandEncoder> r = [work renderCommandEncoderWithDescriptor:d]; float size[2] = {SHEET_W, used}; [r setRenderPipelineState:edge_way]; [r setVertexBuffer:eb offset:ef atIndex:0]; [r setVertexBytes:size length:8 atIndex:1];
@@ -300,12 +312,26 @@ int mac_submit(const float *edges, size_t en, const float *shapes, size_t sn, co
     if (sampled) for (k = 0; k < 4; k++) { c = d.colorAttachments[k]; c.texture = four(to.width, to.height)[k]; c.storeAction = MTLStoreActionDontCare; c.loadAction = p[i].clear ? MTLLoadActionClear : MTLLoadActionDontCare; c.clearColor = MTLClearColorMake(0, 0, 0, 0); }
     id<MTLRenderCommandEncoder> r = [work renderCommandEncoderWithDescriptor:d]; float size[2] = {to.width, to.height};
     if (sampled && !p[i].clear) { [r setRenderPipelineState:split_way]; [r drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3]; }
-    [r setRenderPipelineState:sampled ? four_way : shape_way]; [r setVertexBuffer:sb offset:sf atIndex:0]; [r setVertexBytes:size length:8 atIndex:1]; [r setFragmentBuffer:sb offset:sf atIndex:0]; [r setFragmentTexture:sheet atIndex:0]; [r setFragmentTexture:letters atIndex:1];
+    [r setRenderPipelineState:sampled ? four_way : shape_way]; [r setVertexBuffer:sb offset:sf atIndex:0]; [r setVertexBytes:size length:8 atIndex:1]; [r setFragmentBuffer:sb offset:sf atIndex:0]; [r setFragmentBuffer:pb offset:pf atIndex:1]; [r setFragmentTexture:sheet atIndex:0]; [r setFragmentTexture:letters atIndex:1];
     for (k = i; k < end; k++) { if (p[k].source >= 0) [r setFragmentTexture:canvases[@(p[k].source)] atIndex:2]; if (p[k].count) [r drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4 instanceCount:p[k].count baseInstance:p[k].first]; }
     if (sampled) { [r setRenderPipelineState:mean_way]; [r drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3]; }
     [r endEncoding]; i = end;
   }
   return 0;
+} }
+void mac_read(uint32_t number, int x, int y, int w, int h, uint8_t *out, int plain) { @autoreleasepool {
+  id<MTLTexture> t = canvases[@(number)]; memset(out, 0, (size_t)w * h * 4); int l = MAX(0, x), up = MAX(0, y), r = MIN(x + w, (int)t.width), d = MIN(y + h, (int)t.height), wide = r - l, high = d - up; if (!t || wide <= 0 || high <= 0) return;
+  id<MTLBuffer> b = [gpu newBufferWithLength:(size_t)wide * high * 4 options:MTLResourceStorageModeShared]; id<MTLCommandBuffer> mine = opened(); id<MTLBlitCommandEncoder> k = [mine blitCommandEncoder];
+  [k copyFromTexture:t sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(l, up, 0) sourceSize:MTLSizeMake(wide, high, 1) toBuffer:b destinationOffset:0 destinationBytesPerRow:wide * 4 destinationBytesPerImage:(size_t)wide * high * 4]; [k endEncoding];
+  mac_commit(); [mine waitUntilCompleted]; int red = t.pixelFormat == MTLPixelFormatBGRA8Unorm ? 2 : 0;
+  for (int j = 0; j < high; j++) { const uint8_t *p = (const uint8_t *)b.contents + (size_t)j * wide * 4; uint8_t *q = out + ((size_t)(j + up - y) * w + l - x) * 4;
+    for (int i = 0; i < wide; i++, p += 4, q += 4) { uint8_t c[4] = {p[red], p[1], p[2 - red], p[3]}; if (plain && c[3] < 255) for (int n = 0; n < 3; n++) c[n] = c[3] ? MIN(255, (int)(c[n] * (255.f / c[3]) + .5f)) : 0; memcpy(q, c, 4); } }
+} }
+void mac_write(uint32_t number, int x, int y, int w, int h, const uint8_t *from, int row, int plain) { @autoreleasepool {
+  id<MTLTexture> t = canvases[@(number)]; if (!t || x < 0 || y < 0 || x + w > (int)t.width || y + h > (int)t.height) return; int red = t.pixelFormat == MTLPixelFormatBGRA8Unorm ? 2 : 0;
+  id<MTLBuffer> b = [gpu newBufferWithLength:(size_t)w * h * 4 options:MTLResourceStorageModeShared]; uint8_t *q = b.contents;
+  for (int j = 0; j < h; j++) { const uint8_t *p = from + (size_t)j * row; for (int i = 0; i < w; i++, p += 4, q += 4) { int a = p[3]; for (int n = 0; n < 3; n++) q[n == 1 ? 1 : n == 0 ? red : 2 - red] = plain && a < 255 ? (int)(p[n] * (a / 255.f) + .5f) : p[n]; q[3] = a; } }
+  id<MTLBlitCommandEncoder> k = [opened() blitCommandEncoder]; [k copyFromBuffer:b sourceOffset:0 sourceBytesPerRow:w * 4 sourceBytesPerImage:(size_t)w * h * 4 sourceSize:MTLSizeMake(w, h, 1) toTexture:t destinationSlice:0 destinationLevel:0 destinationOrigin:MTLOriginMake(x, y, 0)]; [k endEncoding];
 } }
 // A canvas becomes a frame of the video, or a picture in the folder.
 int mac_show(int64_t frame, uint32_t shown) { @autoreleasepool {

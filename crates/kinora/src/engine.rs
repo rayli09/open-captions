@@ -129,7 +129,7 @@ impl Style<'_> {
 /// What a shape reads, as draw.metal numbers it.
 #[derive(Clone, Copy)]
 enum Kind {
-    Rectangle, Path, EvenOdd, Letter, Picture,
+    Rectangle, Path, EvenOdd, Letter,
     /// A letter drawn as an outline: thinned like other letters, by the lightness of its colour.
     Outlined(u32),
     /// A letter from its distance field.
@@ -143,7 +143,7 @@ enum Kind {
 }
 
 impl Kind {
-    fn number(self) -> u32 { match self { Self::Rectangle => 0, Self::Path => 1, Self::EvenOdd => 2, Self::Letter => 3, Self::Picture => 4, Self::Outlined(light) => 5 + light, Self::Far => 13, Self::Oval => 14, Self::Frame => 15, Self::Turn => 16 } }
+    fn number(self) -> u32 { match self { Self::Rectangle => 0, Self::Path => 1, Self::EvenOdd => 2, Self::Letter => 3, Self::Outlined(light) => 5 + light, Self::Far => 13, Self::Oval => 14, Self::Frame => 15, Self::Turn => 16 } }
     fn fill(even_odd: bool) -> Self { if even_odd { Self::EvenOdd } else { Self::Path } }
 }
 
@@ -167,6 +167,10 @@ pub struct Engine {
     pub edges: Vec<f32>,
     pub shapes: Vec<f32>,
     pub passes: Vec<u32>,
+    /// Gradients and pictures, as draw.metal reads them.
+    pub paints: Vec<f32>,
+    /// Where each paint of this stretch begins, and the canvas it reads or -1.
+    known: Vec<(usize, i32)>,
     /// How much of the mask sheet's height is in use.
     pub used: f32,
     masks: Vec<Mask>,
@@ -206,6 +210,10 @@ impl Engine {
 
     fn shape(&mut self, style: Style, quad: Area, kind: Kind, own: Area, (dx, dy): (f32, f32), image: [f32; 10]) {
         if quad.is_empty() { return; }
+        let paint = match style.0[15] as usize {
+            0 => 0,
+            n => { let (at, source) = self.known[n - 1]; if source >= 0 && source != self.source { self.begin(0, 0, false, source); } at + 1 }
+        };
         let (s, i, bits) = (style.0, image, f32::from_bits);
         // The canvas's own edge cuts nothing: a rectangle that runs past it is not a thinner one.
         let (c, all) = (style.clip(), self.canvas);
@@ -220,7 +228,7 @@ impl Engine {
             cut[..3].copy_from_slice(&[m.dx, m.dy, f32::from(u8::from(m.even_odd))]);
         }
         self.shapes.extend(cuts);
-        self.shapes.extend([bits(style.masks().count() as u32), bits(1), 0., 0.]);
+        self.shapes.extend([bits(style.masks().count() as u32), bits(paint as u32), 0., 0.]);
         let last = self.passes.len() - 3;
         self.passes[last] += 1;
         let sampled = style.0[9] > 0. || matches!(kind, Kind::Path | Kind::EvenOdd) && !style.is_exact();
@@ -388,25 +396,6 @@ impl Engine {
         self.shape(style, quad, Kind::Rectangle, own, (0., 0.), [0.; 10]);
     }
 
-    fn image(&mut self, style: Style, g: &[f32]) {
-        let source = g[0] as i32;
-        if source != self.source { self.begin(0, 0, false, source); }
-        let (sx, sy, sw, sh, x, y, w, h, m, how) = (g[1], g[2], g[3], g[4], g[5], g[6], g[7], g[8], Matrix::at(&g[9..]), g[15] as u32);
-        let det = m.a * m.d - m.b * m.c;
-        if det == 0. || w == 0. || h == 0. { return; }
-        let own = bounds(&[0., x, y, 1., x + w, y, 1., x + w, y + h, 1., x, y + h], m);
-        // From the canvas back to where in the picture it is read.
-        let (u, v) = (sw / w, sh / h);
-        let (a, b, c, d) = (m.d / det * u, -m.b / det * v, -m.c / det * u, m.a / det * v);
-        let (e, f) = (sx - x * u - a * m.e - c * m.f, sy - y * v - b * m.e - d * m.f);
-        // WebGL's rows run upwards.
-        let up = how & 1 == 1;
-        let (b, d, f, top, foot) = if up { (-b, -d, g[16] - f, g[16] - sy - sh, g[16] - sy) } else { (b, d, f, sy, sy + sh) };
-        let before = self.shapes.len();
-        self.shape(style, self.reach(style, own), Kind::Picture, own, (0., 0.), [a, b, c, d, e, f, sx, top, sx + sw, foot]);
-        if self.shapes.len() > before { self.shapes[before + 50] = f32::from_bits(how >> 1); }
-    }
-
     /// One frame's list. What it makes is in edges, shapes and passes.
     pub fn read(&mut self, list: &[f32]) -> Result<(), mac::Failed> {
         if self.try_read(list)? { return Ok(()); }
@@ -424,6 +413,7 @@ impl Engine {
         self.shapes.clear();
         self.passes.clear();
         self.masks.clear();
+        self.paints.clear();
         (self.used, self.shelf) = (0., (0., 0.));
         while !list.is_empty() {
             let (one, rest) = list.split_at(list[1] as usize);
@@ -433,6 +423,7 @@ impl Engine {
                 1 => {
                     self.target = n[0] as u32;
                     self.masks.clear();
+                    self.known.clear();
                     self.canvas = Area { x0: 0., y0: 0., x1: n[1], y1: n[2] };
                     self.begin(0, 0, false, -1);
                 }
@@ -447,6 +438,7 @@ impl Engine {
                     if self.masks.len() <= id { self.masks.resize(id + 1, Mask::default()); }
                     self.masks[id] = mask;
                 }
+                13 => { self.known.push((self.paints.len(), n[1] as i32)); self.paints.extend_from_slice(n); }
                 _ => {
                     let (style, what) = (Style(&n[..HEAD]), &n[HEAD..]);
                     match code {
@@ -457,8 +449,7 @@ impl Engine {
                         9 => { let (pen, letters) = pen(what); self.glyphs(style, letters, Some(&pen))?; }
                         10 => self.oval(style, what),
                         11 => self.frame(style, what),
-                        12 => self.turn(style, what),
-                        _ => self.image(style, what),
+                        _ => self.turn(style, what),
                     }
                 }
             }
