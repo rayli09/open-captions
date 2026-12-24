@@ -158,6 +158,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [somebody-should](somebody-should.html) | A launch film for a thing with which people who cannot program make a small app: the name is written by its own rolling o, through which one goes in; eight questions a word at a time over things from very near, whose last word drips, runs over, hops, ripens or is forgotten; a planet that is a pea on the kitchen floor; two dozen round things with the name of the tool somebody made for each; "Somebody should fix that." until somebody did; every picture drawn from heights with one light; the page makes its own sound; needs no footage; no film made yet, sound not measured |
 | [spent-on-the-servers](spent-on-the-servers.html) | A launch film for cheap cloud storage, as the trailer of an epic: "BOXROOM, CLOUD STORAGE" over mountains at sunrise, "EVERY FILE" over the sea at night, "FOR EVER" over a planet, "FOR TWO EUROS"; then one step back, and the black bars are a card with a slot, the title stands on a sheet of film, and behind it are old invoices, cotton wool, a bin bag, a stapler and a tangerine; the light goes on, "This film cost 58 cents. The rest went on the servers.", the bill adds up, and in the last shot the planet has been lunch; one traced scene and one lamp for all of it; the page makes its own sound; needs no footage and a graphics card |
 | [you-slept-through-it](you-slept-through-it.html) | A launch film for an on-call agent: a bedside table at night, a phone on its stand, a glass of water, spectacles and the edge of a quilt that breathes; "If the site breaks tonight, Eiderdown gets up. You don't."; from 02:14 to 02:26 the phone says that the checkout is down, why, that it is mended, and that somebody has bought an umbrella, and each message throws a net of light through the water in its own colour; the snoring stops once; then the sun comes through the same glass, and you slept through the alarm too; glass, water and light are traced; needs no footage; the page makes its own sound |
+| [tuned-to-lena](tuned-to-lena.html) | A launch film for a radio that gets only the family: on the lit glass stand Lena, Tom, the twins, Aunt Bea and the dentist, set out by their kilometres from Grandma's armchair; she turns the knob through hiss and whistles ("I lost the tooth. It's in the soup."), and late in the evening, where no name stands, somebody breathes, and the name comes up: Ida, 3 days; the words are light behind the speaker cloth, smeared and doubled until she is on the station; the page makes its own sound, without a voice; needs no footage; no film made of this version, sound measured only in an older draft |
 
 ## Tricks to lift out
 
@@ -390,6 +391,9 @@ Small pieces that work in any design.
   `somebody-should`, `ring` and the paper in `FILM`.
 - Music that moves away: the same orchestra crosses from full width into a small loudspeaker while the camera
   steps back, and is switched off with the light: `spent-on-the-servers`, `near` and `far`.
+- Tuning a radio: a whistle for each station that sinks to nothing as one reaches it and rises on the other
+  side, over hiss and crackle, all sampled from the pointer: `tuned-to-lena`, `stage.score`, `curve` and
+  `world_`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -646,6 +650,9 @@ Small pieces that work in any design.
 - A name whose own letter is the pen, each letter being two small things before it is a letter:
   `somebody-should`, `named`, `FIRST` and `ICONS`.
 - An o pulled open into brackets round a line: `somebody-should`, `brackets` and `label`.
+- Words that are only as legible as the reception: one number, how far the pointer is from the station, doubles,
+  smears, tears and cuts any picture of words, while hiss, whistle and tuning eye follow from the same place of
+  the pointer: `tuned-to-lena`, `tuned` and `heard`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -1163,6 +1170,11 @@ Small pieces that work in any design.
   `you-slept-through-it`, `normal_`, `DENT` and `shake`.
 - Heavy pictures that never hold the graphics card: any draw, in rows or in points, goes in portions that are
   waited for and size themselves to 80 ms by the true clock: `you-slept-through-it`, `portions` and `strips`.
+- Words as light behind woven cloth, each voice with its own light there (rain, two that jostle, a breath):
+  `tuned-to-lena`, `woven`, `clothed` and `BEHIND`.
+- The lit dial of an old radio: print, pointer and painted board one behind another, met by one straight ray,
+  with shadows from the bulbs and a glass that is brighter at its edge: `tuned-to-lena`, `glass`, `dialled` and
+  `lamps`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
