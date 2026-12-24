@@ -69,6 +69,24 @@ const PAGE: &str = r##"<!doctype html><html lang=en><head><meta charset=utf-8><t
   setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<div id=letter role=dialog><h2>Join our letter</h2><form action=/send method=post><input type=email><button>Join</button></form></div>'), 1500);
 </script></body></html>"##;
 
+/// One long box: its parts overlap, a list of contents stays in view, and there is a stretch
+/// without a heading that is longer than one picture gets.
+const LONG: &str = r##"<!doctype html><html lang=en><head><meta charset=utf-8><title>Rope and tide</title>
+<meta name=viewport content="width=device-width"><meta property=og:site_name content="Kelp">
+<style>
+  body { margin: 0; font: 18px/1.5 Helvetica, sans-serif }
+  nav { position: sticky; top: 90px; width: 200px; float: left }
+  article { height: 1500px; margin-top: -100px; padding: 150px 260px 0 }
+  article:nth-of-type(1) { height: 1200px; margin-top: 0 }
+  .deep { height: 9000px; background: linear-gradient(#fff, #00f) }
+</style></head><body><main>
+<header style="height:60px"><a href=/start><svg width=90 height=30 viewBox="0 0 90 30"><title>Kelp</title><rect width=90 height=30 /></svg></a></header>
+<nav><h2>Contents</h2><p>Rope, Tide, Deep</p></nav>
+<article><footer style="height:200px">By Ida</footer><h2>Rope</h2><p>Three strands.</p></article>
+<article><h2>Tide</h2><p>Twice a day.</p></article>
+<article class=deep><h2>Deep</h2><p>Nine thousand down.</p></article>
+</main></body></html>"##;
+
 struct Site {
     address: SocketAddr,
     asked: Arc<Mutex<Vec<String>>>,
@@ -118,6 +136,7 @@ fn site(other: u16) -> Site {
                 log.lock().unwrap().push(path.clone());
                 let (status, kind, body) = match path.as_str() {
                     "/" => ("200 OK", "text/html", PAGE.replace("OTHER", &other.to_string()).into_bytes()),
+                    "/long" => ("200 OK", "text/html", LONG.as_bytes().to_vec()),
                     "/away" => {
                         let to = format!("HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:{other}/\r\nContent-Length: 0\r\n\r\n");
                         let _ = stream.write_all(to.as_bytes());
@@ -347,6 +366,34 @@ fn a_page_comes_apart_into_files_with_an_index() {
             );
         }
     }
+}
+
+#[test]
+fn a_long_page_is_there_to_its_end() {
+    let site = site(0);
+    let dir = folder("long");
+    let link = format!("http://{}/long", site.address);
+    let found = grab(&link, &dir.0, Reach::and(site.address)).unwrap();
+    for (layout, least) in [("wide/", 11_400), ("phone/", 11_400)] {
+        let parts: Vec<_> = found
+            .sections
+            .iter()
+            .filter(|s| s.file.starts_with(layout))
+            .collect();
+        let mut end = 0;
+        for part in &parts {
+            assert_eq!(part.place[1], end, "{}", part.file);
+            end += part.place[3];
+        }
+        assert_eq!(parts[0].heading.as_deref(), Some("Rope"));
+        assert!(end >= least, "{layout} ends at {end}");
+        let mut heads: Vec<&str> = parts.iter().filter_map(|s| s.heading.as_deref()).collect();
+        heads.dedup();
+        assert_eq!(heads, ["Rope", "Tide", "Deep"], "{layout}");
+    }
+    assert!(found.text.iter().all(|t| t.section.is_some()));
+    // It does not call itself a logo, but it has the site's name.
+    assert_eq!(found.logos.len(), 1);
 }
 
 #[test]

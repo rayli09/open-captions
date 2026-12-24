@@ -626,47 +626,45 @@ impl Web {
         let count: usize = self.ask("sections()")?;
         let mut sections: Vec<Section> = Vec::new();
         let mut small: Vec<RgbImage> = Vec::new();
-        for n in 0..count {
+        'page: for n in 0..count {
             let part: Part = self.ask(&format!("section({n})"))?;
             // It may grow or move once it is in view.
             let _: f64 = self.ask(&format!("go({})", part.y))?;
             let _: bool = self.ask("loaded(1000)")?;
             let part: Part = self.ask(&format!("section({n})"))?;
             let Extent { width, view, .. } = self.ask("extent()")?;
-            if part.y > view * VIEWS {
-                self.note(format!(
-                    "{}: the page goes on below {:.0} pixels, without pictures of its parts",
-                    layout.name, part.y
-                ));
-                break;
-            }
-            let height = part.height.min(view * 8.0);
-            if height < 2.0 {
-                continue;
-            }
-            // It may be gone by the time it is drawn.
-            let Some(picture) = self.stitch(part.y, height)? else {
-                continue;
-            };
             let called = part.heading.as_deref().map(slug).filter(|s| !s.is_empty());
             let called = called.or(part.id.as_deref().map(slug).filter(|s| !s.is_empty()));
-            let file = format!(
-                "{}/{:02}-{}.png",
-                layout.name,
-                sections.len() + 1,
-                called.unwrap_or(part.tag)
-            );
-            save(&picture, dir, &file)?;
-            let half = picture.width() / layout.scale;
-            let half = if layout.phone { half } else { half / 2 };
-            let tall = picture.height() as u64 * half as u64 / picture.width() as u64;
-            small.push(imageops::thumbnail(&picture, half, tall.max(1) as u32));
-            sections.push(Section {
-                file,
-                heading: part.heading,
-                id: part.id,
-                place: [0, part.y as i64, width as i64, height as i64],
-            });
+            let called = called.unwrap_or(part.tag);
+            // A very long one takes several pictures.
+            let (mut y, end) = (part.y, part.y + part.height);
+            while end - y >= 2.0 {
+                if y > view * VIEWS {
+                    self.note(format!(
+                        "{}: the page goes on below {y:.0} pixels, without pictures of its parts",
+                        layout.name
+                    ));
+                    break 'page;
+                }
+                let height = (end - y).min(view * 8.0);
+                // It may be gone by the time it is drawn.
+                let Some(picture) = self.stitch(y, height)? else {
+                    break;
+                };
+                let file = format!("{}/{:02}-{called}.png", layout.name, sections.len() + 1);
+                save(&picture, dir, &file)?;
+                let half = picture.width() / layout.scale;
+                let half = if layout.phone { half } else { half / 2 };
+                let tall = picture.height() as u64 * half as u64 / picture.width() as u64;
+                small.push(imageops::thumbnail(&picture, half, tall.max(1) as u32));
+                sections.push(Section {
+                    file,
+                    heading: part.heading.clone(),
+                    id: part.id.clone(),
+                    place: [0, y as i64, width as i64, height as i64],
+                });
+                y += height;
+            }
         }
         let _: Value = self.ask("bars(true) ?? null")?;
         let _: f64 = self.ask("go(0)")?;

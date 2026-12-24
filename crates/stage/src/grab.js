@@ -145,27 +145,43 @@
 
   // --- The parts of the page, from top to bottom ---
 
+  // The headings, without those of menus and lists of contents.
+  const titles = (from) => all("h1, h2, h3, h4, [role=heading]", from).filter((h) => shown(h) && clean(h.textContent) && !h.closest("nav, [role=navigation]"));
   let starts = [];
   function sections() {
-    const view = innerHeight, wide = innerWidth;
+    const view = innerHeight, wide = innerWidth, led = new Set(), tops = titles(document).map((h) => box(h)[1]);
     const kids = (el) => [...el.children].filter((kid) => {
       if (!shown(kid) || css(kid).position === "fixed") return false;
       const { width, height } = kid.getBoundingClientRect();
       return width > wide * .5 && height > 1;
     });
+    // Where boxes do not follow each other, a long part goes by its main headings, each with as
+    // much around it as is its own.
+    function headed(el) {
+      if (el.scrollHeight < view * 4) return [el];
+      const heads = titles(el).filter((h) => level(h) < 3), marks = [...heads, ...all("footer", el)];
+      const own = marks.map((mark) => {
+        let up = mark;
+        while (up.parentElement !== el && !marks.some((other) => other !== mark && up.parentElement.contains(other))) up = up.parentElement;
+        return up;
+      });
+      const down = own.filter((part) => !/sticky|fixed/.test(css(part).position)).sort((a, b) => box(a)[1] - box(b)[1]);
+      down.forEach((part) => led.add(part));
+      return [el, ...down];
+    }
     // Boxes that follow each other downwards and fill most of what is around them.
     function parts(el) {
       const tall = el.scrollHeight, found = kids(el).map((kid) => [kid, box(kid)]).sort((a, b) => a[1][1] - b[1][1]);
       if (found.length === 1 && found[0][1][3] > tall * .8) return parts(found[0][0]);
       const whole = el.matches("section, article, header, footer, [role=region]") && !el.querySelector("section, article");
-      if (found.length < 2 || tall < view * (whole ? 4 : 1.4)) return [el];
+      if (found.length < 2 || tall < view * (whole ? 4 : 1.4)) return headed(el);
       let end = -Infinity, sum = 0;
       for (const [, [, y, , h]] of found) {
-        if (y < end - 40) return [el];
+        if (y < end - 40) return headed(el);
         end = y + h;
         sum += h;
       }
-      return sum > tall * .6 ? found.flatMap(([kid]) => parts(kid)) : [el];
+      return sum > tall * .6 ? found.flatMap(([kid]) => parts(kid)) : headed(el);
     }
     const top = whole() ? document.body : scroller();
     const found = parts(top).filter((el) => el.getBoundingClientRect().height > 1);
@@ -176,6 +192,8 @@
       const [, at, , height] = box(el);
       if (starts.length && at + height - y < 160) continue;
       if (starts.length && at - y < 160) continue;
+      // What stands above a heading belongs to it, a bar at the top of the page too.
+      if ((starts.length === 1 || led.has(el)) && at - y < view && !tops.some((top) => top >= y && top < at)) continue;
       starts.push(el);
       y = starts.length === 1 ? 0 : at;
     }
@@ -185,7 +203,7 @@
   function section(n) {
     const at = (n) => n === 0 ? 0 : n < starts.length ? box(starts[n])[1] : scroller().scrollHeight;
     const y = at(n), height = Math.max(0, at(n + 1) - y), el = starts[n];
-    const heads = all("h1, h2, h3, h4, [role=heading]").filter((h) => shown(h) && clean(h.textContent)).map((h) => [h, box(h)[1]]);
+    const heads = titles(document).map((h) => [h, box(h)[1]]);
     const head = heads.filter(([, top]) => top >= y - 2 && top < y + height).sort((a, b) => level(a[0]) - level(b[0]) || a[1] - b[1])[0];
     return { y, height, heading: head ? text(head[0]).slice(0, 200) : null, id: el.id || null, tag: /^(div|main|span)$/.test(el.localName) ? "part" : el.localName };
   }
@@ -293,7 +311,9 @@
     if (!el.closest("header, nav, footer, [role=banner]") && box(el)[1] > 200) return null;
     const where = el.closest("footer") ? "footer" : "header";
     if (home(el)) return `in the ${where}, links to the start page`;
-    return /\blogo|logo\b/i.test(hints(el)) ? `in the ${where}, called a logo by the page` : null;
+    if (/\blogo|logo\b/i.test(hints(el))) return `in the ${where}, called a logo by the page`;
+    const site = [document.querySelector("meta[property='og:site_name']")?.content, location.hostname.split(".").at(-2)];
+    return site.some((name) => name && clean(name).toLowerCase() === label(el).toLowerCase()) ? `in the ${where}, has the site's name` : null;
   }
   function pictures() {
     const found = [];
