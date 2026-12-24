@@ -120,6 +120,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [behind-the-cursor](behind-the-cursor.html) | A launch film for a clipboard: what the cursor copies gets up, shakes itself and walks after her, each in its own way (a web address crawls, a colour rolls over its corners, a plate goes on its fork and knife, "Supper" on its two p's), then all of them in line across an empty frame; on an empty page they hop into place and are an invitation, and the number at the cursor still says 1: the search for lasagne delivery; a loop with no seam; square; the page makes its own sound; needs no footage |
 | [totality](totality.html) | A launch film for a dark mode, given out as an eclipse: a garden planner lies under a tree, today's list says that it gets dark in here at 14:06, all the spots of sun on the page turn into crescents, the hens on the plan walk home, and the round box of the task is ticked by the moon, which stays; the page makes its own sound; needs no footage |
 | [fast-from-here](fast-from-here.html) | A launch film for a router for AI models: a block of cast concrete in a red court reads FAST, under "Engineering wants the AI model that is"; a quarter round it the same block reads CHEAP, under "Finance wants the AI model that is"; in the evening two lamps throw both words on the two walls at once, and in the morning Legal has seen it from above and asks what it is; real geometry, checked by the page; needs no footage; the page makes its own sound |
+| [made-to-measure](made-to-measure.html) | A launch film for software cut for one team: off the peg it comes in two sizes, small business and enterprise, and Dora and Finn have four kayaks and a swan, so their tool is chalked, pinned, cut, basted, let out by two columns nobody else needs, ironed, and then used, still cloth; at the end the label in the collar gives the size as a name; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -259,6 +260,8 @@ Small pieces that work in any design.
   space a line evenly: `behind-the-cursor`, `go`, `gone`, `air`.
 - A way of walking for each thing, with feet that stay where they are put: a square over its corners, a table by
   its edges, two letters for legs, a caterpillar: `behind-the-cursor`, `DRAW`, `feet`.
+- Each part of an open shutter is drawn half a pixel off, so motion blur smooths every edge of a shader for
+  nothing: `made-to-measure`, `nudge` in `paint`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -713,6 +716,12 @@ Small pieces that work in any design.
   `LIT`.
 - Concrete that keeps the boards it was poured between, with fins, air holes, rain and a red foot, and troweled
   plaster beside it that colours its shade: `fast-from-here`, `poured`, `render` and `ground`.
+- Heavy twill, thin shirting and woven labels from the rule by which their threads cross, with letters sampled
+  once for each crossing, so that type is really woven: `made-to-measure`, `twill`, `plain` and `label`; chalk
+  that stays on the ridges and letters sewn in slanting threads: the shader's `main` in `CLOTH`.
+- Stitches that go through the cloth by themselves: each is an arch of yarn that starts and ends below the
+  surface, leaves a dimple where it goes in, and is loose until the thread has been pulled on:
+  `made-to-measure`, `stitch`, `seam` and `DIMPLES`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
