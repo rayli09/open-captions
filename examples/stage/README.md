@@ -156,6 +156,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [everything-but-the-bird](everything-but-the-bird.html) | A launch film for headphones with a dial for the street: the street lies there as a green carpet in which every thread is as long as its place is loud, the drill a forest of needles, the tram a cliff with windows, the neighbour's opinion a volcano; the dial clicks, and one source after the other sinks into the pile with its name and its decibels, the neighbour comes up once more, and then only a robin stands there, 44, which was behind the tram the whole time; its song runs through the wool in rings, a second one answers from far off; "Bird not included."; needs no footage; the page makes its own sound |
 | [nobody-came](nobody-came.html) | A launch film for a calendar that cancels meetings nobody comes to: six note-taking machines, a pen, a felt speaker, a white bell, a telephone, a tape recorder and a microphone on a mug, hold the Tuesday sync at a red lacquer table, take notes, are on mute and send round a summary of the summaries, until the smallest asks "Is anybody here?"; six times "No.", and six people get 45 minutes back, every Tuesday; the lamps go out because nothing moved, and through the window are six mugs on a mossy wall in the sun, a football, and the shadows of people one never sees, one of whom jumps; an example of captions for several speakers; needs no footage; the page makes its own sound |
 | [somebody-should](somebody-should.html) | A launch film for a thing with which people who cannot program make a small app: the name is written by its own rolling o, through which one goes in; eight questions a word at a time over things from very near, whose last word drips, runs over, hops, ripens or is forgotten; a planet that is a pea on the kitchen floor; two dozen round things with the name of the tool somebody made for each; "Somebody should fix that." until somebody did; every picture drawn from heights with one light; the page makes its own sound; needs no footage; no film made yet, sound not measured |
+| [spent-on-the-servers](spent-on-the-servers.html) | A launch film for cheap cloud storage, as the trailer of an epic: "BOXROOM, CLOUD STORAGE" over mountains at sunrise, "EVERY FILE" over the sea at night, "FOR EVER" over a planet, "FOR TWO EUROS"; then one step back, and the black bars are a card with a slot, the title stands on a sheet of film, and behind it are old invoices, cotton wool, a bin bag, a stapler and a tangerine; the light goes on, "This film cost 58 cents. The rest went on the servers.", the bill adds up, and in the last shot the planet has been lunch; one traced scene and one lamp for all of it; the page makes its own sound; needs no footage and a graphics card |
 
 ## Tricks to lift out
 
@@ -386,6 +387,8 @@ Small pieces that work in any design.
   change together: `somebody-should`, `ASKED` and `plan`.
 - A way in through a letter, with edges that bend and blur, and the first word already standing there:
   `somebody-should`, `ring` and the paper in `FILM`.
+- Music that moves away: the same orchestra crosses from full width into a small loudspeaker while the camera
+  steps back, and is switched off with the light: `spent-on-the-servers`, `near` and `far`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -476,6 +479,9 @@ Small pieces that work in any design.
 - A camera that travels over print and shadow blinks more than three times a second in `check`. Keep the carried
   thing still in the picture, open the lens as it rises, and let a small cloud take the window's bars away for
   the journey: `kept-like-flowers`, `VIEW`, `lensAt`, `cloud`.
+- Black bars that turn out to be a card with a slot: slot, distance and lens are chosen so that it fits the
+  frame exactly, and a shifted lens keeps the horizon low without tilting: `spent-on-the-servers`, `shift`,
+  `glass` and `shot`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -1142,6 +1148,11 @@ Small pieces that work in any design.
 - Bubbles with a thin skin and a window in each: `somebody-should`, `bubbles`.
 - One tone curve, one grain, one glow over pictures, paper and words, so that drawings of all kinds look like
   one roll of film: `somebody-should`, `FILM`.
+- Crumpled paper: nets of uneven triangles at four sizes added up, so that it is flat bits meeting in creases;
+  lit from behind and in mist the same sheets are a mountain range: `spent-on-the-servers`, `crease` and
+  `paper`, which walks a ray through eight sheets at once.
+- Clouds that are cotton wool: five soft lumps with noise, each lit through itself, and the threads it hangs on:
+  `spent-on-the-servers`, `wool` and `clouds`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
