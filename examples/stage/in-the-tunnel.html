@@ -11,7 +11,7 @@
   answer is worth reading by itself. And the camera is the one who sits there: out of the window, down to the phone, up at
   the black pane, back, out again. It moves only when a person would look up.
   Change first: `ASKED`, `ANSWER` and `MESSAGE` (words and times), `BARS`, `IN` and `OUT` (the tunnel), `TYPE`; then `SPEED`, from
-  which wires, lamps and rail joints all take their times; then `LOOKS`, where we look.
+  which wires, lamps and rail joints all take their times; then `LOOKS`, where we look. The light of the room (`EXPOSE`, and the keys in `stage.draw`) is in plain seconds, too: move it with the tunnel.
   Craft: two pictures make one. `LAND` draws what is outside, layer by layer at true distances (wires at 19 m, houses at 135, hills
   at 1.5, 3.6 and 9 km), each smeared by as far as the train goes in one exposure, worked out and not sampled. It draws it twice: once as the
   eye sees it, for the window, and once as a small map of all directions, and that map is what lights the room, so the table
@@ -24,8 +24,8 @@
   more than glass does; the lamps come slowly, one in 1.3 seconds, for the sake of eyes.
   `oc check` finds the phone's words faint as they arrive, while the camera moves and once we look up: they are read in the close shots. It finds
   the second line of both titles at 3.1 to 3.3, where a bright cloud passes behind it: large letters, and the cloud moves on.
-  Invented: Stowaway, Ada, Saltby Sands, the Coast Line, the book. No footage. 1920x1080, 26 s, 30 a second, no shutter needed (every ray has
-  its own moment): oc stage DIR (no clip) with that size, length 26. Fonts of macOS: Gill Sans, Iowan Old Style; IBM Plex Mono (OFL) for one number on the ticket.
+  Invented: Stowaway, Ada, Saltby Sands, the Coast Line, the book. No footage. 1920x1080, 27.5 s, 30 a second, no shutter needed (every ray has
+  its own moment): oc stage DIR (no clip) with that size, length 27.5. Fonts of macOS: Gill Sans, Iowan Old Style; IBM Plex Mono (OFL) for one number on the ticket.
   After "Haiku 5.5" by Anthropic, which is small and quick and shows the work instead of praising it, and the film for the radio Ato, for a
   real, warm place with one orange thing in it. The train, the tunnel, the advice and the message are this page's own.
 -->
@@ -246,7 +246,7 @@
   });
   const ticket = paint2d(1024, 680, (g, w, h) => {
     g.fillStyle = "#e9dcbd"; g.fillRect(0, 0, w, h); g.fillStyle = "#d9742c"; g.fillRect(0, 0, w, 118); g.fillStyle = "#e9dcbd"; g.font = "600 66px 'Gill Sans'"; spaced(g, "COAST LINE", 48, 82, 8);
-    g.fillStyle = "#2a2622"; g.font = "400 44px 'Gill Sans'"; g.fillText("Single, second class", 48, 200); g.font = "600 104px 'Gill Sans'"; g.fillText("Saltby Sands", 48, 330); g.font = "400 44px 'Gill Sans'"; g.fillText("23 NOV    dep. 16.05    £ 9.40", 48, 420);
+    g.fillStyle = "#2a2622"; g.font = "400 44px 'Gill Sans'"; g.fillText("Single, second class", 48, 200); g.font = "600 104px 'Gill Sans'"; g.fillText("Saltby Sands", 48, 330); g.font = "400 44px 'Gill Sans'"; g.fillText("12 OCT    dep. 16.05    £ 9.40", 48, 420);
     g.fillRect(48, 470, w - 96, 3); g.font = "400 44px 'IBM Plex Mono'"; g.fillText("No. 0 4 1 7 2", 48, 560); for (let i = 0; i < 46; i++) if ((i * 7919) % 5 > 1) g.fillRect(560 + i * 9, 510, 3 + (i * 31) % 5, 110);
   });
   const plate = paint2d(1400, 160, (g, w, h) => { g.fillStyle = "#e8e2d2"; g.fillRect(0, 0, w, h); g.strokeStyle = "#2c2a28"; g.lineWidth = 5; g.strokeRect(16, 16, w - 32, h - 32); g.fillStyle = "#2c2a28"; g.textAlign = "center"; g.font = "600 74px 'Gill Sans'"; spaced(g, "PLEASE DO NOT LEAN OUT", w / 2, 106, 14); });
@@ -337,7 +337,7 @@
         vec3 c = o - GC; float A = dot(d.xz, d.xz), B = dot(c.xz, d.xz);
         for (int i = 0; i < 2; i++) { float r = i == 0 ? GR : GI, D = B * B - A * (dot(c.xz, c.xz) - r * r); if (D < 0.) continue; D = sqrt(D); for (int j = 0; j < 2; j++) { f = (-B + (j == 0 ? -D : D)) / A; if (f < 2e-5 || f > hit.far) continue; p = c + d * f; if (p.y < (i == 0 ? .0003 : GB) || p.y > GT) continue; hit = Hit(f, vec3(p.xz / r, 0).xzy, GLASS, p); } }
         for (int i = 0; i < 4; i++) { float y = i == 0 ? .0003 : i == 1 ? GB : i == 2 ? GW : GT; f = (y - c.y) / d.y; if (f < 2e-5 || f > hit.far) continue; p = c + d * f; float r = length(p.xz); if (r > GR || (i > 0 && i < 3 && r > GI) || (i == 3 && r < GI)) continue; vec3 n = vec3(0, 1, 0);
-          if (i == 2) { float w = 1. - smoothstep(.0, .004, GI - r) * .0, k = cos(r * 900. - time * 55.) * .010 + cos(r * 520. - time * 31.) * .008; n = normalize(vec3(p.xz / max(r, 1e-4) * (k - .55 * smoothstep(.0035, 0., GI - r)), 1.).xzy); }
+          if (i == 2) { float k = cos(r * 900. - time * 55.) * .010 + cos(r * 520. - time * 31.) * .008; n = normalize(vec3(p.xz / max(r, 1e-4) * (k - .55 * smoothstep(.0035, 0., GI - r)), 1.).xzy); }
           if (i == 3) n = normalize(vec3(p.xz / r * (r - (GR + GI) * .5) / (GR - GI) * 2.4, 1.).xzy); if (i == 1) n = normalize(vec3(p.xz * 7., 1.).xzy); hit = Hit(f, n, GLASS, p); }
       }
       // The curtain: walk through the slab it hangs in.
@@ -509,7 +509,7 @@
   const GLASS = { eye: [.045, .345, .735], to: [.045, .065, 0], wide: 38, far: .62, lens: .0022 };
   const near = (a, k) => ({ ...a, eye: mix(a.eye, a.to, k), far: a.far - k * Math.hypot(...a.eye.map((x, i) => x - a.to[i])) });
   // Quick moves: a slow one lets the phone, the sill, the sea and the reeds pass as four separate flashes in a second.
-  const LOOKS = [[0, OUTWARD], [3.3, near(OUTWARD, .035)], [4.35, DOWN, soft], [10.7, near(DOWN, .02)], [11.6, GLASS, soft], [13.6, near(GLASS, .03)], [14.5, near(DOWN, .02), soft], [21.0, near(DOWN, .05)], [22.0, OUTWARD, soft], [26.2, near(OUTWARD, .03)]];
+  const LOOKS = [[0, OUTWARD], [3.3, near(OUTWARD, .035)], [4.35, DOWN, soft], [10.7, near(DOWN, .02)], [11.6, GLASS, soft], [13.6, near(GLASS, .03)], [14.5, near(DOWN, .02), soft], [21.0, near(DOWN, .05)], [22.0, OUTWARD, soft], [27.7, near(OUTWARD, .04)]];
   const EXPOSE = [[0, .84], [3.4, .84], [4.4, 1.35], [8.4, 1.4], [9.8, 1.75], [17.65, 1.75], [17.85, 2.5], [19.3, 1.05], [21.0, 1.05], [22.3, .74], [26, .74]];
   function camera(t) {
     const a = stage.keys(t, LOOKS), far = stage.keys(t - .12, LOOKS).far, s = way(t);
