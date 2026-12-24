@@ -2,14 +2,14 @@
 
 For rebuilding a reference that was shot on camera, or giving something drawn by
 code the texture of a real thing. The worked example is
-[`one-horizon`](../examples/stage/one-horizon.html): 24 materials, no footage. Names
+[`one-horizon`](../examples/stage/one-horizon.html): 14 worlds, no footage. Names
 in `code` below are functions in it; copy and change them. For paper, for words over
 real footage and for flat, graphic looks the evidence is different: see
 [Other looks](#other-looks).
 
 ![Three materials before and after, same shapes and same timing](assets/realistic-detail.jpg)
 
-Left is the first try, right the second. The shapes, words and timing were already
+These are from an early version of that page. Left is the first try, right the second. The shapes, words and timing were already
 right on the left. What was missing was **evidence**: that light fell on it, that time
 wore it, and that a camera saw it. Those are three separate layers of work.
 
@@ -51,8 +51,8 @@ material gets the later two for free.
 change of tone across the frame, the thing it is made of (cells, rings, threads), and
 fine tooth close to the pixel. Then break it: vary each part by its own number
 (`hash(id)`), bend the outline, and lay stains and wear over the top. Things made of
-units should be coloured by the unit: `brocade` picks its colour once per thread
-crossing, so the leaves have woven edges.
+units should be coloured by the unit: pick the colour of a woven leaf once per thread
+crossing, and it has woven edges.
 
 **Light.** One lamp, low and to the side: `sun` near `[-.75, -.55, .42]`. A lamp
 overhead flattens everything. Cast shadows and hollows do more than highlights. Work in
@@ -76,7 +76,7 @@ linear light. Things that shine, or are lit from behind (sky, scan, glass slide)
 
 Get all shots roughly right before polishing any. Draw them on one sheet (`oc see
 --at` with one moment per shot, `--columns 2`), judge each beside the reference, change
-everything on the list, draw again. `one-horizon` took four rounds. Write down what
+everything on the list, draw again. `one-horizon` took four rounds, and was later built anew. Write down what
 each picture looks like to someone who was not told: if the leaf reads as gravel, it is
 gravel.
 
@@ -86,12 +86,18 @@ These were the real mistakes, and what fixed them:
 |---|---|---|
 | Leaf like gravel | Every cell as tall as the whole leaf's swell | Low cells (`high` 24 → 3), tall broad swell (16 → 40), so the veins lead |
 | Gills like a black grille | Grooves so deep that no light got in | Shallower (105 → 38), lamp a little higher |
-| Brain and glaze like cracked mud | Cell edges used for something that folds | `maze`: channels of an even width |
-| Plant tissue like broken glass | Cells with straight sides and sharp corners | `foam`: the same cells, corners filled |
+| Brain and glaze like cracked mud | Cell edges used for something that folds | Channels of an even width: the level lines of one noise |
+| Plant tissue like broken glass | Cells with straight sides and sharp corners | The same cells, corners filled |
 | Woven flowers like blobs | Noise cut at a level, hoping for a motif | Draw the motif, then sample it thread by thread |
-| Stains like pixels | `hash(floor(p))` used as a speck | `grit`: round, many sizes |
+| Stains like pixels | `hash(floor(p))` used as a speck | Round specks of many sizes |
 | Feathers like a toy | Units too big | Count them in the reference, match the count |
 | Same specks on every paper | Same noise at the same place | A different offset per material (`SEED`) |
+| Felt, blueprint, cut paper: a texture filling a shape | It has a surface, but no place, no air and nothing happening | Give the world a far ground and a near one, and one small thing that is alive in it (`life`): a fox, an ant, a needle |
+| Snow like sea, hills like clouds | Noise laid on the screen | Lay it on the ground and look along it: `ground` |
+| Pond life like a diagram | Lit outlines on a flat colour | Light only what differs from the empty water: `field` |
+| Animal like clip art | Lit from the front, with an even outline and feet that skate | Put it against the light, nearly black with a bright edge that hair breaks; a foot stands still while the body passes over it: `fox`, `ant`, `gait` |
+| Eye like a curtain | A thin ring of iris round a pupil as wide as the frame: no eye is built so | Go nearer, until the iris fills the picture |
+| Blurred garden in squares | Noise that large shows its grid | Soft rounds laid over each other: `garden` |
 | Neon poster | Pure colours | Desaturate in `film`, not one by one |
 | Cut-outs that read as crosses, then as the letter H | Random shapes mean things | Look at what they say, change the shape |
 | Words lost in fur, on stripes, behind beads | Detail grew where the words stand | Shorter, darker hair; dark ink; small beads near the words |
@@ -145,14 +151,17 @@ picture, and light only where the word's own light would fall.
   two channels, and reads them back with `texelFetch`, as blending the two is wrong.
 - A browser keeps only a few WebGL contexts alive. Hand each back with
   `WEBGL_lose_context` before making the next.
+- A 2D canvas reaches a shader with its colour already multiplied by its alpha. Divide
+  before turning it into light (`over.rgb / over.a`), or soft edges and shadows go dark.
+- `filter = "blur()"` on a canvas that is mirrored (a negative scale) draws nothing.
 - The shaders sit in JavaScript template strings: a backtick in a shader comment ends
   the string and the page goes black. `see` prints the error.
 
 ## The limit
 
-Code gets close on things with a clear build: wood, clay, cloth, paper, leaves. It
-stays visibly drawn on soft, organic or optical things: the brain scan and the blue
-glaze are the weakest here. When a reference uses real photographs and the match must
+Code gets closest where light and noise do the work: a horizon, snow, embers, a disc, a
+lit dial, the moon, a screen. Cloth, glaze and cut paper that fill the frame give
+themselves away. When a reference uses real photographs and the match must
 be exact, use photographs licensed for it. Cut them to the same shape and give them to
 `film` as `lit`, skipping the first two passes, so that they share one lens, one tone and
 one grain with everything else. (Not tried here yet.)

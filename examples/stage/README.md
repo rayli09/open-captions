@@ -36,7 +36,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [guides-and-handles](guides-and-handles.html) | Letters drafted with guides and handles over a frame that is being edited |
 | [voice-weight](voice-weight.html) | Loudness and pitch set each letter's weight, height and place; upright video |
 | [out-of-the-sea](out-of-the-sea.html) | Letters rise behind the horizon and light the water; the clip is one still photo |
-| [one-horizon](one-horizon.html) | One curve holds still while the world under it changes at every cut; needs no footage |
+| [one-horizon](one-horizon.html) | One curve holds still while the world changes at every cut, from a cell to a planet, with something small alive in most; the page makes its own sound; needs no footage |
 | [kaleidoscope](kaleidoscope.html) | Words unfold between mirrors over petals and scales; needs no footage |
 | [log-of-a-film](log-of-a-film.html) | A drawn film that holds itself is unrolled into tiles, tilted and rolled up into a spiral, as a lesson in maths; needs no footage |
 | [every-circle](every-circle.html) | Sixteen round things swap round one black pupil that never moves; needs no footage |
@@ -202,7 +202,7 @@ Small pieces that work in any design.
   its last frame: `racing-clock`, `minutesLeft`.
 - Hard cuts a few frames apart, with words that never move: `archive-flicker`, `CUTS`.
 - A camera still whipping at the cut, smeared inside the same exposure: `after-midnight`, `whip`.
-- A cut every quarter second that nobody tires of, because one line never moves:
+- Fourteen worlds in fourteen seconds that nobody tires of, because one line never moves:
   `one-horizon`, `CUTS`.
 - Swap everything but the middle: a ring closes in and stops at the pupil they all share:
   `every-circle`, `pair`.
@@ -498,7 +498,7 @@ Small pieces that work in any design.
 - Capitals printed twice and slipped, with scratches through them: `the-next-word`, `caps`.
 - Captions that break themselves where a sentence breathes, from the words alone, hardly ever after
   "the" and with two even lines: `footnotes`, `cut` and `lines`.
-- Words that sit on a curve and swell slowly through the cuts: `one-horizon`, `curved`.
+- Words that sit on a curve, letter by letter: `one-horizon`, `curved`.
 - Words folded by mirrors that open until they can be read: `kaleidoscope`, `fold` and `pane`.
 - Text and formulas written letter by letter, outline first and then ink: `log-of-a-film`, `write`.
 - Letters that lie on the land while the camera moves, or float just above it with a shadow so that they
@@ -698,8 +698,8 @@ Small pieces that work in any design.
   thin focus and soft shadows from 22 rays a point: `the-next-word`, `shoot`.
 - A film negative after the drawing: tone, words burnt in, the picture printed darker around
   them, scratches that drag a word upwards: `the-next-word`, `develop`.
-- Two dozen materials drawn by code alone, from lace and fur to blueprint and bone:
-  `one-horizon`, `WORLDS`.
+- Worlds drawn by code alone that pass for photographs, from snow and embers to the moon:
+  `one-horizon`, `WORLDS`; and what lives in them, on the same film: `life` and `put`.
 - Make a flat drawing look photographed: give it bumps, then let one low lamp cast
   the shadows: `one-horizon`, `photo`.
 - Shoot the whole frame, words too, on film: shallow focus, red glow round the
