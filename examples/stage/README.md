@@ -108,6 +108,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [mind-the-gap](mind-the-gap.html) | A family as a metro map in enamel: lines are people, stations are what happened, the captions are the loudspeaker's, and the child's line turns out to be the stitch between two parted parents; the page makes its own sound; needs no footage |
 | [the-rest-is-a-drawing](the-rest-is-a-drawing.html) | An app doing one job for somebody who needs a ladder, and only what one looks at is finished: the rest of its five screens is a pencil sketch, notes and arrows too, and colour, type and glass fill in stroke by stroke where the camera looks; for a product before there is a product; needs no footage; the page makes its own sound |
 | [open-at-nine](open-at-nine.html) | The window of a clockmaker, where nineteen stopped clocks are each right twice a day, and the camera is there when they are; needs no footage |
+| [blue-and-yellow](blue-and-yellow.html) | A launch film for a colour tool: on a screen, blue dragged over yellow is grey, #808080; the same two bars again in wet paint under a knife, and the last word of the sentence is another one; then a slider, a painting whose grass turns green, and a paint maker's chart in which grey is discontinued; the mixing is worked out as paint does it, and the page stops if its claim is not so; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -230,6 +231,8 @@ Small pieces that work in any design.
 - The teeth of the key are the tune, and the copy has one note wrong: `one-lamp`, `CUTS`.
 - Let the hour run fast between the stops and stand still at each, and take sun, lamps and sound
   from that one hour: `open-at-nine`, `STOPS` and `hour`.
+- A stroke that grows under a knife with no state between frames: the board is kept before and after, with the
+  moment each point was laid: `blue-and-yellow`, `freeze`, `here` and `moves` (the shutter, inside the shader).
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -615,6 +618,11 @@ Small pieces that work in any design.
 - Brushed paint that has come off along the edges, down to primer and wood: `one-thing-leads`, `brushed` and
   `chip`. Print on card, with dots from a stiff brush and a cut edge that turns over: `pop-up-book`, `dots`
   and `lean`. A pen that leaves its dent in the next leaf: `your-turn`, `before`.
+- Wet paint that is laid and not painted: a stroke is some hundred lanes with a load each, which scrape up what
+  lies there, stir it in and leave some, so streaks and the green that trails on after the blue come by
+  themselves: `blue-and-yellow`, `lay`; light, shadows and a window mirrored in the wet: `LIT`, `room`.
+- Two colours mixed as paint mixes, from 16 bands of light, the same in the shader and in the figures shown:
+  `blue-and-yellow`, `paint`, `mixed` and `body`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
