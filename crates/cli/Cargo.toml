@@ -10,7 +10,7 @@ name = "oc"
 path = "src/main.rs"
 
 [dependencies]
-clap = { version = "4", features = ["derive", "env"] }
+clap = { version = "4", features = ["derive"] }
 open-captions-core = { path = "../core" }
 open-captions-stage = { path = "../stage" }
 serde_json = "1"

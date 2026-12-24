@@ -52,8 +52,8 @@ enum Commands {
         /// Write the video slowly, a little closer to the picture
         #[arg(long)]
         best: bool,
-        /// Render on another Mac, as `render` does
-        #[arg(long, value_name = "HOST", env = "OPEN_CAPTIONS_ON")]
+        /// The only Mac to render on, as `render --on` has it
+        #[arg(long, value_name = "HOST")]
         on: Option<String>,
     },
 }

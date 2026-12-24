@@ -86,8 +86,9 @@ Cutting comes first: `oc cut cut.json clip.mp4` trims, reorders and joins clips 
 short list, slower or faster and with dissolves where you want them, and moves the word times
 along. Music and sound effects go in the page, timed like everything else.
 
-Have a second Mac? `oc render shot out.mp4 --on HOST` does the work there. It needs `ffmpeg` and
-an ssh login without a password; `oc` sends the rest, your fonts included. `check` takes `--on` too.
+Have a second Mac? Set `OPEN_CAPTIONS_ON=HOST`, and `render`, `burn` and `check` go to whichever of
+the two has room first. It needs `ffmpeg` and an ssh login without a password; `oc` sends the rest,
+your fonts included. `--on HOST` uses that Mac alone, `--on ''` only this one.
 
 `matte` needs a Mac. There are more tools for finding faces and free space,
 following the camera and matching a reference: see `oc --help`.

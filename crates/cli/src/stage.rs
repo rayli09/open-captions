@@ -286,7 +286,7 @@ pub enum Tools {
         /// Seconds between measurements
         #[arg(long, default_value_t = 0.2)]
         every: f64,
-        /// Measure on another Mac, as `render --on` does, in one line with the renders there
+        /// The only Mac to measure on, as `render --on` has it
         #[arg(long, value_name = "HOST")]
         on: Option<String>,
     },
@@ -372,9 +372,10 @@ pub enum Tools {
         /// dark, which goes otherwise
         #[arg(long)]
         best: bool,
-        /// Render on another Mac that ssh reaches without a password. It needs
-        /// ffmpeg; the rest is sent. '' renders here
-        #[arg(long, value_name = "HOST", env = "OPEN_CAPTIONS_ON")]
+        /// The only Mac to render on: one that ssh reaches without a password, or '' for this
+        /// one. It needs ffmpeg; the rest is sent. Without this, work goes to the first with
+        /// room, this one or the one OPEN_CAPTIONS_ON names
+        #[arg(long, value_name = "HOST")]
         on: Option<String>,
     },
 }
@@ -752,12 +753,19 @@ pub fn run(tool: Tools) -> Result<(), String> {
             dir,
             page,
             every,
-            on: Some(host),
+            on,
         } => {
+            // Nobody waits in line to hear that there is no such thing.
+            if !dir.is_file() {
+                Stage::open(&dir)?;
+            }
             let options = [format!("--page={page}"), format!("--every={every}")];
-            away::check(&host, &Stage::open(&dir)?, &options)
+            away::share(
+                on.as_deref(),
+                || measure(&dir, &page, every),
+                |host| away::check(host, &dir, &options),
+            )
         }
-        Tools::Check { dir, page, every, .. } => measure(&dir, &page, every),
         Tools::Play {
             dir,
             page,
@@ -978,25 +986,36 @@ fn render(
         println!("{}", out.display());
         return Ok(());
     }
-    if let Some(host) = on.filter(|host| !host.is_empty()) {
-        let mut options = vec![
-            format!("--page={}", look.page),
-            format!("--shutter={}", look.shutter),
-            format!("--samples={}", look.samples),
-        ];
-        options.extend(best.then(|| "--best".to_string()));
-        options.push(format!("--from={}", part.from));
-        options.extend(part.length.map(|long| format!("--for={long}")));
-        away::render(host, &stage, out, &options)?;
-        println!("{}", out.display());
-        return Ok(());
-    }
+    let mut options = vec![
+        format!("--page={}", look.page),
+        format!("--shutter={}", look.shutter),
+        format!("--samples={}", look.samples),
+    ];
+    options.extend(best.then(|| "--best".to_string()));
+    options.push(format!("--from={}", part.from));
+    options.extend(part.length.map(|long| format!("--for={long}")));
+    away::share(
+        on,
+        || draw(&stage, out, look, frames, best),
+        |host| away::render(host, dir, out, &options),
+    )?;
+    println!("{}", out.display());
+    Ok(())
+}
+
+fn draw(
+    stage: &Stage,
+    out: &Path,
+    look: &Drawing,
+    frames: Range<u32>,
+    best: bool,
+) -> Result<(), String> {
     if let Some(fonts) = std::env::var_os("OPEN_CAPTIONS_FONTS") {
         fonts::share(Path::new(&fonts));
     }
     let count = frames.len() as u32;
     for fault in page::render(
-        &stage,
+        stage,
         &look.page,
         frames,
         out,
@@ -1006,7 +1025,6 @@ fn render(
     )? {
         eprintln!("page: {fault}");
     }
-    println!("{}", out.display());
     Ok(())
 }
 
