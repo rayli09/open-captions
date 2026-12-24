@@ -12,7 +12,7 @@
   Change first: `FIGURES`, any ten outlines in a box of 680 by 1000; `say` in `PLACES`, the lines; `WHERE`, `UNITS` and `READ`, the number at the end.
   For a word instead, give every place a letter: `SIZE`, `LEFT` and `TOP` hold for all of them. Another cut: `from`.
 
-  The typeface: `FIGURES` is the whole of it, as paths that SVG and canvas take as they are, free to lift. One rule of weight for all ten: 204 units
+  The typeface: `FIGURES` is the whole of it, as paths that SVG and canvas take as they are, free to lift. One rule of weight for all ten: about 204 units
   where a stroke goes up, 142 to 150 where it lies flat, and less where two of them meet, or the joint would clot. All are 680 wide, so columns stay
   straight. What is round goes 14 units beyond the line at both ends (0, 2, 3, 5, 6, 8, 9), or it would look smaller. The 8 is narrower on top, the 4 is
   closed, the 3 is flat on top so that it is not read as an 8, the 1 has a foot since it would float in so wide a box, and 9 is 6 turned round.
@@ -28,8 +28,8 @@
   Sound (`stage.score`): every figure is a note, nought the lowest. So it counts down the scale, one place at a time, each with a second of its own sound;
   before the match there is nothing; and at the end the date, the time, the weight and the length are played as they are read (`READ`).
   What `check` says: cream on the red shirt has a contrast of 3.6, white on grass and ice about 4, all of it large and still; and a line of words is up for as long as its place.
-  Font for the small lines: Helvetica Neue, which comes with macOS. 1080x1920, 24 s at 30 a second. Needs no footage; the page makes the sound.
-    oc stage shot --size 1080x1920 --length 24
+  Font for the small lines: Helvetica Neue, which comes with macOS. 1080x1920, 25 s at 30 a second. Needs no footage; the page makes the sound.
+    oc stage shot --size 1080x1920 --length 25
   Invented: the typeface, its name, and she.
   After Allo's launch film (2026), a typeface shown where it will live: there it runs through many uses, here one place and one size hold for all of them.
   Everything that is seen and heard here is this page's own.
@@ -138,7 +138,7 @@
       vec3 place(vec2 p) {
         const float P = 27.; vec2 id = floor(p / P), m = (id + .5) * P, q = p - m; float a = step(far(figure, m), 0.), b = step(far(second, m), 0.), way = sat((T - ${(FLIP - 4).toFixed(2)} - (m.x / 1080. * .22 + .1 * h1(id))) / .16) * state, turned = 3.1416 * way;
         if (a == b) turned = 0.; float face = cos(turned), on = face > 0. ? a : b; float w = max(abs(face), .05);
-        vec3 c = vec3(.0065, .007, .0085) * (1. + noise(p * .2)); vec2 seam = min(mod(m, P * 7.), P * 7. - mod(m, P * 7.)); c *= mix(1., .3, S(1.4, .4, min(abs(mod(p.x, P * 7.)), abs(mod(p.y, P * 7.)))));
+        vec3 c = vec3(.0065, .007, .0085) * (1. + noise(p * .2)); c *= mix(1., .3, S(1.4, .4, min(abs(mod(p.x, P * 7.)), abs(mod(p.y, P * 7.)))));
         vec2 sh = q - vec2(3.2, 4.6), r = turn(.785) * q, rs = turn(.785) * sh; c *= 1. - .75 * S(13., 9., length(vec2(rs.x / w, rs.y))); c += vec3(.02, .022, .027) * S(1.3, .3, abs(length(q) - 12.7)) * sat(.5 - dot(q, vec2(.03, .05)));
         float disc = length(vec2(r.x / w, r.y)), in_ = S(11.9, 10.9, disc); vec2 pin = q - vec2(9.2, 9.2); in_ *= S(3., 4., length(pin));
         float tilt = (h1(id + 7.) - .5) * .13 + sin(turned) * .8; vec3 yellow = vec3(1.05, .80, .004) * (.86 + .2 * h1(id)) * (1. - .28 * S(3., 11., disc) * sat(.5 + dot(q, vec2(.05))));  yellow *= 1. - .4 * S(.6, .85, fbm(p * .012 + h1(id), 4)) * h1(id + 3.);
@@ -230,7 +230,7 @@
         for (float i = 0.; i < 7.; i++) { float g = 25. - i * .8, h = i / 6.; vec2 q = p / g + i * 7.31, k = floor(q); for (int y = -1; y <= 2; y++) for (int x = -1; x <= 1; x++) { vec2 cell = k + vec2(x, y), r = h2(cell + i * 13.), root = (cell + r - i * 7.31) * g, z = h2(cell + 40. + i); float lean = (z.x - .5) * 1.9 + gust.x * 3.2 + .10 * sin(t * 9. + r.x * 6.); vec2 v = (p - root) / g; float long_ = 1.25 + .75 * z.y, s = (.95 - v.y) / (.95 + long_); if (s < 0. || s > 1.) continue;
             float mid = lean * .55 * s * s - .1 * lean, l = abs(v.x - mid) - .15 * (1. - s * s) - .012; float in_ = S(.05, -.03, l); if (in_ < .02) continue; float fresh = z.x * .5 + h * .5; vec3 green = mix(vec3(.018, .115, .006), vec3(.16, .43, .022), fresh) * (.22 + .95 * s) * (.8 + .5 * h); green += vec3(.30, .40, .05) * pow(sat(1. - abs(v.x - mid - .05) * 14.), 2.) * s * .35 * h; float d = D(root) + 13. * (z.x - .5); float paint = S(5., -5., d) * S(.02, .42, s + .22 * z.y) * (.80 + .2 * h); vec3 w = vec3(.83, .85, .80) * (.42 + .66 * s) * (.72 + .3 * h); c = mix(c * (1. - .32 * in_), mix(green, w, paint), in_); dew = max(dew, step(.965, z.y) * S(.10, .03, length(v - vec2(mid, -long_ * .35))) * h); } }
         float mow = .5 + .5 * sin(p.x * 6.2832 / 1080. * 1.5 + .9); c *= (.80 + .32 * S(.3, .7, mow)) * (1. - .30 * max(S(1660., 1790., p.y), S(190., 60., p.y))); c *= vec3(1.50, 1.42, 1.12) * (1. + 1.5 * gust.y); c += dew * vec3(1.2, 1.3, 1.1);
-        // two daisies that the mower missed
+        // three daisies that the mower missed
         for (int i = 0; i < 3; i++) { vec2 m = i == 0 ? vec2(905., 590.) : i == 1 ? vec2(805., 760.) : vec2(150., 1180.); float R = i == 1 ? 40. : 52.; m += vec2(gust.x * 90. + 5. * sin(t * 4. + float(i)), 4. * sin(t * 3.)); vec2 v = p - m; c *= 1. - .55 * S(R * 1.2, R * .5, length(v - vec2(12., 20.))); float a = atan(v.y, v.x) + float(i), l = length(v) / R, n = 17., f = abs(fract(a / 6.2832 * n) - .5) * 2.; float id = floor(a / 6.2832 * n), petal = S(.06, -.06, l - (.92 + .12 * h1(vec2(id, float(i))) - .34 * f * f * f)) * S(.0, .16, 1.04 - f * mix(1.5, .85, l)); c = mix(c, vec3(.90, .90, .86) * (.62 + .45 * l) * (1. - .25 * f) * 1.12, petal * step(.2, l)); float eye = S(.30, .27, l); c = mix(c, vec3(.95, .55, .015) * (.65 + .6 * noise(v * .7)) * (1.15 - .012 * dot(v, vec2(.6, .8)) * 2.), eye); }
         return c;
       }` },
@@ -286,7 +286,7 @@
   const dot = new Uint8Array(4);
   function show(n, t, [x, y, w, h], zoom, tile) {
     const { p, u } = program(n), many = tile ? clamp(Math.ceil(zoom * .9), 1, 3) : 2; gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, distances(n)); gl.uniform1i(u.figure, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, distances(+n === 7 ? 6 : n)); gl.uniform1i(u.second, 1);
-    gl.uniform4f(u.view, 540 - (x + w / 2) * zoom, 955 - (y + h / 2) * zoom, zoom, 0); gl.uniform1f(u.T, t - PLACES[n].from); gl.uniform1f(u.time, t); gl.uniform1f(u.many, many); gl.uniform1f(u.tile, tile); gl.uniform1f(u.state, tile ? 0 : 1); const ago = t - READ[n]; gl.uniform1f(u.lit_, (tile && +n ? dawn(t) : 1) * (tile && ago >= 0 ? 1 + .32 * exp(-ago * 4.5) * min(1, ago * 15) : 1));
+    gl.uniform4f(u.view, 540 - (x + w / 2) * zoom, 955 - (y + h / 2) * zoom, zoom, 0); gl.uniform1f(u.T, t - PLACES[n].from); gl.uniform1f(u.time, t); gl.uniform1f(u.many, many); gl.uniform1f(u.tile, tile ? grid(t).q : 0); gl.uniform1f(u.state, tile ? 0 : 1); const ago = t - READ[n]; gl.uniform1f(u.lit_, (tile && +n ? dawn(t) : 1) * (tile && ago >= 0 ? 1 + .32 * exp(-ago * 4.5) * min(1, ago * 15) : 1));
     const x0 = max(0, x), x1 = min(W, x + w), y0 = max(0, y), y1 = min(H, y + h); if (x1 <= x0 || y1 <= y0) return;
     for (let a = y0; a < y1; a += 192) { const b = min(y1, a + 192); gl.scissor(x0, H - b, x1 - x0, b - a); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(x0, H - b, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); if (gl.isContextLost() || dot[0] + dot[1] + dot[2] === 0) throw new Error("the graphics card has gone"); }
   }
@@ -328,7 +328,7 @@
     // nothing. A match, a flame, and the lowest note
     air(LIT - .16, .34, .5, 2600, 5200, (x) => min(1, x * 6) * (1 - x) ** 1.2 * (.6 + .4 * any()), { q: .8 }); air(LIT + .06, 1.5, .20, 520, 300, drop, { q: .6 }); note(LIT + .38, 0, .32, 2.4); low(LIT + .38, 130.81, .24); note(LIT + .88, 3, .10, 1.8); note(LIT + 1.38, 5, .10, 1.8);
     air(TOGETHER, 1.35, .20, 300, 900, (x) => sin(PI * x) ** 2, { q: .6 }); for (const n of ORDER) note(READ[n], n, .24, 1.5); low(READ[2], 130.81); low(READ[7], 110); low(READ[3], 98); low(READ[4], 87.31);
-    for (const [d, n] of [[0, 0], [.02, 2], [.04, 3]]) note(22.7 + d, n, .17, 1.28); low(22.7, 130.81, .3);
+    for (const [d, n] of [[0, 0], [.02, 2], [.04, 3]]) note(22.7 + d, n, .17, 2.2); low(22.7, 130.81, .3);
   });
 
   stage.draw((t) => {
