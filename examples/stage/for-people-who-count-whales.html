@@ -378,7 +378,7 @@
       if (heard > .5) shine *= 2.3;
       float size = (.0085 + .0075 * n.w * n.w) * (heard > .5 ? .8 : 1.) * mix(.66, 1., smoothstep(2.5, 11., far)); // close to, a fine point stays fine
       shine = mix(shine, min(shine, .58) * .23, rush);
-      if (heard < .5 && (c.w == 0. || c.w == 1.)) { float now = smoothstep(9.2, 9.8, t) * smoothstep(13.4, 12.8, t); size *= 1. + .8 * now; shine = mix(shine, 1.6, now); } // the two on the cards
+      if (heard < .5 && (c.w == 0. || c.w == 1.)) { float now = smoothstep(9.2, 9.8, t) * smoothstep(13.75, 13.15, t); size *= 1. + .8 * now; shine = mix(shine, 1.6, now); } // the two on the cards
       sprite(p + q * .012, size, haze(col * shine * 3.2, far), heard > .5 ? .10 : .16);
     }`, DOT);
   // Points that came loose: shed from the back edge of the fluke, left behind in rolls, and gone before the next but one beat.
