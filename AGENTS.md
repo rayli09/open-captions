@@ -7,12 +7,13 @@ type that lives in the shot. All Rust; Chrome draws, ffmpeg reads and writes.
 
 - `crates/core` — timed words, how they are grouped into cards, the looks as
   plain settings (`styles.rs`), SRT and VTT
-- `crates/stage` — a clip laid out as a folder with a web page, drawn by
+- `crates/stage` — a clip, or nothing but a size and a length, laid out as a folder with a web page, drawn by
   headless Chrome frame by frame. Agent docs for the page live in
   `src/page.html`, its runtime is `src/stage.js`, and `src/captions.html` is the
-  page every look fills in
-- `crates/kinora` — our own renderer for canvas pages, only a little faster than Chrome
-  now; not in `oc` or the workspace. Its own `AGENTS.md` says how to work on it
+  page every look fills in. `grab.rs` and `grab.js` take a web page apart; its only way out is
+  `guard.rs`, which must refuse every address that is not public
+- `crates/kinora` — our own renderer for the same pages, drawn by Skia as in Chrome, only a little faster
+  than Chrome now; not in `oc` or the workspace. Its own `AGENTS.md` says how to work on it
 - `crates/cli` — the `oc` command; `examples/showcase.rs` redraws the README's
   picture of the looks
 - `examples/stage/` — finished pages, to learn from; its README indexes them and

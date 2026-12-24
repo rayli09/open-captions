@@ -1,26 +1,29 @@
 # kinora
 
-A small renderer of our own, in Rust, that draws canvas pages as Chrome does, with the drawing engine Chrome has too, Skia,
-and a little faster, since `oc` lets Chrome encode the video itself. Meant as a fast lane: pages it fully supports, Chrome for the rest. Named after
+A renderer of our own, in Rust, that draws the video pages as Chrome does: canvas, WebGL, HTML, CSS, SVG, footage and sound, without a browser, with the
+engines Chrome has too, Skia and ANGLE. Meant as a fast lane: pages it fully supports, Chrome for the rest. Named after
 the hand-cranked flip-book machine that turned pages into moving pictures. `oc` does not use it yet. It stands
 outside the workspace, with its own lock file and target folder: run its commands in this folder.
 
-- `src/canvas.js` the page's side: a small DOM and a 2D canvas that turns drawing into one list of
-  numbers a frame. Pages and `stage.js` run unchanged. What is not there yet throws and says so
+- `src/*.js` the page's side, in the order main.rs loads them; pages and `stage.js` run unchanged. What is drawn becomes one list of numbers a frame.
+  What is not there yet is refused by name (`missing`, `refuse` in checks.js). `dom.js` the document, `css.js` styles and their movement in time, `layout.js`
+  where boxes and lines lie, `paint.js` and `cover.js` drawing them through `canvas.js`, `svg.js`, `gl.js` WebGL on the Mac's ANGLE, `sound.js` the score,
+  `maths.js` and `sort.js` V8's last digits
 - `src/skia.rs` reads that list and draws it with Skia's Graphite on Metal, call for call as Blink does
 - `build.rs`, `skia/` Skia itself comes ready made with the crates `skia-safe` and `skia-bindings`, the only two; the few files of it that
   Chrome builds with other settings are compiled again from `skia/`, each with its reason in `build.rs`
 - `src/proven.json` what is proven, call by call, with the values: the one source for the tests, the matrix and `kinora`, which refuses
   a video in which anything lies outside it
-- `src/planes.metal` the video's planes
-- `src/mac.m` the thin piece that needs Objective-C, and no drawing decisions: JavaScriptCore, Core Text, Metal set-up, Skia's shaders
-  put into 32-bit numbers, the video writer. `src/mac.rs` wraps it
+- `src/sound.rs` Web Audio by Blink's steps; `src/footage.m` decodes the clip; `src/planes.metal` the video's planes
+- `.cargo/config.toml`, `tools/signing-clang` sign the program at link time: without that right the Mac runs page scripts up to thirty times slower
+- `src/mac.m` the thin piece that needs Objective-C, and no drawing decisions: JavaScriptCore, Core Text, Metal set-up, the video writer. `src/mac.rs` wraps it
 - `tests/proof.py` the one command that says whether the renderer can be trusted. `features.html` drawings made by hand,
-  `values.html` every range's values, `random.html` drawings by chance, `kept.json` drawings that once failed
+  `values.html` every range's values, `random.html` drawings by chance, `kept.json` drawings that once failed, `sheets/` whole pages of HTML, CSS and SVG
+- `tools/pages.py` every example page, twelve frames each, against Chrome's. Its stage folders lie in `work/stages`
 - `survey/matrix.md` every canvas call the pages use and the test that proves it; `survey/pages.md` what each page asks for
 - `tools/answer-key` Chrome's lossless frames of any stage, by the code `oc render` uses
 - `tools/compare.py` ours against Chrome's, with the tolerance it states; `tools/quality.sh` a video against lossless frames;
-  `tools/whole.sh` a finished video with sound; `tools/race.sh` `oc render` and ours by turns
+  `tools/race.sh` finished videos by `oc render` and ours, by turns
 - `probes/` single measurements; `work/` is made, not kept
 
 ```sh
@@ -28,6 +31,8 @@ outside the workspace, with its own lock file and target folder: run its command
 ~/Movies/caption-references/to-100/slot uv run tests/proof.py features values video kept random    # half a minute, while working
 ~/Movies/caption-references/to-100/slot uv run tests/proof.py random --seed 20000 --shrink         # new drawings, failures cut down
 cargo clippy --offline
+~/Movies/caption-references/to-100/slot uv run tools/pages.py [PAGE...]                            # the example pages against Chrome
+target/release/kinora STAGE OUT.mp4|OUT.wav|FOLDER [--from S] [--for S] [--shutter DEGREES] [--samples 12] [--every N]
 ```
 
 Something new counts as supported when `src/proven.json` has a range for it, `tests/values.html` a drawing for each of its values, and
@@ -36,16 +41,22 @@ Random and kept drawings may be `faint` (the limits are in `faint` in tests/proo
 Chrome's pictures are made with the Chrome `oc render` picks and kept by its version (`work/keys`); a new Chrome means new pictures.
 
 Skia's version follows Chrome's: milestone 159 for Chrome 159. When `oc render` picks a newer Chrome, take the crates of its milestone, the
-same files in `skia/` from the Skia source they were made of (tag `m159.1` now) with the line marked "kinora", and run the whole proof. An outside Skia differs from Chrome's:
-- Chrome runs Skia's shaders with 32-bit numbers, Skia by itself on Metal with 16-bit ones: wide blurs come out levels apart (`full` in mac.m).
-- Chrome sets a few of Skia's switches its own way, for soft shadows, large letters and edges among shapes with four samples (`build.rs`).
+same files in `skia/` from the Skia source they were made of (tag `m159.1` now) with the lines marked "kinora", and run the whole proof. An outside Skia differs from Chrome's:
+- Chrome runs Skia's shaders with 32-bit numbers, Skia by itself on Metal with 16-bit ones: wide blurs come out levels apart (`SkSLMetalCodeGenerator.cpp` and `MtlCaps.mm`, marked "kinora").
+- Chrome sets some of Skia's switches its own way (`build.rs`); all stand in Chromium's `skia/config/SkUserConfig.h` and `skia/BUILD.gn`. Read those two anew for a new milestone.
 - Text filled with a picture is as thick as its colour says, which Chrome leaves black (`skia/src/core/SkPaintPriv.cpp`).
 
 What Blink does before Skia, learned by comparing, not to be undone:
 - One line, one rectangle or one `arc()` circle alone in a path is handed to Skia as such and has a worked-out edge; every other path gets four samples a pixel.
 - `clearRect` is without soft edges.
 - Font sizes are cut to hundredths, letter widths and gaps to 65536ths of a pixel; ink is measured on the outlines.
-- A text's shadow blurs every letter by itself, so where many overlap under a wide blur single levels add up to two or three.
+- A see-through layer with one plain drawing in it is no layer: the drawing itself is made see-through (`lone` in paint.js).
+- Pictures are read by the finest way only where they grow both ways; a smaller copy sent to the chip serves until the frame ends.
+
+- A number in a transform is kept in single precision; whether turned words in a filter come out crisp or soft hangs on it.
+- A turned box with a canvas in it, clipped, filtered or mixed, is drawn straight first and put down turned (`straight` in paint.js).
+
+Not copied on purpose: beside a canvas, Chrome's compositor may draw turned or scaled words straight and turn the picture, so they come out softer than ours.
 
 Heavy commands go behind `~/Movies/caption-references/to-100/slot`: this Mac is shared.
 Note the load (`uptime`) beside every time you write down.
