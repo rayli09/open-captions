@@ -114,6 +114,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [all-this-for-a-button](all-this-for-a-button.html) | A launch film for a design system that shows one button: as large as a car it is taken apart into its eleven layers, each with its true value, goes back to 160 by 48 on a white page, and somebody misses it by five pixels and it works, because of the layer nobody sees; needs no footage; the page makes its own sound |
 | [in-the-tunnel](in-the-tunnel.html) | A train at dusk, a phone on the folding table writing what to say to somebody not seen for eleven years; the tunnel comes, the bars drop from four to none, the answer simply goes on, and when the signal is back it brings a person; needs no footage; the page makes its own sound |
 | [the-goldfish-remembers](the-goldfish-remembers.html) | A launch film for a memory for assistants: a goldfish passes the same plaster castle and thinks "Oh, a castle.", three times; an assistant says the same hello three days running; then a switch goes over, the fish comes round again and knows the castle, and asks how your driving test was; bowl, water, light on the sill and fish are traced; needs no footage; the page makes its own sound |
+| [read-the-small-print](read-the-small-print.html) | A launch film for insurance that covers AI agents, on one engraved certificate that asks to be read: its wavy lines are text, the hairline under one of them is text, and in the full stop of that, where the catch would be, it says "If it goes wrong, we pay."; one zoom of 80,000 times, all the way back, and a stamp; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -302,6 +303,9 @@ Small pieces that work in any design.
   cannot read it until the focus is pulled: `friday-at-five`, `FOCUS` and `seen`.
 - Take something apart across a flat page without tilting the page: look straight down, but stand far to one
   side: `all-this-for-a-button`, `aside` in `stand`.
+- One drawing from the whole sheet into a full stop and back, 80,000 times nearer, with nothing swapped: every
+  word is placed by itself in double numbers, and a move keeps one point of the sheet still on the screen:
+  `read-the-small-print`, `words`, `still` and `camera`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -397,6 +401,8 @@ Small pieces that work in any design.
   `voice` says how hard the brush is pressed: `one-breath`, `SAID`, `HAND` and `STROKES`.
 - The shorter a post, the larger it is set, so a long thread gets a beat: `plus-one`, `SIZES`.
 - Doubts as comments typed behind a command and taken back: `friday-at-five`, `DOUBTS`.
+- Text that is honestly a line from far off, with as much ink in it as its letters hold, so nothing jumps when
+  it turns into words: `read-the-small-print`, `MASS`, `hairline` and `along`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -662,6 +668,9 @@ Small pieces that work in any design.
   `fall`.
 - An animal described once, lying straight, and bent afterwards: body, scales and thin fins all follow one line:
   `the-goldfish-remembers`, `along`, `sway`, `slates` and `fin`.
+- Paper with a tooth and threads for every distance, counted from the point the camera goes to; a banknote
+  rosette from one line of sines; engraved letters with a cut shadow: `read-the-small-print`, `tooth`, `cotton`,
+  `cords` and `engraved`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
