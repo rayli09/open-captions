@@ -189,7 +189,7 @@
     [RUN2, WIDE, (t) => { const c = caret("blue", RUN2 + .2), q = ramp(t, RUN2, WIDE); return { x: c.x + 16 - 8 * q, y: c.y + 41 - 9 * q, w: 286 - 22 * q, tilt: 34, turn: 9, open: 9 }; }],
     [WIDE, LINE, (t) => { const p = ease(ramp(t, WIDE + .75, WIDE + 1.6)); return { x: mix(880, 580, p), y: mix(560, 733, p), w: mix(1760, 1084, p) - 20 * ramp(t, REPLY, LINE), tilt: mix(6, 12, p), turn: mix(0, -3, p), open: mix(3, 8, p) }; }],
     [LINE, NEAR, (t) => ({ x: 938, y: FIELDS.turn.y + 62, w: 806 - 26 * ramp(t, LINE, NEAR), tilt: 11, turn: -2, open: 7 })],
-    [NEAR, MONDAYS, (t) => { const c = spot(FIELDS.turn, t, 24), q = ramp(t, NEAR, MONDAYS); return { x: c.x - 26 + 10 * q, y: c.y - 8, w: 316 - 16 * q, tilt: 46, turn: -20, open: 8 }; }],
+    [NEAR, MONDAYS, (t) => { const c = spot(FIELDS.turn, t, 24), q = ramp(t, NEAR, MONDAYS); return { x: c.x - 20 + 4 * q, y: c.y - 8, w: 316 - 16 * q, tilt: 46, turn: -20, open: 8 }; }],
     [MONDAYS, AWAY, () => ({ x: 945, y: 948, w: 874, tilt: 7, turn: 0, open: 7 })],
     [AWAY, LAST - .1, (t) => { const p = ease(ramp(t, TWO - .75, TWO + .55)); return { x: mix(960, 1130, p), y: mix(540, 432, p), w: mix(mix(1920, 1890, ramp(t, AWAY, TWO)), 1280, p), tilt: 6, open: mix(3, 6, p) }; }],
     [LAST - .1, 99, (t) => ({ x: 1712, y: 660, w: 860 - 26 * ramp(t, LAST, 30), tilt: 12, turn: 3, open: 8 })],
@@ -366,7 +366,7 @@
       else { puff(his, t, .034, big ? 900 : 1500 + 350 * r(), 1.1, .30 * v); tone(his, t, .06, big ? 135 : 185 + 26 * r(), .15 * v, { end: 90 }); puff(his, t + .062 + .015 * r(), .016, 2600, 1.6, .07 * v); }
     }
     // The two streets, each as loud as there is light in that window: sparrows and a scooter there, cicadas by day and crickets in the evening here.
-    const bed = (to, freq, level, loud) => { const n = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(); n.buffer = deep; n.loop = true; f.type = "lowpass"; f.frequency.value = freq; for (let t = 0; t < stage.duration; t += .1) g.gain.linearRampToValueAtTime(level * loud(t) + 1e-4, t + .1); n.connect(f).connect(g).connect(to); n.start(0); };
+    const bed = (to, freq, level, loud) => { const n = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(); n.buffer = deep; n.loop = true; f.type = "lowpass"; f.frequency.value = freq; g.gain.setValueAtTime(1e-4, 0); for (let t = 0; t < stage.duration; t += .1) g.gain.linearRampToValueAtTime(level * loud(t) + 1e-4, t + .1); n.connect(f).connect(g).connect(to); n.start(0); };
     const there = (t) => light(t).left, day = (t) => light(t).sunny, dusk = (t) => light(t).lamp;
     bed(hers, 620, .06, there); bed(his, 330, .07, (t) => Math.max(day(t), dusk(t)));
     for (let t = .2; t < stage.duration; t += .16 + .5 * r()) { const v = there(t); if (v > .4 && r() < .62) for (let k = 0, n = 1 + Math.floor(r() * 3); k < n; k++) { const f = 3300 + 1300 * r(); tone(hers, t + k * .085, .05, f, .017 * v, { end: f * (.75 + .5 * r()), rise: .012 }); } }
