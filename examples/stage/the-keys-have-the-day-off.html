@@ -193,7 +193,7 @@
     float f2(vec2 p) { return n2(p) * .5 + n2(p * 2.03 + 7.) * .25 + n2(p * 4.1 + 3.) * .125 + n2(p * 8.3) * .0625; }
     float h3(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
     float n3(vec3 p) { vec3 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + 1.), f.x), f.y), f.z); }`;
-  // The surface: height and slope at a point. Ten small waves, a skin that climbs a little where something floats, and rings from the splash.
+  // The surface: height and slope at a point. Thirteen small waves, a skin that climbs a little where something floats, and rings from the splash.
   const WAVES = (() => { const r = dice(11); return Array.from({ length: 13 }, (_, i) => { const long = 1.35 * 1.26 ** i, k = TAU / long, a = r() * TAU + i * 2.4, w = sqrt(981 * k + 73 * k ** 3) * .050; return `w(p, vec2(${(cos(a) * k).toFixed(4)}, ${(sin(a) * k).toFixed(4)}), ${(w).toFixed(4)}, ${(.0105 * long ** .92).toFixed(5)}, ${(r() * TAU).toFixed(3)});`; }).join(" "); })();
   const WATER = `
     uniform float now, calm; uniform vec4 floats[4], turns[4]; uniform vec4 rings_[3];
@@ -233,7 +233,7 @@
     vec3 lit(vec3 c, vec3 p, vec3 n, vec3 v, float rough, float f0) {
       vec3 s = sunAt(p, n) * max(dot(n, key), 0.); float air = airAt(p, n); vec3 r = reflect(-v, n); float f = f0 + (1. - f0) * pow(1. - max(dot(n, v), 0.), 5.) * (1. - rough * .7);
       vec3 d = s * (1. - f) + heaven(sky) * 2. * max(dot(n, sky), 0.) * air + BOUNCE * (.55 - .45 * n.y) * (.35 + .65 * air);
-      return c * d + s * f * 0. + sunAt(p, n) * ggx(n, v, key, rough) * max(dot(n, key), 0.) * f / max(f0, .04) * f0 + around(r, rough) * f * mix(.35, 1., air); }
+      return c * d + sunAt(p, n) * ggx(n, v, key, rough) * max(dot(n, key), 0.) * f / max(f0, .04) * f0 + around(r, rough) * f * mix(.35, 1., air); }
     uniform float stir; float netAt(vec2 p) { vec2 u = (p - spot.xy) / spot.z + .5; if (any(greaterThan(abs(u - .5), vec2(.497)))) return .8 + .35 * sin(p.x * 1.3) * sin(p.y * 1.7 + p.x); return texture(net, u + shake).r + stir * .8; }
     // The pool under the water: small glass tiles on the first step, and behind it the deep.
     vec3 floorAt(vec3 o, vec3 d) {
@@ -329,7 +329,7 @@
       vec3 c = deep * (1. - f) + up_ * f + SUN * s * min(ggx(n, v, key, .085), 30.) * f * .55 * (1. - stir);
       ink = vec4(c, 1); }`);
   // Water in the air, and drops that lie on things. A drop shows what is behind it upside down, and lets the sun together on its far side.
-  mats.wet = program(vertex.replace("void main()", `${CROWN} void main()`).replace("P = put(n);", `P = put(n); if (many == 0.) { float a = a_p.x, h = a_p.y; P = crownAt(a, h); vec3 e = crownAt(a + .01, h) - P, g = crownAt(a, h + .01) - P; n = normalize(cross(g, e)); }`), `${head} uniform vec3 paint; uniform float lies; uniform vec2 screen; uniform sampler2D below; uniform vec3 right_, up_; uniform float many_; ${WATER.replace("uniform float now, calm;", "uniform float now, calm;")}
+  mats.wet = program(vertex.replace("void main()", `${CROWN} void main()`).replace("P = put(n);", `P = put(n); if (many == 0.) { float a = a_p.x, h = a_p.y; P = crownAt(a, h); vec3 e = crownAt(a + .01, h) - P, g = crownAt(a, h + .01) - P; n = normalize(cross(g, e)); }`), `${head} uniform vec3 paint; uniform float lies; uniform vec2 screen; uniform sampler2D below; uniform vec3 right_, up_; uniform float many_; ${WATER}
     void main() { cut(); if (lies < .5 && P.y < ${(LEVEL - .02).toFixed(2)} && P.z < 0.) discard; vec3 n = normalize(N), v = from(); if (dot(n, v) < 0.) n = -n; if (lies < .5) n = normalize(n + .22 * (vec3(n3(P * 2.2), n3(P * 2.2 + 9.), n3(P * 2.2 + 20.)) - .5));
       float f = .02 + .98 * pow(1. - max(dot(n, v), 0.), 5.); vec3 r = reflect(-v, n), d = refract(-v, n, .752), c; float s = opened(dropA, P + key * .3, sunX, sunY, sunZ);
       if (lies > .5) { float to = pow(max(dot(normalize(O * vec3(1, .4, 1)), normalize(vec3(-key.x, .15, -key.z))), 0.), 3.); float e = dot(normalize(O.xz + 1e-4), normalize(key.xz)) * (1. - O.y * O.y); c = paint * (SUN * s * (.70 + 1.9 * to * (1. - O.y) - .42 * smoothstep(.0, .9, e)) + vec3(.16, .22, .32)); c += SUN * 6. * smoothstep(.985, .995, dot(normalize(v + key), n)); }
@@ -384,7 +384,7 @@
     put("O", "cream", 4.6, 13.2, .35); put("K", "cream", 6.7, 14.0, .12);
     put("7", "mint", -5.0, 12.0, .7, { pitch: -PI / 2 + .16 });
     // The rim. It has been told that it is quiet here.
-    if (t < SPLASH + .01) {
+    if (t < SPLASH + .07) {
       const nudge = .32 * step(8.35, 8.43, t) + .34 * step(8.72, 8.80, t), T = t - JUMP, crouch = .20 * step(JUMP - .22, JUMP - .05, t) * (1 - step(JUMP - .03, JUMP + .02, t)), p = clamp(T / FALL), lean = .15 * step(8.35, 8.43, t) + .15 * step(8.72, 8.80, t);
       put("caps", "pink", mix(RIM[0], HOLE[0], p), T < 0 ? RIM[1] - nudge : mix(RIM[1] - .66, HOLE[1], p), -2.55, { lamp: step(8.92, 8.94, t), press: crouch, pitch: T < 0 ? lean : lean + p * 5.6, lift: T < 0 ? 0 : sqrt(2 * G * UP) * T - G / 2 * T * T });
     } else if (t > BACK) put("caps", "pink", 2.6 + .15 * (t - BACK), -5.2, 0, { turn: spin(.5, rock(7), rock(8)), afloat: 1, y: LEVEL - .38 + bob(7), lamp: 1, damp: 1 });
@@ -409,7 +409,6 @@
   // ---------------------------------------------------------------- the shots
 
   const from = (eye, to, wide, rest = {}) => { const ahead = unit(sub(to, eye)), right = unit(cross(ahead, rest.north ?? [0, 1, 0])); return { eye, ahead, up: cross(right, ahead), half: tan(wide * PI / 360), focus: hypot(...sub(to, eye)), roof: [999, 1], ...rest }; };
-  const SHADY = [[-74 + 20, 1], [-1, 1]];
   function shot(t) {
     if (t < POOL) { const p = t / POOL; return from([mix(7.4, 6.2, p), 24, 45], [1.9, 3.3, 3.6], 28.5, { open: .55, mid: [1, 0, 2], reach: 17, spot: [0, -14, 60] }); }
     if (t < EDGE) { const p = (t - POOL) / (EDGE - POOL); return from([.6, 27, -13.5], [.4, LEVEL, mix(-23.9, -24.4, p)], 38, { open: .35, mid: [0, LEVEL, -20], reach: 17, spot: [0, -21, 36] }); }
@@ -505,7 +504,7 @@
     { from: BACK, till: 99, ink: PALE, words: [[BACK + 1.6, "Sent"], [BACK + 1.6, "from"], [BACK + 1.6, "my"], [BACK + 1.6, "desk."]], quiet: 1 },
   ];
   function say(t) {
-    ink.clearRect(0, 0, W, H); ink.textBaseline = "alphabetic"; ink.textAlign = "left"; const s = SAYS.find((s) => t >= s.from && t < s.till), out = SAYS[4];
+    ink.clearRect(0, 0, W, H); ink.textBaseline = "alphabetic"; ink.textAlign = "left"; const s = SAYS.find((s) => t >= s.from && t < s.till);
     const plate = t < POOL || t >= BACK, name = () => { ink.fillStyle = DARK; ink.font = `bold 46px ${FACE}`; ink.fillText("Easier Said", LEFT, 960); ink.font = `500 40px ${FACE}`; ink.fillText(t < POOL ? "Dictation. You talk, it types." : "Dictation.", LEFT, 1012); };
     const words = s ? s.words.filter((w) => w !== "/" && t >= w[0]).filter((w) => !(w[2] && t > w[2] + .45)).map((w) => w[1]).join(" ") : "";
     stage.says([words, plate ? `Easier Said ${t < POOL ? "Dictation. You talk, it types." : "Dictation."}` : ""].join(" ").trim(), () => {
@@ -530,7 +529,7 @@
 
   stage.score((audio) => {
     const PER = audio.sampleRate, any = dice(9), END = stage.duration;
-    const gain = (v, to) => { const g = audio.createGain(); g.gain.value = v; g.connect(to); return g; }, all = gain(1.5, audio.destination);
+    const gain = (v, to) => { const g = audio.createGain(); g.gain.value = v; g.connect(to); return g; }, all = gain(1.5, audio.destination); all.gain.setValueAtTime(1.5, END - .6); all.gain.linearRampToValueAtTime(0, END);
     const hall = audio.createConvolver(), tail = audio.createBuffer(2, PER * .9, PER); for (let c = 0; c < 2; c++) { const d = tail.getChannelData(c); let low = 0; for (let i = 0; i < d.length; i++) { low += (any() * 2 - 1 - low) * .35; d[i] = low * exp(-i / PER * 7) * .35; } } hall.buffer = tail; hall.connect(gain(.22, all));
     const hiss = audio.createBuffer(1, PER * 4, PER), h = hiss.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = any() * 2 - 1;
     const both = (v) => { const g = gain(v, all); g.connect(gain(.6, hall)); return g; }, filter = (type, f, q, to) => { const b = audio.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; };
