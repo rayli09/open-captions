@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <!--
   A launch film for Sidelong, a tool that does not exist: it turns tables into shapes. A table, 365 rows of small numbers: how long somebody
-  slept, how long it rained, how many coffees. Every row becomes a glass bead on a pin, and the year has a body, which turns once in level light.
+  slept, how long it rained, how many coffees. Every row becomes a glass bead on a pin, and the year has a body, which turns one way and back in level light.
   It stays a cloud to us; but there is one side from which the lamp sees it. We leave the body and go to the wall, where its shadow falls together
   into a line and stops dead: "You sleep better when it rains." Fourteen beads will not lie on it. The tool can count them and give the date;
   the name is bent from red glass by somebody who was there, and we see only its shadow. Then the table again, the same rows as in the first frame,
@@ -85,8 +85,8 @@
   const reds = (i) => EXCEPT + .3 + i * .08;
   const SAYS = [
     { at: CUT - T, till: 3.4, y: 52, size: 66, html: "<b>Sidelong</b> turns\ntables into shapes." },
-    { at: 4.2, till: 7.0, y: 52, size: 54, html: "Each bead is a night." },
-    { at: 4.7, till: 7.0, y: 122, size: 36, html: "Higher: more sleep.  Bluer: more rain.\nBigger: more coffee." },
+    { at: 4.2, till: 8.8, y: 52, size: 54, html: "Each bead is a night." },
+    { at: 4.7, till: 8.8, y: 122, size: 36, html: "Higher: more sleep.  Bluer: more rain.\nBigger: more coffee." },
     { at: SAY, till: EXCEPT - .1, y: 52, size: 61, html: "You sleep better when it rains." },
     { at: EXCEPT, till: CUT, y: 52, size: 61, html: "Except for fourteen nights in June." },
   ];
@@ -232,7 +232,7 @@
   // ---------------------------------------------------------------- the shaders
 
   // One vertex shader moves everything: what a thing is, is a number.
-  const BALLS = 0, PINS = 1, SOLID = 2, ROWSET = 3, SPACE = 4, LETTERS = 5;
+  // kind: 0 beads, 1 pins, 1.25 their heads, 2 the slab, 3 the rows, 4 the room, 5 the name in wire, 6 steel, 7 holes
   const MOVE = `
     in vec3 p, n; in vec2 m; in vec4 a, b; uniform mat4 view; uniform vec4 turn; uniform float now, kind;
     out vec3 at, facing, own; out vec2 where; flat out vec4 who; flat out vec4 what; flat out vec3 pin;
