@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::Write;
+use std::ops::Range;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
@@ -11,10 +12,10 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use image::{imageops, RgbImage};
 use serde_json::{json, Value};
 
-use crate::chrome::GONE;
+use crate::chrome::ended;
 use crate::clip::Stage;
 use crate::footage::Footage;
-use crate::page::{broken, hands, surely, told, Page, LOST};
+use crate::page::{begin, broken, hands, surely, told, Page, LOST};
 use crate::video::Scratch;
 
 /// Where Chrome finds `film.html`.
@@ -35,16 +36,17 @@ const GROUP: u32 = 60;
 /// Moments at which the film is held against the screen, shared among the Chromes.
 const LOOKS: u32 = 6;
 
-/// A page's film without its sound, and the page's faults. None if this page cannot be
+/// The film of these frames of a page without its sound, and the page's faults. None if this page cannot be
 /// filmed, or this computer cannot do it: then its pictures have to be taken one by one.
 pub(crate) fn film(
     stage: &Stage,
     name: &str,
+    part: &Range<u32>,
     progress: &mut impl FnMut(u32),
 ) -> Result<Option<(Scratch, Vec<String>)>, String> {
-    match shoot(stage, name, progress) {
+    match shoot(stage, name, part, progress) {
         Ok(done) => Ok(Some(done)),
-        Err(e) if [NO_CHIP, UNLIKE, LOST].contains(&e.as_str()) || e.contains(GONE) => Ok(None),
+        Err(e) if [NO_CHIP, UNLIKE, LOST].contains(&e.as_str()) || ended(&e) => Ok(None),
         Err(e) => Err(e),
     }
 }
@@ -52,11 +54,13 @@ pub(crate) fn film(
 fn shoot(
     stage: &Stage,
     name: &str,
+    part: &Range<u32>,
     progress: &mut impl FnMut(u32),
 ) -> Result<(Scratch, Vec<String>), String> {
     let video = Scratch::new("h264");
     let mut file = File::create(&video.0).map_err(|e| format!("writing the video: {e}"))?;
-    let runs = stage.frames.div_ceil(GROUP);
+    let count = part.len() as u32;
+    let runs = count.div_ceil(GROUP);
     let hands = hands(runs as usize) as u32;
     let footage = &Arc::new(Footage::open(stage)?);
     let next = &AtomicU32::new(0);
@@ -76,11 +80,11 @@ fn shoot(
             let (ready, sender) = (ready.clone(), sender.clone());
             workers.push(s.spawn(move || {
                 let looks = (hand..LOOKS).step_by(hands as usize);
-                let looks = looks.map(|n| stage.frames * (2 * n + 1) / (2 * LOOKS));
-                let opened = Page::on(stage, name, footage)
-                    .and_then(|mut page| page.fits(name, looks).map(|()| page));
+                let looks = looks.map(|n| part.start + count * (2 * n + 1) / (2 * LOOKS));
+                let open_bare = || Page::on(stage, name, footage);
+                let opened = begin(open_bare, |page| page.fits(name, looks.clone()));
                 let mut page = match opened {
-                    Ok(page) => page,
+                    Ok((page, ())) => page,
                     Err(e) => {
                         let _ = ready.send(Err(e));
                         return Default::default();
@@ -89,7 +93,7 @@ fn shoot(
                 let _ = ready.send(Ok(()));
                 // Nobody starts before all have looked: a run may take long, for nothing.
                 if started.recv().is_ok() {
-                    work(&mut page, open, runs, next, &sender);
+                    work(&mut page, open, part, next, &sender);
                 }
                 (page.faults(), page.console())
             }));
@@ -102,7 +106,7 @@ fn shoot(
         for start in starts {
             let _ = start.send(());
         }
-        let done = gather(stage, runs, &parts, &mut file, progress);
+        let done = gather(count, &parts, &mut file, progress);
         if done.is_err() {
             next.store(runs, Ordering::Relaxed);
         }
@@ -117,18 +121,19 @@ type Part = Result<(u32, Vec<u8>), String>;
 fn work(
     page: &mut Page,
     open: impl Fn() -> Result<Page, String>,
-    runs: u32,
+    part: &Range<u32>,
     next: &AtomicU32,
     sender: &Sender<Part>,
 ) {
     loop {
         let run = next.fetch_add(1, Ordering::Relaxed);
-        if run >= runs {
+        let from = part.start + run * GROUP;
+        if from >= part.end {
             return;
         }
-        let part = surely(page, &open, |page| page.encoded(run));
-        let failed = part.is_err();
-        if sender.send(part.map(|part| (run, part))).is_err() || failed {
+        let made = surely(page, &open, |page| page.encoded(from..(from + GROUP).min(part.end)));
+        let failed = made.is_err();
+        if sender.send(made.map(|made| (run, made))).is_err() || failed {
             return;
         }
     }
@@ -136,15 +141,14 @@ fn work(
 
 /// Writes the runs in order, as they come.
 fn gather(
-    stage: &Stage,
-    runs: u32,
+    count: u32,
     parts: &Receiver<Part>,
     file: &mut File,
     progress: &mut impl FnMut(u32),
 ) -> Result<(), String> {
     let mut early = BTreeMap::new();
     let mut run = 0;
-    while run < runs {
+    while run * GROUP < count {
         let (n, part) = parts
             .recv()
             .map_err(|_| "a page stopped early".to_string())??;
@@ -153,7 +157,7 @@ fn gather(
             file.write_all(&part)
                 .map_err(|e| format!("writing the video: {e}"))?;
             run += 1;
-            progress((run * GROUP).min(stage.frames));
+            progress((run * GROUP).min(count));
         }
     }
     Ok(())
@@ -209,8 +213,7 @@ impl Page {
     }
 
     /// One run of frames as finished video.
-    fn encoded(&mut self, run: u32) -> Result<Vec<u8>, String> {
-        let (from, to) = (run * GROUP, ((run + 1) * GROUP).min(self.stage.frames));
+    fn encoded(&mut self, Range { start: from, end: to }: Range<u32>) -> Result<Vec<u8>, String> {
         let fps = self.stage.fps();
         let video = self
             .chrome

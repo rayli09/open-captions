@@ -65,6 +65,7 @@ oc play shot                                  # a link: plays with sound, update
 oc play shot --wait                           # what people marked on the picture while watching
 oc see shot look.png --at 0.5,1.2             # look at any moment
 oc check shot                                 # can people read it, is it on time, what may they miss?
+oc render shot part.mp4 --from 8 --for 2      # two seconds of it, with their sound
 oc render shot out.mp4 --shutter 180          # finished video, with motion blur (slower)
 ```
 
@@ -86,7 +87,7 @@ short list, slower or faster and with dissolves where you want them, and moves t
 along. Music and sound effects go in the page, timed like everything else.
 
 Have a second Mac? `oc render shot out.mp4 --on HOST` does the work there. It needs `ffmpeg` and
-an ssh login without a password; `oc` sends the rest, your fonts included.
+an ssh login without a password; `oc` sends the rest, your fonts included. `check` takes `--on` too.
 
 `matte` needs a Mac. There are more tools for finding faces and free space,
 following the camera and matching a reference: see `oc --help`.

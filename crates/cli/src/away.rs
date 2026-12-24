@@ -1,4 +1,4 @@
-//! Renders on another Mac, over ssh. That Mac needs ffmpeg and nothing else: this
+//! Renders and checks on another Mac, over ssh. That Mac needs ffmpeg and nothing else: this
 //! program, its Chrome, the fonts, the clip and the stage are all sent, into
 //! ~/.cache/open-captions, and only what changed is sent again.
 
@@ -8,9 +8,11 @@ use std::hash::{Hash, Hasher};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::time::Duration;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use open_captions_stage::{chrome, Stage};
+
+use crate::stage::meanwhile;
 
 const HOME: &str = ".cache/open-captions";
 /// A connection that says nothing for a minute, though ssh asks, is dead. The other side
@@ -26,10 +28,33 @@ const PLACES: usize = 3;
 
 /// `options` go to `render` there as they are.
 pub fn render(host: &str, stage: &Stage, out: &Path, options: &[String]) -> Result<(), String> {
+    let part = out.with_extension("part");
+    let file = File::create(&part).map_err(|e| format!("writing {}: {e}", part.display()))?;
+    let done = work(host, stage, "render", options, file.into())
+        .and_then(|()| std::fs::rename(&part, out).map_err(|e| format!("{}: {e}", out.display())));
+    if done.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    done
+}
+
+/// The same for `check`, which only has something to say.
+pub fn check(host: &str, stage: &Stage, options: &[String]) -> Result<(), String> {
+    work(host, stage, "check", options, Stdio::inherit())
+}
+
+fn work(
+    host: &str,
+    stage: &Stage,
+    tool: &str,
+    options: &[String],
+    output: Stdio,
+) -> Result<(), String> {
     if host.starts_with('-') {
         return Err(format!("{host:?} is not a host"));
     }
-    let _place = wait(host)?;
+    let home = std::env::var_os("HOME").ok_or("HOME is not set")?;
+    let _place = wait(&Path::new(&home).join(HOME), host)?;
     // Where the clip goes, if there is one.
     let clip = stage.source.as_ref().map(|clip| {
         let about = clip
@@ -109,6 +134,11 @@ pub fn render(host: &str, stage: &Stage, out: &Path, options: &[String]) -> Resu
         None => "",
     };
     let options: Vec<String> = options.iter().map(|o| quote(o)).collect();
+    // A video is written there first and then comes over; what `check` says comes as it is said.
+    let (out, video) = match tool {
+        "render" => ("$out", ">/dev/null"),
+        _ => ("", ""),
+    };
     // Other Macs may send renders there too, so the places are kept there as well. A
     // lock goes when its holder does, and 75 is what lockf says of a taken one. The input
     // ends when the sender is gone: then everything started here stops, waiting or not.
@@ -118,32 +148,70 @@ pub fn render(host: &str, stage: &Stage, out: &Path, options: &[String]) -> Resu
          exec 3<&0; trap 'rm -f $out; exit 1' TERM; {{ cat <&3; kill -- -$$; }} >/dev/null 2>&1 & sender=$!; \
          code=75; until \
          for lock in lock lock2 lock3; do \
-         lockf -kst0 $lock nice ./oc render jobs/{job}/stage $out {} >/dev/null; code=$?; [ $code = 75 ] || break; done; \
+         lockf -kst0 $lock nice ./oc {tool} jobs/{job}/stage {out} {} {video}; code=$?; [ $code = 75 ] || break; done; \
          [ $code != 75 ]; do \
-         [ $said ] || echo 'waiting: it is rendering three others' >&2; said=1; sleep 2; done; \
-         [ $code = 0 ] && cat $out; rm -f $out; kill $sender; exit $code",
+         [ $((${{waits:=0}} % 30)) = 0 ] && echo \"waiting: it is busy with three others, for $((waits * 2))s now\" >&2; \
+         waits=$((waits + 1)); sleep 2; done; \
+         [ $code = 0 ] && [ -e $out ] && cat $out; rm -f $out; kill $sender; exit $code",
         options.join(" ")
     );
-    let part = out.with_extension("part");
-    let file = File::create(&part).map_err(|e| format!("writing {}: {e}", part.display()))?;
-    let done = run(host, &script, &json, file)
-        .and_then(|()| std::fs::rename(&part, out).map_err(|e| format!("{}: {e}", out.display())));
-    if done.is_err() {
-        let _ = std::fs::remove_file(&part);
+    run(host, tool, &script, &json, output)
+}
+
+/// A number drawn while waiting. It counts as long as its holder lives.
+struct Ticket {
+    path: PathBuf,
+    _held: File,
+}
+
+impl Ticket {
+    fn draw(dir: &Path, host: &str) -> Result<Self, String> {
+        let now = SystemTime::now().duration_since(UNIX_EPOCH);
+        let now = now.map_or(0, |now| now.as_nanos());
+        let path = dir.join(format!("{host}.wait-{now:020}-{}", std::process::id()));
+        let held = File::create(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        held.lock().map_err(|e| format!("waiting in line: {e}"))?;
+        Ok(Self { path, _held: held })
     }
-    done
+
+    /// How many drew theirs before and still wait.
+    fn before(&self) -> usize {
+        let name = |path: &Path| path.file_name().map(|n| n.to_string_lossy().into_owned());
+        let own = name(&self.path).unwrap_or_default();
+        let line = own.split_once("wait-").map_or("", |(host, _)| host);
+        let line = format!("{line}wait-");
+        let all = self.path.parent().and_then(|dir| dir.read_dir().ok());
+        let held = |path: &PathBuf| {
+            let held = File::open(path).is_ok_and(|file| file.try_lock().is_err());
+            if !held {
+                let _ = std::fs::remove_file(path);
+            }
+            held
+        };
+        all.into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path())
+            .filter(|path| name(path).is_some_and(|n| n.starts_with(&line) && n < own))
+            .filter(held)
+            .count()
+    }
+}
+
+impl Drop for Ticket {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
 }
 
 /// Waits for one of this Mac's places over there, first come, first served, and without
 /// holding a connection: macOS answers 42 at once, and a long line of them shut everyone out.
-fn wait(host: &str) -> Result<File, String> {
-    let home = std::env::var_os("HOME").ok_or("HOME is not set")?;
-    let dir = Path::new(&home).join(HOME);
+fn wait(dir: &Path, host: &str) -> Result<File, String> {
     let open = |name: &str| {
         let path = dir.join(format!("{host}.{name}"));
         File::create(&path).map_err(|e| format!("{}: {e}", path.display()))
     };
-    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let mut places = Vec::new();
     for n in 1..=PLACES {
         places.push(open(&n.to_string())?);
@@ -152,24 +220,27 @@ fn wait(host: &str) -> Result<File, String> {
         let n = places.iter().position(|place| place.try_lock().is_ok());
         n.map(|n| places.swap_remove(n))
     };
-    // Whoever holds the line is next.
-    let line = open("line")?;
-    if line.try_lock().is_ok() {
-        if let Some(place) = free(&mut places) {
-            return Ok(place);
-        }
-    }
-    eprintln!("waiting: {host} is rendering {PLACES} others");
-    line.lock().map_err(|e| format!("waiting in line: {e}"))?;
+    let ticket = Ticket::draw(dir, host)?;
+    let (start, mut told, mut said) = (Instant::now(), None, Instant::now());
     loop {
-        if let Some(place) = free(&mut places) {
-            return Ok(place);
+        let before = ticket.before();
+        if before == 0 {
+            if let Some(place) = free(&mut places) {
+                return Ok(place);
+            }
+        }
+        if told != Some(before) || said.elapsed() > Duration::from_secs(60) {
+            let long = start.elapsed().as_secs();
+            eprintln!(
+                "waiting: {host} is busy with {PLACES} others, and {before} wait before this, for {long}s now"
+            );
+            (told, said) = (Some(before), Instant::now());
         }
         std::thread::sleep(Duration::from_secs(1));
     }
 }
 
-fn run(host: &str, script: &str, line: &str, output: File) -> Result<(), String> {
+fn run(host: &str, tool: &str, script: &str, line: &str, output: Stdio) -> Result<(), String> {
     let mut child = ssh(host)
         .arg(script)
         .stdin(Stdio::piped())
@@ -182,11 +253,11 @@ fn run(host: &str, script: &str, line: &str, output: File) -> Result<(), String>
     let status = child.wait().map_err(|e| format!("running ssh: {e}"))?;
     if status.code() == Some(LOST) {
         return Err(format!(
-            "lost the connection to {host}, so there is no video; run it again, or --on '' renders here"
+            "lost the connection to {host}, so the {tool} did not end; run it again, or --on '' renders here"
         ));
     }
     if !status.success() || sent.is_err() {
-        return Err(format!("the render on {host} failed"));
+        return Err(format!("the {tool} on {host} failed"));
     }
     Ok(())
 }
@@ -205,14 +276,20 @@ fn shared() -> String {
 }
 
 fn send(host: &str, from: &[&Path], to: &str, options: &[&str]) -> Result<(), String> {
-    let done = Command::new("rsync")
+    let mut rsync = Command::new("rsync");
+    rsync
         .arg("-aL")
         .args(["-e", &format!("ssh {SSH} -S '{}'", shared())])
         .args(options)
         .arg("--")
         .args(from)
-        .arg(format!("{host}:{HOME}/{to}"))
-        .status()
+        .arg(format!("{host}:{HOME}/{to}"));
+    let size = from[0].metadata().ok().filter(|about| about.is_file());
+    let size = size.map_or(String::new(), |about| {
+        format!(", {:.1} MB", about.len() as f64 / 1e6)
+    });
+    let what = format!("still sending {}{size}", from[0].display());
+    let done = meanwhile(&what, || rsync.status())
         .map_err(|e| format!("running rsync: {e}"))?;
     if !done.success() {
         return Err(format!("sending {} to {host} failed", from[0].display()));
@@ -232,7 +309,29 @@ fn quote(word: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::quote;
+    use super::{quote, wait, Ticket, PLACES};
+
+    #[test]
+    fn who_waits_knows_how_many_are_before() {
+        let dir = std::env::temp_dir().join(format!("oc-line-{}", std::process::id()));
+        let mut places: Vec<_> = (0..PLACES).map(|_| wait(&dir, "mac").unwrap()).collect();
+        let first = Ticket::draw(&dir, "mac").unwrap();
+        let other = Ticket::draw(&dir, "other").unwrap();
+        // Its holder was killed.
+        std::fs::write(dir.join("mac.wait-00000000000000000001-1"), "").unwrap();
+        let second = Ticket::draw(&dir, "mac").unwrap();
+        assert_eq!((first.before(), other.before(), second.before()), (0, 0, 1));
+        let next = std::thread::spawn({
+            let dir = dir.clone();
+            move || wait(&dir, "mac").unwrap()
+        });
+        places.pop();
+        std::thread::sleep(std::time::Duration::from_millis(1500));
+        assert!(!next.is_finished(), "it went before others");
+        drop((first, second));
+        next.join().unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn a_quoted_word_stays_one_word() {

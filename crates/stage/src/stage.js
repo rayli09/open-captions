@@ -22,6 +22,7 @@
   // same picture for the same moment.
   window.requestAnimationFrame = (fn) => queue.push(fn);
   window.cancelAnimationFrame = (id) => { queue[id - 1] = null; };
+  const watch = performance.now?.bind(performance) ?? (() => 0);
   performance.now = () => time * 1000;
   Date.now = () => time * 1000;
   let seed = 1;
@@ -232,13 +233,16 @@
 
   // A fragment shader that `writes` these colours; `head` is ours, `code` the page's, `tail`
   // ours again. Its pictures lie from `units` on. Returns a function that draws it.
-  function program(gl, { writes, head = "", code, tail = "", units = 0 }) {
+  function program(gl, { writes, head = "", code, tail = "", units = 0, draw = () => gl.drawArrays(gl.TRIANGLES, 0, 3) }) {
     const program = gl.createProgram();
     const add = (kind, text) => {
       const part = gl.createShader(kind);
       gl.shaderSource(part, text);
       gl.compileShader(part);
-      if (!gl.getShaderParameter(part, gl.COMPILE_STATUS)) throw new Error(`shader: ${gl.getShaderInfoLog(part)}`);
+      if (!gl.getShaderParameter(part, gl.COMPILE_STATUS)) {
+        const wrong = gl.getShaderInfoLog(part), [, line] = wrong.match(/^ERROR: 0:(\d+)/) ?? [], own = code.split("\n")[line - 1];
+        throw new Error(`shader: ${wrong}${own ? `line ${line}: ${own.trim()}` : ""}`);
+      }
       gl.attachShader(program, part);
     };
     add(gl.VERTEX_SHADER, `#version 300 es
@@ -300,7 +304,31 @@ ${tail}`);
         else if (!new RegExp(`\\b${name}\\b`).test(head + code)) throw new Error(`shader: no uniform "${name}"`);
       }
       gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      draw();
+    };
+  }
+
+  // Draws a picture that may be a lot of work in strips, each done before the next is asked
+  // for: a graphics card that is kept busy too long at one go is taken away. The strips grow
+  // until one takes about this long, so an easy picture soon goes in one.
+  const GO = 150;
+  function strips(gl, width, height) {
+    // A page may have put a way of its own in the place of gl.drawArrays.
+    const { drawArrays } = Object.getPrototypeOf(gl), dot = new Float32Array(4);
+    let rows = 1;
+    return () => {
+      gl.enable(gl.SCISSOR_TEST);
+      for (let y = 0; y < height;) {
+        const high = Math.min(rows, height - y), start = watch();
+        gl.scissor(0, y, width, high);
+        drawArrays.call(gl, gl.TRIANGLES, 0, 3);
+        // Reading waits until it is there; Chrome's gl.finish() does not.
+        gl.readPixels(0, y, 1, 1, gl.RGBA, gl.FLOAT, dot);
+        const more = Math.min(8, GO / Math.max(watch() - start, 1));
+        if (high === rows || more < 1) rows = Math.min(height, Math.max(1, Math.floor(high * more)));
+        y += high;
+      }
+      gl.disable(gl.SCISSOR_TEST);
     };
   }
 
@@ -333,14 +361,15 @@ ${tail}`);
     const first = target([...a, where]), turns = [target(a), target(b)];
 
     const head = `
-      vec3 light, paint, glow, facing; float far, hint;
+      vec3 light, paint, glow, facing; float far, hint; int stage_ray;
       uniform int stage_frame; uint stage_state;
       float chance() {
         stage_state = stage_state * 747796405u + 2891336453u;
         uint w = ((stage_state >> ((stage_state >> 28u) + 4u)) ^ stage_state) * 277803737u;
         return float((w >> 22u) ^ w) / 4294967296.;
       }`;
-    const trace = program(gl, { writes: ["stage_light", "stage_paint", "stage_glow", "stage_where"], head, code, tail: `
+    const draw = strips(gl, width, height);
+    const trace = program(gl, { writes: ["stage_light", "stage_paint", "stage_glow", "stage_where"], head, code, draw, tail: `
       void main() {
         const vec3 LUMA = vec3(.2126, .7152, .0722);
         uvec2 px = uvec2(gl_FragCoord.xy);
@@ -348,7 +377,7 @@ ${tail}`);
         vec3 back = vec3(0), own = vec3(0), rest = vec3(0), n = vec3(0);
         float back_[${many}], own_[${many}], rays = 0., z = 0., h = 0., own2 = 0., rest2 = 0., near = 1e9, deep = 0., low = 1e9, high = 0.;
         for (int i = 0; i < ${many}; i++) {
-          light = paint = glow = facing = vec3(0); far = 1e3; hint = 0.;
+          light = paint = glow = facing = vec3(0); far = 1e3; hint = 0.; stage_ray = i;
           ray();
           vec3 l = light * paint; float p = dot(paint, LUMA), g = dot(glow, LUMA), k = log(1. + 20. * max(hint, 0.));
           back += l; own += paint; rest += glow; n += facing; z += far; h += k; rays += 1.;

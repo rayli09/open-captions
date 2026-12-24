@@ -7,7 +7,7 @@ use std::collections::VecDeque;
 
 use image::RgbImage;
 
-use crate::page::light;
+use crate::page::{light, screen};
 
 /// Cells along the longer side of the picture.
 const CELLS: usize = 96;
@@ -21,9 +21,11 @@ const TOGETHER: f64 = 0.1;
 pub struct Flashing {
     pub from: f64,
     pub to: f64,
-    /// The most in one second, and the part of the picture where: x, y, width, height.
+    /// The most in one second, and the part of the picture that changes: x, y, width, height.
     pub most: usize,
     pub area: [u32; 4],
+    /// The colours it goes between, on average.
+    pub between: [[u8; 3]; 2],
     /// By a strong red coming and going, not by light.
     pub red: bool,
 }
@@ -32,6 +34,8 @@ pub struct Flashing {
 pub struct Flashes {
     /// The most in any second, anywhere.
     pub most: usize,
+    /// Where those are, if there are any.
+    pub worst: Option<Flashing>,
     /// Where there are more than three.
     pub over: Vec<Flashing>,
 }
@@ -60,6 +64,8 @@ struct Cell {
     /// The two ends reached since the last change.
     ends: Option<[Shade; 2]>,
     changes: Changes,
+    /// The colour after the last change down, and after the last one up.
+    sides: [Option<[f64; 3]>; 2],
 }
 
 /// Changes there and back in turn.
@@ -160,6 +166,16 @@ fn average(picture: &RgbImage, cells: [usize; 2]) -> Vec<[f64; 3]> {
     sums.into_iter().map(mean).collect()
 }
 
+/// The average of colours given as light, as a screen has it.
+fn middle(colours: impl Iterator<Item = [f64; 3]>) -> [u8; 3] {
+    let (mut sum, mut count) = ([0.0; 3], 0.0);
+    for colour in colours {
+        sum = std::array::from_fn(|i| sum[i] + colour[i]);
+        count += 1.0;
+    }
+    sum.map(|v| (screen(v / f64::max(count, 1.0)) * 255.0).round() as u8)
+}
+
 impl Counter {
     /// `size` is that of the page, in whose pixels places are told.
     pub fn new(fps: f64, size: (u32, u32)) -> Self {
@@ -195,7 +211,9 @@ impl Counter {
         let mut over: Vec<Flashing> = Vec::new();
         for (kind, red) in self.kinds.iter_mut().zip([false, true]) {
             for (cell, colour) in kind.cells.iter_mut().zip(&colours) {
-                cell.see((kind.shade)(*colour), kind.counts, self.frame);
+                if cell.see((kind.shade)(*colour), kind.counts, self.frame) {
+                    cell.sides[usize::from(cell.changes.way > 0)] = Some(*colour);
+                }
                 cell.changes.pass(self.frame, self.fps);
             }
             for (field, corner) in kind.fields.iter_mut().zip(fields(self.cells)) {
@@ -205,17 +223,17 @@ impl Counter {
                     let row = &kind.cells[row * across..][..across];
                     row.iter().skip(corner[0]).take(FIELD[0])
                 });
-                let cells: Vec<&Changes> = cells.map(|c| &c.changes).collect();
+                let cells: Vec<&Cell> = cells.collect();
                 let quarter = FIELD[0] * FIELD[1] / 4;
 
                 // Parts may flash in turn, so the field has changes of its own: when more
                 // of it went one way than the other, in this frame or just now.
                 for near in [1, near] {
                     let fresh = cells.iter().filter(|c| {
-                        let last = c.at.back();
+                        let last = c.changes.at.back();
                         last.is_some_and(|at| self.frame - at < near)
                     });
-                    let sum: i32 = fresh.map(|c| c.way).sum();
+                    let sum: i32 = fresh.map(|c| c.changes.way).sum();
                     if sum.unsigned_abs() as usize > quarter && sum.signum() != field.way {
                         field.add(sum.signum(), self.frame);
                         break;
@@ -224,28 +242,50 @@ impl Counter {
                 field.pass(self.frame, self.fps);
 
                 // Or each part flashes by itself, whichever way the others go.
-                let mut each: Vec<usize> = cells.iter().map(|c| c.flashes()).collect();
+                let mut each: Vec<usize> = cells.iter().map(|c| c.changes.flashes()).collect();
                 each.sort_unstable_by(|a, b| b.cmp(a));
                 let each = each.get(quarter).copied().unwrap_or(0);
                 let most = each.max(field.flashes());
+                let worst = most > self.found.most;
                 self.found.most = self.found.most.max(most);
-                if most > 3 && over.last().is_none_or(|o| o.most < most) {
-                    let first = cells.into_iter().chain([&*field]);
+                let too_many = most > 3 && over.last().is_none_or(|o| o.most < most);
+                if worst || too_many {
+                    let first = cells.iter().map(|c| &c.changes).chain([&*field]);
                     let first = first.filter(|c| c.flashes() >= most);
                     let first = first.filter_map(|c| c.at.front()).min();
                     let edge = |cell: usize, axis: usize| {
                         let side = [self.size.0, self.size.1][axis] as usize;
                         (cell.min(self.cells[axis]) * side / self.cells[axis]) as u32
                     };
-                    let [left, top] = [0, 1].map(|axis| edge(corner[axis], axis));
-                    let [right, bottom] = [0, 1].map(|axis| edge(corner[axis] + FIELD[axis], axis));
-                    over.push(Flashing {
+                    let wide = FIELD[0].min(across - corner[0]);
+                    let changed = cells.iter().enumerate();
+                    let changed = changed.filter(|(_, c)| !c.changes.at.is_empty());
+                    let places: Vec<[usize; 2]> = changed
+                        .map(|(n, _)| [corner[0] + n % wide, corner[1] + n / wide])
+                        .collect();
+                    let [left, top] = [0, 1]
+                        .map(|axis| edge(places.iter().map(|p| p[axis]).min().unwrap_or(0), axis));
+                    let [right, bottom] = [0, 1].map(|axis| {
+                        edge(places.iter().map(|p| p[axis] + 1).max().unwrap_or(0), axis)
+                    });
+                    let between = [0, 1].map(|side| {
+                        let seen = cells.iter().filter(|c| !c.changes.at.is_empty());
+                        middle(seen.filter_map(|c| c.sides[side]))
+                    });
+                    let now = Flashing {
                         from: f64::from(*first.unwrap_or(&self.frame)) / self.fps,
                         to: f64::from(self.frame) / self.fps,
                         most,
                         area: [left, top, right - left, bottom - top],
+                        between,
                         red,
-                    });
+                    };
+                    if worst {
+                        self.found.worst = Some(now.clone());
+                    }
+                    if too_many {
+                        over.push(now);
+                    }
                 }
             }
         }
@@ -267,7 +307,8 @@ impl Counter {
 }
 
 impl Cell {
-    fn see(&mut self, now: Shade, counts: fn(&Shade, &Shade) -> bool, frame: u32) {
+    /// Gives whether this was a change.
+    fn see(&mut self, now: Shade, counts: fn(&Shade, &Shade) -> bool, frame: u32) -> bool {
         let [low, high] = self.ends.get_or_insert([now; 2]);
         let way = if self.changes.way <= 0 && counts(low, &now) {
             1
@@ -280,10 +321,11 @@ impl Cell {
             if now.rank > high.rank {
                 *high = now;
             }
-            return;
+            return false;
         };
         self.ends = Some([now; 2]);
         self.changes.add(way, frame);
+        true
     }
 }
 
@@ -342,6 +384,13 @@ mod tests {
         assert_eq!(patch(30, 24).most, 0);
         let large = patch(40, 28);
         assert_eq!(large.most, 6);
+        // It is told where that is, and what it goes between, however few there are.
+        let few = count(30, |t, x, y| grey((60..120).contains(&x) && y < 50 && on(t, 2.0)));
+        let worst = few.worst.unwrap();
+        assert_eq!((few.most, few.over.len(), worst.most), (2, 0, 2));
+        let [x, y, w, h] = worst.area;
+        assert!(x >= 600 && x + w <= 1200 && y + h <= 500, "{x},{y} {w}x{h}");
+        assert_eq!(worst.between, [[0; 3], [255; 3]]);
         let [x, y, w, h] = large.over[0].area;
         assert!(x + w <= 960 && y + h <= 720, "{x},{y} {w}x{h}");
         // Halves that take turns flash both, though the light stays the same.

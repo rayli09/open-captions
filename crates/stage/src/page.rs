@@ -1,14 +1,16 @@
 //! A stage's page, open in Chrome and held at any moment.
 
+use std::ops::Range;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 use std::thread::ScopedJoinHandle;
+use std::time::Duration;
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use image::RgbImage;
 use serde_json::json;
 
-use crate::chrome::{Chrome, GONE};
+use crate::chrome::{ended, Chrome, Loss};
 use crate::clip::Stage;
 use crate::film::{self, film};
 use crate::footage::Footage;
@@ -220,21 +222,40 @@ pub fn frames(
 /// A page's faults, and what it wrote to the console.
 pub type Told = (Vec<String>, Vec<String>);
 
+/// Seconds to wait before the page is opened again, after the first loss of the card and so on.
+const WAITS: [u64; 5] = [1, 3, 8, 20, 40];
+
 /// What a page draws. If it lost the graphics card it is opened anew: any page can start at
-/// any frame. A card that other programs overload may fail again, but not for ever.
+/// any frame. A card that other programs overload may fail again, but not for ever: that is
+/// waited out, longer each time.
 pub(crate) fn surely<T>(
     page: &mut Page,
     open: impl Fn() -> Result<Page, String>,
     mut draw: impl FnMut(&mut Page) -> Result<T, String>,
 ) -> Result<T, String> {
-    for _ in 0..3 {
+    let mut waits = WAITS.into_iter();
+    // A page that asks too much itself is not helped by waiting.
+    let mut tries = 3;
+    loop {
         let shot = draw(page);
-        if !page.chrome.lost() {
-            return shot;
+        match (page.chrome.lost(), waits.next()) {
+            (None, _) => return shot,
+            (Some(Loss::Page), Some(_)) if tries > 1 => tries -= 1,
+            (Some(Loss::Card), Some(wait)) => std::thread::sleep(Duration::from_secs(wait)),
+            _ => return Err(LOST.to_string()),
         }
-        *page = open()?;
+        *page = again(&open)?;
     }
-    Err(LOST.to_string())
+}
+
+/// Opens a page and does its first work, as surely as the rest.
+pub(crate) fn begin<T>(
+    open: impl Fn() -> Result<Page, String>,
+    work: impl FnMut(&mut Page) -> Result<T, String>,
+) -> Result<(Page, T), String> {
+    let mut page = again(&open)?;
+    let done = surely(&mut page, &open, work)?;
+    Ok((page, done))
 }
 
 /// How many Chromes work side by side when there is this much to share.
@@ -277,7 +298,7 @@ pub(crate) fn share<T: Send>(
             let (sender, queue) = std::sync::mpsc::sync_channel(run + 1);
             queues.push(queue);
             workers.push(s.spawn(move || {
-                let mut page = match open(footage) {
+                let mut page = match again(|| open(footage)) {
                     Ok(page) => page,
                     Err(e) => {
                         let _ = sender.send(Err(e));
@@ -311,22 +332,26 @@ pub(crate) fn share<T: Send>(
 /// The sound a page makes, as a WAV file, and what is wrong with it. None when it
 /// leaves the clip's as it is.
 pub fn score(stage: &Stage, name: &str) -> Result<Option<(Scratch, Option<String>)>, String> {
-    again(|| Page::open(stage, name)?.score())
+    Ok(begin(|| Page::open(stage, name), Page::score)?.1)
 }
 
-/// Work on one page of its own is done a second time if the graphics card went away.
-fn again<T>(mut work: impl FnMut() -> Result<T, String>) -> Result<T, String> {
-    match work() {
-        Err(e) if e.contains(GONE) => work(),
-        done => done,
+/// A page that does not open because Chrome or the graphics card went away is opened again.
+fn again(open: impl Fn() -> Result<Page, String>) -> Result<Page, String> {
+    for wait in WAITS {
+        match open() {
+            Err(e) if ended(&e) => std::thread::sleep(Duration::from_secs(wait)),
+            done => return done,
+        }
     }
+    open()
 }
 
-/// Renders the whole stage. Tells `progress` each finished frame and returns
-/// the page's faults. A page that is broken from the start is not rendered.
+/// Renders these frames of the stage, with their part of the sound. Tells `progress` how
+/// many are finished and returns the page's faults. A page that is broken from the start is not rendered.
 pub fn render(
     stage: &Stage,
     name: &str,
+    part: Range<u32>,
     out: &Path,
     shutter: Shutter,
     quality: Quality,
@@ -339,10 +364,10 @@ pub fn render(
         let (film, sound) = std::thread::scope(|s| {
             let sound = s.spawn(|| {
                 let made = score(stage, name)?;
-                let sound = sound(stage, &made).map(video::aac).transpose()?;
+                let sound = sound(stage, &made, &part).map(video::aac).transpose()?;
                 Ok::<_, String>((sound.flatten(), made))
             });
-            (film(stage, name, &mut progress), sound.join())
+            (film(stage, name, &part, &mut progress), sound.join())
         });
         if let Some((film, faults)) = film? {
             let (sound, made) =
@@ -352,8 +377,8 @@ pub fn render(
             return Ok(faults.into_iter().chain(loud(&made)).collect());
         }
     }
-    let (lifted, made) = again(|| {
-        let mut page = Page::open(stage, name)?;
+    let open = || Page::open(stage, name);
+    let (_, (lifted, made)) = begin(open, |page| {
         page.seek(0.0)?;
         let faults = page.faults();
         if !faults.is_empty() {
@@ -362,13 +387,13 @@ pub fn render(
         Ok((sharp && page.lift()?, page.score()?))
     })?;
     let loud = loud(&made);
-    let sound = sound(stage, &made);
-    let all: Vec<u32> = (0..stage.frames).collect();
+    let sound = sound(stage, &made, &part);
+    let all: Vec<u32> = part.clone().collect();
     if !lifted {
         let mut writer = Writer::open(size, &stage.rate, Pixels::Rgb, sound, quality, out)?;
         let (faults, _) = frames(stage, name, &all, shutter, |frame, shot| {
             writer.frame(shot.as_raw())?;
-            progress(frame + 1);
+            progress(frame + 1 - part.start);
             Ok(())
         })?;
         writer.finish()?;
@@ -378,11 +403,13 @@ pub fn render(
     let size = (size.0 & !1, size.1 & !1);
     let mut writer = Writer::open(size, &stage.rate, Pixels::Planes, sound, quality, out)?;
     let size = (size.0 as usize, size.1 as usize);
-    let mut plates = Planes::open(stage.clip()?, stage.from, 1.0, &stage.rate, size, Fit::Own)?;
+    let from = stage.from + f64::from(part.start) / stage.fps();
+    let mut plates = Planes::open(stage.clip()?, from, 1.0, &stage.rate, size, Fit::Own)?;
+    let count = part.len();
     std::thread::scope(|s| {
         let (sender, plates_read) = std::sync::mpsc::sync_channel(8);
         s.spawn(move || {
-            for _ in 0..stage.frames {
+            for _ in 0..count {
                 let plate = plates.read();
                 let failed = plate.is_err();
                 if sender.send(plate).is_err() || failed {
@@ -408,7 +435,7 @@ pub fn render(
                     patch.lay(&mut plate, size);
                 }
                 writer.frame(&plate)?;
-                progress(frame + 1);
+                progress(frame + 1 - part.start);
                 Ok(())
             },
         )?;
@@ -417,14 +444,17 @@ pub fn render(
     })
 }
 
-/// The sound a page made, or the clip's.
+/// The sound of these frames that a page made, or the clip's.
 fn sound<'a>(
     stage: &'a Stage,
     made: &'a Option<(Scratch, Option<String>)>,
+    part: &Range<u32>,
 ) -> Option<video::Sound<'a>> {
+    let from = f64::from(part.start) / stage.fps();
+    let length = part.len() as f64 / stage.fps();
     match made {
-        Some((file, _)) => Some((file.0.as_path(), 0.0, stage.duration())),
-        None => Some((stage.source.as_deref()?, stage.from, stage.duration())),
+        Some((file, _)) => Some((file.0.as_path(), from, length)),
+        None => Some((stage.source.as_deref()?, stage.from + from, length)),
     }
 }
 
@@ -448,7 +478,7 @@ pub(crate) fn broken(faults: &[String]) -> String {
 }
 
 pub(crate) const LOST: &str =
-    "Chrome lost the graphics card three times in a row: does this page, or other work, ask too much of it?";
+    "Chrome lost the graphics card again and again: does this page, or other work, ask too much of it?";
 
 /// Neighbouring frames one Chrome draws: long enough that most can be repeated.
 const RUN: usize = 24;
@@ -459,6 +489,15 @@ pub(crate) fn light(value: f64) -> f64 {
         value / 12.92
     } else {
         ((value + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+/// The other way round.
+pub(crate) fn screen(light: f64) -> f64 {
+    if light <= 0.003_130_8 {
+        light * 12.92
+    } else {
+        1.055 * light.powf(1.0 / 2.4) - 0.055
     }
 }
 
@@ -473,13 +512,7 @@ fn blend(shots: &[RgbImage]) -> RgbImage {
             continue;
         }
         let sum: f32 = shots.iter().map(|s| light[s.as_raw()[i] as usize]).sum();
-        let mean = sum / shots.len() as f32;
-        let screen = if mean <= 0.003_130_8 {
-            mean * 12.92
-        } else {
-            1.055 * mean.powf(1.0 / 2.4) - 0.055
-        };
-        *value = (screen * 255.0).round() as u8;
+        *value = (screen(f64::from(sum) / shots.len() as f64) * 255.0).round() as u8;
     }
     out
 }
@@ -562,6 +595,25 @@ pub(crate) fn serve(stage: &Stage, footage: Arc<Footage>) -> Serve {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_card_that_others_overload_is_waited_for() {
+        let folder = Scratch::new("stage");
+        let stage = Stage::blank(&folder.0, (64, 64), 1.0, "30", &[]).unwrap();
+        let open = || Page::open(&stage, "index.html");
+        let mut tries = 0;
+        // A page may notice by itself, and throw.
+        let done = begin(open, |page| {
+            tries += 1;
+            if tries < 4 {
+                page.chrome.forget_resets();
+                return Err("the card gave up".to_string());
+            }
+            Ok(tries)
+        });
+        assert_eq!(done.map(|(_, tries)| tries), Ok(4));
+        std::fs::remove_dir_all(&folder.0).unwrap();
+    }
 
     #[test]
     fn blur_averages_light() {

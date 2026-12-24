@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::clip::Stage;
-use crate::page::{surely, Page};
+use crate::page::{begin, Page};
 
 pub const FILE: &str = "play-notes.json";
 /// The folder of the stills.
@@ -530,7 +530,7 @@ fn draw(stage: &Stage, note: &Note) -> Result<(RgbImage, Under), String> {
         "from": note.time,
         "to": until,
     });
-    surely(&mut open()?, open, |page| {
+    let (_, drawn) = begin(open, |page| {
         // The very number the player has: a scene may start on this frame.
         let mut picture = page.shot(f64::from(frame) / stage.fps())?;
         page.chrome.run(include_str!("check.js"))?;
@@ -542,7 +542,8 @@ fn draw(stage: &Stage, note: &Note) -> Result<(RgbImage, Under), String> {
             lay(&mut picture, mark);
         }
         Ok((picture, under))
-    })
+    })?;
+    Ok(drawn)
 }
 
 /// Draws a mark on a picture, so that it is seen on any.

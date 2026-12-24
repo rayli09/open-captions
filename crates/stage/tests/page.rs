@@ -300,7 +300,7 @@ fn check_counts_flashes() {
     std::fs::write(stage.dir.join("index.html"), page(100)).unwrap();
     let out = folder.0.join("out.mp4");
     let quality = Quality::Fast;
-    render(&stage, "index.html", &out, Shutter::OFF, quality, |_| ()).unwrap();
+    render(&stage, "index.html", 0..stage.frames, &out, Shutter::OFF, quality, |_| ()).unwrap();
     let film = check::flashes(&out).unwrap();
     assert_eq!((film.most, film.over.len()), (7, 1));
 }
@@ -365,7 +365,10 @@ fn shaders_get_pictures_the_right_way_up() {
     let mut page_ = Page::open(&stage, "index.html").unwrap();
     let _ = page_.frame(0, Shutter::OFF);
     let faults = page_.faults().join("\n");
-    assert!(faults.contains("0:2: 'nope'"), "{faults}");
+    assert!(
+        faults.contains("0:2: 'nope'") && faults.contains("line 2: colour = nope;"),
+        "{faults}"
+    );
 }
 
 #[test]
@@ -395,6 +398,33 @@ fn few_rays_come_out_clean_and_edges_stay() {
     }
     // Four rays alone are about 30 off.
     assert!(off < 8.0, "{off} off on average");
+}
+
+#[test]
+fn rays_know_which_they_are_and_strips_leave_no_seam() {
+    // Every ray counts itself, so a point that all 16 saw is brighter than one of 4.
+    let (stage, _folder) = stage(
+        "strips",
+        "<body style='margin:0'><canvas id=c width=320 height=180 style='display:block'></canvas>
+         <script>const film = stage.rays(c, `void ray() {
+             light = vec3(0); far = at.x < .5 ? 1. : 1. + float(stage_ray);
+             glow = vec3(float(stage_ray) / 16.);
+           }
+           vec3 finish(vec3 seen) { return seen; }`);
+         stage.draw(() => film())</script>",
+    );
+    let mut page = Page::open(&stage, "index.html").unwrap();
+    // The first picture comes in many strips, the later ones in few.
+    for frame in [0, 1, 2] {
+        let shot = page.frame(frame, Shutter::OFF).unwrap();
+        for (x, y, pixel) in shot.enumerate_pixels() {
+            let should = if x < 160 { 24 } else { 120 };
+            if x.abs_diff(160) > 16 {
+                assert!(pixel.0[1].abs_diff(should) < 3, "{frame}: {x},{y} {pixel:?}");
+            }
+        }
+    }
+    assert_eq!(page.faults(), Vec::<String>::new());
 }
 
 #[test]
@@ -631,7 +661,7 @@ fn a_stage_needs_no_clip() {
 
     let out = folder.0.join("out.mp4");
     let sounds = |stage: &Stage, quality| {
-        let said = render(stage, "index.html", &out, Shutter::OFF, quality, |_| ());
+        let said = render(stage, "index.html", 0..stage.frames, &out, Shutter::OFF, quality, |_| ());
         assert_eq!(said.unwrap(), Vec::<String>::new());
         let mut count = 0;
         let each = |_, _| {
@@ -782,6 +812,7 @@ fn render_keeps_the_frames_in_order() {
     render(
         &stage,
         "index.html",
+        0..stage.frames,
         &out,
         Shutter::OFF,
         Quality::Best,
@@ -803,6 +834,49 @@ fn render_keeps_the_frames_in_order() {
     })
     .unwrap();
     assert_eq!(count, stage.frames);
+}
+
+#[test]
+fn a_part_is_the_same_as_in_the_whole() {
+    // By the video chip, by ffmpeg, and over footage that is not in the page.
+    let bar = "<body style='margin:0;background:#000'><i style='position:absolute;height:180px;background:#fff'></i>
+        <script>stage.draw(t => { document.querySelector('i').style.width = t * 600 + 'px' });
+        stage.score((audio) => { const o = audio.createOscillator(); o.connect(audio.destination); o.start(.3); })</script>";
+    let under = format!("{bar}<canvas data-layer=plate data-under style='position:absolute;z-index:-1'></canvas>")
+        .replace("background:#000", "");
+    for (name, page, quality) in [
+        ("part-fast", bar, Quality::Fast),
+        ("part-best", bar, Quality::Best),
+        ("part-under", &under, Quality::Fast),
+    ] {
+        let (stage, folder) = stage(name, page);
+        let film = |part: std::ops::Range<u32>| {
+            let out = folder.0.join(format!("{}.mp4", part.start));
+            let (mut told, mut shots) = (0, Vec::new());
+            let count = part.len() as u32;
+            let done = |n| told = n;
+            let said = render(&stage, "index.html", part, &out, Shutter::OFF, quality, done);
+            assert_eq!((said, told), (Ok(Vec::new()), count), "{name}");
+            video::read(&out, 0.0, 9.0, u32::MAX, |_, shot| {
+                shots.push(shot);
+                Ok(())
+            })
+            .unwrap();
+            let heard = open_captions_stage::hear::Sound::hear(&out, 0.0, 0.5).unwrap();
+            (shots, heard)
+        };
+        let (whole, _) = film(0..stage.frames);
+        let (part, heard) = film(6..12);
+        assert_eq!(part.len(), 6, "{name}");
+        for (n, shot) in part.iter().enumerate() {
+            let pairs = shot.iter().zip(whole[n + 6].iter());
+            let off: u64 = pairs.map(|(a, b)| u64::from(a.abs_diff(*b))).sum();
+            assert!(off / (shot.len() as u64) < 4, "{name}: frame {n} is another");
+        }
+        // The tone begins at .3 s, so .1 s into this part.
+        let loud = |t: f64| heard.loud[(t / heard.step) as usize];
+        assert!(loud(0.04) < 0.1 && loud(0.16) > 0.5, "{name}: {:?}", heard.loud);
+    }
 }
 
 /// `Fast` is encoded inside Chrome, `Best` is not.
@@ -854,7 +928,7 @@ fn a_film_shows_what_the_screen_shows() {
         );
         let films = [Quality::Fast, Quality::Best].map(|quality| {
             let out = folder.0.join("out.mp4");
-            let said = render(&stage, "index.html", &out, Shutter::OFF, quality, |_| ());
+            let said = render(&stage, "index.html", 0..stage.frames, &out, Shutter::OFF, quality, |_| ());
             assert_eq!(said.unwrap(), Vec::<String>::new(), "{name}");
             let mut shots = Vec::new();
             video::read(&out, 0.0, 9.0, u32::MAX, |_, shot| {
@@ -913,6 +987,7 @@ fn a_film_that_loses_the_graphics_card_is_not_black() {
     render(
         &stage,
         "index.html",
+        0..stage.frames,
         &out,
         Shutter::OFF,
         Quality::Fast,
@@ -959,7 +1034,7 @@ fn a_frame_that_comes_out_empty_is_drawn_again() {
 
     let out = folder.0.join("out.mp4");
     let draw = |stage: &Stage| {
-        render(stage, "index.html", &out, Shutter::OFF, Quality::Fast, |_| ())
+        render(stage, "index.html", 0..stage.frames, &out, Shutter::OFF, Quality::Fast, |_| ())
     };
     draw(&stage).unwrap();
     let (mut frame, mut dark) = (0, Vec::new());
@@ -1059,6 +1134,7 @@ fn footage_under_the_page_looks_the_same() {
             let faults = render(
                 &stage,
                 "index.html",
+                0..stage.frames,
                 &out,
                 Shutter::OFF,
                 Quality::Best,
@@ -1118,6 +1194,7 @@ fn a_page_makes_its_own_sound() {
     let said = render(
         &stage,
         "index.html",
+        0..stage.frames,
         &out,
         Shutter::OFF,
         Quality::Fast,

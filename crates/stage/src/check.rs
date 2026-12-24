@@ -17,7 +17,7 @@ use crate::flash::{Counter, Flashes};
 use crate::footage::Footage;
 use crate::look::{faces, Area};
 use crate::matte::blur;
-use crate::page::{broken, share, surely, Page};
+use crate::page::{begin, broken, share, surely, Page};
 use crate::video;
 use crate::viewer::{self, Line, Missed, Watch};
 
@@ -140,8 +140,7 @@ pub fn check(
         page.chrome.run(include_str!("check.js"))?;
         Ok(page)
     };
-    let mut page = open(&footage)?;
-    page.seek(0.0)?;
+    let (mut page, _) = begin(|| open(&footage), |page| page.seek(0.0))?;
     let faults = page.faults();
     if !faults.is_empty() {
         return Err(broken(&faults));

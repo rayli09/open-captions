@@ -1,6 +1,9 @@
 //! The dynamic caption tools. Each works alone, on plain files.
 
+use std::ops::Range;
 use std::path::{Path, PathBuf};
+use std::sync::mpsc;
+use std::time::Duration;
 
 use clap::{Args, Subcommand};
 use open_captions::styles::preset;
@@ -283,6 +286,9 @@ pub enum Tools {
         /// Seconds between measurements
         #[arg(long, default_value_t = 0.2)]
         every: f64,
+        /// Measure on another Mac, as `render --on` does, in one line with the renders there
+        #[arg(long, value_name = "HOST")]
+        on: Option<String>,
     },
     /// Set two videos, or a stage's page and a video, beside each other in time
     ///
@@ -360,6 +366,8 @@ pub enum Tools {
         out: PathBuf,
         #[command(flatten)]
         look: Drawing,
+        #[command(flatten)]
+        part: Part,
         /// Write the video slowly, a little closer to the picture: it keeps film grain in the
         /// dark, which goes otherwise
         #[arg(long)]
@@ -369,6 +377,33 @@ pub enum Tools {
         #[arg(long, value_name = "HOST", env = "OPEN_CAPTIONS_ON")]
         on: Option<String>,
     },
+}
+
+/// The part of a film to render.
+#[derive(Args, Default)]
+pub struct Part {
+    /// Start here, in seconds
+    #[arg(long, default_value_t = 0.0)]
+    from: f64,
+    /// Only so many seconds, picture and sound
+    #[arg(long = "for", value_name = "SECONDS")]
+    length: Option<f64>,
+}
+
+impl Part {
+    fn is_all(&self) -> bool {
+        self.from == 0.0 && self.length.is_none()
+    }
+
+    fn frames(&self, stage: &Stage) -> Result<Range<u32>, String> {
+        let at = |time: f64| ((time * stage.fps()).round().max(0.0) as u32).min(stage.frames);
+        let part = at(self.from)..at(self.length.map_or(f64::INFINITY, |long| self.from + long));
+        if self.from < 0.0 || part.is_empty() {
+            let long = stage.duration();
+            return Err(format!("no frame there: the film goes from 0 to {long:.2}s"));
+        }
+        Ok(part)
+    }
 }
 
 /// Which pictures a tool works on.
@@ -631,7 +666,7 @@ pub fn run(tool: Tools) -> Result<(), String> {
         } => {
             let (mut shots, mut times) = (Vec::new(), Vec::new());
             let count = moments.count()?;
-            moments.read(|time, part| {
+            meanwhile("still drawing", || moments.read(|time, part| {
                 let across = count.min(columns).max(1);
                 let down = count.div_ceil(across);
                 let most = (across * part.width()).max(down * part.height());
@@ -646,7 +681,7 @@ pub fn run(tool: Tools) -> Result<(), String> {
                 shots.push(image::imageops::resize(&part, w, h, filter));
                 times.push(format!("{time:.3}s"));
                 Ok(())
-            })?;
+            }))?;
             let sheet = page::sheet(&shots, columns).ok_or("no moments to draw")?;
             for row in times.chunks(columns.max(1) as usize) {
                 println!("{}", row.join("  "));
@@ -713,7 +748,16 @@ pub fn run(tool: Tools) -> Result<(), String> {
             }
             Ok(())
         }
-        Tools::Check { dir, page, every } => measure(&dir, &page, every),
+        Tools::Check {
+            dir,
+            page,
+            every,
+            on: Some(host),
+        } => {
+            let options = [format!("--page={page}"), format!("--every={every}")];
+            away::check(&host, &Stage::open(&dir)?, &options)
+        }
+        Tools::Check { dir, page, every, .. } => measure(&dir, &page, every),
         Tools::Play {
             dir,
             page,
@@ -738,9 +782,10 @@ pub fn run(tool: Tools) -> Result<(), String> {
             dir,
             out,
             look,
+            part,
             best,
             on,
-        } => render(&dir, &out, &look, best, on.as_deref()),
+        } => render(&dir, &out, &look, &part, best, on.as_deref()),
     }
 }
 
@@ -873,6 +918,7 @@ pub fn burn(
                 shutter: 0.0,
                 samples: 1,
             },
+            &Part::default(),
             best,
             on,
         )
@@ -885,11 +931,16 @@ fn render(
     dir: &Path,
     out: &Path,
     look: &Drawing,
+    part: &Part,
     best: bool,
     on: Option<&str>,
 ) -> Result<(), String> {
     let stage = Stage::open(dir)?;
+    let frames = part.frames(&stage)?;
     if out.extension().is_some_and(|e| e == "wav") {
+        if !part.is_all() {
+            return Err("a .wav is always the whole sound, without --from and --for".to_string());
+        }
         let (score, over) = page::score(&stage, &look.page)?
             .ok_or("this page makes no sound of its own")?;
         std::fs::copy(&score.0, out).map_err(|e| format!("writing {}: {e}", out.display()))?;
@@ -906,6 +957,8 @@ fn render(
             format!("--samples={}", look.samples),
         ];
         options.extend(best.then(|| "--best".to_string()));
+        options.push(format!("--from={}", part.from));
+        options.extend(part.length.map(|long| format!("--for={long}")));
         away::render(host, &stage, out, &options)?;
         println!("{}", out.display());
         return Ok(());
@@ -913,13 +966,15 @@ fn render(
     if let Some(fonts) = std::env::var_os("OPEN_CAPTIONS_FONTS") {
         fonts::share(Path::new(&fonts));
     }
+    let count = frames.len() as u32;
     for fault in page::render(
         &stage,
         &look.page,
+        frames,
         out,
         look.shutter(),
         if best { Quality::Best } else { Quality::Fast },
-        progress(stage.frames),
+        progress(count),
     )? {
         eprintln!("page: {fault}");
     }
@@ -1232,15 +1287,17 @@ fn follow(
 
 fn measure(dir: &Path, page: &str, every: f64) -> Result<(), String> {
     if dir.is_file() {
-        flashes(&check::flashes(dir)?);
+        flashes(&check::flashes(dir)?, &[]);
         return Ok(());
     }
     let stage = Stage::open(dir)?;
     let tenth = (stage.frames * 2).div_ceil(10);
-    let found = check::check(&stage, page, every, |done| {
-        if done % tenth == 0 {
-            eprintln!("{}% checked", done / tenth * 10);
-        }
+    let found = meanwhile("still checking", || {
+        check::check(&stage, page, every, |done| {
+            if done % tenth == 0 {
+                eprintln!("{}% checked", done / tenth * 10);
+            }
+        })
     })?;
     for text in &found.text {
         let [x, y, w, h] = text.area;
@@ -1323,7 +1380,7 @@ fn measure(dir: &Path, page: &str, every: f64) -> Result<(), String> {
     for (text, from, to) in &found.told {
         println!("  {text:?}  {from:.2}-{to:.2}s");
     }
-    flashes(&found.flashes);
+    flashes(&found.flashes, &found.text);
     missed(&found.missed);
     for note in &found.notes {
         println!("note: {note}");
@@ -1376,24 +1433,44 @@ fn missed(found: &Missed) {
     }
 }
 
-fn flashes(found: &Flashes) {
-    match &found.over[..] {
-        [] => println!("flashes: at most {} in a second", found.most),
-        over => println!(
+fn flashes(found: &Flashes, text: &[check::Text]) {
+    let tell = |one: &Flashing| flashing(one, text);
+    match (&found.over[..], &found.worst) {
+        ([], None) => println!("flashes: none"),
+        ([], Some(worst)) => println!("flashes: at most\n  {}", tell(worst)),
+        (over, _) => println!(
             "flashes: more than three in a second can cause seizures (WCAG 2.3.1)\n  {}",
-            over.iter().map(flashing).collect::<Vec<_>>().join("\n  ")
+            over.iter().map(tell).collect::<Vec<_>>().join("\n  ")
         ),
     }
 }
 
-fn flashing(found: &Flashing) -> String {
+/// When, where and between which colours it flashes, and the text that is there then.
+fn flashing(found: &Flashing, text: &[check::Text]) -> String {
+    let [x, y, w, h] = found.area.map(|v| v as i32);
+    let there = text.iter().filter(|text| {
+        let [left, top, wide, high] = text.area;
+        text.start < found.to
+            && text.end > found.from
+            && left < x + w
+            && left + wide > x
+            && top < y + h
+            && top + high > y
+    });
+    let there: Vec<String> = there.take(3).map(|t| format!("{:?}", t.text)).collect();
+    let [dark, light] = found.between.map(|[r, g, b]| format!("{r:02x}{g:02x}{b:02x}"));
     format!(
-        "{:.2}-{:.2}s  up to {} in a second{}  most at {}",
+        "{:.2}-{:.2}s  up to {} in a second{}  at {}, between {dark} and {light}{}",
         found.from,
         found.to,
         found.most,
         if found.red { ", of red" } else { "" },
-        place(&found.area)
+        place(&found.area),
+        if there.is_empty() {
+            String::new()
+        } else {
+            format!(", near {}", there.join(", "))
+        }
     )
 }
 
@@ -1481,6 +1558,23 @@ fn progress(total: u32) -> impl FnMut(u32) {
             eprintln!("{done}/{total}");
         }
     }
+}
+
+/// Says now and then that long work goes on.
+pub(crate) fn meanwhile<T>(what: &str, work: impl FnOnce() -> T) -> T {
+    const EVERY: Duration = Duration::from_secs(60);
+    let (done, wait) = mpsc::channel::<()>();
+    std::thread::scope(|s| {
+        s.spawn(move || {
+            let mut long = EVERY;
+            while wait.recv_timeout(EVERY) == Err(mpsc::RecvTimeoutError::Timeout) {
+                eprintln!("{what}, for {}s now", long.as_secs());
+                long += EVERY;
+            }
+        });
+        let _done = done;
+        work()
+    })
 }
 
 #[cfg(test)]

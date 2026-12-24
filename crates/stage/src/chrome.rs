@@ -20,10 +20,24 @@ const ORIGIN: &str = "http://stage.localhost";
 const PATIENCE: Duration = Duration::from_secs(300);
 /// The same for a page from the web, which may be stuck for good.
 const WEB_PATIENCE: Duration = Duration::from_secs(60);
+/// A call that takes this long once the card was reset will not be answered, or with a
+/// picture that nobody can trust.
+const SLOW: Duration = Duration::from_secs(20);
 /// How often a call that waits looks whether what it waits for is still there.
 const GLANCE: Duration = Duration::from_secs(2);
 /// What a call says that waited for a picture the graphics card will never give.
-pub(crate) const GONE: &str = "Chrome's graphics process went away";
+const GONE: &str = "Chrome's graphics process went away";
+/// The same when Chrome itself is gone.
+const CLOSED: &str = "Chrome closed";
+
+/// How a page came to lose what it drew.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Loss {
+    /// The card was reset or Chrome's part for it ended, which other programs may have caused.
+    Card,
+    /// Only this page's canvases are gone.
+    Page,
+}
 
 pub struct Chrome {
     child: Child,
@@ -250,7 +264,7 @@ impl Chrome {
         self.stdin
             .write_all(&raw)
             .and_then(|()| self.stdin.flush())
-            .map_err(|e| format!("Chrome closed during {method}: {e}"))?;
+            .map_err(|e| format!("{CLOSED} during {method}: {e}"))?;
         Ok(self.next)
     }
 
@@ -279,6 +293,10 @@ impl Chrome {
                 let long = self.patience.as_secs();
                 return Err(format!("the page did not answer within {long}s ({what})"));
             }
+            let waited = self.patience.saturating_sub(deadline - now);
+            if self.server.is_some() && waited >= SLOW && resets() != self.resets {
+                return Err(format!("{GONE} ({what})"));
+            }
             if self.session.is_some() && self.asked.is_none() && now - self.looked >= GLANCE {
                 self.asked = Some(self.browser(|chrome| chrome.send(PROCESSES, json!({})))?);
             }
@@ -292,7 +310,7 @@ impl Chrome {
                 Ok(message) => return Ok(message),
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => {
-                    return Err(format!("Chrome closed during {what}"))
+                    return Err(format!("{CLOSED} during {what}"))
                 }
             }
         }
@@ -325,7 +343,7 @@ impl Chrome {
                 }
                 Ok(message) => self.handle(message)?,
                 Err(RecvTimeoutError::Timeout) => return Ok(()),
-                Err(RecvTimeoutError::Disconnected) => return Err("Chrome closed".to_string()),
+                Err(RecvTimeoutError::Disconnected) => return Err(CLOSED.to_string()),
             }
         }
     }
@@ -441,16 +459,23 @@ impl Chrome {
     /// Whether the graphics card was taken from the page or reset since it opened, or the
     /// browser itself is gone. What it drew is gone then, and Chrome goes on with black or an
     /// older picture and says nothing.
-    pub fn lost(&mut self) -> bool {
+    pub(crate) fn lost(&mut self) -> Option<Loss> {
         if resets() != self.resets {
-            return true;
+            return Some(Loss::Card);
         }
         match self.browser(|chrome| chrome.call(PROCESSES, json!({}))) {
-            Ok(all) => {
-                self.replaced(&all) || self.answers && self.run("__lost()") == Ok(json!(true))
+            Ok(all) if !self.replaced(&all) => {
+                let own = self.answers && self.run("__lost()") == Ok(json!(true));
+                own.then_some(Loss::Page)
             }
-            Err(_) => true,
+            _ => Some(Loss::Card),
         }
+    }
+
+    /// As if the card had been reset.
+    #[cfg(test)]
+    pub(crate) fn forget_resets(&mut self) {
+        self.resets -= 1;
     }
 
     /// The page as it is now, or only the part at x, y, width, height.
@@ -540,6 +565,12 @@ fn resets() -> i64 {
 /// Only the browser itself answers this, not the page.
 const PROCESSES: &str = "SystemInfo.getProcessInfo";
 
+/// Whether this went wrong because Chrome or its part for the graphics card ended, as they do
+/// when a computer is short of memory. It may go well later.
+pub(crate) fn ended(error: &str) -> bool {
+    error.contains(GONE) || error.contains(CLOSED)
+}
+
 /// The process that draws for the page: when it fails, Chrome starts another.
 fn painter(processes: &Value) -> Option<u64> {
     let mut all = processes["processInfo"].as_array().into_iter().flatten();
@@ -564,8 +595,8 @@ mod tests {
     fn a_reset_card_is_a_lost_page() {
         let mut chrome = Chrome::open(64, 64, Box::new(|_| None)).unwrap();
         chrome.answers = false;
-        assert!(!chrome.lost());
-        chrome.resets -= 1;
-        assert!(chrome.lost());
+        assert_eq!(chrome.lost(), None);
+        chrome.forget_resets();
+        assert_eq!(chrome.lost(), Some(Loss::Card));
     }
 }
