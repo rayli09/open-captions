@@ -50,7 +50,7 @@ These are left alone: nothing in them shows in a video.
 | values: every range's ends and just outside | 2,175 | 0, 39 refused as they should be |
 | kept: drawings that once failed | 152 | 0 |
 | random | 900 | 0, 1 faint |
-| videos: written if proven, else refused | 6 | 0 |
+| videos: written if proven, else refused | 9 | 0 |
 | again: drawn a second time after a change | 31 | 0 |
 
 Faults put back: the 19 of `tests/teeth.py` and the 15 of `proof.py` are caught, each at least once today, but not all in one run, and the last
@@ -136,12 +136,32 @@ Pictures and sound were the same as with everything drawn, to the last bit.
 - A page that goes on with its own last picture gets everything drawn, as before, after a change in the middle. Of 129 pages looked at for one second, 29 do so or cannot be told apart from it.
   Mostly a canvas is never cleared: with `g.clearRect` or a full fill at the start of a frame they gain too. Such a stage is not looked at again for a day.
 - `tests/proof.py again` changes one thing at a time on a small page: 31 cases, 0 wrong. `tests/proof.py left` leaves out one of the things that go into the number, or one of the checks:
-  all 24 are caught.
+  all 24 were caught in one run; since then one came, and it and the six whose places were touched were caught again.
 
 **Mended on the way:** the sound that a page makes itself was cut off after 0.7 s once it was in the video; the test page showed it (ffmpeg was asked to go to a place in a pipe). Its WAV file was right, which is what had been compared.
 
+**Less waste around it.** The chip is woken while our own scripts are read. What a page makes with `stage.once` is made by one process and the others get it (`src/once.rs`).
+The packed sound is kept. What goes into a picture is told apart ten times faster where it is large, and with less bookkeeping for each call of WebGL. `Math.hypot` is five to twenty
+times faster, with the same results.
+
+| 24 December, load 5 to 9, by turns, 1 s of video | drawn, before | after | again, nothing changed, before | after |
+|---|---|---|---|---|
+| second-draft | 0.84 s | 0.80 s | 0.33 s | 0.22 s |
+| we-have-your-brand | 0.74 | 0.73 | 0.42 | 0.32 |
+| marker-notes | 2.03 | 1.94 | 0.96 | 0.85 |
+| one-valley | 3.46 | 3.09 | 1.72 | 1.35 |
+| herein-is-the-api | 3.38 | 3.07 | 3.04 | 2.50 |
+| snail-on-the-loading-bar | 11.9 | 9.9 | 7.8 | 5.7 |
+| let-the-light-in | 11.9 | 11.4 | 2.5 | 1.8 |
+| how-hard-to-hold | 19.9 | 19.3 | 5.3 | 4.2 |
+| the-fan-in-the-basement, 3 s, once each | 71.9 | 46.0 | | |
+| ran-it-to-say-it, 3 s, once each | 11.4 | 10.5 | | |
+
+- **What did not get faster:** a first render. Outside of drawing and the page's own script little is left of it: 1 to 17 % here, and that goes for one second of video; what it saves is mostly once per video.
+- A page that reads more of its pictures back than is kept (cut-open: whole frames, 8 MB each) is not looked at first; that took longer than drawing it.
+- we-have-your-brand comes out otherwise in about one run of 15: up to 4 pixels of 2 million, 1 level of 255 off, before these changes too. Not explained; nobody can see it.
+
 **Next:**
-2. Start-up, shader compiling, copies and waits.
 3. Repeated frames and reuse inside a frame, if there is a gain left in them.
 4. A plan for several videos at once.
 

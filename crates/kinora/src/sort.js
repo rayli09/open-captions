@@ -65,8 +65,18 @@
   Object.defineProperty(Array.prototype, "toSorted", { value: { toSorted(rule) { return Array.from(this).sort(rule); } }.toSorted, writable: true, configurable: true });
 })();
 // Math.hypot as V8 adds it up, which differs in the last digit (math.tq).
-Math.hypot = function hypot(a, b) {
-  const n = arguments.length; if (n === 2 && (a = Math.abs(a)) < Infinity && (b = Math.abs(b)) < Infinity) { const most = a > b ? a : b; if (!most) return 0; a /= most; b /= most; const first = a * a, next = b * b; return Math.sqrt(first + next) * most; }
-  const all = Array.from(arguments, (v) => Math.abs(v)); let most = 0, odd = false; for (const v of all) { if (v === Infinity) return Infinity; if (v !== v) odd = true; else if (v > most) most = v; } if (odd) return NaN; if (!most) return 0;
-  let sum = 0, lost = 0; for (const v of all) { const n = v / most, more = n * n - lost, next = sum + more; lost = next - sum - more; sum = next; } return Math.sqrt(sum) * most;
-};
+{
+  const many = (list) => {
+    let most = 0, odd = false; const all = Array.from(list, (v) => Math.abs(v)); for (const v of all) { if (v === Infinity) return Infinity; if (v !== v) odd = true; else if (v > most) most = v; } if (odd) return NaN; if (!most) return 0;
+    let sum = 0, lost = 0; for (const v of all) { const n = v / most, more = n * n - lost, next = sum + more; lost = next - sum - more; sum = next; } return Math.sqrt(sum) * most;
+  };
+  const three = (a, b, c) => {
+    a = Math.abs(a); b = Math.abs(b); c = Math.abs(c); let most = a > b ? a : b; if (c > most) most = c; if (!(a + b + c < Infinity) || !most) return many([a, b, c]);
+    let n = a / most, sum = n * n, lost = sum - sum; n = b / most; let more = n * n - lost, next = sum + more; lost = next - sum - more; sum = next; n = c / most; more = n * n - lost; next = sum + more; return Math.sqrt(next) * most;
+  };
+  Math.hypot = function hypot(a, b) {
+    "use strict"; const n = arguments.length;
+    if (n === 2) { const x = Math.abs(a), y = Math.abs(b); if (x < Infinity && y < Infinity) { const most = x > y ? x : y; if (!most) return 0; const p = x / most, q = y / most; return Math.sqrt(p * p + q * q) * most; } }
+    return n === 3 ? three(a, b, arguments[2]) : many(arguments);
+  };
+}

@@ -3,7 +3,7 @@
 //! out of its last one is never taken for the same. What is not known here is a doubt, and a process in doubt vouches for nothing.
 //! A process that only looks runs the page's script and draws nothing; src/kept.rs says what for.
 
-use std::{cell::RefCell, collections::{BTreeMap, HashMap}, ffi::{CStr, c_char, c_void}};
+use std::{cell::RefCell, collections::{BTreeMap, HashMap}, ffi::{CStr, c_char, c_void}, io::Read};
 
 pub type Print = u128;
 
@@ -14,17 +14,43 @@ pub struct Hasher([u32; 26]);
 unsafe extern "C" { fn CC_SHA256_Init(c: *mut Hasher) -> i32; fn CC_SHA256_Update(c: *mut Hasher, data: *const c_void, n: u32) -> i32; fn CC_SHA256_Final(out: *mut u8, c: *mut Hasher) -> i32; }
 impl Hasher {
     pub fn new(what: &str) -> Self { let mut h = Self([0; 26]); unsafe { CC_SHA256_Init(&raw mut h) }; h.add(what.as_bytes()).add(&[0]) }
-    pub fn feed(&mut self, bytes: &[u8]) { for part in bytes.chunks(1 << 30) { unsafe { CC_SHA256_Update(self, part.as_ptr().cast(), part.len() as u32) }; } }
+    pub fn feed(&mut self, bytes: &[u8]) {
+        let much = if bytes.len() >= 1024 { Some(unsafe { crushed(bytes) }) } else { None };
+        let bytes = much.as_ref().map_or(bytes, |m| m);
+        unsafe { CC_SHA256_Update(self, bytes.as_ptr().cast(), bytes.len() as u32) };
+    }
     pub fn add(mut self, bytes: &[u8]) -> Self { self.feed(bytes); self }
-    /// What is in a file, however large it is.
+    /// What is in a file, however large it is, in parts of one size.
     pub fn file(mut self, path: &str) -> Self {
-        let mut part = vec![0; 1 << 20];
-        if let Ok(mut f) = std::fs::File::open(path) { while let Ok(n @ 1..) = std::io::Read::read(&mut f, &mut part) { self.feed(&part[..n]); } }
+        let mut part = vec![];
+        if let Ok(mut f) = std::fs::File::open(path) { while f.by_ref().take(1 << 20).read_to_end(&mut part).is_ok_and(|n| n > 0) { self.feed(&part); part.clear(); } }
         self
     }
     pub fn print(mut self, p: Print) -> Self { self.feed(&p.to_le_bytes()); self }
-    pub fn numbers(mut self, n: &[i64]) -> Self { self.feed(&(n.len() as u64).to_le_bytes()); self.feed(bytes_of(n)); self }
+    pub fn numbers(mut self, n: &[i64]) -> Self {
+        if n.len() < 8 { let mut all = [0; 8]; all[0] = n.len() as i64; all[1..=n.len()].copy_from_slice(n); self.feed(bytes_of(&all[..=n.len()])); } else { self.feed(&(n.len() as u64).to_le_bytes()); self.feed(bytes_of(n)); }
+        self
+    }
     pub fn done(mut self) -> Print { let mut out = [0; 32]; unsafe { CC_SHA256_Final(out.as_mut_ptr(), &raw mut self) }; Print::from_le_bytes(out[..16].try_into().unwrap()) }
+}
+/// Much data brought down to 136 bytes, ten times as fast as SHA-256 would read it: eight lanes, each by two rounds of AES for every 16 bytes, and the length.
+/// No shield against somebody who wants two pictures to be taken for one, but pictures do not come out alike by chance.
+#[target_feature(enable = "aes")]
+fn crushed(bytes: &[u8]) -> [u8; 136] {
+    use std::arch::aarch64::{vaeseq_u8, vaesmcq_u8, vdupq_n_u8, vld1q_u8, vst1q_u8};
+    let mut lanes: [_; 8] = std::array::from_fn(|i| vdupq_n_u8(i as u8 * 29 + 1));
+    let key = vdupq_n_u8(0x9d);
+    let mut take = |block: &[u8; 128]| for (i, lane) in lanes.iter_mut().enumerate() {
+        let data = unsafe { vld1q_u8(block.as_ptr().add(i * 16)) };
+        *lane = vaesmcq_u8(vaeseq_u8(vaesmcq_u8(vaeseq_u8(*lane, data)), key));
+    };
+    let (blocks, rest) = bytes.as_chunks::<128>();
+    blocks.iter().for_each(&mut take);
+    let mut last = [0; 128]; last[..rest.len()].copy_from_slice(rest); take(&last);
+    let mut out = [0; 136];
+    for (i, lane) in lanes.iter().enumerate() { unsafe { vst1q_u8(out.as_mut_ptr().add(i * 16), *lane) }; }
+    out[128..].copy_from_slice(&(bytes.len() as u64).to_le_bytes());
+    out
 }
 pub fn bytes_of<T: Copy>(v: &[T]) -> &[u8] { unsafe { std::slice::from_raw_parts(v.as_ptr().cast(), size_of_val(v)) } }
 
@@ -37,7 +63,7 @@ pub struct Made {
     sheets: HashMap<u32, Sheet>,
     /// What is no canvas of Skia's: WebGL's, and frames of the footage.
     others: HashMap<u32, Print>, sizes: HashMap<u32, (i32, i32)>,
-    gl: HashMap<i32, Gl>,
+    gl: HashMap<i32, Box<Gl>>,
     /// The footage: its file, from when on it is read, and, once a frame of it was asked for, what is in it.
     pub clip: (String, f64, Option<Print>),
     /// Nothing is drawn here.
@@ -72,6 +98,8 @@ impl Made {
     /// 0: nobody ever drew on it.
     pub fn of(&self, id: u32) -> Print { self.sheets.get(&id).map(|s| s.so_far.clone().done()).or_else(|| self.others.get(&id).copied()).unwrap_or(0) }
     fn is(&mut self, id: u32, p: Print) { self.others.insert(id, p); }
+    /// What is in the footage, and from when on it is read.
+    pub fn footage(&mut self) -> Print { let (path, from, print) = &mut self.clip; *print.get_or_insert_with(|| Hasher::new("clip").file(path).numbers(&[from.to_bits() as i64]).done()) }
     pub fn doubts(&mut self, why: &str) { if self.doubt.is_none() { self.doubt = Some(why.into()); } }
 }
 
@@ -223,6 +251,7 @@ fn kind_of(target: i64) -> i64 { if (0x8515..=0x851A).contains(&target) { CUBE }
 const DO: i32 = 0; const SKIP: i32 = 1; const BLANK: i32 = 2; const ASK: i32 = 3; const READS: i32 = 4; const TRY: i32 = 5;
 
 impl Gl {
+    fn blank() -> Box<Self> { Box::new(Self { mask: [true; 4], ..Self::default() }) }
     fn on(&self, cap: i64) -> bool { self.set.get(&(CAPS, 0, cap)).map_or(cap == 0x0BD0, |v| v[0] != 0) }
     fn value(&self, group: u8, slot: u8, key: i64) -> [i64; 4] { self.set.get(&(group, slot, key)).copied().unwrap_or(default(group, slot, key)) }
     fn put(&mut self, group: u8, slot: u8, key: i64, v: [i64; 4]) {
@@ -286,8 +315,9 @@ impl Gl {
     fn uniforms(&mut self) -> Print {
         let Some(p) = self.programs.get_mut(&self.program) else { return 0 };
         if let Some(p) = p.set { return p; }
-        let mut h = Hasher::new("program").print(p.print);
-        for (at, (v, n)) in &p.uniforms { h = h.numbers(&[*at, i64::from(*n)]).add(bytes_of(v)); }
+        let mut all = Vec::with_capacity(p.uniforms.len() * 80);
+        for (at, (v, n)) in &p.uniforms { all.extend_from_slice(bytes_of(&[*at, i64::from(*n)])); all.extend_from_slice(bytes_of(v)); }
+        let mut h = Hasher::new("program").print(p.print).add(&all);
         for (a, b) in &p.blocks { h = h.numbers(&[*a, *b]); }
         *p.set.insert(h.done())
     }
@@ -305,7 +335,7 @@ impl Made {
 
     /// A call of the page's to WebGL, before it is made.
     fn call(&mut self, context: i32, what: Does, id: i64, a: &[Arg]) -> i32 {
-        let mut gl = self.gl.remove(&context).unwrap_or_else(|| Gl { mask: [true; 4], ..Gl::default() });
+        let mut gl = self.gl.remove(&context).unwrap_or_else(Gl::blank);
         let how = self.called(&mut gl, what, id, a);
         self.gl.insert(context, gl);
         how
@@ -558,7 +588,7 @@ extern "C" fn made_program(context: i32, samplers: *const i32, n: usize, attribu
 /// A texture of a context is one of our canvases.
 #[unsafe(no_mangle)]
 extern "C" fn made_canvas(context: i32, texture: u32, canvas: u32) {
-    made(|m| { let (w, h) = m.size(canvas).unwrap_or_default(); let g = m.gl.entry(context).or_insert_with(|| Gl { mask: [true; 4], ..Gl::default() }); let t = g.textures.entry(texture.into()).or_default(); t.canvas = Some(canvas); let print = m.of(canvas); let g = m.gl.get_mut(&context).unwrap(); g.textures.get_mut(&texture.into()).unwrap().levels.insert((0, 0), Level::new(print, (w.into(), h.into()), 0)); });
+    made(|m| { let (w, h) = m.size(canvas).unwrap_or_default(); let g = m.gl.entry(context).or_insert_with(Gl::blank); let t = g.textures.entry(texture.into()).or_default(); t.canvas = Some(canvas); let print = m.of(canvas); let g = m.gl.get_mut(&context).unwrap(); g.textures.get_mut(&texture.into()).unwrap().levels.insert((0, 0), Level::new(print, (w.into(), h.into()), 0)); });
 }
 /// The page reads a buffer, from one place on.
 #[unsafe(no_mangle)]
@@ -576,7 +606,7 @@ extern "C" fn made_write(id: u32, x: i32, y: i32, w: i32, h: i32, from: *const u
 /// A canvas that is a frame of the footage.
 #[unsafe(no_mangle)]
 extern "C" fn made_frame(id: u32, frame: i32, w: i32, h: i32) { made(|m| { m.sizes.insert(id, (w, h));
-    let clip = match m.clip.2 { Some(p) => p, None => { let p = Hasher::new("clip").file(&m.clip.0).numbers(&[m.clip.1.to_bits() as i64]).done(); m.clip.2 = Some(p); p } };
+    let clip = m.footage();
     m.is(id, Hasher::new("frame").print(clip).numbers(&[frame.into()]).done()); }); }
 /// A canvas of WebGL's gets its size, and is blank.
 #[unsafe(no_mangle)]
@@ -592,3 +622,26 @@ extern "C" fn made_vertex(context: i32, size: *mut i32, n: *mut usize) -> *const
 }
 #[unsafe(no_mangle)]
 extern "C" fn made_reaches(context: i32, all: i32) { made(|m| if let Some(g) = m.gl.get_mut(&context) && let Some(key) = g.asked.take() { g.reaches.insert(key, all != 0); }); }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// Pictures that differ by next to nothing, in one place or in two that meet in the same lane, and lengths and orders: no two may come out alike.
+    #[test]
+    fn nearly_the_same_is_not_the_same() {
+        let mut seen = std::collections::HashSet::new();
+        let mut one = |b: &[u8]| assert!(seen.insert(Hasher::new("t").add(b).done()));
+        for from in [0u8, 255] {
+            let mut b = vec![from; 2048];
+            one(&b);
+            for i in 0..b.len() { for by in [1, 2, 128, 255] {
+                b[i] ^= by; one(&b);
+                for far in [128, 256] { if i + far < b.len() { for back in [1, 2, 3, 128, 255] { b[i + far] ^= back; one(&b); b[i + far] ^= back; } } }
+                b[i] ^= by;
+            } }
+        }
+        for n in 1000..1400 { one(&vec![7; n]); }
+        let rows: Vec<u8> = (0..64u8).flat_map(|r| vec![r; 128]).collect();
+        for at in 0..63 { let mut b = rows.clone(); b[at * 128..(at + 2) * 128].rotate_left(128); one(&b); }
+    }
+}

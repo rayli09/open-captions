@@ -57,7 +57,7 @@ impl Store {
 }
 fn used(at: &Path) { if let Ok(f) = fs::File::options().append(true).open(at) { drop(f.set_modified(SystemTime::now())); } }
 /// An answer goes with a number for all that is in it.
-fn get(at: &Path) -> Option<Vec<u8>> {
+pub fn get(at: &Path) -> Option<Vec<u8>> {
     let mut all = fs::read(at).ok()?;
     let sum = all.split_off(all.len().checked_sub(16)?);
     (Hasher::new("whole").add(&all).done().to_le_bytes()[..] == sum).then(|| { used(at); all })
@@ -105,7 +105,9 @@ extern "C" fn kept_answer(out: *mut u8, n: usize, old: i32) -> i32 {
 /// This is what was read.
 #[unsafe(no_mangle)]
 extern "C" fn kept_new(from: *const u8, n: usize) {
-    ANSWERS.with_borrow_mut(|a| if let Some(store) = &a.store && !looks() && a.written + n as u64 <= room() / 16 {
+    ANSWERS.with_borrow_mut(|a| if let Some(store) = &a.store && !looks() {
+        // Then looking would mean waiting for one drawn frame after the other.
+        if a.written + n as u64 > room() / 16 { return made(|m| m.doubts("the page reads more than is kept")); }
         let at = store.answer(a.key);
         if !at.exists() { put(&at, unsafe { std::slice::from_raw_parts(from, n) }); a.written += n.max(4096) as u64; }
     });

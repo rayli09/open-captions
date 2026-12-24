@@ -909,6 +909,12 @@ pub fn unpack(file: &[u8]) -> Option<Vec<u8>> {
     drop(std::fs::remove_file(&path));
     wav.filter(|w| w.len() > 44)
 }
+/// Which ffmpeg this is, as far as its file says.
+pub fn packer() -> Vec<i64> {
+    use std::os::unix::fs::MetadataExt;
+    let found = std::env::var_os("PATH").and_then(|p| std::env::split_paths(&p).find_map(|d| std::fs::metadata(d.join("ffmpeg")).ok()));
+    found.map_or(vec![], |m| vec![m.size() as i64, m.mtime(), m.mtime_nsec(), m.ino() as i64])
+}
 /// The clip's sound or a WAV file, from this second on and so long, as AAC.
 pub fn pack(clip: Option<&str>, wav: Option<Vec<u8>>, from: f64, length: f64, out: &str) -> bool {
     let mut ffmpeg = Command::new("ffmpeg");

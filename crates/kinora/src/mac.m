@@ -302,6 +302,7 @@ static JSValueRef write_part(JSContextRef c, JSObjectRef f, JSObjectRef this, si
 }
 // Bytes for a script, which keeps them.
 static void let_go(void *bytes, void *more) { free(bytes); }
+int64_t once_get(const uint8_t *name, size_t n, const uint8_t **out); void once_give(const uint8_t *name, size_t n, const uint8_t *from, size_t many);
 static JSValueRef bytes_for(JSContextRef c, NSData *d) { void *own = malloc(d.length ?: 1); memcpy(own, d.bytes, d.length); return JSObjectMakeTypedArrayWithBytesNoCopy(c, kJSTypedArrayTypeUint8Array, own, d.length, let_go, NULL, NULL); }
 static NSString *stage;   // the folder
 static NSString *word(JSContextRef c, JSValueRef v) { return [JSValue valueWithJSValueRef:v inContext:page].toString; }
@@ -337,8 +338,12 @@ static JSValueRef sound(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t 
   float *out = malloc(m * 4); kinora_sound(list, many / 8, at, long_, k, out, m); return JSObjectMakeTypedArrayWithBytesNoCopy(c, kJSTypedArrayTypeFloat32Array, out, m * 4, let_go, NULL, NULL);
 }
 static JSValueRef unpack(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) { size_t many; uint8_t *file = bytes_of(c, v[0], &many); const uint8_t *out; size_t m = kinora_unpack(file, many, &out); return m ? bytes_for(c, [NSData dataWithBytes:out length:m]) : JSValueMakeNull(c); }
+// stage.once: null where nobody shares, -2: make it, -3: wait, or the bytes.
+static JSValueRef once_(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) { NSData *d = [word(c, v[0]) dataUsingEncoding:NSUTF8StringEncoding]; const uint8_t *out; int64_t m = once_get(d.bytes, d.length, &out); return m == -1 ? JSValueMakeNull(c) : m < 0 ? JSValueMakeNumber(c, m) : bytes_for(c, [NSData dataWithBytesNoCopy:(void *)out length:m freeWhenDone:NO]); }
+static JSValueRef give(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) { NSData *d = [word(c, v[0]) dataUsingEncoding:NSUTF8StringEncoding]; size_t many; uint8_t *b = bytes_of(c, v[1], &many); once_give(d.bytes, d.length, b, many); return JSValueMakeUndefined(c); }
 static JSValueRef voice(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) { const uint8_t *out; size_t m = kinora_voice(&out); return bytes_for(c, [NSData dataWithBytesNoCopy:(void *)out length:m freeWhenDone:NO]); }
 static JSValueRef font_(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) { size_t many; uint8_t *b = bytes_of(c, v[0], &many); return JSValueMakeNumber(c, font_from([NSData dataWithBytes:b length:many])); }
+int kinora_chip(void);
 int mac_page(const uint8_t *dir, size_t dn, const uint8_t *stage_js, size_t sn, const uint8_t *canvas_js, size_t cn, float *about, size_t about_n) { @autoreleasepool {
   NSString *folder = stage = text(dir, dn), *(^read)(NSString *) = ^(NSString *p) { return [NSString stringWithContentsOfFile:p encoding:NSUTF8StringEncoding error:nil]; };
   NSData *raw = [NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:@"stage.json"]]; if (!raw) return wrong(@"no stage.json in this folder");
@@ -361,9 +366,9 @@ int mac_page(const uint8_t *dir, size_t dn, const uint8_t *stage_js, size_t sn, 
   native[@"plate"] = ^(int frame) { uint32_t n = footage_frame(frame); if (!n && !fault) fault = [@"not in this renderer yet: " stringByAppendingString:why ?: @"this frame of the footage"]; return n; };
   native[@"axes"] = ^(int f) { return axes(f); }; native[@"vary"] = ^(int f, NSString *how) { return vary(f, how); };
   native[@"metrics"] = ^(int f, double size) { return metrics(f, size); }; gl_page(native);
-  struct { const char *name; JSObjectCallAsFunctionCallback fn; } all[] = {{"submit", submit}, {"hit", hit}, {"measure", measure}, {"read", read_part}, {"write", write_part}, {"file", file_}, {"encode", encode}, {"decode", decode}, {"picture", picture_}, {"pixels", pixels}, {"crossings", crossings}, {"font", font_}, {"sound", sound}, {"voice", voice}, {"unpack", unpack}, {"encoded", encoded}};
+  struct { const char *name; JSObjectCallAsFunctionCallback fn; } all[] = {{"submit", submit}, {"hit", hit}, {"measure", measure}, {"read", read_part}, {"write", write_part}, {"file", file_}, {"encode", encode}, {"decode", decode}, {"picture", picture_}, {"pixels", pixels}, {"crossings", crossings}, {"font", font_}, {"sound", sound}, {"voice", voice}, {"unpack", unpack}, {"encoded", encoded}, {"once", once_}, {"give", give}};
   for (int i = 0; i < sizeof all / sizeof *all; i++) native[@(all[i].name)] = [JSValue valueWithJSValueRef:JSObjectMakeFunctionWithCallback(page.JSGlobalContextRef, NULL, all[i].fn) inContext:page];
-  [page evaluateScript:text(canvas_js, cn)]; if (fault) return wrong(fault);
+  [page evaluateScript:text(canvas_js, cn)]; if (kinora_chip()) return -1; if (fault) return wrong(fault);
   NSString *json = [[NSString alloc] initWithData:[NSJSONSerialization dataWithJSONObject:clip options:0 error:nil] encoding:NSUTF8StringEncoding];
   [page[@"__size"] callWithArguments:@[s[@"width"], s[@"height"]]];
   [page evaluateScript:[text(stage_js, sn) stringByReplacingOccurrencesOfString:@"__CLIP__" withString:json] withSourceURL:[NSURL URLWithString:@"stage.js"]];

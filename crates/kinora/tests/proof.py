@@ -203,7 +203,19 @@ def video(kinora):
         seen[hands] = run("ffmpeg", "-v", "error", "-i", out, "-map", "0:v", "-f", "framemd5", "-").stdout; many = len([l for l in seen[hands].splitlines() if l[:1] != "#"])
         if done.returncode or many != 150 or out.with_suffix(".part").exists(): wrong.append(f"video by {hands}: code {done.returncode}, {many} pictures, {done.stderr[-200:]}")
     if seen[1] != seen[3]: wrong.append("video: shared among three it comes out otherwise than by one")
-    print(f"video: 6 tried; {len(wrong)} wrong"); [print("  " + w) for w in wrong]
+    # What a page makes with stage.once is made by one of them, though the others need it too: whoever makes it says so.
+    folder = stage("video-once", """<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff; }</style><canvas id="c" width="480" height="270"></canvas><script>
+    const g = document.getElementById("c").getContext("2d"); let made;
+    stage.draw(async () => { made ??= await stage.once("a thing", () => { console.log("made here"); let x = 0; for (let i = 0; i < 3e7; i++) x += Math.sin(i); return { x, more: new Float32Array([1, 2, 3]) }; });
+      g.reset(); g.fillRect(stage.frame, 200, made.more[2] * 20 + made.x, 20); });</script>""", 150)
+    out = WORK / "video-once.mp4"; out.unlink(missing_ok=True); done = run(kinora, folder, out, "--kept", "")
+    if done.returncode or (made := done.stderr.count("made here")) != 1 or len(set(pictures(out))) != 150 or out.with_suffix(".part").exists(): wrong.append(f"video: stage.once was made {made} times: {done.stderr[-200:]}")
+    # Seen again it makes nothing at all but that, and where making it fails the video fails, with nobody waiting for ever.
+    store = WORK / "video-once-kept"; shutil.rmtree(store, ignore_errors=True); first, second = [run(kinora, folder, out, "--kept", store) for _ in range(2)]
+    if second.returncode or "0 of them drawn here, 150 not" not in second.stderr or second.stderr.count("made here") != 1: wrong.append(f"video: stage.once a second time: {second.stderr[-300:]}")
+    index = folder / "index.html"; index.write_text(index.read_text().replace('console.log("made here");', 'throw new Error("cannot be made");')); done = run(kinora, folder, out, "--kept", "")
+    if not done.returncode or "cannot be made" not in done.stderr or out.with_suffix(".part").exists(): wrong.append(f"video: a stage.once that fails: code {done.returncode}, {done.stderr[-300:]}")
+    print(f"video: 9 tried; {len(wrong)} wrong"); [print("  " + w) for w in wrong]
     return wrong
 
 def pictures(film): return [l.split(",")[-1].strip() for l in run("ffmpeg", "-v", "error", "-i", film, "-map", "0:v", "-f", "framemd5", "-").stdout.splitlines() if l[:1] != "#"]
@@ -269,7 +281,7 @@ def again(kinora, only=None):
     change("one that grows, late", 0, *one, old=dict(html=grows), before=one, says="depends on what was drawn before it", **new("* .5 + .5", "* .6 + .4", grows))
     change("one that grows in WebGL", 0, *one, old=dict(html=TRAIL), before=one, **new("[1, .5, 0]", "[0, .5, 0]", TRAIL))
     # A page that stumbles over a picture that is not drawn, and says so.
-    change("one that fails while looking", 0, says="the page fails while nothing is drawn", system=dict(KINORA_ROOM="100"), html=page.replace("await picture.decode();", "await picture.decode(); own.fillStyle = '#123456'; own.fillRect(0, 0, 9, 9); if (own.getImageData(1, 1, 1, 1).data[0] !== 18) throw new Error('black');"))
+    change("one that fails while looking", 0, says="nobody knows what the page reads there", system=dict(KINORA_ROOM="100"), html=page.replace("await picture.decode();", "await picture.decode(); own.fillStyle = '#123456'; own.fillRect(0, 0, 9, 9); if (own.getImageData(1, 1, 1, 1).data[0] !== 18) throw new Error('black');"))
     # Something broken in the store, and one with too little room.
     if not only or "broken pieces" in only:
         put(); drawn("before", "--kept", store)
@@ -315,11 +327,11 @@ LEFT_OUT = {
     "canvases that are drawn": ("a canvas", [("src/skia.rs", "self.print(What::Picture, id) } else { made(|m| m.of(id)) } }", "self.print(What::Picture, id) } else { 0 } }")]),
     "pictures": ("a picture", [("src/skia.rs", 'std::fs::read(p).map_or(0, |b| Hasher::new("file").add(&b).done())', "{ let _ = p; 0 }")]),
     "fonts": ("the font", [("src/skia.rs", "What::Face => mac::about_face(id as i32)", "What::Face => 0")]),
-    "the footage": ("the footage", [("src/made.rs", ".file(&m.clip.0)", "")]),
-    "where the footage begins": ("where the footage begins", [("src/made.rs", ".numbers(&[m.clip.1.to_bits() as i64])", "")]),
+    "the footage": ("the footage", [("src/made.rs", ".file(path)", "")]),
+    "where the footage begins": ("where the footage begins", [("src/made.rs", ".numbers(&[from.to_bits() as i64])", "")]),
     "which frame of the footage, which is told twice": ("another part of the footage", [("src/made.rs", 'Hasher::new("frame").print(clip).numbers(&[frame.into()])', 'Hasher::new("frame").print(clip)'), ("src/skia.rs", "let print = self.source(id as u32, how as u32 & 15);\n                    self.names.push((r.at - 4, print));", "let print = self.source(id as u32, how as u32 & 15); self.names.push((r.at - 4, print)); self.names.push((r.at - 3, 0));")]),
     "shaders": ("a number in a shader", [("src/made.rs", 'texts.iter().fold(Hasher::new("linked"), |h, t| h.print(*t))', 'Hasher::new("linked")')]),
-    "uniforms": ("a uniform", [("src/made.rs", "h = h.numbers(&[*at, i64::from(*n)]).add(bytes_of(v));", "h = h.numbers(&[*at, i64::from(*n)]); let _ = v;")]),
+    "uniforms": ("a uniform", [("src/made.rs", " all.extend_from_slice(bytes_of(v));", " let _ = v;")]),
     "WebGL's buffers": ("a shape", [("src/made.rs", "h.numbers(&one.how).numbers(&[one.step]).print(gl.of_buffer(one.buffer))", "h.numbers(&one.how).numbers(&[one.step])")]),
     "WebGL's textures": ("a colour in WebGL", [("src/made.rs", "if let Some(c) = t.canvas { h = h.print(canvases(c)); }", "let _ = canvases;"), ("src/made.rs", "h = h.numbers(&[k.0, k.1, l.size.0, l.size.1, l.form]).print(l.print()); }\n", "h = h.numbers(&[k.0, k.1, l.size.0, l.size.1, l.form]); }\n")]),
     "how WebGL reads a texture": ("how a texture is read", [("src/made.rs", "for (k, v) in &t.set { h = h.numbers(&[*k, *v]); }", "")]),
@@ -333,6 +345,7 @@ LEFT_OUT = {
     "that a page goes on with its last picture": ("one that grows, late", [("src/main.rs", "made_of(&folder, **n) != Some(prints[**n as usize])", "false")]),
     "that something seen through leaves what is under it": ("one that grows, late", [("src/skia.rs", "pen.paint.shader().is_none() && pen.paint.alpha_f() >= 1. { self.covers(", "pen.paint.shader().is_none() { self.covers(")]),
     "that a small shape leaves the rest": ("one that grows in WebGL", [("src/made.rs", "self.reaches.get(&key).copied().ok_or(key)", "Ok(key != 0)")]),
+    "which sound was packed": ("the sound", [("src/main.rs", 'Hasher::new("packed").print(print)', 'Hasher::new("packed")')]),
     "whether a piece is whole": ("broken pieces", [("src/kept.rs", "fs::read(&at).is_ok_and(|b| at == self.piece(key, &b))", "at.exists()")]),
     "what nobody knows": ("one that fails while looking", [("src/main.rs", "Ok(true) => true, made => looks() && anew", "Ok(true) => true, made => false && anew")]),
 }

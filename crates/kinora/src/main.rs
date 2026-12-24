@@ -5,12 +5,13 @@
 mod kept;
 mod mac;
 mod made;
+mod once;
 mod skia;
 mod sound;
 
 use kept::Store;
 use made::{Hasher, Print, looks, made};
-use std::{cell::RefCell, collections::BTreeSet, io::{PipeReader, PipeWriter, Read, Write}, ops::Range, os::fd::FromRawFd, process::{Child, Command}, rc::Rc, time::{Duration, Instant}};
+use std::{cell::{Cell, RefCell}, collections::BTreeSet, io::{PipeReader, PipeWriter, Read, Write}, ops::Range, os::fd::FromRawFd, process::{Child, Command}, rc::Rc, time::{Duration, Instant}};
 
 /// Skia and what it has done so far. The page calls it while it draws, as often as it has to.
 #[derive(Default)]
@@ -142,12 +143,20 @@ impl Track {
         let (clip, begins) = DRAWING.with_borrow(|d| { let c = d.clip.as_ref().unwrap(); (c.path.clone(), c.from) });
         let (file, (from, length)) = (self.file.clone(), self.part);
         self.waits = matches!(score, mac::Score::Later);
-        self.packing = match score {
-            mac::Score::Later => None,
-            mac::Score::Made(wav) => Some(std::thread::spawn(move || sound::pack(None, Some(wav), from, length, &file))),
-            mac::Score::None if clip.is_empty() => None,
-            mac::Score::None => Some(std::thread::spawn(move || sound::pack(Some(&clip), None, begins + from, length, &file))),
+        let (clip, wav, from) = match score {
+            mac::Score::Later => return,
+            mac::Score::Made(wav) => (None, Some(wav), from),
+            mac::Score::None if clip.is_empty() => return,
+            mac::Score::None => (Some(clip), None, begins + from),
         };
+        let print = wav.as_ref().map_or_else(|| made(made::Made::footage), |w| Hasher::new("wav").add(w).done());
+        let kept = kept::place(Hasher::new("packed").print(print).numbers(&[from.to_bits() as i64, length.to_bits() as i64]).numbers(&sound::packer()).done());
+        self.packing = Some(std::thread::spawn(move || {
+            if let Some(b) = kept.as_ref().and_then(|at| kept::get(at)) { return std::fs::write(&file, b).is_ok(); }
+            let done = sound::pack(clip.as_deref(), wav, from, length, &file);
+            if done && let (Some(at), Ok(b)) = (kept, std::fs::read(&file)) { kept::put(&at, &b); }
+            done
+        }));
     }
     /// Goes on if the sound is there by now; must: waits for it.
     fn look(&mut self, must: bool) -> Result<(), mac::Failed> {
@@ -159,8 +168,21 @@ impl Track {
     /// Its file, once it is packed; none for a video without sound.
     fn packed(mut self) -> Result<Option<String>, mac::Failed> {
         self.look(true)?;
-        Ok(self.packing.is_some_and(|p| p.join().unwrap_or(false)).then_some(self.file))
+        Ok(self.packing.take().is_some_and(|p| p.join().unwrap_or(false)).then(|| self.file.clone()))
     }
+}
+/// Nobody may still write its file when the folder is cleared.
+impl Drop for Track { fn drop(&mut self) { if let Some(p) = self.packing.take() { drop(p.join()); } } }
+
+type Chip = std::thread::JoinHandle<Result<(usize, usize), mac::Failed>>;
+thread_local! { static GPU: Cell<Option<Chip>> = const { Cell::new(None) }; }
+/// From here on the page may draw. The chip takes 50 ms to answer, and our own scripts, which need none, are read meanwhile.
+#[unsafe(no_mangle)]
+extern "C" fn kinora_chip() -> i32 {
+    let Some(Ok(Ok((device, queue)))) = GPU.take().map(|g| g.join()) else { return -1 };
+    let Some(skia) = skia::Skia::new(device as *const _, queue as *const _) else { eprintln!("Skia does not start"); return -1 };
+    DRAWING.with_borrow_mut(|d| d.skia = Some(skia));
+    0
 }
 
 /// The page at a time, as a canvas.
@@ -175,6 +197,7 @@ struct Ask { stage: String, out: String, stage_js: String, every: u32, from: f64
 fn run(ask: &Ask) -> Result<bool, mac::Failed> {
     let Ask { stage, stage_js, out, .. } = ask;
     let start = Instant::now();
+    GPU.set(Some(std::thread::spawn(|| mac::gpu(include_str!("planes.metal")).map(|(d, q)| (d as usize, q as usize)))));
     let film_name = out.strip_suffix(".mp4");
     let store = (!ask.kept.is_empty() && (ask.hand || film_name.is_some())).then(|| Store::new(ask.kept.as_ref()).map_err(told(&ask.kept))).transpose()?;
     let own = place(stage)?;
@@ -184,10 +207,9 @@ fn run(ask: &Ask) -> Result<bool, mac::Failed> {
         made(|m| m.looks = crew.is_some());
         kept::answers(store.clone(), ground()?, crew.clone().map(|c| Box::new(move |at: &std::path::Path| c.borrow_mut().draws_it(at)) as kept::Need));
     }
+    if let Some(name) = film_name { let folder = format!("{name}.part"); std::fs::create_dir_all(&folder).map_err(told(&folder))?; once::at(&folder, std::process::id()); }
+    if ask.hand { once::at(out, std::os::unix::process::parent_id()); }
     let stage_js = std::fs::read_to_string(stage_js).map_err(|e| { eprintln!("{stage_js}: {e}"); mac::Failed })?;
-    let (device, queue) = mac::gpu(include_str!("planes.metal"))?;
-    let skia = skia::Skia::new(device, queue).ok_or_else(|| { eprintln!("Skia does not start"); mac::Failed })?;
-    DRAWING.with_borrow_mut(|d| d.skia = Some(skia));
     let script = concat!("globalThis.__proven = ", include_str!("proven.json"), ";\n", include_str!("sort.js"), include_str!("maths.js"), include_str!("checks.js"), include_str!("colour.js"), include_str!("dom.js"), include_str!("canvas.js"), include_str!("pictures.js"), include_str!("css.js"), include_str!("fonts.js"),
         include_str!("bidi.js"), include_str!("layout.js"), include_str!("paint.js"), include_str!("cover.js"), include_str!("svg.js"), include_str!("sound.js"), "\n;globalThis.__gl = ", include_str!("gl.json"), ";\n", include_str!("gl.js"));
     let about = mac::page(stage, &stage_js, script)?;
@@ -339,7 +361,6 @@ fn ground() -> Result<Print, mac::Failed> {
 /// until then an older one stays as it is. false: everything has to be drawn after all. crew: this process only looks, and has drawn what it does not find in the store.
 fn film(ask: &Ask, about: &mac::About, part: &Range<u32>, name: &str, store: Option<&(Store, Print)>, crew: Option<Rc<RefCell<Crew>>>, spent: &mut Spent) -> Result<bool, mac::Failed> {
     let (folder, count) = (format!("{name}.part"), (part.len() as u32).div_ceil(PIECE));
-    let clean = || { for f in std::fs::read_dir(&folder).into_iter().flatten().flatten() { drop(std::fs::remove_file(f.path())); } drop(std::fs::remove_dir(&folder)); };
     let ground = Hasher::new("video").print(store.map_or(Ok(0), |_| ground())?).numbers(&[about.width.into(), about.height.into(), about.fps.to_bits() as i64, ask.shutter.to_bits() as i64, ask.samples.into()]).done();
     let key = |p: Print| Hasher::new("key").print(ground).print(p).done();
     let made = (|| {
@@ -392,18 +413,17 @@ fn film(ask: &Ask, about: &mac::About, part: &Range<u32>, name: &str, store: Opt
         Ok(true)
     })();
     kept::done();
-    drop(crew);
-    clean();
     made
 }
+/// Nothing stays of what a video was made of.
+fn clear(name: &str) { let folder = format!("{name}.part"); for f in std::fs::read_dir(&folder).into_iter().flatten().flatten() { drop(std::fs::remove_file(f.path())); } drop(std::fs::remove_dir(&folder)); }
 /// Everything is drawn after all, by another process: this one only looked.
 fn anew(ask: &Ask, failed: bool) -> Result<(), mac::Failed> {
-    kept::done();
-    let why = "the page fails while nothing is drawn";
+    let why = made(|m| m.doubt.take()).unwrap_or_else(|| "the page fails while nothing is drawn".into());
     if failed { eprintln!("all is drawn anew: {why}"); }
     let again = Command::new(std::env::current_exe().map_err(told("kinora"))?).args(std::env::args_os().skip(1)).args(["--look", "0"]).status().map_err(told("another kinora"))?;
     if !again.success() { return Err(mac::Failed); }
-    if failed { Store::new(ask.kept.as_ref()).map_err(told(&ask.kept))?.in_vain(place(&ask.stage)?, why); }
+    if failed { Store::new(ask.kept.as_ref()).map_err(told(&ask.kept))?.in_vain(place(&ask.stage)?, &why); }
     Ok(())
 }
 
@@ -433,7 +453,10 @@ fn asked() -> Option<Ask> {
 fn main() {
     let Some(ask) = asked() else { eprintln!("{HOW}"); std::process::exit(2) };
     // A page can stumble over what it is told while nothing is drawn: then it gets everything drawn, and says it again if it is broken.
-    let done = match run(&ask) { Ok(true) => true, made => looks() && anew(&ask, made.is_err()).is_ok() };
+    let made = run(&ask);
+    kept::done();
+    if !ask.hand && let Some(name) = ask.out.strip_suffix(".mp4") { clear(name); }
+    let done = match made { Ok(true) => true, made => looks() && anew(&ask, made.is_err()).is_ok() };
     // At once: threads that still read footage or hold Skia's things need not be taken down one by one.
     unsafe { mac::_exit(i32::from(!done)) }
 }
