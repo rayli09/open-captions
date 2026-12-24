@@ -6,6 +6,8 @@
 Chrome's frames, and finishes sooner than `oc render`. Proof: that comparison for all pages, `tests/proof.py` exiting 0, and a table of
 finished-video times. `oc` keeps Chrome until the user says otherwise.
 
+**Paused on 24 December 2026:** the user keeps Chrome as `oc`'s renderer for now and wants few render runs. All work is on main. Start again at "If this is taken up again", at the end.
+
 ## Now: 90 of the first 100 pages look like Chrome's
 
 Twelve or thirteen frames of each page, spread over its whole length, against Chrome's lossless frames, with `tools/pages.py`; `tools/compare.py` is untouched.
@@ -177,6 +179,23 @@ it sank from left to right too, so this is rough:
 | held by the chip | 22.1 | 24.2 | 21.4, and the first is ready after 14.5 s instead of 7.3 |
 | one of each kind and one more | 12.1 | 9.4 | 9.1 |
 
-**Next:** several videos at once, planned from this.
+## If this is taken up again
 
-Then the finished video of every page, the rest of the sound, and the table.
+**Not run since the last changes to the code (642f5a2):** the random drawings, `tests/proof.py teeth`, and whole pages against Chrome. All 25 faults of `tests/proof.py left` were run and caught.
+
+**Older than the pages:** the counts at the top and most times here were taken before several heavy pages were made lighter, before `examples/stage` got a folder for each page and before
+16 pages went (137 are left). Chrome's pictures have to be made anew first. `survey/pages.md` and `survey/cover.md` still list the old pages. `tools/pages.py` was changed for the folders and not run since.
+the-fan-in-the-basement and ran-it-to-say-it ran for 3 s with `stage.once`, but were not held against Chrome's pictures; lit-by-sound was not tried since it uses it.
+
+**Open:** why we-have-your-brand now and then differs by one level in up to 4 pixels. And in Chrome one `isnan()` in a fragment shader made everything-but-the-bird 2 to 3 times slower;
+whether that holds here too was not measured.
+
+**First, several videos at once** (planned, not built):
+1. One `kinora` reads jobs, one a line (stage, output, options), and says when each video is done or why it failed. It ends when its input ends; nothing stays in the background.
+2. At most four processes draw at a time, for all videos together. Pieces go out in the order the jobs came, so that the first video is not held up much by the later ones.
+3. Tests first: the same pictures as one by one, a job that fails does not harm the others, stopping leaves nothing half done, never more than four at once.
+4. Last, for it saves only about 0.1 s a video: one process waits with the chip and our own scripts loaded, and is used for one video only, so that nothing leaks from one page into the next.
+
+Pages held by the chip gain nothing from it.
+
+**Then** the finished video of every page, the rest of the sound, and the table against `oc render`.
