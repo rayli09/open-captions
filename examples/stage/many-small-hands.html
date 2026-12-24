@@ -8,21 +8,21 @@
   Suits anything that is many small helpers and one result: agents, a data clean-up, a print shop, a removal firm.
   Why it works: the work is the picture. Nobody has to be told that a crowd took this apart and put it back, and the sums can be checked: 58 + 41 + 72 + 43 is
   214, and 240 less 214 is 26 (at the start it says 117). The joke needs no face and no speech bubble, only a pause and the wrong word.
-  Change first: the calls of `set` and `BARS`, which are the report; `SAYS`; the times NEAR to EDIT. `TOTAL` stops the page if the sums do not hold. Then `teams` and
+  Change first: the calls of `set` and `BARS`, which are the report; `SAYS`; the times NEAR to EDIT, and with them the plain seconds in `land`, `leave`, `comeAndGo` and `STOP`, which do not follow by themselves. `TOTAL` stops the page if the sums do not hold. Then `teams` and
   `land`: who walks on which ring, and when each word stands. For another animal: `head`, `middle`, `gaster`, `LEGS`.
 
   Craft: all ways are known before the first frame. `Way` is a table, 60 rows a second, of where an ant is, where it looks and how far it has
   walked; `settle` makes all of a scene at once and lets them give way to each other. The legs follow from the table (`draw`): a foot stands where the body will
   be, or was, in the middle of its step (`was`), so it cannot slide, and three stand while three swing. `held` lays a letter over the head of its ant.
   The mill: every ant walks equally fast, so each ring turns at its own speed, and slowly (`TURN`): a spot that darkens with each ant that passes
-  must not do so more than three times a second. Each letter tries ninety moments to leave and takes the one whose way in is as long as its
+  must not do so more than three times a second. Each letter tries up to ninety moments to leave and takes the one whose way in is as long as its
   time (`leave`). A word gathers outside the page and comes in as it will be printed, so all of it lands at once.
   Letters are kept as distances from their edge (`cut`), so that each gets its rim of paper and stays sharp near by; they are five thin leaves (`flake`).
   An ant is three nets from three distances (`skin`) and for the rest sticks (`stick`: legs, feelers, jaws, hairs), drawn as many times as there are ants in one call each (`rowsOf`).
   Nothing is blurred or shaded by trick: a frame is 64 to 96 plain pictures laid over each other (`take`), each from another point of the lens, of the sun and of the sky, at one of
   eight moments of the shutter. The shadow map also says how deep a point lies in the horn, so joints and rims glow (`behind`, `thin`).
-  Sound (`stage.score`): a tick for every foot that falls, read from the same tables, higher on paper than on the desk, and pulled a little towards the beat; a gut
-  string plucks a tune, in the mill as a canon. Its third is flat while the word is "Stolen". It stops one note short, and the full stop is that note.
+  Sound (`stage.score`): a tick each time three feet fall, read from the same tables, higher on paper than on the desk, and pulled a little towards the beat; a gut
+  string plucks a tune, in the mill as a canon. Its third is flat where one looks at the word "Stolen", and right when "Tested" is laid down. It stops one note short, and the full stop is that note.
   Font: Palatino, which comes with macOS. 1920x1080, 28 s at 30 a second. Needs no footage; the page makes the sound.
     oc stage shot --size 1920x1080 --length 28
   True, from general knowledge and not looked up: three parts, six legs in two sets of three, bent feelers that never rest; ants gather at a find, follow each other,
@@ -232,8 +232,8 @@
   const STOP = 21.5, INK = "#12131a";
   const SAYS = [
     { at: 0, till: WIDE, x: 96, y: 846, size: 104, colour: INK, name: "#08713a", rows: ["Umpteen small agents", "that finish your report."] },
-    { at: WIDE + .1, till: 5.0, x: 84, y: 800, rows: ["58 + 41 + 72", "is not 117."] },
-    { at: 5.1, till: LIFT, x: 84, y: 800, rows: ["They take", "it apart."] },
+    { at: WIDE + .1, till: 5.5, x: 84, y: 800, rows: ["58 + 41 + 72", "is not 117."] },
+    { at: 5.6, till: LIFT, x: 84, y: 800, rows: ["They take", "it apart."] },
     { at: LIFT + .3, till: TALK, x: 96, y: 960, colour: INK, rows: ["Brie takes eleven."] },
     { at: TALK + .3, till: SORT, x: 96, y: 960, rows: ["They talk it over."] },
     { at: SORT + .5, till: BACK, x: 72, y: 880, rows: ["They sort", "it out."] },
@@ -343,13 +343,13 @@
 
   // ---- after everybody has gone, one word
   const CRUMB = [.7, 9.6], edited = (() => {
-    const T0 = EDIT - .3, T1 = END + .3, was = find("Stolen"), now = find("Tested"), hw = was.glyph.w / 2 - PAD, end = [was.x - hw - .25, was.z], G = EDIT + .55, OUT = EDIT + 1.6, SET = EDIT + 2.5, GO = EDIT + 2.95, TAKE = EDIT + 4.6;
-    const v = 4.6, goes = curve([now.x - .235 - .75, now.z], .3, [CRUMB[0] - .42, CRUMB[1] - .1], .15, .5), off = curve([CRUMB[0] - .42, CRUMB[1] - .1], .15, [16, 7.6], -.1);
-    const way = new Way((t) => t < G ? [end[0] + .04 * sin(t * 5), end[1], .02] : t < OUT ? [end[0] - v * (t - G) ** 2 / (t - G + .35), end[1] + .3 * soft((t - G) / 1.2), "back"] : t < SET ? [now.x - .235 - v * 1.15 * (SET - t), now.z] : t < GO ? [now.x - .235 - .75 * soft((t - SET - .12) / .3), now.z, 0] : t < TAKE ? goes.at(goes.long * clamp((soft((t - GO) / (TAKE - GO)) + (t - GO) / (TAKE - GO)) / 2)) : off.at(1.1 * max(0, t - TAKE - .3) ** 2 / (max(0, t - TAKE - .3) + .15)), T0, T1, { seed: 3.3, big: 1.1, hold: (t) => ({ up: t < G - .1 ? 0 : t < OUT ? .15 : t < SET ? 1 : t < TAKE + .05 ? 1 - soft((t - SET) / .25) : soft((t - TAKE - .05) / .3), wide: t > G - .3 && t < OUT ? .3 : 0, dip: t < OUT ? -.2 : t > SET && t < GO ? -.2 : 0 }) });
+    const T0 = EDIT - .3, T1 = END + .3, was = find("Stolen"), now = find("Tested"), hw = was.glyph.w / 2 - PAD, end = [was.x - hw - .25, was.z], G = EDIT + .45, OUT = EDIT + 1.6, SET = EDIT + 2.5, GO = EDIT + 2.95, TAKE = EDIT + 4.6;
+    const v = 6.6, goes = curve([now.x - .235 - .75, now.z], .3, [CRUMB[0] - .42, CRUMB[1] - .1], .15, .5), off = curve([CRUMB[0] - .42, CRUMB[1] - .1], .15, [16, 7.6], -.1);
+    const way = new Way((t) => t < G ? [end[0] + .04 * sin(t * 5), end[1], .02] : t < OUT ? [end[0] - v * (t - G) ** 2 / (t - G + .35), end[1] + .3 * soft((t - G) / 1.2), "back"] : t < SET ? [now.x - .235 - v * (SET - t), now.z] : t < GO ? [now.x - .235 - .75 * soft((t - SET - .12) / .3), now.z, 0] : t < TAKE ? goes.at(goes.long * clamp((soft((t - GO) / (TAKE - GO)) + (t - GO) / (TAKE - GO)) / 2)) : off.at(1.1 * max(0, t - TAKE - .3) ** 2 / (max(0, t - TAKE - .3) + .15)), T0, T1, { seed: 3.3, big: 1.1, hold: (t) => ({ up: t < G - .1 ? 0 : t < OUT ? .15 : t < SET ? 1 : t < TAKE + .05 ? 1 - soft((t - SET) / .25) : soft((t - TAKE - .05) / .3), wide: t > G - .3 && t < OUT ? .3 : 0, dip: t < OUT ? -.2 : t > SET && t < GO ? -.2 : 0 }) });
     settle([way]);
     const rest_ = pick((p) => (done(p) || p.when === "late") && p !== was);
     return { G, SET, ways: [way], rest: rest_, crumbs: (t) => { const e = soft((t - TAKE - .05) / .3), [x, z, h] = way.at(t); return [{ at: [mix(CRUMB[0], x + cos(h) * .36, e), mix(.19, ground(x, z) + .52, e), mix(CRUMB[1], z + sin(h) * .36, e), .62], turn: .4 }]; },
-      lays: (t, out) => { for (const p of rest_) flat(p, out); for (const b of bars) flat(b, out); if (t < G) flat(was, out); else if (t < OUT + .1) { const [x, z, h] = way.at(t), e = soft((t - G) / .2), a = [cos(h), 0, sin(h)], up = unit([.10 * e * cos(h) * -1 + .03 * sin(t * 17) * e, 1, .10 * e * -sin(h)]); lay(was, out, [x + a[0] * (hw + .25), mix(THICK + .0016, .03 + hw * .12, e), z + a[2] * (hw + .25)], unit(sub(a, [up[0] * dot(a, up), up[1] * dot(a, up), up[2] * dot(a, up)])), up, e * .6, .08 * e); } if (t >= OUT) held(now, out, way, t, 0, 1 - (t - SET) / .28, { slot: now }); } };
+      lays: (t, out) => { for (const p of rest_) flat(p, out); for (const b of bars) flat(b, out); if (t < G) flat(was, out); else if (t < OUT) { const [x, z, h] = way.at(t), e = soft((t - G) / .2), a = [cos(h), 0, sin(h)], up = unit([.10 * e * cos(h) * -1 + .03 * sin(t * 17) * e, 1, .10 * e * -sin(h)]); lay(was, out, [x + a[0] * (hw + .25), mix(THICK + .0016, .03 + hw * .12, e), z + a[2] * (hw + .25)], unit(sub(a, [up[0] * dot(a, up), up[1] * dot(a, up), up[2] * dot(a, up)])), up, e * .6, .08 * e); } if (t >= OUT) held(now, out, way, t, 0, 1 - (t - SET) / .28, { slot: now }); } };
   })();
 
   const wideScene = comeAndGo();
@@ -570,7 +570,7 @@
     const strings = {}; const string = (n, bright = .5) => strings[n + "|" + bright] ??= (() => { const f = 440 * 2 ** ((n - 69) / 12), per = PER / f - .5, m = floor(per), frac = per - m, loop = new Float32Array(m + 1), g = new Float32Array(floor(PER * 1.5)); let l = 0; for (let i = 0; i <= m; i++) { l += (any() * 2 - 1 - l) * bright; loop[i] = l; } const mean = loop.reduce((a, b) => a + b, 0) / (m + 1); for (let i = 0; i <= m; i++) loop[i] -= mean; const pickAt = floor(m * .18), shape = loop.map((x, i) => x - .7 * loop[(i + pickAt) % (m + 1)]); let i0 = 0, low = 0, y1 = 0; const keep = Math.pow(.001, 1 / (f * (n < 55 ? 1.5 : .95)));
       for (let i = 0; i < g.length; i++) { const a = shape[i0], b = shape[(i0 + 1) % (m + 1)], v = a * (1 - frac) + b * frac; low = (v + y1) * .5; y1 = v; shape[i0] = low * keep; g[i] = a; i0 = (i0 + 1) % (m + 1); } const top = g.reduce((q, x) => max(q, abs(x)), 0); return g.map((x, i) => x / top * min(1, (g.length - i) / 2000)); })();
     const note = (at, n, v = .2, pan = 0) => put(at + .003 * any(), string(n, n < 55 ? .28 : .5), v, pan, .5), play = (at, list, v, pan) => { for (const [d, n, k = 1] of list) note(at + d, n, v * k, pan); };
-    // The tune, in G. As long as the word is "Stolen" its third is flat.
+    // The tune, in G. Where one looks at the word "Stolen" its third is flat (70, not 71).
     const TUNE = [[0, 67], [.25, 71], [.5, 74], [1, 72], [1.25, 71], [1.5, 69], [2, 71], [2.25, 67], [2.5, 64], [3, 62]], REST = [[0, 64], [.25, 67], [.5, 69], [1, 71], [1.5, 69], [1.75, 67], [2, 66]];
     play(.25, [[0, 55, .8], [1, 62], [1.25, 65], [1.5, 70], [2.25, 69, .8]], .17, -.2);
     const bass = (at, notes, v = .22) => notes.forEach((n, i) => n && note(at + i * .5, n, v, .15));
@@ -586,6 +586,6 @@
 
     const go = (data, to) => { const b = audio.createBuffer(2, N, PER); data.forEach((d, c) => b.copyToChannel(d, c)); const s = audio.createBufferSource(); s.buffer = b; s.connect(to); s.start(0); };
     // Louder by three, and round where that would be too much.
-    const all = audio.createGain(); const top = audio.createWaveShaper(); top.curve = Float32Array.from({ length: 8193 }, (_, i) => { const x = (i / 4096 - 1) * 3.2, a = abs(x); return Math.sign(x) * (a < .35 ? a : .35 + .3 * Math.tanh((a - .35) / .3)); }); all.connect(top).connect(audio.destination); const hall = audio.createConvolver(), tail = audio.createBuffer(2, floor(PER * .9), PER); for (let c = 0; c < 2; c++) { const d = tail.getChannelData(c); let low = 0; for (let i = 0; i < d.length; i++) { low += (any() * 2 - 1 - low) * .35; d[i] = low * exp(-i / PER * 8); } } hall.buffer = tail; const back = audio.createGain(); back.gain.value = .5; hall.connect(back).connect(all); go(out, all); go(echo, hall);
+    const all = audio.createGain(); all.gain.setValueAtTime(1, stage.duration - .15); all.gain.linearRampToValueAtTime(0, stage.duration - .01); const top = audio.createWaveShaper(); top.curve = Float32Array.from({ length: 8193 }, (_, i) => { const x = (i / 4096 - 1) * 3.2, a = abs(x); return Math.sign(x) * (a < .35 ? a : .35 + .3 * Math.tanh((a - .35) / .3)); }); all.connect(top).connect(audio.destination); const hall = audio.createConvolver(), tail = audio.createBuffer(2, floor(PER * .9), PER); for (let c = 0; c < 2; c++) { const d = tail.getChannelData(c); let low = 0; for (let i = 0; i < d.length; i++) { low += (any() * 2 - 1 - low) * .35; d[i] = low * exp(-i / PER * 8); } } hall.buffer = tail; const back = audio.createGain(); back.gain.value = .5; hall.connect(back).connect(all); go(out, all); go(echo, hall);
   });
 </script>
