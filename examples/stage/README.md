@@ -124,6 +124,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [the-fan-in-the-basement](the-fan-in-the-basement.html) | A launch film told as a small, very serious investigation: a fan has been running in a basement since 1974 and nobody knows what it cools; archive film, a switch marked DO NOT TURN OFF, bills, a board with red marker, then software that reads every meter; when the fan is switched off, the hum and the trembling of the whole film stop with it; rooms, paper and the view from above are all drawn; the page makes its own sound; needs no footage |
 | [the-other-sock](the-other-sock.html) | A launch film for a tool that finds the people a customer list has twice: 812 knitted socks with names sewn on, seen from straight above, from one stitch up to the whole field; they sort themselves by colour, the paler, shrunken sock goes under the other because it is the same man, two that differ only in the heel are father and son and stay two, and the last of the 811 is a test; the page makes its own sound; needs no footage |
 | [one-ring-each](one-ring-each.html) | A launch film for a shop whose records are pressed only when enough people want them: the record in the sleeve is blank, an order is one ring round its middle, and 300 orders are the record; then it turns for the first time, a needle comes down and there is music, where until then there were only clicks; 300 of it fill the picture and leave, the one that stays is the full stop, and from close up its rings have names; begins at full speed and carries one disc through every change; the page makes its own sound; needs no footage |
+| [four-at-once](four-at-once.html) | A launch film for software that writes down who said what when everybody talks at once: a family dinner is printed on one sheet, each voice in its own ink, all in the same place, until nobody can follow a word; then only the light changes, in green, blue and red light one voice at a time is left, and the last lamp, a black light, shows a fourth that nobody had seen, "I can read now."; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -452,6 +453,9 @@ Small pieces that work in any design.
   `PEN`, `penned`, `ink`.
 - Words painted on a road: letters come round the bend one by one, light up as they slow, and drive away again:
   `one-ring-each`, `ROAD`, `walked`, `painted`.
+- Words for several voices from one table of places and moments, printed on two canvases with one ink to a
+  colour channel, sharp at any distance of the camera: `four-at-once`, `SAID` and `plates`; a child's felt pen,
+  letter by letter: `HAND`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -759,6 +763,11 @@ Small pieces that work in any design.
 - Cut vinyl under an open lens: each groove a V with one wall in the light, and every point looked at from 36
   places on the lens, so the blur is depth and not a filter; dust, and names scratched into the run-out:
   `one-ring-each`, `near`.
+- Overprinted inks under any lamp, counted in 31 bands of light, so that an ink vanishes in its own colour,
+  overlaps come out true, and white light can be pulled apart into three pools: `four-at-once`, `INK`, `LAMP`,
+  `force` and `pool`; a pen that eats only black light and gives it back in green: `eaten`.
+- Ink pulled over the tooth of the paper in the time a word is spoken, tips first, then the hollows, wet for a
+  moment: `four-at-once`, `plates` and `dry` in the shader.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
