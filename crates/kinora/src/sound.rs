@@ -909,13 +909,13 @@ pub fn unpack(file: &[u8]) -> Option<Vec<u8>> {
     drop(std::fs::remove_file(&path));
     wav.filter(|w| w.len() > 44)
 }
-/// A clip's own sound or a WAV file's as it goes into a video. false: there is none.
 /// The clip's sound or a WAV file, from this second on and so long, as AAC.
 pub fn pack(clip: Option<&str>, wav: Option<Vec<u8>>, from: f64, length: f64, out: &str) -> bool {
     let mut ffmpeg = Command::new("ffmpeg");
     ffmpeg.args(["-y", "-v", "error"]);
-    ffmpeg.args(["-ss", &from.to_string(), "-t", &length.to_string(), "-i", clip.unwrap_or("-")]);
-    if clip.is_some() { ffmpeg.stderr(Stdio::null()); }
+    let part = ["-ss", &from.to_string(), "-t", &length.to_string()];
+    // In what comes through a pipe ffmpeg cannot go to a place, not even to the first: asked to, it loses most of it. So there it reads on until it is there.
+    if let Some(clip) = clip { ffmpeg.args(part).args(["-i", clip]).stderr(Stdio::null()); } else { ffmpeg.args(["-i", "-"]).args(part); }
     let Ok(mut child) = ffmpeg.args(["-map", "0:a:0", "-c:a", "aac", "-b:a", "192k", out]).stdin(if wav.is_some() { Stdio::piped() } else { Stdio::null() }).spawn() else { return false };
     if let (Some(wav), Some(mut into)) = (wav, child.stdin.take()) { drop(into.write_all(&wav)); }
     child.wait().is_ok_and(|s| s.success())

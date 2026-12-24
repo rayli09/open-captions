@@ -14,13 +14,15 @@ Parts: features  the drawings made by hand in tests/features.html
        sheets    whole pages of HTML, CSS and SVG, tests/sheets, each for things that once were wrong
        values    one picture for every value of every range in src/proven.json
        video     a video with one unproven thing in it must not be written
+       again     a page drawn a second time after a change, tests/again.html: only what changed is drawn, and it is what drawing all of it gives
        kept      drawings that once failed, tests/kept.json
        random    drawings by chance out of all that is proven
        teeth     old faults put back must be caught (tests/teeth.py)
+       left      whatever goes into a picture, left out of what it is known by, must be caught by `again`
        pages     three whole pages, every frame
 The rule in all of them: what kinora does not refuse must pass tools/compare.py, and what should be refused is.
 Chrome's own pictures are kept in work/keys under a name made of the page, stage.js and Chrome's version: a new one makes a new key."""
-import argparse, contextlib, hashlib, io, json, os, re, shutil, subprocess, sys, time
+import argparse, contextlib, hashlib, io, json, os, re, shutil, struct, subprocess, sys, time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -204,6 +206,90 @@ def video(kinora):
     print(f"video: 6 tried; {len(wrong)} wrong"); [print("  " + w) for w in wrong]
     return wrong
 
+def pictures(film): return [l.split(",")[-1].strip() for l in run("ffmpeg", "-v", "error", "-i", film, "-map", "0:v", "-f", "framemd5", "-").stdout.splitlines() if l[:1] != "#"]
+def noise(film): return subprocess.run(["ffmpeg", "-v", "error", "-i", str(film), "-map", "0:a", "-f", "f32le", "-ac", "1", "-"], capture_output=True).stdout
+
+# A page that is nothing but the footage, a still one, and one whose WebGL goes on with its last picture.
+FOOTAGE = """<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff; }</style><canvas data-layer="plate" width="480" height="270"></canvas><script>stage.draw(() => {});</script>"""
+STILL = """<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff; }</style><canvas id="c" width="480" height="270"></canvas><script>
+    const g = document.getElementById("c").getContext("2d"); stage.draw(() => { g.reset(); g.fillRect(20, 20, 90, 60); }); stage.score((audio) => { const o = new OscillatorNode(audio); o.connect(audio.destination); o.start(0); o.stop(1); });</script>"""
+TRAIL = """<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff; }</style><canvas id="c" width="480" height="270"></canvas><script>
+    const gl = document.getElementById("c").getContext("webgl", { alpha: false, preserveDrawingBuffer: true }), program = gl.createProgram(), COLOUR = "1., .5, 0.";
+    for (const [kind, text] of [[gl.VERTEX_SHADER, "attribute vec2 at; void main() { gl_Position = vec4(at, 0., 1.); }"], [gl.FRAGMENT_SHADER, "precision highp float; uniform vec3 c; void main() { gl_FragColor = vec4(c, 1.); }"]]) {
+      const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(program, s); }
+    gl.linkProgram(program); gl.useProgram(program); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    stage.draw((t) => { if (stage.frame === 0) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+      const x = t / 5; gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-x, -x, x, -x, 0, x]), gl.DYNAMIC_DRAW); gl.uniform3f(gl.getUniformLocation(program, "c"), ...(t < 1 ? [1, .5, 0] : [0, .5, 1])); gl.drawArrays(gl.TRIANGLES, 0, 3); });
+    stage.score((audio) => { const o = new OscillatorNode(audio); o.connect(audio.destination); o.start(0); o.stop(1); });</script>"""
+def again(kinora, only=None):
+    """After every change the pieces of a video that it does not touch come from the store, and all pictures and the sound are what drawing all of it gives. only: these changes alone."""
+    wrong, page = [], (ROOT / "tests/again.html").read_text(); folder = WORK / "again"; store = folder / "store"; shutil.rmtree(folder, ignore_errors=True); (folder / "stage").mkdir(parents=True); st = folder / "stage"
+    # The same font with another "O", as wide as before: nothing but the file says so.
+    courier = Path("/System/Library/Fonts/Supplemental/Courier New.ttf").read_bytes(); tables = {courier[12 + i * 16:16 + i * 16]: struct.unpack(">I", courier[20 + i * 16:24 + i * 16])[0] for i in range(struct.unpack(">H", courier[4:6])[0])}
+    where = lambda letter: [tables[b"glyf"] + o for o in struct.unpack(">2I", courier[tables[b"loca"] + (ord(letter) - 29) * 4:][:8])]
+    (o, end), (l, stop) = where("O"), where("L"); other_o = courier[:o] + (courier[l:stop] + bytes(end - o))[:end - o] + courier[end:]
+    tried = []; anew = ("--kept", store, "--hands", 1)
+    def footage(name, look): run("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"{look}=s=480x270:r=30", "-frames:v", 240, "-pix_fmt", "yuv420p", folder / name)
+    footage("one.mp4", "testsrc"); footage("two.mp4", "testsrc2")
+    from PIL import Image
+    def put(html=page, clip="one.mp4", font=courier, colour="#30a060", rate=30, begins=0., high=270):
+        (st / "index.html").write_text(html); shutil.copy(folder / clip, folder / "clip.mp4"); (st / "own.ttf").write_bytes(font); Image.new("RGB", (50, 50), colour).save(st / "picture.png")
+        (st / "stage.json").write_text(json.dumps(dict(source=str(folder / "clip.mp4"), rate=f"{rate}/1", width=480, height=high, footage=[480, high], frames=150, words=[]) | {"from": begins}))
+    def drawn(name, *more, by=kinora, **system):
+        out = folder / f"{name}.mp4"; out.unlink(missing_ok=True); done = run(by, st, out, *more, env=os.environ | system); said = re.search(r"(\d+) not drawn at all", done.stderr)
+        if done.returncode or out.with_suffix(".part").exists(): wrong.append(f"again {name}: code {done.returncode}: {done.stderr[-300:]}")
+        return out, int(said[1]) if said else -1, done.stderr
+    def change(name, spared, *more, old=None, stay=False, says=None, before=(), by=kinora, system={}, **what):
+        """Drawn as it was, then changed: how many pictures must come from the store. old: how it was; stay: the store is as somebody left it; says: why everything is drawn after all."""
+        if only and name not in only: return
+        tried.append(name); old = old or {}
+        if not stay: put(**old); drawn("before", "--kept", store, *before)
+        put(**old | what); (mine, many, said), (whole, _, _) = drawn(name, "--kept", store, *more, by=by, **system), drawn("whole", "--kept", "", *more)
+        a, b = pictures(mine), pictures(whole)
+        if a != b or not a: wrong.append(f"again {name}: {sum(x != y for x, y in zip(a, b))} of {len(b)} pictures are not what drawing all of it gives, {len(a)} there")
+        if noise(mine) != noise(whole) or what.get("html") != FOOTAGE and (old.get("html") != FOOTAGE) and len(noise(mine)) // 4 != round(len(a) / what.get("rate", 30) * 48000): wrong.append(f"again {name}: the sound is another, or not as long as the pictures: {len(noise(mine)) / 4 / 48000} s")
+        if many != spared or ("anew" in said) != (says is not None) or (says or "") not in said: wrong.append(f"again {name}: {many} pictures from the store, not {spared}: {said[-200:] if many < 0 else ''}{' '.join(l for l in said.splitlines() if 'anew' in l)}")
+        for f in (store / "stages").iterdir(): f.unlink()   # that looking was for nothing once says nothing here
+    new = lambda a, b, page=page: dict(html=page.replace(a, b, 1))
+    change("nothing", 150)
+    for name, spared, what in [("a word", 90, new('"word"', '"other"')), ("a colour", 90, new("#c04020", "#4020c0")), ("a canvas", 90, new("#806020", "#208060")), ("a picture", 90, dict(colour="#a03060")), ("the footage", 90, dict(clip="two.mp4")), ("where the footage begins", 90, dict(begins=.5)),
+                               ("the font", 120, dict(font=other_o)), ("a number in a shader", 120, new("* .5 + .5", "* .6 + .4")), ("a colour in WebGL", 120, new("60% 50%)", "40% 50%)")), ("a uniform", 120, new("SHIFT = 0", "SHIFT = .3")), ("how a texture is read", 120, new("gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl", "gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl")),
+                               ("all later", 0, new("LATER = 0", "LATER = .5")), ("the sound", 150, new("LOUD = .2", "LOUD = .1"))]: change(name, spared, **what)
+    small = page.replace("3, -1, -1, 3", "1, -1, -1, 1"); change("a shape", 120, old=dict(html=small), **new("1, -1, -1, 1", "1, -1, 1, 1", small))
+    change("frames each second", 0, old=dict(html=STILL), rate=25)
+    change("the size", 0, old=dict(html=STILL), high=240)
+    change("a shutter", 0, "--shutter", 180, "--samples", 2)
+    change("more samples", 0, "--shutter", 180, "--samples", 3, before=("--shutter", 180, "--samples", 2))
+    change("another part of the footage", 0, "--from", 2, "--for", 2, before=("--for", 2), old=dict(html=FOOTAGE))
+    change("another system", 0, system=dict(KINORA_SYSTEM="another"))
+    other = folder / "kinora"; shutil.copy(kinora, other); other.open("ab").write(b"\0"); change("another build", 0, by=other)
+    # A page that goes on with its own last picture: all that comes after a change is another, and what is drawn alone, without what was there before, must not be taken.
+    grows = page.replace("g.reset(); g.fillStyle", "g.globalAlpha = 1; g.fillStyle = 'rgba(255, 255, 255, .1)'; g.fillRect(0, 0, 480, 270); g.fillStyle"); one = ("--hands", 1)
+    change("one that grows, early", 0, *one, old=dict(html=grows), before=one, **new('"word"', '"other"', grows))
+    change("one that grows, late", 0, *one, old=dict(html=grows), before=one, says="depends on what was drawn before it", **new("* .5 + .5", "* .6 + .4", grows))
+    change("one that grows in WebGL", 0, *one, old=dict(html=TRAIL), before=one, **new("[1, .5, 0]", "[0, .5, 0]", TRAIL))
+    # A page that stumbles over a picture that is not drawn, and says so.
+    change("one that fails while looking", 0, says="the page fails while nothing is drawn", system=dict(KINORA_ROOM="100"), html=page.replace("await picture.decode();", "await picture.decode(); own.fillStyle = '#123456'; own.fillRect(0, 0, 9, 9); if (own.getImageData(1, 1, 1, 1).data[0] !== 18) throw new Error('black');"))
+    # Something broken in the store, and one with too little room.
+    if not only or "broken pieces" in only:
+        put(); drawn("before", "--kept", store)
+        for f in (store / "pieces").iterdir(): f.write_bytes(f.read_bytes()[:-1000])
+        change("broken pieces", 0, stay=True)
+        (store / "pieces" / "left.half-1").write_bytes(b"0" * 1000)
+    if not only or "no answers" in only:
+        put(); drawn("before", "--kept", store); [f.unlink() for f in (store / "answers").iterdir()]; change("no answers", 90, stay=True)
+    if not only or "little room" in only:
+        tried.append("little room"); size = sum(f.stat().st_size for f in (store / "pieces").iterdir()); put(); drawn("before", "--kept", store, KINORA_ROOM=str(size // 2)); left = sum(f.stat().st_size for f in (store / "pieces").iterdir())
+        if not 0 < left <= size // 2: wrong.append(f"again: {left} bytes kept where there is room for {size // 2}")
+    if not only or "stopped" in only:
+        # Stopped at any time, it leaves neither a video nor a piece that is not whole.
+        tried.append("stopped"); shutil.rmtree(store); put()
+        for after in (.15, .3, .45, .6, .8):
+            out = folder / "stopped.mp4"; child = subprocess.Popen([str(c) for c in (kinora, st, out, "--kept", store)], stderr=subprocess.DEVNULL); time.sleep(after); child.kill(); child.wait(); out.unlink(missing_ok=True)
+        time.sleep(1); change("after that", 150, **{}) if not only else None
+    if not only: print(f"again: {len(tried)} tried; {len(wrong)} wrong"); [print("  " + w) for w in wrong]
+    return wrong
+
 # ---- Do the tests bite? ----
 # What once was wrong, put back into a copy of the source: what is there now, and what stands in its place.
 FAULTS = {
@@ -223,26 +309,74 @@ FAULTS = {
     "layers without the bounds of what is in them": ("src/skia.rs", "if known { rec.bounds(&room) } else { rec }", "rec"),
     "nothing is ever refused": ("src/checks.js", "refused.add(`${row}: ${why}`);", ""),
 }
-def teeth(kinora):
-    """Every fault must be caught by the drawings, without the three pages."""
-    said = run("uv", "run", "-q", "tests/teeth.py", key(stage("features", (ROOT / "tests/features.html").read_text(), 56), 56)); wrong = [] if said.returncode == 0 else ["tests/teeth.py: " + said.stdout.strip()[-300:]]
-    print("  " + said.stdout.strip().splitlines()[-1]); copy = ROOT / "work/teeth"; copy.mkdir(parents=True, exist_ok=True)
+# What a picture is known by, src/made.rs and src/kept.rs, with one thing left out: which change must show it, then what is there now and what stands in its place.
+LEFT_OUT = {
+    "what is drawn on a canvas": ("a word", [("src/made.rs", "s.so_far.feed(bytes_of(what));", "")]),
+    "canvases that are drawn": ("a canvas", [("src/skia.rs", "self.print(What::Picture, id) } else { made(|m| m.of(id)) } }", "self.print(What::Picture, id) } else { 0 } }")]),
+    "pictures": ("a picture", [("src/skia.rs", 'std::fs::read(p).map_or(0, |b| Hasher::new("file").add(&b).done())', "{ let _ = p; 0 }")]),
+    "fonts": ("the font", [("src/skia.rs", "What::Face => mac::about_face(id as i32)", "What::Face => 0")]),
+    "the footage": ("the footage", [("src/made.rs", ".file(&m.clip.0)", "")]),
+    "where the footage begins": ("where the footage begins", [("src/made.rs", ".numbers(&[m.clip.1.to_bits() as i64])", "")]),
+    "which frame of the footage, which is told twice": ("another part of the footage", [("src/made.rs", 'Hasher::new("frame").print(clip).numbers(&[frame.into()])', 'Hasher::new("frame").print(clip)'), ("src/skia.rs", "let print = self.source(id as u32, how as u32 & 15);\n                    self.names.push((r.at - 4, print));", "let print = self.source(id as u32, how as u32 & 15); self.names.push((r.at - 4, print)); self.names.push((r.at - 3, 0));")]),
+    "shaders": ("a number in a shader", [("src/made.rs", 'texts.iter().fold(Hasher::new("linked"), |h, t| h.print(*t))', 'Hasher::new("linked")')]),
+    "uniforms": ("a uniform", [("src/made.rs", "h = h.numbers(&[*at, i64::from(*n)]).add(bytes_of(v));", "h = h.numbers(&[*at, i64::from(*n)]); let _ = v;")]),
+    "WebGL's buffers": ("a shape", [("src/made.rs", "h.numbers(&one.how).numbers(&[one.step]).print(gl.of_buffer(one.buffer))", "h.numbers(&one.how).numbers(&[one.step])")]),
+    "WebGL's textures": ("a colour in WebGL", [("src/made.rs", "if let Some(c) = t.canvas { h = h.print(canvases(c)); }", "let _ = canvases;"), ("src/made.rs", "h = h.numbers(&[k.0, k.1, l.size.0, l.size.1, l.form]).print(l.print()); }\n", "h = h.numbers(&[k.0, k.1, l.size.0, l.size.1, l.form]); }\n")]),
+    "how WebGL reads a texture": ("how a texture is read", [("src/made.rs", "for (k, v) in &t.set { h = h.numbers(&[*k, *v]); }", "")]),
+    "what the page reads back": ("a colour", [("src/made.rs", 'Hasher::new("pixels").print(m.of(id))', 'Hasher::new("pixels")')]),
+    "frames each second": ("frames each second", [("src/main.rs", "about.fps.to_bits() as i64, ask.shutter", "ask.shutter")]),
+    "the shutter": ("a shutter", [("src/main.rs", "ask.shutter.to_bits() as i64, ask.samples.into()", ""), ("src/main.rs", "print = print.print(made(|m| m.of(shown)));", "if k == 0 { print = print.print(made(|m| m.of(shown))); }")]),
+    "all samples but the first": ("more samples", [("src/main.rs", "ask.shutter.to_bits() as i64, ask.samples.into()", ""), ("src/main.rs", "print = print.print(made(|m| m.of(shown)));", "if k == 0 { print = print.print(made(|m| m.of(shown))); }")]),
+    "this program": ("another build", [("src/main.rs", '.add(&own).add(system', '.add(&own[..9]).add(system')]),
+    "the system and the chip": ("another system", [("src/main.rs", ".add(system.as_bytes())", "")]),
+    "the sound's numbers": ("the sound", [("src/main.rs", 'Hasher::new("sound").add(made::bytes_of(&list))', 'Hasher::new("sound")')]),
+    "that a page goes on with its last picture": ("one that grows, late", [("src/main.rs", "made_of(&folder, **n) != Some(prints[**n as usize])", "false")]),
+    "that something seen through leaves what is under it": ("one that grows, late", [("src/skia.rs", "pen.paint.shader().is_none() && pen.paint.alpha_f() >= 1. { self.covers(", "pen.paint.shader().is_none() { self.covers(")]),
+    "that a small shape leaves the rest": ("one that grows in WebGL", [("src/made.rs", "self.reaches.get(&key).copied().ok_or(key)", "Ok(key != 0)")]),
+    "whether a piece is whole": ("broken pieces", [("src/kept.rs", "fs::read(&at).is_ok_and(|b| at == self.piece(key, &b))", "at.exists()")]),
+    "what nobody knows": ("one that fails while looking", [("src/main.rs", "Ok(true) => true, made => looks() && anew", "Ok(true) => true, made => false && anew")]),
+}
+def faulty(name, edits):
+    """This program with something changed in a copy of its source. Gives it, or what went wrong."""
+    copy = ROOT / "work/teeth"; copy.mkdir(parents=True, exist_ok=True)
     if (copy / "skia").is_symlink(): (copy / "skia").unlink()
     if not (copy / "target").exists(): run("cp", "-Rc", ROOT / "target", copy / "target")   # Skia's library is not fetched again
     if not (ROOT / "work/stage").exists(): (ROOT / "work/stage").symlink_to(STAGE_JS.parent.parent)   # where the copy looks for stage.js
+    for f in ("src", "skia"): shutil.rmtree(copy / f, ignore_errors=True); shutil.copytree(ROOT / f, copy / f)
+    for f in ("Cargo.toml", "Cargo.lock", "build.rs"): (ROOT / f).exists() and shutil.copy(ROOT / f, copy)
+    for file, now, then in edits:
+        text = (copy / file).read_text()
+        if text.count(now) != 1: return None, f"{name}: its place in {file} is gone"
+        (copy / file).write_text(text.replace(now, then))
+    made = run("cargo", "build", "--release", "--offline", cwd=copy)
+    return (None, f"{name}: {made.stderr[-300:]}") if made.returncode else (copy / "target/release/kinora", None)
+
+def left(kinora):
+    """LEFT: some of them, with ; between."""
+    wrong, some = [], os.environ.get("LEFT")
+    for name, (change, edits) in LEFT_OUT.items():
+        if some and name not in some.split(";"): continue
+        bad, why = faulty(name, edits)
+        if why: wrong.append(f"left out: {why}"); continue
+        caught = again(bad, [change])
+        print(f"  {name}: {caught[0][:150] if caught else None}", flush=True)
+        if not caught: wrong.append(f"left out and not caught: {name}")
+    for line in wrong: print("  " + line)
+    return wrong
+
+def teeth(kinora):
+    """Every fault must be caught by the drawings, without the three pages."""
+    said = run("uv", "run", "-q", "tests/teeth.py", key(stage("features", (ROOT / "tests/features.html").read_text(), 56), 56)); wrong = [] if said.returncode == 0 else ["tests/teeth.py: " + said.stdout.strip()[-300:]]
+    print("  " + said.stdout.strip().splitlines()[-1])
     parts = {part: globals()[part] for part in ("features", "paints", "veils", "kept", "sheets", "values")} | {"random": lambda k: [w for w in random(k, 1, 300)[0] if MANY not in w]}
     def failing(part, kinora):   # one that is only faint is not caught
         with contextlib.redirect_stdout(io.StringIO()): return len(parts[part](kinora))
     before = {}   # what fails without any fault catches none
-    for name, (file, now, then) in [("no fault", ("src/main.rs", "fn main() {", "fn main() {")), *FAULTS.items()]:
-        for f in ("src", "skia"): shutil.rmtree(copy / f, ignore_errors=True); shutil.copytree(ROOT / f, copy / f)
-        for f in ("Cargo.toml", "Cargo.lock", "build.rs"): (ROOT / f).exists() and shutil.copy(ROOT / f, copy)
-        text = (copy / file).read_text()
-        if text.count(now) != 1: wrong.append(f"teeth: {name}: its place in {file} is gone"); continue
-        (copy / file).write_text(text.replace(now, then)); made = run("cargo", "build", "--release", "--offline", cwd=copy)
-        if made.returncode: wrong.append(f"teeth: {name}: {made.stderr[-300:]}"); continue
-        if not before: before = {part: failing(part, copy / "target/release/kinora") for part in parts}; wrong += [f"teeth: {n} wrong in {part} without a fault" for part, n in before.items() if n]; continue
-        caught = next((f"{n} in {part}" for part in parts if (n := failing(part, copy / "target/release/kinora") - before[part]) > 0), None)
+    for name, edit in [("no fault", None), *FAULTS.items()]:
+        bad, why = faulty(name, [edit] if edit else [])
+        if why: wrong.append(f"teeth: {why}"); continue
+        if not before: before = {part: failing(part, bad) for part in parts}; wrong += [f"teeth: {n} wrong in {part} without a fault" for part, n in before.items() if n]; continue
+        caught = next((f"{n} in {part}" for part in parts if (n := failing(part, bad) - before[part]) > 0), None)
         print(f"  {name}: {caught}", flush=True)
         if not caught: wrong.append(f"teeth: not caught: {name}")
     for line in wrong: print("  " + line)
@@ -302,7 +436,7 @@ def shrink(kinora, bad, rounds=20, tries=500):
 if __name__ == "__main__":
     ask = argparse.ArgumentParser(); ask.add_argument("parts", nargs="*"); ask.add_argument("--seed", type=int, default=1); ask.add_argument("--count", type=int, default=300)
     ask.add_argument("--shrink", action="store_true"); ask.add_argument("--kinora", default="target/release/kinora")
-    a = ask.parse_args(); do = a.parts or ["features", "shaders", "paints", "veils", "lines", "sheets", "values", "video", "kept", "random", "teeth", "pages"]; begun, wrong = time.time(), []
+    a = ask.parse_args(); do = a.parts or ["features", "shaders", "paints", "veils", "lines", "sheets", "values", "video", "again", "kept", "random", "teeth", "left", "pages"]; begun, wrong = time.time(), []
     print(chrome()[1])
     if (made := run("cargo", "build", "--release", "--offline", cwd=ROOT / "tools/answer-key")).returncode: raise SystemExit(made.stderr)   # it holds a copy of stage.js
     if a.kinora == "target/release/kinora" and (made := run("cargo", "build", "--release", "--offline")).returncode: raise SystemExit(made.stderr)

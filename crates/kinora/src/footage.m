@@ -18,6 +18,7 @@ static id<MTLComputePipelineState> colours; static CVMetalTextureCacheRef planes
 @end
 static NSMutableArray<Reel *> *reels;
 static NSMutableDictionary<NSNumber *, NSNumber *> *kept; static NSMutableArray<NSNumber *> *oldest; static NSMutableDictionary<NSNumber *, NSNumber *> *used; static uint32_t numbers = 1 << 22; static int now_;   // used: in which drawing of the page a frame was last asked for
+int kinora_flush(void);
 void footage_turn(void) { now_++; }
 
 // path: the clip; it is read from `at` seconds on, at `fps`.
@@ -72,13 +73,15 @@ static int ready(void) {
 }
 // A frame of the clip as a canvas of its own, opaque, red first; its number. 0: it cannot be had.
 uint32_t footage_frame(int frame) { @autoreleasepool {
-  NSNumber *known = kept[@(frame)]; if (known) { used[@(frame)] = @(now_); [oldest removeObject:@(frame)]; [oldest addObject:@(frame)]; return known.unsignedIntValue; } if (!clip || no || ready()) return 0; if (!kept) { kept = [NSMutableDictionary new]; oldest = [NSMutableArray new]; used = [NSMutableDictionary new]; reels = [NSMutableArray new]; }
+  NSNumber *known = kept[@(frame)]; if (known) { used[@(frame)] = @(now_); [oldest removeObject:@(frame)]; [oldest addObject:@(frame)]; return known.unsignedIntValue; } if (!clip || no || !made_looks() && ready()) return 0; if (!kept) { kept = [NSMutableDictionary new]; oldest = [NSMutableArray new]; used = [NSMutableDictionary new]; reels = [NSMutableArray new]; }
+  // Whoever only looks does not need the picture itself. A frame that the clip does not have is found out by whoever draws.
+  if (made_looks()) { CGSize s = video.naturalSize; made_frame(numbers, frame, s.width, s.height); kinora_flush(); kept[@(frame)] = @(numbers); used[@(frame)] = @(now_); [oldest addObject:@(frame)]; return numbers++; }
   Reel *r = nil; for (Reel *one in reels) if (one->next <= frame && frame - one->next < NEAR) r = one;
   if (r) [reels removeObject:r]; else { if (reels.count >= READERS) { Reel *old = reels.firstObject; [old->turn lock]; old->stop = 1; [old->turn broadcast]; [old->turn unlock]; [reels removeObjectAtIndex:0]; } r = begin(frame); if (!r) return 0; }
   CVPixelBufferRef p = NULL; while (r->next <= frame) { if (p) CVPixelBufferRelease(p); if (!(p = take(r))) return 0; } [reels addObject:r];
   size_t w = CVPixelBufferGetWidth(p), h = CVPixelBufferGetHeight(p); int deep = CVPixelBufferGetPixelFormatType(p) == kCVPixelFormatType_420YpCbCr10BiPlanarFullRange || CVPixelBufferGetPixelFormatType(p) == kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange; CVMetalTextureRef a = NULL, b = NULL;
   CVMetalTextureCacheCreateTextureFromImage(NULL, planes, p, NULL, deep ? MTLPixelFormatR16Uint : MTLPixelFormatR8Uint, w, h, 0, &a); CVMetalTextureCacheCreateTextureFromImage(NULL, planes, p, NULL, deep ? MTLPixelFormatRG16Uint : MTLPixelFormatRG8Uint, (w + 1) / 2, (h + 1) / 2, 1, &b); if (!a || !b) { CVPixelBufferRelease(p); return 0; }
-  uint32_t number; if (oldest.count < KEPT || used[oldest[0]].intValue == now_) number = numbers++; else { number = [kept[oldest[0]] unsignedIntValue]; [kept removeObjectForKey:oldest[0]]; [used removeObjectForKey:oldest[0]]; [oldest removeObjectAtIndex:0]; } kept[@(frame)] = @(number); used[@(frame)] = @(now_); [oldest addObject:@(frame)];
+  uint32_t number; if (oldest.count < KEPT || used[oldest[0]].intValue == now_) number = numbers++; else { number = [kept[oldest[0]] unsignedIntValue]; [kept removeObjectForKey:oldest[0]]; [used removeObjectForKey:oldest[0]]; [oldest removeObjectAtIndex:0]; } kept[@(frame)] = @(number); used[@(frame)] = @(now_); [oldest addObject:@(frame)]; made_frame(number, frame, (int)w, (int)h);
   // ff_yuv2rgb_coeffs and ff_yuv2rgb_c_init_tables.
   int64_t rv = matrix_709 ? 117489 : 104597, bu = matrix_709 ? 138438 : 132201, gu = matrix_709 ? 13975 : 25675, gv = matrix_709 ? 34925 : 53279, ky = 65536, y0 = 0; if (whole_range) rv = rv * 224 / 255, bu = bu * 224 / 255, gu = gu * 224 / 255, gv = gv * 224 / 255; else ky = ky * 255 / 219, y0 = 16 << 16;
   int (^cut)(int64_t) = ^int(int64_t v) { return (int)MAX(-32768, MIN(32767, (v + 32768) >> 16)); }; int how[8] = {cut(y0 << 9), cut(ky << 13), cut(rv << 13), cut(-gu * 8192), cut(-gv * 8192), cut(bu << 13), deep ? 6 : 0, deep ? 9 : 7};

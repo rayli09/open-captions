@@ -101,6 +101,7 @@
       // One thing alone on a layer that is only clear is put down that much clearer, without the layer: where it lies on another, each of the four samples of a pixel counts by itself.
       if (sheet.lone > 0 && frame.data[at] === LAYER && frame.data[at + 1] === number) { frame.data[at + 1] = 0; frame.data[at] = FAINT; frame.data[sheet.lone] *= sheet.alpha; } else
       if (box.every(Number.isFinite) && frame.data[at] === LAYER && frame.data[at + 1] === number) frame.data.set([1, Math.floor(box[0]), Math.floor(box[1]), Math.ceil(box[2]), Math.ceil(box[3])], at + 1);
+      else if (frame.data[at] === LAYER && frame.data[at + 1] === number) frame.data[at + 1] = 0;   // the mark is ours alone: what is drawn must read the same each time
       if (this.sheets.length) this.reach(filtered(box, filters));
     }
     // Something is drawn that reaches so far.

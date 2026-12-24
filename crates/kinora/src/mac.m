@@ -7,7 +7,10 @@
 #import <ImageIO/ImageIO.h>
 #import <VideoToolbox/VideoToolbox.h>
 #include <mach/mach_time.h>
+#include <sys/sysctl.h>
+#include <CommonCrypto/CommonDigest.h>
 
+size_t mac_system(const uint8_t **out) { @autoreleasepool { static NSData *all; char chip[256] = ""; size_t n = sizeof chip; sysctlbyname("machdep.cpu.brand_string", chip, &n, NULL, 0); all = [[NSString stringWithFormat:@"%@ %s", NSProcessInfo.processInfo.operatingSystemVersionString, chip] dataUsingEncoding:NSUTF8StringEncoding]; *out = all.bytes; return all.length; } }
 static NSString *text(const uint8_t *p, size_t n) { return [[NSString alloc] initWithBytes:p length:n encoding:NSUTF8StringEncoding]; }
 int wrong(NSString *what) { fprintf(stderr, "%s\n", what.UTF8String); return -1; }
 double mac_now(void) { static mach_timebase_info_data_t b; if (!b.denom) mach_timebase_info(&b); return mach_absolute_time() * 1e-9 * b.numer / b.denom; }
@@ -17,7 +20,7 @@ double mac_now(void) { static mach_timebase_info_data_t b; if (!b.denom) mach_ti
 static CTFontRef faces[FACES];           // each at 1000 units to the em
 static uint8_t feigned[FACES];           // what a font lacks and is drawn as: 1 bold, 2 slanted, 3 both; 4 more: without the strength that macOS adds to letters; 8 more: never for the three lights of a pixel
 static int plain_face[FACES]; static NSDictionary *settings[FACES];   // of a face with axes set: the one it was made of, and tag -> value
-static NSMutableArray<NSString *> *face_names;
+static NSMutableArray<NSString *> *face_names; static NSData *face_file[FACES];   // of a font that a page brings: what its file holds, as SHA-256
 
 // A font's weight as Blink reads it (font_matcher_mac.mm): what its OS/2 table says, or Core Text's trait if it has axes or no such table.
 static int css_weight(CTFontRef font, NSDictionary *traits) {
@@ -41,7 +44,7 @@ static NSDictionary *feature(int type, int choice) { return @{(id)kCTFontFeature
 // The same font made bold or slanted by the drawing alone.
 static int feign(int f, int how) {
   if (!(how & ~feigned[f])) return f; how |= feigned[f]; NSString *key = [NSString stringWithFormat:@"%d as %d", f, how]; NSUInteger known = [face_names indexOfObject:key]; if (known != NSNotFound) return (int)known; if (face_names.count >= FACES) return f;
-  int n = (int)face_names.count; faces[n] = CFRetain(faces[f]); settings[n] = settings[f]; plain_face[n] = settings[f] ? plain_face[f] : 0; feigned[n] = how; [face_names addObject:key]; return n;
+  int n = (int)face_names.count; faces[n] = CFRetain(faces[f]); settings[n] = settings[f]; plain_face[n] = settings[f] ? plain_face[f] : 0; feigned[n] = how; face_file[n] = face_file[f]; [face_names addObject:key]; return n;
 }
 // What is lacking in a font (font_cache_mac.mm).
 static int lacking(CTFontRef font, BOOL bold, BOOL slanted) { uint32_t t = CTFontGetSymbolicTraits(font); return (bold && !(t & kCTFontTraitBold) ? 1 : 0) | (slanted && !(t & kCTFontTraitItalic) ? 2 : 0); }
@@ -222,10 +225,11 @@ static NSArray *shape(NSArray *list, double size, NSString *s, double gap, doubl
   if (!CGRectIsNull(ink)) { out[3] = @(CGRectGetMinX(ink)); out[4] = @(CGRectGetMaxX(ink)); out[5] = @(CGRectGetMaxY(ink)); out[6] = @(-CGRectGetMinY(ink)); }
   CFRelease(font); return out;
 }
+static NSData *digest(NSData *d) { NSMutableData *out = [NSMutableData dataWithLength:CC_SHA256_DIGEST_LENGTH]; CC_SHA256(d.bytes, (CC_LONG)d.length, out.mutableBytes); return out; }
 // A font from a file, at its plain setting; -1: it is none.
 static int font_from(NSData *d) {
   CTFontDescriptorRef about = CTFontManagerCreateFontDescriptorFromData((CFDataRef)d); if (!about) return -1; if (!face_names) face_names = [NSMutableArray new]; if (face_names.count >= FACES) return -1;
-  faces[face_names.count] = CTFontCreateWithFontDescriptor(about, 1000, NULL); CFRelease(about); [face_names addObject:[NSString stringWithFormat:@"a file/%lu", face_names.count]]; return (int)face_names.count - 1;
+  faces[face_names.count] = CTFontCreateWithFontDescriptor(about, 1000, NULL); face_file[face_names.count] = digest(d); CFRelease(about); [face_names addObject:[NSString stringWithFormat:@"a file/%lu", face_names.count]]; return (int)face_names.count - 1;
 }
 static NSString *tag_name(uint32_t t) { char c[5] = {t >> 24, t >> 16, t >> 8, t, 0}; return @(c); }
 static uint32_t tag_of(NSString *s) { const char *c = s.UTF8String; return strlen(c) == 4 ? (uint32_t)c[0] << 24 | c[1] << 16 | c[2] << 8 | c[3] : 0; }
@@ -244,7 +248,7 @@ static int vary(int f, NSString *how) {
   if (set.count) { NSMutableDictionary *all = [NSMutableDictionary new]; for (NSDictionary *a in (NSArray *)CFBridgingRelease(CTFontCopyVariationAxes(faces[f]))) all[a[(id)kCTFontVariationAxisIdentifierKey]] = a[(id)kCTFontVariationAxisDefaultValueKey]; [all addEntriesFromDictionary:CFBridgingRelease(CTFontCopyVariation(faces[f]))]; [all addEntriesFromDictionary:set]; set = all; }
   NSMutableDictionary *more = [NSMutableDictionary new]; if (set.count) more[(id)kCTFontVariationAttribute] = set; if (features.count) more[(id)kCTFontFeatureSettingsAttribute] = features;
   if (set.count) { settings[face_names.count] = set; plain_face[face_names.count] = f; }
-  CTFontDescriptorRef d = CTFontDescriptorCreateWithAttributes((CFDictionaryRef)more); faces[face_names.count] = CTFontCreateCopyWithAttributes(faces[f], 1000, NULL, d); CFRelease(d); [face_names addObject:key]; return feign((int)face_names.count - 1, feigned[f]);
+  CTFontDescriptorRef d = CTFontDescriptorCreateWithAttributes((CFDictionaryRef)more); faces[face_names.count] = CTFontCreateCopyWithAttributes(faces[f], 1000, NULL, d); face_file[face_names.count] = face_file[f]; CFRelease(d); [face_names addObject:key]; return feign((int)face_names.count - 1, feigned[f]);
 }
 // What of a font counts for lines: ascent, descent and gap in whole pixels, height of an x and of a capital, width of a 0, and the font's own underline, down from the letters, and how thick.
 static NSArray *metrics(int f, double size) {
@@ -256,6 +260,15 @@ static NSArray *metrics(int f, double size) {
 // A face as Core Text has it: Skia makes its typeface of it.
 const void *mac_face(int f) { return faces[f]; }
 int mac_feigned(int f) { return feigned[f]; }
+// All that tells one face from another. Fonts that come with macOS go by its version, others by their file.
+size_t mac_about(int f, const uint8_t **out) { @autoreleasepool {
+  static NSData *all; static NSMutableDictionary *files; if (!files) files = [NSMutableDictionary new]; NSMutableString *s = [NSMutableString stringWithFormat:@"%@ %d", CFBridgingRelease(CTFontCopyPostScriptName(faces[f])), feigned[f]];
+  NSDictionary *set = CFBridgingRelease(CTFontCopyVariation(faces[f])); for (NSNumber *k in [set.allKeys sortedArrayUsingSelector:@selector(compare:)]) [s appendFormat:@" %@:%@", k, set[k]];
+  for (NSDictionary *one in CFBridgingRelease(CTFontCopyFeatureSettings(faces[f]))) for (id k in [one.allKeys sortedArrayUsingComparator:^(id a, id b) { return [[a description] compare:[b description]]; }]) [s appendFormat:@" %@=%@", k, one[k]];
+  NSURL *url = CFBridgingRelease(CTFontCopyAttribute(faces[f], kCTFontURLAttribute)); NSData *file = face_file[f];
+  if (!file && url && ![url.path hasPrefix:@"/System/"]) { file = files[url.path]; if (!file) { NSData *d = [NSData dataWithContentsOfURL:url options:NSDataReadingMappedIfSafe error:nil]; file = files[url.path] = d ? digest(d) : NSData.data; } }
+  if (file) [s appendFormat:@" %@", [file base64EncodedStringWithOptions:0]]; else if (url) [s appendFormat:@" %@", url.path]; all = [s dataUsingEncoding:NSUTF8StringEncoding]; *out = all.bytes; return all.length;
+} }
 // Its axes, at most n: Skia takes two settings of one font for the same, so it is given the plain one and these. from: the face it was made of.
 int mac_axes(int f, int *from, uint32_t *tags, float *values, int n) {
   *from = plain_face[f]; int i = 0; for (NSNumber *tag in settings[f]) if (i < n) { tags[i] = tag.unsignedIntValue; values[i++] = [settings[f][tag] floatValue]; } return i;
@@ -263,6 +276,7 @@ int mac_axes(int f, int *from, uint32_t *tags, float *values, int n) {
 
 // ---- The page ----
 static NSString *stills; static double fps_;
+int kinora_flush(void);   // main.rs: Skia hands its drawing to the queue
 JSContext *page; static JSValue *seek, *picture; static NSString *fault;
 id<MTLDevice> gpu;
 int kinora_submit(const float *list, size_t n);   // main.rs: the engine
@@ -279,11 +293,12 @@ static JSValueRef hit(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n,
 // Red, green, blue, alpha. plain: not multiplied by alpha, which the canvas's own always are. Beside the canvas there is nothing.
 static JSValueRef read_part(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) {
   int a[5]; for (int i = 0; i < 5; i++) a[i] = JSValueToNumber(c, v[i], NULL); size_t room; uint8_t *out = bytes_of(c, v[5], &room);
-  if (room >= (size_t)a[3] * a[4] * 4) mac_read(a[0], a[1], a[2], a[3], a[4], out, JSValueToBoolean(c, v[6])); return JSValueMakeUndefined(c);
+  int plain = JSValueToBoolean(c, v[6]); size_t all = (size_t)a[3] * a[4] * 4;
+  if (room >= all) { made_read(a[0], a[1], a[2], a[3], a[4], plain); if (!kept_answer(out, all, 0)) { mac_read(a[0], a[1], a[2], a[3], a[4], out, plain); kept_new(out, all); } } return JSValueMakeUndefined(c);
 }
 static JSValueRef write_part(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) {
   int a[9]; for (int i = 0; i < 9; i++) if (i != 5) a[i] = JSValueToNumber(c, v[i], NULL); size_t room; uint8_t *from = bytes_of(c, v[5], &room);
-  if (room >= (size_t)a[6] + (size_t)a[7] * (a[4] - 1) + a[3] * 4) mac_write(a[0], a[1], a[2], a[3], a[4], from + a[6], a[7], a[8]); return JSValueMakeUndefined(c);
+  if (room >= (size_t)a[6] + (size_t)a[7] * (a[4] - 1) + a[3] * 4) { made_write(a[0], a[1], a[2], a[3], a[4], from + a[6], a[7], a[8]); if (made_looks()) kinora_flush(); else mac_write(a[0], a[1], a[2], a[3], a[4], from + a[6], a[7], a[8]); } return JSValueMakeUndefined(c);
 }
 // Bytes for a script, which keeps them.
 static void let_go(void *bytes, void *more) { free(bytes); }
@@ -335,7 +350,7 @@ int mac_page(const uint8_t *dir, size_t dn, const uint8_t *stage_js, size_t sn, 
   for (NSString *l in [NSFileManager.defaultManager contentsOfDirectoryAtPath:[folder stringByAppendingPathComponent:@"layers"] error:nil]) if ([NSFileManager.defaultManager fileExistsAtPath:[NSString stringWithFormat:@"%@/layers/%@/00000.png", folder, l]]) [layers addObject:l];
   [layers sortUsingSelector:@selector(compare:)];
   NSDictionary *clip = @{@"words": s[@"words"], @"width": s[@"width"], @"height": s[@"height"], @"footage": @{@"width": s[@"footage"][0], @"height": s[@"footage"][1]}, @"fps": @(fps), @"frames": s[@"frames"], @"duration": @(frames / fps), @"layers": layers, @"look": data(@"look.json", NSNull.null), @"tracks": data(@"track.json", @{}), @"sound": data(@"sound.json", NSNull.null)};
-  about[0] = [s[@"width"] floatValue]; about[1] = [s[@"height"] floatValue]; about[2] = fps; about[3] = frames;
+  about[0] = [s[@"width"] floatValue]; about[1] = [s[@"height"] floatValue]; about[2] = fps; about[3] = frames; fps_ = fps;
   page = [JSContext new]; page.exceptionHandler = ^(JSContext *c, JSValue *e) { fault = [NSString stringWithFormat:@"%@ (line %@:%@, %@)", e, e[@"line"], e[@"column"], e[@"stack"]]; };
   JSValue *native = [JSValue valueWithNewObjectInContext:page]; page[@"native"] = native;
   native[@"feign"] = ^(int f, int how) { return feign(f, how); };
@@ -448,14 +463,13 @@ void mac_await(void) {
   if (gl_sent <= gl_awaited) return;
   gl_awaited = gl_sent; id<MTLCommandBuffer> b = [queue commandBuffer]; [b encodeWaitForEvent:gl_drawn value:gl_sent]; [b commit];
 }
-int kinora_flush(void);   // main.rs: Skia hands its drawing to the queue
 static id<MTLCommandBuffer> opened(void) { if (kinora_flush()) failed = 1; mac_await(); return [queue commandBuffer]; }
 static void close_(id<MTLCommandBuffer> b, BOOL frame) {
   [b encodeSignalEvent:drawn value:++sent];
   [b addCompletedHandler:^(id<MTLCommandBuffer> w) { if (w.error) { wrong(w.error.description); failed = 1; } if (frame) dispatch_semaphore_signal(room); }];
   [b commit];
 }
-void mac_commit(void) { close_(opened(), NO); }
+void mac_commit(void) { if (made_looks()) kinora_flush(); else close_(opened(), NO); }
 id<MTLCommandBuffer> mac_work(void) { return opened(); }
 void mac_sent(id<MTLCommandBuffer> work) { close_(work, NO); }
 int kinora_read(uint32_t id, int x, int y, int w, int h, uint8_t *out, int plain), kinora_write(uint32_t id, int x, int y, int w, int h, const uint8_t *from, size_t row, int plain);   // main.rs: canvases that lie in memory; 0: it is not one

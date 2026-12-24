@@ -50,7 +50,8 @@ These are left alone: nothing in them shows in a video.
 | values: every range's ends and just outside | 2,175 | 0, 39 refused as they should be |
 | kept: drawings that once failed | 152 | 0 |
 | random | 900 | 0, 1 faint |
-| videos: written if proven, else refused | 4 | 0 |
+| videos: written if proven, else refused | 6 | 0 |
+| again: drawn a second time after a change | 31 | 0 |
 
 Faults put back: the 19 of `tests/teeth.py` and the 15 of `proof.py` are caught, each at least once today, but not all in one run, and the last
 fixes came after most of them. `pages` (the three films on every frame) was last run with the commit that brought Skia in.
@@ -118,8 +119,28 @@ better likeness (second-draft 53.7 dB before 53.6, visual-evidence 45.2 and 45.2
 | second-draft, 20 s | 4.2 | 3.5 | 2.3 | 3.0 to 3.5 |
 | candle-clock, let-the-light-in | - | no gain, the chip is the limit | | |
 
+**A second render draws only what changed** (`src/made.rs`, `src/kept.rs`, `film` in `src/main.rs`). Finished pieces are kept in `~/Library/Caches/kinora` (4 GB at most, what was not used
+for longest goes first; `--kept ''` turns it off). The next time a stage is drawn, the page's script runs for every frame, but nothing is drawn: every picture gets a number for all that
+goes into it. Pieces whose numbers are known are taken from the store, the others are drawn, and all are joined. The sound's script always runs; the sound itself is kept too.
+
+| 24 December, load 6 to 7 | all drawn | after an edit | nothing changed |
+|---|---|---|---|
+| candle-clock, 10 s from 28 s, a flicker 0.1 s later | 59.3 s | 13.0 s, 1 of 5 pieces | 0.5 s |
+| second-draft, 10 s, a line struck out sooner | 1.8 s | 1.1 s, 1 of 10 pieces | 0.5 s |
+
+Pictures and sound were the same as with everything drawn, to the last bit.
+
+- The least an edit costs is one piece of 60 frames, and the page's own script for the whole video. The script takes 0 to 6 ms a frame on most pages, and is felt on
+  herein-is-the-api (834 frames of 100 ms: 83 s), the-fan-in-the-basement (54 s), let-the-light-in (23 s), pop-up-book (16 s), marker-notes (11 s) and ran-it-to-say-it, which computes for 45 s before it starts.
+- An edit helps only where it shows in some pieces and not in others. On candle-clock all words are in one picture that every frame reads: another word there draws everything.
+- A page that goes on with its own last picture gets everything drawn, as before, after a change in the middle. Of 129 pages looked at for one second, 29 do so or cannot be told apart from it.
+  Mostly a canvas is never cleared: with `g.clearRect` or a full fill at the start of a frame they gain too. Such a stage is not looked at again for a day.
+- `tests/proof.py again` changes one thing at a time on a small page: 31 cases, 0 wrong. `tests/proof.py left` leaves out one of the things that go into the number, or one of the checks:
+  all 24 are caught.
+
+**Mended on the way:** the sound that a page makes itself was cut off after 0.7 s once it was in the video; the test page showed it (ffmpeg was asked to go to a place in a pipe). Its WAV file was right, which is what had been compared.
+
 **Next:**
-1. A second render of an edited page redoes only the pieces that changed.
 2. Start-up, shader compiling, copies and waits.
 3. Repeated frames and reuse inside a frame, if there is a gain left in them.
 4. A plan for several videos at once.

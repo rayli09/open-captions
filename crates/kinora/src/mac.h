@@ -21,5 +21,8 @@ void mac_sent(id<MTLCommandBuffer> work);
 int footage_open(NSString *path, double at, double fps, int height, NSString **why);
 uint32_t footage_frame(int frame);
 void footage_turn(void);   // the page is about to draw again: pictures of frames may be let go
+// made.rs: what every picture was made of. kept.rs: answers to what a page read, for one who only looks. kept_answer gives 0 if the page has to look for itself.
+int made_looks(void); void made_read(uint32_t id, int x, int y, int w, int h, int plain), made_write(uint32_t id, int x, int y, int w, int h, const uint8_t *from, int row, int plain), made_frame(uint32_t id, int frame, int w, int h), made_sized(uint32_t id, int w, int h);
+int kept_answer(uint8_t *out, size_t n, int old); void kept_new(const uint8_t *from, size_t n);
 void mac_read(uint32_t number, int x, int y, int w, int h, uint8_t *out, int plain);
 void mac_write(uint32_t number, int x, int y, int w, int h, const uint8_t *from, int row, int plain);

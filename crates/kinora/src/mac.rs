@@ -11,10 +11,12 @@ unsafe extern "C" {
     fn mac_draw(time: f64, canvas: *mut u32) -> i32;
     fn mac_face(face: i32) -> *const c_void;
     fn mac_feigned(face: i32) -> i32;
+    fn mac_about(face: i32, out: *mut *const u8) -> usize;
     fn mac_axes(face: i32, from: *mut i32, tags: *mut u32, values: *mut f32, n: i32) -> i32;
     fn mac_texture(id: u32, w: u32, h: u32) -> *mut c_void;
     fn mac_size(id: u32, size: *mut u32);
     fn mac_await();
+    fn mac_system(out: *mut *const u8) -> usize;
     fn mac_fetch(id: u32, w: i32, h: i32, out: *mut u8);
     fn mac_video(path: *const u8, n: usize, w: u32, h: u32, fps: f64) -> i32;
     fn mac_show(frame: i64, shown: u32) -> i32;
@@ -45,6 +47,8 @@ pub fn face(face: i32) -> *const c_void { unsafe { mac_face(face) } }
 /// Whether a face is made bold, and whether it is made slanted.
 /// Whether it is drawn bold, slanted, without the strength that macOS adds, and never for the three lights of a pixel.
 pub fn feigned(face: i32) -> [bool; 4] { let how = unsafe { mac_feigned(face) }; [1, 2, 4, 8].map(|b| how & b != 0) }
+/// What a face is, told by the font's own bytes unless macOS brings it, by its settings and by what it is made to look like.
+pub fn about_face(face: i32) -> u128 { let mut at = std::ptr::null(); let n = unsafe { mac_about(face, &raw mut at) }; crate::made::Hasher::new("face").add(unsafe { std::slice::from_raw_parts(at, n) }).done() }
 /// The axes set on a face, by tag, and the face without them.
 pub fn axes(face: i32) -> (i32, Vec<(u32, f32)>) {
     let (mut from, mut tags, mut values) = (0, [0; 64], [0.; 64]);
@@ -64,6 +68,9 @@ pub fn texture_as_it_is(id: u32) -> Option<((u32, u32), *mut c_void)> {
 pub fn fetch(id: u32, w: u32, h: u32) -> Vec<u8> { let mut out = vec![0; w as usize * h as usize * 4]; unsafe { mac_fetch(id, w as i32, h as i32, out.as_mut_ptr()) }; out }
 /// What goes to the queue from now on waits for all of WebGL's work so far.
 pub fn wait_for_webgl() { unsafe { mac_await() } }
+
+/// The version of macOS and the chip.
+pub fn system() -> String { let mut at = std::ptr::null(); let n = unsafe { mac_system(&raw mut at) }; String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(at, n) }).into_owned() }
 
 /// Loads a stage: its folder, then the text of stage.js and canvas.js.
 pub fn page(dir: &str, stage_js: &str, canvas_js: &str) -> Result<About, Failed> {

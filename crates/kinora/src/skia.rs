@@ -2,6 +2,7 @@
 //! Skia draws with Graphite on its own Metal backend, on kinora's queue and on the canvases' own textures.
 
 use crate::mac::{self, Failed};
+use crate::made::{self, Hasher, Print, made};
 use skia_safe::gpu::graphite::{self, Context, ContextOptions, InsertRecordingInfo, Recorder, mtl};
 use skia_safe::gpu::Mipmapped;
 use skia_safe::gradient::{Colors, Gradient, Interpolation, interpolation, shaders};
@@ -12,6 +13,11 @@ use skia_safe::{
 };
 use std::{collections::{HashMap, HashSet}, mem::ManuallyDrop};
 
+/// Laid with these on something without holes, nothing makes one.
+const KEEPS: [BlendMode; 18] = {
+    use BlendMode::*;
+    [SrcOver, DstOver, SrcATop, Plus, Multiply, Screen, Overlay, Darken, Lighten, ColorDodge, ColorBurn, HardLight, SoftLight, Difference, Exclusion, Hue, Saturation, Color]
+};
 const MODES: [BlendMode; 26] = [
     BlendMode::SrcOver, BlendMode::DstOut, BlendMode::DstIn, BlendMode::SrcIn, BlendMode::SrcATop, BlendMode::DstOver, BlendMode::Plus, BlendMode::Xor, BlendMode::Src, BlendMode::SrcOut,
     BlendMode::DstATop, BlendMode::Multiply, BlendMode::Screen, BlendMode::Overlay, BlendMode::Darken, BlendMode::Lighten, BlendMode::ColorDodge, BlendMode::ColorBurn, BlendMode::HardLight,
@@ -42,7 +48,7 @@ type Cuts = Vec<Vec<(Path, Matrix)>>;
 /// Where a picture comes from, so that it can be read again when its place was needed for others.
 pub enum From { File(std::path::PathBuf), Bytes(Vec<u8>) }
 #[derive(Default)]
-struct Pictures { from: HashMap<u32, From>, read: HashMap<u32, (u64, Image)>, there: HashMap<(u32, u32), (u64, Image)>, sent: HashMap<(u32, bool, bool), u32>, turn: u64 }
+struct Pictures { from: HashMap<u32, From>, sizes: HashMap<u32, (i32, i32, bool)>, read: HashMap<u32, (u64, Image)>, there: HashMap<(u32, u32), (u64, Image)>, sent: HashMap<(u32, bool, bool), u32>, turn: u64 }
 /// How many bytes of read pictures are kept.
 const ROOM: usize = 1 << 30;
 /// The number of the canvas over which pictures come from the chip to memory.
@@ -66,13 +72,35 @@ pub struct Skia {
     props: SurfaceProps,
     srgb: ColorSpace,
     drawn: bool,
+    /// What each picture, face and thing kept was made of, by content (src/made.rs).
+    prints: HashMap<(What, u32), Print>,
+    /// Numbers in what is read now that stand for something else, by their place in the list, and what that was made of.
+    names: Vec<(usize, Print)>,
+    /// What is not in the list and yet counts: how small a picture was made for others before.
+    besides: Vec<f32>,
+    /// This process only looks: nothing is drawn. Stand-ins for pictures, by their size.
+    looks: bool,
+    /// Something was put down just now that may leave holes.
+    holes: bool,
+    /// Of each canvas, for every save of it: what holds there.
+    levels: HashMap<u32, Vec<Level>>,
+    blanks: HashMap<(i32, i32), Image>,
 }
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum What { Picture, Face, Kept }
+/// The matrix when it was saved; whether anything is cut out by then; whether what is drawn goes on a layer.
+#[derive(Clone, Copy)]
+struct Level { matrix: Matrix, cut: bool, layer: bool }
 
 /// What a path was before it was one: Skia draws lone lines and arcs by other ways.
 enum Way { Path(Path), Line([f32; 4]), Arc(Rect, f32, f32, bool) }
 
 /// How to put something down.
 struct Pen { paint: Paint, image: bool, blend: BlendMode, shadow: Option<Shadow>, filter: Option<ImageFilter> }
+impl Pen {
+    /// Filled and laid over what is there, with nothing else to it.
+    fn plain(&self) -> bool { self.blend == BlendMode::SrcOver && self.shadow.is_none() && self.filter.is_none() && self.paint.style() == PaintStyle::Fill }
+}
 /// alone: only the shadow is drawn, as CSS has it: it turns and grows with what casts it.
 struct Shadow { sigma: f32, by: Point, color: Color4f, alone: bool }
 
@@ -107,13 +135,15 @@ impl Skia {
         let mut context = mtl::context_factory::make_metal(&backend, &options)?;
         let recorder = context.make_recorder(None)?;
         let props = SurfaceProps::new_with_text_properties(SurfacePropsFlags::default(), PixelGeometry::Unknown, 0., 0.);
-        Some(ManuallyDrop::new(Self { sheets: HashMap::new(), near: HashMap::new(), alone: HashSet::new(), solid: HashSet::new(), cuts: HashMap::new(), here: false, kept: HashMap::new(), pictures: Pictures::default(), faces: HashMap::new(), recorder, context, props, srgb: ColorSpace::new_srgb(), drawn: false }))
+        Some(ManuallyDrop::new(Self { sheets: HashMap::new(), near: HashMap::new(), alone: HashSet::new(), solid: HashSet::new(), cuts: HashMap::new(), here: false, kept: HashMap::new(), pictures: Pictures::default(), faces: HashMap::new(), recorder, context, props, srgb: ColorSpace::new_srgb(), drawn: false, prints: HashMap::new(), names: vec![], besides: vec![], looks: made::looks(), holes: false, levels: HashMap::new(), blanks: HashMap::new() }))
     }
 
     /// Hands all that is drawn to the queue.
     pub fn flush(&mut self) -> Result<(), Failed> {
         if !self.drawn { return Ok(()); }
         self.drawn = false;
+        made(|m| m.sent(|id| self.near.contains_key(&id)));
+        if self.looks { return Ok(()); }
         let mut recording = self.recorder.snap().ok_or(Failed)?;
         mac::wait_for_webgl();
         self.context.insert_recording(&InsertRecordingInfo::new(&mut recording));
@@ -124,6 +154,8 @@ impl Skia {
 
     fn sheet(&mut self, id: u32, size: [f32; 2]) -> Result<&mut Sheet, Failed> {
         if self.sheets.get(&id).is_none_or(|s| s.size != size) {
+            self.emptied(id, size);
+            if self.looks { self.sheets.insert(id, Sheet { surface: skia_safe::surfaces::null((size[0] as i32, size[1] as i32)).ok_or(Failed)?, size }); return Ok(self.sheets.get_mut(&id).unwrap()); }
             let (w, h) = (size[0] as i32, size[1] as i32);
             let props = if self.solid.contains(&id) { SurfaceProps::new_with_text_properties(SurfacePropsFlags::default(), PixelGeometry::RGBH, 0., 0.) } else { self.props };
             if self.near.contains_key(&id) {
@@ -140,9 +172,45 @@ impl Skia {
         Ok(self.sheets.get_mut(&id).unwrap())
     }
 
+    /// The canvas is empty: what it is made of begins anew.
+    fn emptied(&mut self, id: u32, size: [f32; 2]) {
+        self.levels.insert(id, vec![Level { matrix: Matrix::default(), cut: false, layer: false }]);
+        made(|m| m.fresh(id, &[size[0], size[1], self.near.contains_key(&id).into(), self.alone.contains(&id).into(), self.solid.contains(&id).into()]));
+    }
+    /// Something without a hole is about to be drawn there. If it lies over the whole canvas, what is under it no longer counts, but the state does.
+    /// full: with something, and not with a hole.
+    fn covers(&mut self, id: u32, now: &Matrix, there: Rect, full: bool) {
+        let (Some(size), Some(levels)) = (self.sheets.get(&id).map(|s| s.size), self.levels.get(&id)) else { return };
+        if levels.iter().any(|l| l.cut || l.layer) || !now.rect_stays_rect() || now.has_perspective() { return; }
+        let (seen, _) = now.map_rect(there);
+        if !(seen.left <= 0. && seen.top <= 0. && seen.right >= size[0] && seen.bottom >= size[1]) { return; }
+        let state: Vec<f32> = levels.iter().skip(1).map(|l| l.matrix).chain([*now]).flat_map(|m| (0..9).map(move |i| m[i])).collect();
+        made(|m| { m.fresh(id, &[size[0], size[1], self.near.contains_key(&id).into(), self.alone.contains(&id).into(), self.solid.contains(&id).into()]); m.tell(id, &state); m.full(id, full); });
+    }
+    fn saved(&mut self, id: u32, matrix: Matrix, layer: bool) { if let Some(l) = self.levels.get_mut(&id) { let cut = l.last().is_some_and(|l| l.cut); l.push(Level { matrix, cut, layer }); } }
+    fn print(&mut self, what: What, id: u32) -> Print {
+        if let Some(p) = self.prints.get(&(what, id)) { return *p; }
+        let p = match what {
+            What::Picture => match self.pictures.from.get(&id) { Some(From::Bytes(b)) => Hasher::new("file").add(b).done(), Some(From::File(p)) => std::fs::read(p).map_or(0, |b| Hasher::new("file").add(&b).done()), None => 0 },
+            What::Face => mac::about_face(id as i32),
+            What::Kept => 0,
+        };
+        self.prints.insert((what, id), p);
+        p
+    }
+    /// A stand-in for a picture of this size, for one who only looks.
+    fn blank(&mut self, size: (i32, i32)) -> Option<Image> {
+        if let Some(i) = self.blanks.get(&size) { return Some(i.clone()); }
+        let i = skia_safe::surfaces::raster_n32_premul(size)?.image_snapshot();
+        if self.blanks.len() > 64 { self.blanks.clear(); }
+        self.blanks.insert(size, i.clone());
+        Some(i)
+    }
+
     /// From now on this canvas is near: with all that is on it, and what it is cut out by.
     fn bring(&mut self, id: u32) -> Result<(), Failed> {
         if self.near.contains_key(&id) { return Ok(()); }
+        if self.looks { if self.sheets.contains_key(&id) { self.broken_off()?; } self.near.insert(id, Near::default()); return Ok(()); }
         let old = self.sheets.remove(&id);
         self.near.insert(id, Near::default());
         let Some(old) = old else { return Ok(()) };
@@ -152,6 +220,7 @@ impl Skia {
     /// And from now on it is on the chip again.
     fn send(&mut self, id: u32) -> Result<(), Failed> {
         if self.near.remove(&id).is_none() { return Ok(()); }
+        if self.looks { return Ok(()); }
         let Some(mut old) = self.sheets.remove(&id) else { return Ok(()) };
         let there = old.surface.image_snapshot();
         let there = self.recorder.texture_from_image(&there, skia_safe::image::RequiredProperties { mipmapped: false }).ok_or(Failed)?;
@@ -170,11 +239,11 @@ impl Skia {
         c.set_matrix(&matrix);
         Ok(())
     }
+    /// Hands over what is drawn, in the middle of drawing.
+    fn broken_off(&mut self) -> Result<(), Failed> { let going_on = self.drawn; self.flush()?; self.drawn = going_on; Ok(()) }
     /// The chip's canvas or WebGL's as numbers in memory. how: as in `image`.
     fn fetch(&mut self, id: u32, how: u32) -> Result<Image, Failed> {
-        let going_on = self.drawn;
-        self.flush()?;
-        self.drawn = going_on;
+        self.broken_off()?;
         let ((w, h), _) = mac::texture_as_it_is(id).ok_or(Failed)?;
         let bytes = mac::fetch(id, w, h);
         let alpha = if how & 2 != 0 { AlphaType::Opaque } else if how & 4 != 0 { AlphaType::Unpremul } else { AlphaType::Premul };
@@ -195,7 +264,7 @@ impl Skia {
     }
     /// Part of a near canvas as red, green, blue, alpha; false: it is not near. plain: not multiplied by alpha.
     pub fn read_near(&mut self, id: u32, at: (i32, i32), size: (i32, i32), out: &mut [u8], plain: bool) -> bool {
-        if !self.near.contains_key(&id) { return false; }
+        if self.looks || !self.near.contains_key(&id) { return false; }
         let info = skia_safe::ImageInfo::new(size, ColorType::RGBA8888, if plain { AlphaType::Unpremul } else { AlphaType::Premul }, self.srgb.clone());
         out.fill(0);
         if let Some(s) = self.sheets.get_mut(&id) { s.surface.read_pixels(&info, out, size.0 as usize * 4, at); }
@@ -216,7 +285,9 @@ impl Skia {
         let (size, whole) = (about.dimensions(), about.info().alpha_type() == AlphaType::Opaque);
         let turned = about.origin().swaps_width_height();
         self.pictures.from.insert(id, from);
-        Some(if turned { (size.height, size.width, whole) } else { (size.width, size.height, whole) })
+        let about = if turned { (size.height, size.width, whole) } else { (size.width, size.height, whole) };
+        self.pictures.sizes.insert(id, about);
+        Some(about)
     }
     /// A picture in memory, colours multiplied by alpha.
     fn read(&mut self, id: u32) -> Option<Image> {
@@ -253,6 +324,11 @@ impl Skia {
 
     /// A canvas as a picture. how, 8: one from a file; 0: one of ours; else WebGL's, bit 2 for one without holes, bit 4 for colours not yet multiplied.
     fn image(&mut self, id: u32, how: u32, copy: bool, small: bool) -> Option<Image> {
+        if self.looks {
+            let size = if how == 8 { let s = self.pictures.sizes.get(&id)?; (s.0, s.1) } else if let Some(s) = self.sheets.get(&id) { (s.size[0] as i32, s.size[1] as i32) } else { made(|m| m.size(id))? };
+            if self.here && how != 8 && (how != 0 || !self.near.contains_key(&id)) { self.broken_off().ok()?; }
+            return self.blank(size);
+        }
         if how == 8 { return if self.here { self.read(id) } else { self.picture(id, small) }; }
         if how == 0 && self.near.contains_key(&id) {
             if self.here { return Some(self.sheets.get_mut(&id)?.surface.image_snapshot()); }
@@ -271,7 +347,9 @@ impl Skia {
     }
 
     fn pen(&mut self, r: &mut Read) -> Pen {
+        let at = r.at;
         let ([kind, dither], alpha, blend) = ({ let k = r.id(); [k & 3, k >> 2] }, r.n(), MODES[r.id() as usize]);
+        self.holes |= !KEEPS.contains(&blend);
         let cast = r.n();
         let shadow = (cast != 0.).then(|| { let [sigma, x, y] = r.all(); Shadow { sigma, by: Point::new(x, y), color: r.color(), alone: cast == 2. } });
         let filter = self.filter(r, None);
@@ -283,11 +361,14 @@ impl Skia {
         paint.set_color4f(Color4f::new(0., 0., 0., if image { (alpha * 255.).round() / 255. } else { alpha }), None);
         if kind < 2 {
             match r.id() {
-                0 => { let c = r.color(); paint.set_color4f(Color4f::new(c.r, c.g, c.b, c.a * alpha), None); }
+                // One colour is never dithered (PaintParams.cpp).
+                0 => { self.names.push((at, kind.into())); let c = r.color(); paint.set_color4f(Color4f::new(c.r, c.g, c.b, c.a * alpha), None); }
                 4 => {
                     let ([id, how, x, y], m) = (r.all(), matrix(r.some(6)));
+                    let kept = self.print(What::Kept, id as u32);
+                    self.names.push((r.at - 10, kept));
                     let tile = |on: f32| if on != 0. { TileMode::Repeat } else { TileMode::Decal };
-                    if let Some(i) = self.kept.get(&(id as u32)).cloned() && i.is_texture_backed() == self.here && let Some(i) = self.at_hand(&i, true) { self.kept.insert(id as u32, i); }
+                    if let Some(i) = self.kept.get(&(id as u32)).cloned() && !self.looks && i.is_texture_backed() == self.here && let Some(i) = self.at_hand(&i, true) { self.kept.insert(id as u32, i); }
                     paint.set_shader(match self.kept.get(&(id as u32)) { Some(i) => i.to_shader((tile(x), tile(y)), smooth(how as u32), &m), None => Some(skia_safe::shaders::color(skia_safe::Color::TRANSPARENT)) });
                     image = true;
                 }
@@ -407,13 +488,29 @@ impl Skia {
         }
     }
 
+    /// What a picture that is drawn was made of.
+    fn source(&mut self, id: u32, how: u32) -> Print { if how == 8 { self.print(What::Picture, id) } else { made(|m| m.of(id)) } }
+    fn tell(&mut self, target: u32, list: &[f32], from: usize) {
+        if self.names.is_empty() { made(|m| m.tell(target, list)); } else {
+            let mut own = list.to_vec();
+            for (at, _) in &self.names { own[at - from] = 0.; }
+            made(|m| { m.tell(target, &own); for (_, p) in &self.names { m.tell_print(target, *p); } });
+            self.names.clear();
+        }
+        if !self.besides.is_empty() { made(|m| m.tell(target, &self.besides)); self.besides.clear(); }
+    }
+
     pub fn play(&mut self, list: &[f32]) -> Result<(), Failed> {
         let mut r = Read { list, at: 0 };
         let mut surface: Option<Surface> = None;
         let (mut target, mut alone) = (u32::MAX, false);
         let mut shape = Way::Line([0.; 4]);
         self.drawn = true;
-        while r.at < list.len() {
+        let mut told = None;
+        loop {
+            // What was drawn just now, with contents in place of numbers.
+            if let Some(from) = told.take() { self.tell(target, &list[from..r.at], from); if std::mem::take(&mut self.holes) { made(|m| m.full(target, false)); } }
+            if r.at >= list.len() { break; }
             let op = r.id();
             if op == 1 { let (id, size) = (r.id(), r.all());
                 target = id;
@@ -423,28 +520,34 @@ impl Skia {
                 surface = Some(self.sheet(id, size)?.surface.clone());
                 continue;
             }
-            if op == 20 { let id = r.id(); if r.n() != 0. { self.bring(id)?; } else { self.send(id)?; } surface = None; continue; }
-            if op == 22 { self.alone.insert(r.id()); continue; }
-            if op == 23 { self.solid.insert(r.id()); continue; }
+            if op == 20 { let id = r.id(); let near = r.n(); if near != 0. { self.bring(id)?; } else { self.send(id)?; } made(|m| m.tell(id, &[20., near])); surface = None; continue; }
+            if op == 22 { let id = r.id(); self.alone.insert(id); made(|m| m.tell(id, &[22.])); continue; }
+            if op == 23 { let id = r.id(); self.solid.insert(id); made(|m| m.tell(id, &[23.])); continue; }
             if op == 13 {
                 let [id, from, how, tall] = r.all();
+                let print = Hasher::new("kept").print(self.source(from as u32, how as u32)).numbers(&[how as i64, tall as i64]).done();
+                self.prints.insert((What::Kept, id as u32), print);
                 if let Some(mut i) = self.image(from as u32, how as u32, true, true) { if how as u32 & 1 != 0 { i = self.upright(&i, tall).ok_or(Failed)?; } self.kept.insert(id as u32, i); }
                 continue;
             }
             let c = surface.as_mut().ok_or(Failed)?.canvas();
+            told = Some(r.at - 1);
             match op {
-                2 => { self.cuts.insert(target, vec![vec![]]); c.restore_to_count(1); c.clear(Color4f::new(0., 0., 0., 0.)); c.save(); }   // clips and matrices after this go with the next reset
-                3 => { if let Some(l) = self.cuts.get_mut(&target) { l.push(vec![]); } c.save(); }
-                4 => { if let Some(l) = self.cuts.get_mut(&target) { l.pop(); } c.restore(); }
+                2 => { let size = self.sheets[&target].size; self.emptied(target, size); self.cuts.insert(target, vec![vec![]]); c.restore_to_count(1); c.clear(Color4f::new(0., 0., 0., 0.)); c.save(); }   // clips and matrices after this go with the next reset
+                3 => { if let Some(l) = self.cuts.get_mut(&target) { l.push(vec![]); } self.saved(target, c.local_to_device_as_3x3(), false); c.save(); }
+                4 => { if let Some(l) = self.levels.get_mut(&target) && l.len() > 1 { l.pop(); }
+                    if let Some(l) = self.cuts.get_mut(&target) { l.pop(); } c.restore(); }
                 5 => { c.set_matrix(&M44::from(matrix(r.some(6)))); }
                 6 => shape = way(&mut r),
                 7 => {
                     let p = path_of(&shape);
                     cut(c, &p, !alone);
+                    if let Some(l) = self.levels.get_mut(&target).and_then(|l| l.last_mut()) { l.cut = true; }
                     if let Some(l) = self.cuts.get_mut(&target).and_then(|l| l.last_mut()) { l.push((p, c.local_to_device_as_3x3())); }
                 }
                 8 => {
                     let (b, pen) = (r.rect(), self.pen(&mut r));
+                    if pen.plain() && pen.paint.shader().is_none() && pen.paint.alpha_f() >= 1. { self.covers(target, &c.local_to_device_as_3x3(), b, true); }
                     let thin = pen.paint.style() == PaintStyle::Stroke && (b.width() > 0.) != (b.height() > 0.);
                     let line = thin.then(|| { let mut p = PathBuilder::new(); p.move_to((b.left, b.top)).line_to((b.right, b.bottom)).close(); p.detach() });
                     put(c, pen, b, |c, p| { if let Some(line) = &line { c.draw_path(line, p); } else { c.draw_rect(b, p); } });
@@ -463,11 +566,15 @@ impl Skia {
                 10 => {
                     let pen = self.pen(&mut r);
                     let ([x, y], ink) = (r.all(), r.rect());
-                    let blobs = text(&mut r, &mut self.faces, c.local_to_device_as_3x3().has_perspective());
+                    let mut faces = vec![];
+                    let blobs = text(&mut r, &mut self.faces, c.local_to_device_as_3x3().has_perspective(), &mut faces);
+                    for (at, face) in faces { let p = self.print(What::Face, face); self.names.push((at, p)); }
                     if !blobs.is_empty() { put(c, pen, ink, |c, p| { for b in &blobs { c.draw_text_blob(b, (x, y), p); } }); }
                 }
                 11 => {
                     let [id, how, tall, mut fine] = r.all();
+                    let print = self.source(id as u32, how as u32 & 15);
+                    self.names.push((r.at - 4, print));
                     let (mut from, mut to) = (r.rect(), r.rect());
                     let seen = to;
                     // 16: a picture of the page's; 64: drawn on a canvas; from 128 on, which frame of the footage it is.
@@ -478,6 +585,9 @@ impl Skia {
                     let mut pen = self.pen(&mut r);
                     let Some(mut image) = self.image(id as u32, how as u32, id as u32 == target, fine > 1.) else { continue };
                     let m = c.local_to_device_as_3x3();
+                    let solid = how as u32 & 2 != 0 || how == 8. && self.pictures.sizes.get(&(id as u32)).is_some_and(|s| s.2) || how == 0. && made(|m| m.is_full(id as u32));
+                    let inside = from.left >= 0. && from.top >= 0. && from.right <= image.width() as f32 && from.bottom <= image.height() as f32;
+                    if solid && inside && !hard && pen.plain() && pen.paint.alpha_f() >= 1. { self.covers(target, &m, to, true); }
                     let (ex, ey) = ((image.width() as f32 * m.scale_x().hypot(m.skew_y()) * to.width() / from.width()).ceil() as i32, (image.height() as f32 * m.scale_y().hypot(m.skew_x()) * to.height() / from.height()).ceil() as i32);
                     // The finest way is only for what grows in both directions.
                     let (kx, ky) = (m.scale_x().hypot(m.skew_y()) * to.width() / from.width(), m.scale_y().hypot(m.skew_x()) * to.height() / from.height());
@@ -491,16 +601,17 @@ impl Skia {
                         *sent = needed.min(*sent);
                         *sent
                     } else { 0 };
-                    if halved > 0 {
+                    self.besides.push(halved as f32);
+                    if halved > 0 && !self.looks {
                         let less = if how == 8. { self.picture_halved(id as u32, fine > 1., halved) } else { self.halved(&image, halved) };
                         if let Some(i) = less { let (kx, ky) = (i.width() as f32 / image.width() as f32, i.height() as f32 / image.height() as f32); from = Rect::new(from.left * kx, from.top * ky, from.right * kx, from.bottom * ky); image = i; }
                     }
                     // Footage comes as a bare texture, a picture from a file with its smaller copies.
-                    if element && how != 8. && fine == 2. && !self.here { image = self.recorder.texture_from_image(&image, skia_safe::image::RequiredProperties { mipmapped: true }).unwrap_or(image); }
+                    if element && how != 8. && fine == 2. && !self.here && !self.looks { image = self.recorder.texture_from_image(&image, skia_safe::image::RequiredProperties { mipmapped: true }).unwrap_or(image); }
                     if element && fine > 0. && self.here {
                         fine = 1.;
                         let kx = m.scale_x().hypot(m.skew_y()) * to.width() / from.width();
-                        if let Some((i, part)) = half(&image, from, (kx, m.scale_y().hypot(m.skew_x()) * to.height() / from.height())) { (image, from) = (i, part); }
+                        if !self.looks && let Some((i, part)) = half(&image, from, (kx, m.scale_y().hypot(m.skew_x()) * to.height() / from.height())) { (image, from) = (i, part); }
                     }
                     let flat = m.rect_stays_rect();
                     let (kx, ky) = if m.scale_x() != 0. { (m.scale_x(), m.scale_y()) } else { (m.skew_y(), m.skew_x()) };
@@ -509,7 +620,7 @@ impl Skia {
                     let chip = how as u32 & 1 != 0 || how == 0. && !self.near.contains_key(&(id as u32));
                     // From one canvas of the page to another no smaller copies are made in Chrome.
                     if self.here && chip && !alone && level == 2 { level = 1; }
-                    let old = self.here && level == 1 && (!chip || alone && !self.alone.contains(&(id as u32)));
+                    let old = self.here && !self.looks && level == 1 && (!chip || alone && !self.alone.contains(&(id as u32)));
                     // WebGL's pictures stand on their heads.
                     let turned = how as u32 & 1 != 0;
                     if turned { (from.top, from.bottom) = (tall - from.bottom, tall - from.top); (to.top, to.bottom) = (-to.bottom, -to.top); }
@@ -526,6 +637,8 @@ impl Skia {
                 }
                 21 => {
                     let [id, how, tall, fine] = r.all();
+                    let print = self.source(id as u32, how as u32);
+                    self.names.push((r.at - 4, print));
                     let (mut from, mut to) = (r.rect(), r.rect());
                     let image = self.image(id as u32, how as u32, id as u32 == target, false);
                     let turned = how as u32 & 1 != 0;
@@ -557,12 +670,14 @@ impl Skia {
                     c.restore();
                 }
                 // A layer that turned out not to be needed.
-                24 => { r.some(8); c.save(); }
+                24 => { r.some(8); self.saved(target, c.local_to_device_as_3x3(), false); c.save(); }
                 14 => {
                     // 1 and how far what is on it reaches, if that is known.
                     let (known, room) = (r.n() == 1., r.rect());
+                    self.saved(target, c.local_to_device_as_3x3(), true);
                     let mut p = Paint::default();
                     p.set_alpha_f(r.n()).set_blend_mode(MODES[r.id() as usize]);
+                    self.holes |= !KEEPS.contains(&p.blend_mode_or(BlendMode::Src));
                     let filter = self.filter(&mut r, None);
                     p.set_image_filter(filter);
                     let rec = SaveLayerRec::default().paint(&p);
@@ -572,6 +687,7 @@ impl Skia {
                 16 => {
                     // 0 keeps what is inside, 1 what is outside, 2 what is outside with hard edges.
                     let kind = r.n();
+                    if let Some(l) = self.levels.get_mut(&target).and_then(|l| l.last_mut()) { l.cut = true; }
                     let how = if kind != 0. { ClipOp::Difference } else { ClipOp::Intersect };
                     let b = rounded(&mut r);
                     if b.is_rect() { c.clip_rect(b.rect(), how, kind != 2.); } else { c.clip_rrect(b, how, true); }
@@ -588,6 +704,8 @@ impl Skia {
                 }
                 12 => {
                     let b = r.rect();
+                    self.covers(target, &c.local_to_device_as_3x3(), b, false);
+                    self.holes = true;
                     let mut p = Paint::default();
                     p.set_blend_mode(BlendMode::Clear);
                     c.draw_rect(b, &p);
@@ -629,7 +747,7 @@ fn rounded(r: &mut Read) -> RRect {
 pub fn crossings(list: &[f32]) -> Vec<f32> {
     let mut r = Read { list, at: 0 };
     let [top, low] = r.all();
-    text(&mut r, &mut HashMap::new(), false).first().map_or(vec![], |b| b.get_intercepts([top, low], None))
+    text(&mut r, &mut HashMap::new(), false, &mut vec![]).first().map_or(vec![], |b| b.get_intercepts([top, low], None))
 }
 /// A way along an ellipse: its middle, where the way starts and where it is a quarter turn on, both from the middle, and how far round it goes.
 struct Turn { middle: Point, start: Point, on: Point, far: f32 }
@@ -719,10 +837,11 @@ pub fn ink(face: i32, size: f32, glyph: u16) -> [f32; 4] {
     WIDE.with_borrow_mut(|faces| { let mut b = [Rect::default()]; lettered(faces.entry(face).or_insert_with(|| typeface(face)), size).get_bounds(&[glyph], &mut b, None); [b[0].left, b[0].top, b[0].right, b[0].bottom] })
 }
 /// Seen in perspective every letter is drawn alone: in one draw the depth of a letter's box comes out a little otherwise than its neighbour's, and one cuts the other.
-fn text(r: &mut Read, faces: &mut HashMap<i32, Typeface>, alone: bool) -> Vec<skia_safe::TextBlob> {
+fn text(r: &mut Read, faces: &mut HashMap<i32, Typeface>, alone: bool, used: &mut Vec<(usize, u32)>) -> Vec<skia_safe::TextBlob> {
     let (mut blob, mut out) = (TextBlobBuilder::new(), vec![]);
     for _ in 0..r.id() {
         let (face, size, n) = (r.n() as i32, r.n(), r.n() as usize);
+        used.push((r.at - 3, face as u32));
         let [bold, slanted, thin, grey] = mac::feigned(face);
         let face = faces.entry(face).or_insert_with(|| typeface(face));
         let mut font = lettered(face, size);
