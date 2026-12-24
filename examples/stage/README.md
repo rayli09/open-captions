@@ -146,6 +146,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [herein-is-the-api](herein-is-the-api.html) | A launch film for documentation: an API reference as a book of about 1400, with a gilded G for GET and a hand in the margin at "required"; then a knight in the margin fetches what is asked for: GET /foes/dragon is a hole in the vellum, 404, in which an eye opens once he has gone; GET /foes/snail is 200 and "undefeated"; for DELETE /foes/snail he charges, the lance bends over the snail and breaks on its golden house, he climbs down and kneels: 409 Conflict; a hare in the border keeps the score; the whole opening with all its gold; "Last updated: this morning.", still being written; no font at all, textura and capitals are drawn by the page; needs no footage; the page makes its own sound |
 | [same-door](same-door.html) | A launch film for a library of easing curves: one pink door is closed eight times in the same frame, seven times in the same 1.2 seconds, each time with another curve, and each time one knows who it was: "Somebody who lives here", "Somebody who used to", somebody with two soups; the light on the floor keeps the curve when the door has long been shut; the last one stops a hand's breadth short, and a voice from the dark asks for a bit more; the page makes its own sound; needs no footage |
 | [let-the-light-in](let-the-light-in.html) | A launch film for a calendar that protects free time: a full week seen from above throws shadows, tilts and is a town, one floor for every person for every hour, and dark at the bottom; the tool moves two meetings together, cuts one short and sends one away, the sun reaches the ground of Wednesday from two to four, and back up there it is an entry called "Nothing."; one table makes calendar, town and light, and the page stops if the sun does not do what is said; the page makes its own sound; needs no footage |
+| [your-year-from-the-side](your-year-from-the-side.html) | A launch film for a tool that turns tables into shapes: 365 rows of sleep, rain and coffee become 365 glass beads on pins, a cloud that turns; the camera goes to the wall, where the coloured shadow of the year falls together into a line and stops dead, "You sleep better when it rains", with axes and r = 0.84; except for fourteen nights in June, over which the shadow of a name is written in red; the rows are made by a rule in the page, and the page stops if they do not bear the words out; a loop; the page makes its own sound; needs no footage, but a graphics card |
 
 ## Tricks to lift out
 
@@ -352,6 +353,15 @@ Small pieces that work in any design.
   eight curves to lift out: `same-door`, `ease`, `shutness` and `behind` in `stage.score`.
 - A house cut shorter: it is six slices, one for each quarter of an hour, which sink one by one and show rooms
   where they were cut: `let-the-light-in`, `house`, `quarters`.
+- A table that gets up and becomes a body, 365 times, with no state between frames: row, bead and pin are moved
+  in the vertex shader from the row's own numbers and its moment: `your-year-from-the-side`, `MOVE`, `come` and
+  `ROWS`.
+- A shadow that sharpens as it falls together: the lamp's width hangs on how askew the thing still is, and so
+  does the tuning of the hum: `your-year-from-the-side`, `askew` in `take`, `stage.score`.
+- Claims that cannot go stale: the page finds the odd nights itself and refuses to draw when they are not the
+  ones the words speak of: `your-year-from-the-side`, `line`, `RULE` and `ODD`.
+- A loop through an ordinary cut: the last seconds are the opening again on a clock that runs before nought, so
+  the last frame meets the first: `your-year-from-the-side`, `now`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -436,6 +446,9 @@ Small pieces that work in any design.
 - From a flat interface to a place in one move: no perspective at all from straight above, a lens only on the
   way down, the sun overhead at first so that nothing throws a shadow, and whatever sticks out of a wall folded
   flat against it: `let-the-light-in`, `camera`, `folded`, `sunAt`.
+- From a thing to its shadow in one move: the focus goes to the wall first, the thing goes soft and leaves, and
+  distances and widths are moved as logarithms, so a pull back from a page of figures has an even speed:
+  `your-year-from-the-side`, `camera`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -577,6 +590,8 @@ Small pieces that work in any design.
   capitals from stems and bows: `BUILT`.
 - Nine sign painters from the fonts of the Mac, each shop with its own board, colours and hand:
   `let-the-light-in`, `signed`.
+- A name bent from one rod of red glass, seen only as its shadow: `your-year-from-the-side`, `NAME`, `curve`,
+  `wire` and `onWire`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -1000,6 +1015,17 @@ Small pieces that work in any design.
   looks its light up there: `let-the-light-in`, `bounce`, `calm`, `onBox`, `onGround`.
 - Soft shadows, depth of field and motion blur from one loop: 48 plain pictures, each from another point of the
   sun, the lens and the shutter: `let-the-light-in`, `render`, `sum`.
+- A chart that is only a shadow: the light is level and runs along the axis one wants to lose, so all days fall
+  on one spot; the axis is the shadow of a steel rule, and the figures are printed where that shadow will fall:
+  `your-year-from-the-side`, `WAY`, `TURN` and `cast`.
+- Coloured shadows of glass, with a dark rim and a bright spot: the shadow map keeps a colour beside the depth
+  and every bead is multiplied into it, so a crowd is darker than one: `your-year-from-the-side`, `shadow`,
+  `through` and `take`.
+- Glass beads without tracing the scene: the line of sight is bent into the ball and out of it by formula, meets
+  hole and pin on its way, and then finds the board, the wall or the window: `your-year-from-the-side`, `look`
+  and `beyond`.
+- Focus, soft shadows, sky and blur in one: every frame is the average of 48 to 144 plain pictures, each from
+  another point of the lens, the lamp, the sky and the shutter: `your-year-from-the-side`, `take` and `onDisc`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
