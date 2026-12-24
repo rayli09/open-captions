@@ -2,9 +2,13 @@
 //! A video is refused if anything the page does lies outside src/proven.json. A folder of pictures is for tests: what would be
 //! refused is told, as lines that begin with "refused", and drawn all the same.
 
+mod blur;
+mod cover;
+mod dash;
 mod engine;
 mod field;
 mod mac;
+mod outline;
 mod path;
 mod stroke;
 
@@ -33,11 +37,17 @@ extern "C" fn kinora_submit(list: *const f32, n: usize) -> i32 {
     })
 }
 
+/// Whether a point lies on a line: the pen and the path as canvas.js writes them.
+#[unsafe(no_mangle)]
+extern "C" fn kinora_hit(list: *const f32, n: usize, x: f32, y: f32) -> i32 {
+    engine::hit(unsafe { std::slice::from_raw_parts(list, n) }, (x, y)).into()
+}
+
 fn run(stage: &str, out: &str, stage_js: &str, every: usize) -> Result<(), mac::Failed> {
     let start = Instant::now();
     let stage_js = std::fs::read_to_string(stage_js).map_err(|e| { eprintln!("{stage_js}: {e}"); mac::Failed })?;
     mac::gpu(include_str!("draw.metal"))?;
-    let about = mac::page(stage, &stage_js, concat!("globalThis.__proven = ", include_str!("proven.json"), ";\n", include_str!("canvas.js"), "\n;globalThis.__gl = ", include_str!("gl.json"), ";\n", include_str!("gl.js")))?;
+    let about = mac::page(stage, &stage_js, concat!("globalThis.__proven = ", include_str!("proven.json"), ";\n", include_str!("colour.js"), include_str!("canvas.js"), "\n;globalThis.__gl = ", include_str!("gl.json"), ";\n", include_str!("gl.js")))?;
     mac::video(out, &about)?;
     let ready = start.elapsed();
     let (mut page, mut show) = (Duration::ZERO, Duration::ZERO);

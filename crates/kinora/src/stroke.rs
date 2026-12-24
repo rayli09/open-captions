@@ -5,15 +5,15 @@
 use crate::path::{Matrix, Pen, corner, steps};
 use std::f32::consts::PI;
 
-#[derive(Clone, Copy, PartialEq)]
-struct V { x: f32, y: f32 }
+#[derive(Clone, Copy, Default, PartialEq)]
+pub struct V { pub x: f32, pub y: f32 }
 impl std::ops::Add for V { type Output = V; fn add(self, o: V) -> V { V { x: self.x + o.x, y: self.y + o.y } } }
 impl std::ops::Sub for V { type Output = V; fn sub(self, o: V) -> V { V { x: self.x - o.x, y: self.y - o.y } } }
 impl std::ops::Mul<f32> for V { type Output = V; fn mul(self, k: f32) -> V { V { x: self.x * k, y: self.y * k } } }
 const NONE: V = V { x: 0., y: 0. };
-fn dot(a: V, b: V) -> f32 { a.x * b.x + a.y * b.y }
-fn cross(a: V, b: V) -> f32 { a.x * b.y - a.y * b.x }
-fn mix(a: V, b: V, t: f32) -> V { let d = b - a; V { x: d.x.mul_add(t, a.x), y: d.y.mul_add(t, a.y) } }
+pub fn dot(a: V, b: V) -> f32 { a.x * b.x + a.y * b.y }
+pub fn cross(a: V, b: V) -> f32 { a.x * b.y - a.y * b.x }
+pub fn mix(a: V, b: V, t: f32) -> V { let d = b - a; V { x: d.x.mul_add(t, a.x), y: d.y.mul_add(t, a.y) } }
 /// The direction from b to a.
 fn way(a: V, b: V) -> V {
     let d = a - b;
@@ -31,8 +31,8 @@ struct Patch { p: [V; 4], w: Option<f32> }
 struct Strips<'a> {
     of: (f32, f32),
     out: Vec<f32>, m: Matrix, most: f32, half: f32, pen: &'a Pen<'a>,
-    /// The first patch waits until the one before it is known: the last of a closed line, or none.
-    first: Option<Patch>, start: V, last: V, join: V,
+    /// The first patch waits until the one before it is known: the last of a closed line, or none. `still`: something without length was there.
+    first: Option<Patch>, start: V, last: V, join: V, still: bool,
 }
 
 /// The triangles of a line drawn along a path that is in pixels, each a contour of its own, all turning the same way.
@@ -41,7 +41,7 @@ pub fn strips(verbs: &[f32], pen: &Pen, of: (f32, f32)) -> Vec<f32> {
     let det = f64::from(m.a) * f64::from(m.d) - f64::from(m.b) * f64::from(m.c);
     if det == 0. || pen.width <= 0. { return Vec::new(); }
     let back = |p: &[f32]| { let (x, y) = (f64::from(p[0]), f64::from(p[1])); V { x: ((f64::from(m.d) * x - f64::from(m.c) * y) / det) as f32, y: ((f64::from(m.a) * y - f64::from(m.b) * x) / det) as f32 } };
-    let mut s = Strips { out: Vec::new(), m, of, most: m.most(), half: pen.width / 2., pen, first: None, start: NONE, last: NONE, join: NONE };
+    let mut s = Strips { out: Vec::new(), m, of, most: m.most(), half: pen.width / 2., pen, first: None, start: NONE, last: NONE, join: NONE, still: false };
     let mut at = NONE;
     for (verb, p) in steps(verbs) {
         match verb {
@@ -68,11 +68,15 @@ pub fn strips(verbs: &[f32], pen: &Pen, of: (f32, f32)) -> Vec<f32> {
 }
 
 impl Strips<'_> {
-    fn begin(&mut self, at: V) { (self.first, self.start, self.last, self.join) = (None, at, at, at); }
+    fn begin(&mut self, at: V) { self.still = false; (self.first, self.start, self.last, self.join) = (None, at, at, at); }
 
     /// A line without any length leaves nothing in Chrome.
     fn end(&mut self, closed: bool) {
-        let Some(first) = self.first.take() else { return };
+        let Some(first) = self.first.take() else {
+            // A dash without length does leave its ends.
+            if self.still && !self.pen.dashes.is_empty() { match self.pen.cap { 1 => self.dot(self.start), 2 => self.square(self.start, self.start), _ => {} } }
+            return
+        };
         let join = if closed { self.join } else {
             let [p0, p1, p2, p3] = first.p;
             let (last, join) = (self.last, self.join);
@@ -89,7 +93,7 @@ impl Strips<'_> {
     fn put(&mut self, patch: Patch) {
         let [p0, p1, p2, p3] = patch.p;
         let last = if patch.w.is_some() { p2 } else { p3 };
-        if p0 == p1 && p1 == p2 && p2 == last { return; }
+        if p0 == p1 && p1 == p2 && p2 == last { self.still = true; return; }
         if self.last == self.start && self.join == self.start && self.first.is_none() { self.first = Some(patch); } else { self.strip(patch, self.join); }
         (self.last, self.join) = (last, aim(last, p2, p1, p0));
     }

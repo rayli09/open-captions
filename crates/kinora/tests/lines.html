@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Dashes, outlined words, paths kept as things of their own, and what a text can be set with, one thing per frame, 480x270.
+     Chrome's picture of each frame is the expected result. -->
+<style>body { margin: 0; background: #fff; } canvas { position: absolute; inset: 0; }</style>
+<canvas id="c" width="480" height="270"></canvas>
+<script>
+  const g = document.getElementById("c").getContext("2d"), W = 480, H = 270;
+  const dash = (list, width = 6, offset = 0, cap = "butt") => { g.setLineDash(list); g.lineWidth = width; g.lineDashOffset = offset; g.lineCap = cap; g.strokeStyle = "#f0391f"; };
+  const wave = () => { g.beginPath(); g.moveTo(30, 200); g.bezierCurveTo(120, -60, 260, 330, 450, 60); g.stroke(); };
+  const say = (font, text, x, y) => { g.font = font; g.fillText(text, x, y); }, line = (font, width, text, x, y) => { g.font = font; g.lineWidth = width; g.strokeText(text, x, y); };
+  const HEART = "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
+  const TESTS = {
+    "dash-circle": () => { dash([20, 12]); g.beginPath(); g.arc(240, 135, 100, 0, 7); g.stroke(); },
+    "dash-circle-closed": () => { dash([30, 9]); g.beginPath(); g.arc(240, 135, 80.5, 0, 2 * Math.PI); g.closePath(); g.stroke(); },
+    "dash-part": () => { dash([14, 10], 9); g.beginPath(); g.arc(240, 135, 90, -2.4, .7); g.stroke(); },
+    "dash-line": () => { dash([25, 15], 5); g.beginPath(); g.moveTo(20, 40); g.lineTo(460, 40); g.stroke(); g.beginPath(); g.moveTo(20, 80.5); g.lineTo(460, 220.3); g.stroke(); },
+    "dash-thin": () => { dash([5, 5], 1); g.beginPath(); g.moveTo(20, 40.5); g.lineTo(460, 40.5); g.stroke(); g.strokeRect(60.5, 80.5, 200, 120); wave(); },
+    "dash-curve": () => { dash([40, 14], 10); wave(); },
+    "dash-round": () => { dash([1, 18], 10, 4, "round"); wave(); },
+    "dash-dots": () => { dash([0, 18], 10, 0, "round"); wave(); },
+    "dash-squares": () => { dash([0, 24], 10, 0, "square"); wave(); },
+    "dash-square-ends": () => { dash([20, 24], 8, 0, "square"); wave(); g.strokeRect(100, 30, 200, 60); },
+    "dash-corners": () => { dash([60, 20], 14); g.lineJoin = "round"; g.beginPath(); g.moveTo(40, 40); g.lineTo(200, 220); g.lineTo(260, 60); g.lineTo(440, 200); g.closePath(); g.stroke(); },
+    "dash-odd": () => { dash([30, 6, 12], 6, -9); wave(); },
+    "dash-one": () => { dash([400, 2000], 6, -100); wave(); g.setLineDash([130, 500]); g.strokeRect(100, 30, 200, 60); },
+    "dash-grows": () => { [0, 60, 180, 300].forEach((n, i) => { g.save(); g.translate(0, i * 40 - 60); dash([n, 9999], 7, 0, i % 2 ? "round" : "butt"); wave(); g.restore(); }); },
+    "dash-offset": () => { dash([600, 600], 7, 220); wave(); },
+    "dash-scaled": () => { g.translate(240, 130); g.rotate(.3); g.scale(3, 1.5); dash([12, 6], 3); g.beginPath(); g.arc(0, 0, 40, 0, 7); g.stroke(); g.beginPath(); g.moveTo(-70, 0); g.quadraticCurveTo(0, 60, 70, 0); g.stroke(); },
+    "dash-ellipse": () => { dash([18, 7], 6); g.beginPath(); g.ellipse(240, 130, 180, 70, .2, 0, 2 * Math.PI); g.stroke(); g.beginPath(); g.roundRect(180, 90, 120, 80, 20); g.stroke(); },
+    "outline-big": () => { g.strokeStyle = "#0b0b0c"; g.lineJoin = "round"; line('700 150px "Helvetica Neue"', 3, "Rag8", 20.3, 140); },
+    "outline-small": () => { g.strokeStyle = "#0b0b0c"; line('600 48px "Avenir Next"', 1, "outlined words", 20.3, 80); line('700 60px Georgia', 2, "Serif too", 20.3, 170); line('400 24px "Helvetica Neue"', .5, "and small ones", 20.3, 230); },
+    "outline-wide": () => { g.strokeStyle = "#2a62dc"; g.lineJoin = "round"; line('800 90px "Avenir Next"', 14, "Heavy", 60, 120); g.fillStyle = "#ffc21a"; g.fillText("Heavy", 60, 120); g.lineJoin = "miter"; line('700 70px "Helvetica Neue"', 8, "WAX", 60, 230); },
+    "outline-huge": () => { g.strokeStyle = "#0b0b0c"; line('700 300px "Helvetica Neue"', 4, "Ra", 20.3, 240); },
+    "outline-far": () => { g.strokeStyle = "#f0391f"; line('700 200px "Helvetica Neue"', 4, "Rag", 20.3, 180); },
+    "outline-larger": () => { g.strokeStyle = "#1c6f70"; g.translate(60, 170); g.scale(1.4, 1.4); line('700 60px "Helvetica Neue"', 3, "larger", 0, 0); },
+    "outline-alpha": () => { g.fillStyle = "#ffc21a"; g.fillRect(0, 60, W, 80); g.strokeStyle = "rgba(42,98,220,.5)"; line('700 120px "Helvetica Neue"', 10, "over", 60, 150); },
+    "outline-gradient": () => { const a = g.createLinearGradient(0, 0, 480, 0); a.addColorStop(0, "#f0391f"); a.addColorStop(1, "#2a62dc"); g.strokeStyle = a; line('700 120px "Helvetica Neue"', 5, "colour", 30, 170); },
+    "outline-light": () => { g.fillStyle = "#123"; g.fillRect(0, 0, W, H); g.strokeStyle = "#fff"; line('700 110px "Helvetica Neue"', 2, "Night", 60, 160); line('500 30px "Helvetica Neue"', 1, "a small one", 60, 220); },
+    "outline-dashed": () => { dash([6, 4], 2); line('700 140px "Helvetica Neue"', 2, "cut", 60, 170); },
+    "path-heart": () => { g.translate(140, 30); g.scale(9, 9); g.fillStyle = "#f0391f"; g.fill(new Path2D(HEART)); g.lineWidth = .5; g.stroke(new Path2D(HEART)); },
+    "path-arcs": () => { g.fillStyle = "#1c6f70"; g.fill(new Path2D("M100 200 A80 50 30 1 1 200 120 A 30 30 0 0 0 100 200 Z M300 60 a40,40 0 01 80 0 v80 h-80z")); g.stroke(new Path2D("M260 200q40-90 80 0t80 0M30 30c0-20 60-20 60 0s60 20 60 0")); },
+    "path-made": () => { const p = new Path2D(); p.arc(120, 130, 70, 0, 7); p.rect(200, 60, 90, 120); const q = new Path2D(p); q.addPath(p, new DOMMatrix([.5, .2, -.2, .5, 220, 20])); g.fillStyle = "rgba(42,98,220,.5)"; g.fill(q, "evenodd"); g.stroke(q); },
+    "path-circle": () => { const p = new Path2D(); p.arc(0, 0, 20, 0, 7); g.fillStyle = "#e2a11c"; for (let i = 0; i < 9; i++) { g.save(); g.translate(50 + i * 46.3, 60 + i * 17); g.scale(1 + i / 8, 1 + i / 8); g.fill(p); g.restore(); } const r = new Path2D(); r.rect(30.4, 180, 90, 50.5); g.fill(r); },
+    "path-clip": () => { const p = new Path2D(HEART); g.save(); g.translate(140, 30); g.scale(9, 9); g.clip(p); g.setTransform(1, 0, 0, 1, 0, 0); for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? "#f0391f" : "#ffc21a"; g.fillRect(i * 40, 0, 40, H); } g.restore(); },
+    "path-dashed": () => { dash([7, 4], 2); g.translate(140, 30); g.scale(9, 9); g.lineWidth = .3; g.setLineDash([1.5, .7]); g.stroke(new Path2D(HEART)); },
+    "path-hit": () => { const p = new Path2D(HEART); g.save(); g.translate(140, 30); g.scale(9, 9); const hits = []; for (let y = 5; y < H; y += 10) for (let x = 5; x < W; x += 10) hits.push([x, y, g.isPointInPath(p, x, y), g.isPointInStroke(p, x, y)]); g.restore(); for (const [x, y, a, b] of hits) { g.fillStyle = b ? "#2a62dc" : a ? "#f0391f" : "#ddd"; g.fillRect(x - 3, y - 3, 6, 6); } },
+    "arc-to": () => { g.lineWidth = 6; g.beginPath(); g.moveTo(40, 40); g.arcTo(240, 40, 240, 200, 60); g.arcTo(240, 240, 440, 40, 30); g.lineTo(440, 40); g.stroke(); g.fillStyle = "#1c6f70"; g.beginPath(); g.moveTo(60, 150); g.arcTo(200, 150, 200, 250, 25); g.arcTo(200, 250, 60, 250, 25); g.arcTo(60, 250, 60, 150, 25); g.arcTo(60, 150, 200, 150, 25); g.closePath(); g.fill(); },
+    "word-gaps": () => { g.fillStyle = "#0b0b0c"; g.wordSpacing = "12px"; say('400 34px "Helvetica Neue"', "wider between the words", 20.3, 60); g.wordSpacing = "-5px"; say('600 34px "Avenir Next"', "and closer than usual", 20.3, 120); g.letterSpacing = "2px"; g.wordSpacing = "20px"; g.textAlign = "center"; say('600 28px Georgia', "both at once, centred", 240, 190); },
+    "no-kerning": () => { g.fillStyle = "#0b0b0c"; g.fontKerning = "none"; say('400 60px "Helvetica Neue"', "AVATAR To We", 20.3, 80); g.fontKerning = "normal"; say('400 60px "Helvetica Neue"', "AVATAR To We", 20.3, 160); g.textRendering = "optimizeSpeed"; g.fontKerning = "auto"; say('400 60px "Avenir Next"', "AVATAR fi We", 20.3, 240); },
+    "rendering": () => { g.fillStyle = "#0b0b0c"; g.textRendering = "optimizeSpeed"; say('400 40px "Helvetica Neue"', "Quick AV fi", 20.3, 80); g.textRendering = "optimizeLegibility"; say('400 40px "Avenir Next"', "Legible AV fi", 20.3, 160); },
+    "condensed": () => { g.fillStyle = "#0b0b0c"; g.fontStretch = "condensed"; say('700 60px "Helvetica Neue"', "Narrow letters", 20.3, 90); say('500 60px Futura', "Narrow letters", 20.3, 170); g.fontStretch = "normal"; say('700 60px "Helvetica Neue"', "Not narrow", 20.3, 240); },
+    "capitals": () => { g.fillStyle = "#0b0b0c"; g.fontVariantCaps = "all-small-caps"; say('400 50px "Hoefler Text"', "Small Capitals 27", 20.3, 80); g.fontVariantCaps = "small-caps"; say('400 50px "Hoefler Text"', "Small Capitals 27", 20.3, 160); },
+    "right-to-left": () => { g.fillStyle = "#0b0b0c"; g.direction = "rtl"; g.textAlign = "start"; say('400 40px "Helvetica Neue"', "starts right", 400, 80); g.textAlign = "end"; say('400 40px "Helvetica Neue"', "ends left", 100, 160); },
+    "squeezed": () => { g.fillStyle = "#0b0b0c"; g.font = '700 60px "Helvetica Neue"'; g.fillText("Much too wide for this", 20.3, 80, 300); g.textAlign = "center"; g.fillText("fits", 240, 160, 300); g.fillText("Does not fit here", 240, 230, 260); },
+  };
+  const names = Object.keys(TESTS);
+  stage.draw(() => { const n = Math.min(stage.frame, names.length - 1); g.reset(); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); TESTS[names[n]](); console.log(`${String(n).padStart(5, "0")} ${names[n]}`); });
+</script>

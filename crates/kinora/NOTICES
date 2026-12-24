@@ -1,6 +1,6 @@
 Parts of src/mac.m (mac_letter, thickness), src/engine.rs (glyphs, eighth, line, far_letter), src/path.rs (pieces, walk), src/stroke.rs,
-src/field.rs, src/canvas.js (arc) and src/draw.metal (softened, thinned, from_field, away, rectangle) follow code in Skia: SkScalerContext_mac_ct.cpp,
-SkTypeface_mac_ct.cpp, SkMaskGamma.cpp, SkScalerContext.cpp, SkDraw.cpp, SkDistanceFieldGen.cpp, SubRunControl.cpp,
+src/field.rs, src/cover.rs, src/blur.rs, src/dash.rs, src/outline.rs, src/canvas.js (arc, arcTo, round) and src/draw.metal (from_field, away, rectangle) follow code in Skia: SkScalerContext_mac_ct.cpp,
+SkTypeface_mac_ct.cpp, SkMaskGamma.cpp, SkMaskBlurFilter.cpp, SkDashPath.cpp, SkContourMeasure.cpp, SkPath.cpp, SkScan_AAAPath.cpp, SkAnalyticEdge.cpp, SkStroke.cpp, SkStrokerPriv.cpp, SkGeometry.cpp, GrBlurUtils.cpp, SkScalerContext.cpp, SkDraw.cpp, SkDistanceFieldGen.cpp, SubRunControl.cpp,
 GrDistanceFieldGeoProc.cpp, WangsFormula.h, PatchWriter.h, AnalyticRRectRenderStep.cpp and Graphite's vertex and
 fragment shaders (sksl_graphite_vert.sksl, sksl_graphite_frag.sksl).
 Parts of src/mac.m (shape, em_ascent, fixed) and src/canvas.js (font) follow code in Chromium's Blink:

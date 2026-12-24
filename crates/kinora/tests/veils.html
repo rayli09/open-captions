@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Shadows and filters of a canvas, one thing per frame, 480x270. Chrome's picture of each frame is the expected result. -->
+<style>body { margin: 0; background: #fff; } canvas { position: absolute; inset: 0; }</style>
+<canvas id="c" width="480" height="270"></canvas>
+<script>
+  const g = document.getElementById("c").getContext("2d"), W = 480, H = 270;
+  const flat = (draw, w = W, h = H) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")); return c; };
+  const checks = (w = 64, h = 48, n = 8) => flat((p) => { for (let i = 0; i < w / n; i++) for (let j = 0; j < h / n; j++) { p.fillStyle = `rgb(${i * 30 % 256},${j * 40 % 256},${(i * 37 + j * 91) % 256})`; p.fillRect(i * n, j * n, n, n); } }, w, h);
+  const star = (x, y, r) => { g.beginPath(); for (let i = 0; i < 5; i++) g.lineTo(x + r * Math.sin(i * 4 * Math.PI / 5), y - r * Math.cos(i * 4 * Math.PI / 5)); g.closePath(); };
+  const shade = (blur, x = 0, y = 0, c = "#000") => { g.shadowBlur = blur; g.shadowOffsetX = x; g.shadowOffsetY = y; g.shadowColor = c; };
+  const scene = () => { g.fillStyle = "#f0391f"; g.fillRect(40, 40, 120, 90); g.fillStyle = "#2a62dc"; g.beginPath(); g.arc(260, 130, 60, 0, 7); g.fill(); g.fillStyle = "#0b0b0c"; g.font = '700 50px "Helvetica Neue"'; g.fillText("Blur", 330, 210); };
+  const blur = (r) => () => { g.filter = `blur(${r}px)`; scene(); }, soft = (r) => () => { shade(r, 6, 10, "rgba(24,12,0,.6)"); scene(); };
+  const TESTS = {
+    "blur-half": blur(.5), "blur-one": blur(1), "blur-two": blur(2.2), "blur-four": blur(4), "blur-five": blur(5), "blur-eight": blur(8), "blur-ten": blur(10), "blur-wide": blur(18), "blur-wider": blur(40), "blur-most": () => { g.filter = "blur(120px)"; g.fillStyle = "#f0391f"; star(240, 130, 90); g.fill(); },   // one thing: each may be a level off this wide, and three add up
+   
+    "blur-picture": () => { g.filter = "blur(6px)"; g.drawImage(checks(), 40, 40, 300, 200); },
+    "blur-whole": () => { g.filter = "blur(12px)"; g.drawImage(checks(480, 270, 30), 0, 0); },
+    "blur-clipped": () => { g.beginPath(); g.rect(60, 60, 200, 100); g.clip(); g.filter = "blur(9px)"; scene(); },
+    "blur-edge": () => { g.filter = "blur(10px)"; g.fillStyle = "#1c6f70"; g.fillRect(-50, -50, 100, 400); g.fillRect(400, 100, 300, 300); g.beginPath(); g.arc(240, -10, 30, 0, 7); g.fill(); },
+    "blur-turned": () => { g.filter = "blur(4px)"; g.translate(240, 130); g.rotate(.4); g.scale(2, 1); g.fillStyle = "#1c6f70"; g.fillRect(-50, -50, 100, 100); },
+    "blur-alpha": () => { g.fillStyle = "#ffc21a"; g.fillRect(0, 100, W, 50); g.globalAlpha = .5; g.filter = "blur(7px)"; scene(); },
+    "blur-lighter": () => { g.fillStyle = "#123"; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "lighter"; g.filter = "blur(14px)"; scene(); },
+    "blur-ring": () => { g.filter = "blur(3px)"; g.lineWidth = 12; g.strokeStyle = "#0b0b0c"; g.beginPath(); g.arc(240, 130, 80, 0, 7); g.stroke(); g.strokeRect(30, 30, 60, 60); },
+    "tone": () => { g.filter = "contrast(1.14) saturate(1.1)"; g.drawImage(checks(480, 270, 30), 0, 0); },
+    "tone-more": () => { g.filter = "brightness(.66) contrast(1.1) saturate(.82)"; g.drawImage(checks(480, 270, 30), 0, 0); },
+    "tone-all": () => { ["grayscale(1)", "sepia(.7)", "invert(1)", "hue-rotate(90deg)", "opacity(.4)", "brightness(1.6)", "contrast(50%)", "saturate(3)"].forEach((f, i) => { g.filter = f; g.drawImage(checks(), 10 + i % 4 * 115, 10 + (i >> 2) * 130, 100, 110); }); },
+    "tone-glass": () => { g.filter = "brightness(1.5) contrast(.8)"; g.fillStyle = "rgba(200,90,30,.4)"; g.fillRect(50, 50, 200, 150); },
+    "blur-and-tone": () => { g.filter = "blur(5px) brightness(.7)"; g.drawImage(checks(), 40, 40, 300, 200); },
+    "drop": () => { g.filter = "drop-shadow(6px 8px 5px rgba(40,34,24,.5))"; scene(); },
+    "drops": () => { g.filter = "drop-shadow(2px 3px 1.5px rgb(34 30 26 / .45)) drop-shadow(17px 19px 12px rgb(38 30 20 / .3))"; scene(); },
+    "shadow": () => { shade(20, 8, 12, "rgba(24,12,0,.6)"); g.fillStyle = "#e2a11c"; star(240, 130, 100); g.fill(); },
+    "shadow-two": soft(2), "shadow-six": soft(6), "shadow-twelve": soft(12), "shadow-thirty": soft(30), "shadow-sixty": soft(60),
+    "shadow-hard": () => { shade(0, 5.5, 7.25, "#f0391f"); scene(); },
+    "shadow-glow": () => { g.fillStyle = "#123"; g.fillRect(0, 0, W, H); shade(24, 0, 0, "#ffc21a"); g.fillStyle = "#fff"; g.font = '700 80px "Helvetica Neue"'; g.fillText("Glow", 120, 160); },
+    "shadow-rect": () => { shade(16, 0, 6, "rgba(0,0,0,.5)"); g.fillStyle = "#fff"; g.fillRect(100, 60, 280, 140); },
+    "shadow-round": () => { shade(16, 0, 6, "rgba(0,0,0,.5)"); g.fillStyle = "#fff"; g.beginPath(); g.roundRect(100, 60, 280, 140, 24); g.fill(); },
+    "shadow-circle": () => { shade(16, 0, 6, "rgba(0,0,0,.5)"); g.fillStyle = "#fff"; g.beginPath(); g.arc(240, 130, 70, 0, 7); g.fill(); },
+    "shadow-line": () => { shade(8, 3, 3, "rgba(0,0,0,.5)"); g.strokeStyle = "#1c6f70"; g.lineWidth = 9; g.beginPath(); g.moveTo(40, 200); g.bezierCurveTo(100, 0, 300, 300, 440, 60); g.stroke(); g.strokeRect(300, 150, 90, 60); },
+    "shadow-turned": () => { g.translate(240, 130); g.rotate(.5); g.scale(2, 2); shade(10, 8, 0, "rgba(0,0,0,.7)"); g.fillStyle = "#ffc21a"; g.fillRect(-40, -30, 80, 60); },
+    "shadow-alpha": () => { g.globalAlpha = .5; shade(10, 8, 8, "#000"); g.fillStyle = "rgba(240,57,31,.5)"; g.fillRect(60, 60, 160, 120); g.beginPath(); g.arc(340, 120, 60, 0, 7); g.fill(); },
+    "shadow-picture": () => { shade(14, 6, 6, "rgba(0,0,0,.8)"); g.drawImage(checks(), 60, 40, 200, 150); g.drawImage(flat((p) => { p.beginPath(); p.arc(40, 40, 35, 0, 7); p.fill(); }, 80, 80), 330, 80); },
+    "shadow-gradient": () => { shade(14, 6, 6, "rgba(0,0,0,.8)"); const a = g.createLinearGradient(60, 0, 400, 0); a.addColorStop(0, "#f0391f"); a.addColorStop(1, "#2a62dc"); g.fillStyle = a; g.fillRect(60, 60, 340, 130); },
+    "shadow-clipped": () => { g.beginPath(); g.arc(240, 130, 90, 0, 7); g.clip(); shade(20, 0, 0, "#000"); g.fillStyle = "#fff"; g.fillRect(200, 100, 200, 100); },
+    "shadow-behind": () => { g.clearRect(0, 0, W, H); scene(); g.globalCompositeOperation = "destination-over"; shade(12, 5, 5, "rgba(0,0,0,.5)"); g.fillStyle = "#ffc21a"; g.fillRect(100, 80, 220, 120); },
+    "shadow-and-blur": () => { shade(10, 10, 10, "rgba(0,0,0,.6)"); g.filter = "blur(3px)"; scene(); },
+  };
+  const names = Object.keys(TESTS);
+  stage.draw(() => { const n = Math.min(stage.frame, names.length - 1); g.reset(); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); TESTS[names[n]](); console.log(`${String(n).padStart(5, "0")} ${names[n]}`); });
+</script>

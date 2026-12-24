@@ -11,10 +11,14 @@
   const star = (x, y, r) => { g.beginPath(); for (let i = 0; i < 5; i++) g.lineTo(x + r * Math.sin(i * 4 * Math.PI / 5), y - r * Math.cos(i * 4 * Math.PI / 5)); g.closePath(); };
   const with_ = (a, ...stops) => { stops.forEach(([o, c]) => a.addColorStop(o, c)); return a; };
   const fire = (a) => with_(a, [0, "#fff"], [.4, "#ffc21a"], [.7, "#f0391f"], [1, "#0b0b0c"]), clear = (a) => with_(a, [0, "rgba(255,60,20,1)"], [1, "rgba(20,60,255,0)"]);
+  const mixed = (op) => { g.fillStyle = with_(g.createLinearGradient(0, 0, W, 0), [0, "#f0391f"], [.5, "#ffc21a"], [1, "#2a62dc"]); g.fillRect(20, 20, 440, 130); g.globalCompositeOperation = op; g.fillStyle = "rgba(28,111,112,.8)"; g.fillRect(60, 80, 160, 140); g.fillStyle = "#c86432"; star(340, 130, 90); g.fill(); };
   const TESTS = {
     "line": () => { g.fillStyle = fire(g.createLinearGradient(40, 0, 440, 200)); g.fillRect(20, 20, 440, 230); },
     "line-clear": () => { g.fillStyle = clear(g.createLinearGradient(0, 30, 0, 240)); g.fillRect(0, 0, W, H); },
     "line-steps": () => { g.fillStyle = with_(g.createLinearGradient(50, 0, 430, 0), [0, "#f00"], [.25, "#f00"], [.25, "#0f0"], [.5, "#00f"], [.5, "#fff"], [.75, "#000"], [1, "#ff0"]); g.fillRect(0, 0, W, H); },
+    "line-steps-more": () => { g.fillStyle = with_(g.createLinearGradient(40, 0, 440, 0), [0, "#f0391f"], [.3, "#f0391f"], [.3, "#ffc21a"], [.6, "#ffc21a"], [.6, "#2a62dc"], [1, "#2a62dc"]); g.fillRect(20, 20, 440, 100); g.fillStyle = with_(g.createLinearGradient(100, 150, 380, 250), [.2, "rgba(240,57,31,0)"], [.8, "rgba(42,98,220,.9)"]); g.fillRect(20, 140, 440, 110); },
+    "line-hard-light": () => mixed("hard-light"),
+    "line-soft-light": () => mixed("soft-light"),
     "line-order": () => { g.fillStyle = with_(g.createLinearGradient(50, 0, 430, 0), [1, "#f00"], [0, "#0f0"], [.5, "#00f"], [.5, "#fff"]); g.fillRect(0, 0, W, H); },
     "line-inside": () => { g.fillStyle = with_(g.createLinearGradient(50, 0, 430, 0), [.3, "#f00"], [.6, "#00f"]); g.fillRect(0, 0, W, H); },
     "line-many": () => { const a = g.createLinearGradient(0, 0, 480, 270); for (let i = 0; i < 12; i++) a.addColorStop(i / 11, `rgb(${i * 77 % 256},${i * 131 % 256},${i * 23 % 256})`); g.fillStyle = a; g.fillRect(0, 0, W, H); },
@@ -44,6 +48,7 @@
     "again-moved": () => { const p = g.createPattern(glass(), "repeat"); p.setTransform(new DOMMatrix([.8, .2, -.2, .8, 13.5, 7])); g.fillStyle = p; g.fillRect(20, 20, 440, 230); },
     "again-line": () => { g.strokeStyle = g.createPattern(checks(), "repeat"); g.lineWidth = 30; g.beginPath(); g.moveTo(40, 200); g.bezierCurveTo(100, 0, 300, 300, 440, 60); g.stroke(); },
     "again-text": () => { g.fillStyle = g.createPattern(checks(16, 16, 4), "repeat"); g.font = '700 120px "Helvetica Neue"'; g.fillText("Tiles", 60, 170); },
+    "again-text-large": () => { g.fillStyle = g.createPattern(checks(24, 18, 6), "repeat"); g.font = '700 140px "Helvetica Neue"'; g.fillText("Tile", 20, 140); },
     "again-sharp": () => { g.imageSmoothingEnabled = false; g.scale(3.3, 3.3); g.fillStyle = g.createPattern(checks(16, 16, 4), "repeat"); g.fillRect(4, 4, 130, 70); },
     "picture": () => { g.drawImage(checks(), 20.5, 20, 200, 200); g.drawImage(checks(), 260, 40, 30, 30); g.translate(380, 130); g.rotate(.4); g.drawImage(checks(), -50, -50, 100, 100); },
     "picture-part": () => { g.drawImage(checks(), 8, 8, 24, 16, 30, 30, 240, 160); g.drawImage(checks(), 10.5, 8.25, 20.3, 16.7, 300, 30, 100, 80); g.drawImage(checks(), 8, 8, 24, 16, 300, 150, 24, 16); },

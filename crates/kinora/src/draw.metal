@@ -15,7 +15,7 @@ struct Shape {
     float4 image1;        // e f, then unused
     float4 source;        // the part of the picture that may be read
     float2 shift;         // canvas to mask sheet
-    uint kind, op;        // kind: 0 rectangle, 1 path, 2 path even-odd, 3 letter, 5 to 12: an outlined letter, by lightness, 13: a letter from its distance field, 14: an oval, 15: a frame, 16: a part of a circle
+    uint kind, op;        // kind: 0 rectangle, 1 path, 2 path even-odd, 3 letter, 13: a letter from its distance field, 14: an oval, 15: a frame, 16: a part of a circle
     float4 cuts[4];       // clips that are paths: shift x y, rule, unused
     uint cut_count, paint, pad0, pad1;    // paint: where its numbers begin, from 1; 0: one colour
 };
@@ -36,7 +36,7 @@ vertex EdgeOut edge_vertex(uint v [[vertex_id]], uint i [[instance_id]], constan
 
 // Where Metal takes its four samples in a pixel, and so where Chrome does.
 constant float4 ACROSS(.375, .875, .125, .625), DOWN(.125, .375, .625, .875);
-// Which of them lie to the right of the edge, signed by the edge's direction. Outlined letters count the exact area instead.
+// Which of them lie to the right of the edge, signed by the edge's direction. With exact, the area itself.
 fragment float4 edge_fragment(EdgeOut in [[stage_in]]) {
     float2 pixel = floor(in.at.xy) - in.shift, a = in.a - pixel, b = in.b - pixel;
     if (in.exact == 0) {
@@ -63,8 +63,8 @@ fragment float4 edge_fragment(EdgeOut in [[stage_in]]) {
 
 struct ShapeOut { float4 at [[position]]; uint i [[flat]]; };
 
-vertex ShapeOut shape_vertex(uint v [[vertex_id]], uint i [[instance_id]], constant Shape *shapes [[buffer(0)]], constant float2 &size [[buffer(1)]]) {
-    float2 p = mix(shapes[i].quad.xy, shapes[i].quad.zw, float2(v & 1, v >> 1));
+vertex ShapeOut shape_vertex(uint v [[vertex_id]], uint i [[instance_id]], constant Shape *shapes [[buffer(0)]], constant float4 &size [[buffer(1)]]) {
+    float2 p = mix(shapes[i].quad.xy, shapes[i].quad.zw, float2(v & 1, v >> 1)) - size.zw;
     return { float4(p.x / size.x * 2 - 1, 1 - p.y / size.y * 2, 0, 1), i };
 }
 
@@ -98,23 +98,6 @@ static float4 rule(float4 wound, bool even_odd) {
     if (!even_odd) return min(1.f, abs(wound));
     float4 w = fmod(abs(wound), 2.f);
     return min(w, 2 - w);
-}
-
-// Skia's table for letters (thickness in mac.m), for those that are drawn as outlines.
-static float linear(float v) { return v <= .04045 ? v / 12.92 : pow((v + .055) / 1.055, 2.4); }
-static float thinned(float a, uint l) {
-    float ink = (l << 5 | l << 2 | l >> 1) / 255.f, v = linear(ink) * a + (1 - a) * linear(1 - ink);
-    return saturate(((v <= .0031308 ? v * 12.92 : 1.055 * pow(v, 1 / 2.4) - .055) - (1 - ink)) / (2 * ink - 1));
-}
-// How Skia softens such a letter across: four samples a pixel, over three pixels (pack4xHToMask in SkScalerContext.cpp).
-constant float SOFT[12] = {3, 13, 37, 78, 123, 154, 154, 123, 78, 37, 13, 3};
-static float softened(texture2d<float> masks, float2 pixel, float4 box, float2 shift) {
-    float sum = 0;
-    for (int k = 0; k < 12; k++) {
-        float x = pixel.x * 4 - 4 + k;
-        if (x >= box.x * 4 && x < box.z * 4) sum += SOFT[k] * rule(masks.read(uint2(float2(x, pixel.y) + shift)), false).r;
-    }
-    return min(1.f, sum / 768);
 }
 
 // A letter from its distance field, as Skia has it (GrDistanceFieldGeoProc.cpp). q: the place in the letter sheet.
@@ -343,18 +326,30 @@ static float4 dithered(float4 c, float2 at) {
     float v = floor((m / 64.f - 63 / 128.f + .5f) * 255 + .5f) / 255 - .5f;
     return float4(clamp(c.rgb + v / 255, 0.f, c.a), c.a);
 }
+static float4 nearest_of(texture2d<float> t, float2 q, float4 part, float2 beside) {
+    float2 size = part.zw - part.xy, k = select(q, part.xy + (q - part.xy) - floor((q - part.xy) / size) * size, beside == 1);
+    if ((beside.x == 0 && (k.x < part.x || k.x >= part.z)) || (beside.y == 0 && (k.y < part.y || k.y >= part.w))) return 0;
+    return t.read(uint2(clamp(floor(k), part.xy, part.zw - 1)));
+}
 static float4 read_at(texture2d<float> t, float2 q, float4 part, float2 beside, bool smooth, bool all_of_it) {
     constexpr sampler flat(filter::linear, address::clamp_to_edge, coord::pixel), tiled(filter::linear, address::repeat), near_tiled(filter::nearest, address::repeat);
     float2 size = part.zw - part.xy;
     if (beside.x == 1 && beside.y == 1 && all_of_it) return smooth ? t.sample(tiled, q / size) : t.sample(near_tiled, q / size);
-    float2 k = select(q, part.xy + (q - part.xy) - floor((q - part.xy) / size) * size, beside == 1);
+    if (smooth && any(beside == 1)) {   // over the seam to the other side
+        float2 at0 = floor(q - .5) + .5, f = q - at0; float4 c[4];
+        for (int i = 0; i < 4; i++) c[i] = nearest_of(t, at0 + float2(i & 1, i >> 1), part, beside);
+        return mix(mix(c[0], c[1], f.x), mix(c[2], c[3], f.x), f.y);
+    }
+    if (!smooth) return nearest_of(t, q, part, beside);
     float share = 1;
-    if (beside.x == 0) share *= smooth ? saturate(k.x - part.x + .5) * saturate(part.z - k.x + .5) : float(k.x >= part.x && k.x < part.z);
-    if (beside.y == 0) share *= smooth ? saturate(k.y - part.y + .5) * saturate(part.w - k.y + .5) : float(k.y >= part.y && k.y < part.w);
-    if (!smooth) return share * t.read(uint2(clamp(floor(k), part.xy, part.zw - 1)));
-    return share * t.sample(flat, clamp(k, part.xy + .5, part.zw - .5));
+    if (beside.x == 0) share *= saturate(q.x - part.x + .5) * saturate(part.z - q.x + .5);
+    if (beside.y == 0) share *= saturate(q.y - part.y + .5) * saturate(part.w - q.y + .5);
+    return share * t.sample(flat, clamp(q, part.xy + .5, part.zw - .5));
 }
 static float4 cubic(float t) { float4 v(1, t, t * t, t * t * t); return float4(dot(v, float4(1, -9, 15, -7)), dot(v, float4(16, 0, -36, 21)), dot(v, float4(1, 9, 27, -21)), dot(v, float4(0, 0, -6, 7))) / 18; }   // Mitchell's
+static float erf_of(float x) { float t = 1 / (1 + .3275911 * abs(x)); return copysign(1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * exp(-x * x), x); }
+static float sum_at(float i, float wide) { return i < .5 ? 1 : i > wide - 1.5 ? 0 : floor(255 * .5 * (erf_of((3 - 6 * (i + .5) / wide) * M_SQRT1_2_F) + 1) + .5) / 255; }
+static float summed(float t, float wide) { float u = clamp(t * wide - .5, 0.f, wide - 1), i = floor(u); return mix(sum_at(i, wide), sum_at(i + 1, wide), u - i); }
 static float4 painted(constant float *p, float2 at, texture2d<float> picture) {
     float2 q = float2(p[4] * at.x + p[6] * at.y + p[8], p[5] * at.x + p[7] * at.y + p[9]); int kind = int(p[0]);
     if (kind == 4) {
@@ -392,8 +387,9 @@ static Put put(constant Shape &s, constant float *paints, float2 at, texture2d<f
     float2 pixel = floor(at);
     float4 points = 1, own = 1;
     for (uint k = 0; k < s.cut_count; k++) points *= rule(masks.read(uint2(pixel + s.cuts[k].xy)), s.cuts[k].z > 0);
-    float4 source = s.paint ? painted(paints + s.paint - 1, at, picture) * s.colour.a : float4(s.colour.rgb * s.colour.a, s.colour.a);
+    float4 source = s.paint && paints[s.paint - 1] < 5 ? painted(paints + s.paint - 1, at, picture) * s.colour.a : float4(s.colour.rgb * s.colour.a, s.colour.a);
     if (s.paint && paints[s.paint - 1] < 4) source = dithered(source, pixel);
+    if (s.paint && paints[s.paint - 1] == 4 && paints[s.paint + 17] > 0) source = float4(s.colour.rgb, 1) * source.a;
     bool counts = all(pixel >= s.box.xy) && all(pixel < s.box.zw);
     bool wide = s.op == 2 || s.op == 3 || s.op == 8 || s.op == 9 || s.op == 10;
     // Skia cuts a rectangle to a rectangular clip before it draws it, so an edge they share counts once; but not to less than a pixel.
@@ -402,9 +398,17 @@ static Put put(constant Shape &s, constant float *paints, float2 at, texture2d<f
     else if (s.kind == 13) own = from_field(letters, float2(s.image0.x * at.x + s.image0.z * at.y + s.image1.x, s.image0.y * at.x + s.image0.w * at.y + s.image1.y), s.source, 0);
     else if (s.kind == 14) own = oval(at, float2x2(s.image0.xy, s.image0.zw), s.image1.xy, s.source, four);
     else if (s.kind == 15) own = frame(at, float2x2(s.image0.xy, s.image0.zw), s.image1.xy, s.source, s.image1.z, s.image1.w, s.shift.x, s.shift.y > 0, four);
+    else if (s.kind == 16 && s.image1.y == -2) {   // a blurred rectangle, by Skia's table of a bell's sum over six sigmas (GrBlurUtils.cpp)
+        float six = 6 * s.image1.x, wide = max(32.f, exp2(ceil(log2(2 * ceil(six))))); float4 t = float4(at - s.image0.xy, s.image0.zw - at);
+        if (all(s.image0.zw - s.image0.xy >= six)) { float2 u = max(-t.xy, -t.zw) + six / 2; own = summed(u.x / six, wide) * summed(u.y / six, wide); }
+        else { t = (t + six / 2) / six; own = (1 - summed(t.x, wide) - summed(t.z, wide)) * (1 - summed(t.y, wide) - summed(t.w, wide)); }
+    }
+    else if (s.kind == 16 && s.image1.y < 0) {   // a blurred circle: 64 shades, from where it is full to where it is gone
+        constant float *shades = paints + s.paint + 3; float u = clamp((length(at - s.image0.xy) + .5 - s.source.x) / s.source.y * 64 - .5, 0.f, 63.f); int i = min(int(u), 62);
+        own = length(at - s.image0.xy) + .5 < s.source.x ? 1 : mix(shades[i], shades[i + 1], u - i);
+    }
     else if (s.kind == 16) own = turn(at, s.image0.xy, s.image0.z, s.image0.w, s.image1.x, s.image1.y, s.source.xy, s.source.zw)* (four ? framed(at, s.image0.xy, s.image0.z) : float4(1));
     else if (!counts) own = 0;
-    else if (s.kind > 4) own = thinned(softened(masks, pixel, s.box, s.shift), s.kind - 5);
     else if (s.kind == 3) own = letters.read(uint2(pixel + s.shift)).r;
     else own = rule(masks.read(uint2(pixel + s.shift)), s.kind == 2);
     // Mixing that changes the whole clip, not only what the shape covers, sees the shape as its source.
@@ -417,11 +421,11 @@ static float4 over(uint op, float4 source, float share, float4 under) {
     return mix(under, mixed(op, source, under), share);
 }
 
-#define SHEETS constant Shape *shapes [[buffer(0)]], constant float *paints [[buffer(1)]], texture2d<float> masks [[texture(0)]], texture2d<float> letters [[texture(1)]], texture2d<float> picture [[texture(2)]]
+#define SHEETS constant Shape *shapes [[buffer(0)]], constant float *paints [[buffer(1)]], constant float4 &size [[buffer(2)]], texture2d<float> masks [[texture(0)]], texture2d<float> letters [[texture(1)]], texture2d<float> picture [[texture(2)]]
 
 // A pass in which nothing is sampled: one colour a pixel is enough.
 fragment float4 shape_fragment(ShapeOut in [[stage_in]], float4 under [[color(0)]], SHEETS) {
-    Put p = put(shapes[in.i], paints, in.at.xy, masks, letters, picture, false);
+    Put p = put(shapes[in.i], paints, in.at.xy + size.zw, masks, letters, picture, false);
     return over(shapes[in.i].op, p.source, p.points.x, under);
 }
 
@@ -432,12 +436,32 @@ struct Mean { float4 canvas [[color(4)]]; };
 #define UNDER float4 a [[color(0)]], float4 b [[color(1)]], float4 c [[color(2)]], float4 d [[color(3)]]
 
 fragment Four shape_fragment_four(ShapeOut in [[stage_in]], UNDER, SHEETS) {
-    Put p = put(shapes[in.i], paints, in.at.xy, masks, letters, picture, true); uint op = shapes[in.i].op;
+    Put p = put(shapes[in.i], paints, in.at.xy + size.zw, masks, letters, picture, true); uint op = shapes[in.i].op;
     return { over(op, p.source, p.points.x, a), over(op, p.source, p.points.y, b), over(op, p.source, p.points.z, c), over(op, p.source, p.points.w, d) };
 }
 vertex float4 all_vertex(uint v [[vertex_id]]) { return float4(v & 1 ? 3 : -1, v >> 1 ? 3 : -1, 0, 1); }
 fragment Four split_fragment(float4 canvas [[color(4)]]) { return { canvas, canvas, canvas, canvas }; }
 fragment Mean mean_fragment(UNDER) { return { (a + b + c + d) * .25 }; }
+
+// ---- Filters: from one layer to another ----
+// kind, canvas, the first pixel of the one read, the first of the one written, then: 1 blur along x y, radius, weights; 2 at another size, how
+// many of its pixels one of ours is, where our 0 lies in it; 3 blur both ways at once, radius, weights; 4 colours by one matrix after another, how many; each 0 and 20 numbers, or 1 and 256 values for each part.
+fragment float4 filter_fragment(float4 at [[position]], constant float *p [[buffer(0)]], texture2d<float> from [[texture(0)]]) {
+    constexpr sampler linear(filter::linear, address::clamp_to_zero, coord::pixel);
+    float2 start(p[2], p[3]), here = at.xy + float2(p[4], p[5]); int kind = int(p[0]);
+    #define READ(q) from.read(uint2(q))
+    float2 q = here - start, size(from.get_width(), from.get_height()); float4 sum = 0;
+    if (kind == 1) { int r = int(p[8]); for (int i = -r; i <= r; i++) { float2 o = q + i * float2(p[6], p[7]); if (all(o >= 0) && all(o < size)) sum += p[9 + abs(i)] * READ(o); } return sum; }
+    if (kind == 2) return from.sample(linear, here * p[6] + float2(p[7], p[8]) - start);
+    if (kind == 3) { int r = int(p[6]); for (int j = -r; j <= r; j++) for (int i = -r; i <= r; i++) { float2 o = q + float2(i, j); if (all(o >= 0) && all(o < size)) sum += p[7 + abs(i)] * p[7 + abs(j)] * READ(o); } return sum; }
+    float4 c = all(q >= 0) && all(q < size) ? READ(q) : 0; if (c.a > 0) c.rgb /= c.a;
+    constant float *m = p + 7;
+    for (int k = 0; k < int(p[6]); k++) {
+        if (*m++ > 0) { for (int r = 0; r < 4; r++) c[r] = m[256 * r + int(c[r] * 255 + .5)]; m += 1024; continue; }
+        float4 v; for (int r = 0; r < 4; r++) v[r] = dot(c, float4(m[5 * r], m[5 * r + 1], m[5 * r + 2], m[5 * r + 3])) + m[5 * r + 4]; c = saturate(v); m += 20;
+    }
+    return float4(c.rgb * c.a, c.a);
+}
 
 // BT.709, video range. Colour is half as fine: the mean of four pixels, as ffmpeg makes it for `oc`.
 static float3 paper(float4 c) { return c.rgb + 1 - c.a; }   // a page is white where nothing is drawn

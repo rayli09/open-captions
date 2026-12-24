@@ -20,6 +20,9 @@
     const size = (row, what, most = 260) => { const [lo, hi] = PROVEN[row][what], a = Math.max(lo, .1), b = Math.min(hi, most); return chance(.04) ? lo : +(a * (b / a) ** Math.sqrt(next())).toFixed(2); };
     const words = (row, what) => one(PROVEN[row][what]);
     const colour = () => { const c = [int(0, 255), int(0, 255), int(0, 255)]; return chance(.5) ? one(["#0b0b0c", "#f0391f", "#2a62dc", "#ffc21a", "#1c6f70", "#f2eee5", "#fff"]) : chance(.6) ? `rgb(${c})` : `rgba(${c},${from(0, 1).toFixed(2)})`; };
+    // Colours, and now and then a gradient or a pattern of another canvas.
+    const paint = () => { if (chance(.72)) return colour(); const [x, y, u, v] = [at(0, W), at(0, H), at(0, W), at(0, H)], n = int(1, 5), stops = Array.from({ length: n }, (_, i) => [n > 1 ? +(i / (n - 1)).toFixed(3) : .5, colour()]);
+      return one([() => ({ make: "createLinearGradient", a: [x, y, u, v], stops }), () => ({ make: "createRadialGradient", a: [x, y, int(0, 40), chance(.5) ? x : u, chance(.5) ? y : v, int(50, 200)], stops }), () => ({ make: "createConicGradient", a: [+from(-3, 3).toFixed(2), x, y], stops }), () => ({ make: "createPattern", c: int(1, 2), how: words("createPattern", "repeats") })])(); };
     const spot = () => [at(-20, W + 20), at(-20, H + 20)];
     const path = (kind = one(["polygon", "polygon", "curves", "arc", "arc", "circle", "circle", "ellipse", "round", "rect", "two"])) => {
       const [x, y] = [at(20, W - 40), at(20, H - 30)], r = size("arc", "radius", 130), back = chance(.3);
@@ -42,8 +45,8 @@
         return p.flatMap((q, i) => { const tri = [["moveTo", x, y], ["lineTo", ...q], ["lineTo", ...p[(i + 1) % n]], ["closePath"]]; return clip ? [{ t: "group", s: [{ t: "clip", p: tri, r: "nonzero" }, { t: "set", k: "fillStyle", v: dye() }, { t: "box", f: "fillRect", a: [0, 0, W, H] }] }] : [{ t: "set", k: "fillStyle", v: dye() }, { t: "fill", p: tri, r: "nonzero" }]; }); }
       const down = chance(.5), out = [], thick = at(20, 120); let k = down ? y - 60 : x - 60; for (let i = int(2, 5); i > 0; i--) { const d = at(2, 50); out.push({ t: "set", k: "fillStyle", v: dye() }, { t: "box", f: "fillRect", a: down ? [x - 60, k, thick, d] : [k, y - 60, d, thick] }); k = +(k + d).toFixed(2); } return out;
     };
-    const setting = () => { const k = one(["fillStyle", "fillStyle", "strokeStyle", "globalAlpha", "globalCompositeOperation", "lineWidth", "lineWidth", "lineCap", "lineJoin", "miterLimit", "font", "font", "letterSpacing", "textAlign", "textBaseline"]);
-      const v = { fillStyle: colour, strokeStyle: colour, globalAlpha: () => +from(0, 1).toFixed(2), globalCompositeOperation: () => chance(.5) ? "source-over" : words("globalCompositeOperation", "value"), lineWidth: () => size("lineWidth", "pixels", 40), lineCap: () => words("lineCap", "value"), lineJoin: () => words("lineJoin", "value"), miterLimit: () => +from(...PROVEN.miterLimit.value).toFixed(1),
+    const setting = () => { const k = one(["fillStyle", "fillStyle", "strokeStyle", "globalAlpha", "globalCompositeOperation", "lineWidth", "lineWidth", "lineCap", "lineJoin", "miterLimit", "font", "font", "letterSpacing", "textAlign", "textBaseline", "shadow", "filter", "dash", "fontKerning", "textRendering", "wordSpacing", "imageSmoothingEnabled"]);
+      const v = { fillStyle: paint, strokeStyle: paint, shadow: () => chance(.4) ? null : [colour(), chance(.3) ? 0 : +from(...PROVEN.shadowBlur.value.map((v) => v / 3)).toFixed(1), int(-12, 20), int(-12, 20)], filter: () => chance(.4) ? "none" : one([() => `blur(${from(.2, 14).toFixed(1)}px)`, () => `brightness(${from(.2, 2).toFixed(2)})`, () => `contrast(${int(20, 200)}%) saturate(${from(0, 2).toFixed(2)})`, () => `drop-shadow(${int(-9, 9)}px ${int(-9, 9)}px ${int(0, 9)}px ${colour()})`, () => `hue-rotate(${int(0, 360)}deg)`, () => `grayscale(${from(0, 1).toFixed(2)}) opacity(.7)`])(), dash: () => chance(.4) ? [[], 0] : [Array.from({ length: int(1, 4) }, () => at(3, 40)), at(-20, 20)], fontKerning: () => one(["auto", "none", "normal"]), textRendering: () => one(["auto", "optimizeSpeed", "optimizeLegibility"]), wordSpacing: () => `${int(-4, 20)}px`, imageSmoothingEnabled: () => chance(.5), globalAlpha: () => +from(0, 1).toFixed(2), globalCompositeOperation: () => chance(.5) ? "source-over" : words("globalCompositeOperation", "value"), lineWidth: () => size("lineWidth", "pixels", 40), lineCap: () => words("lineCap", "value"), lineJoin: () => words("lineJoin", "value"), miterLimit: () => +from(...PROVEN.miterLimit.value).toFixed(1),
         font: () => `${chance(.15) ? `italic ${words("font", "weight of italics")}` : words("font", "weight")} ${size("font", "size", 330)}px "${words("font", "family")}"`, letterSpacing: () => `${from(-1, 6).toFixed(2)}px`, textAlign: () => words("textAlign", "value"), textBaseline: () => words("textBaseline", "value") }[k](); return { t: "set", k, v }; };
     const TEXTS = ["Rag", "Handgloves", "fi 27", "a", "say, jay", "WAVE to", "Offing", "l", "0123.5%"];
     // on: which canvas. how: what is still allowed under the turn so far: 3 moved by whole pixels, 2 moved, 1 scaled, 0 turned.
@@ -59,11 +62,12 @@
         if (chance(.4)) s.push({ t: "clip", p: path(), r: words("clip", "rule") });
         out.push({ t: "group", s: [...s, ...steps(int(2, 5), on, h, deep + 1)] }); }
       else if (k < .38 && !on && !deep) { const c = int(1, 2); out.push({ t: "on", c, s: [...(chance(.5) ? [{ t: "box", f: "clearRect", a: [0, 0, ...SIZES[c]] }] : []), ...steps(int(1, 4), c, 3, 1)] }); if (chance(.7)) out.push({ t: "image", c, a: [int(-40, 200), int(-40, 90)] }); }
-      else if (k < .43 && !on && how === 3) { const c = int(1, 2), [w, h] = SIZES[c]; const [a, b, p, q] = [int(0, w - 60), int(0, h - 60), int(4, 60), int(4, 60)]; out.push({ t: "image", c, a: chance(.5) ? [int(-60, 300), int(-60, 200)] : [a, b, p, q, int(0, 400), int(0, 200), p, q] }); }
+      else if (k < .42 && !on) out.push({ t: "image", c: int(1, 2), a: [int(0, 60), int(0, 60), int(10, 130), int(10, 80), at(0, 300), at(0, 180), at(10, 260), at(10, 200)] });
+      else if (k < .44 && !on && how === 3) { const c = int(1, 2), [w, h] = SIZES[c]; const [a, b, p, q] = [int(0, w - 60), int(0, h - 60), int(4, 60), int(4, 60)]; out.push({ t: "image", c, a: chance(.5) ? [int(-60, 300), int(-60, 200)] : [a, b, p, q, int(0, 400), int(0, 200), p, q] }); }
       else if (k < .52) out.push(...touching());
       else if (k < .68) out.push({ t: "fill", p: path(), r: words("fill", "rule") });
       else if (k < .78) out.push({ t: "stroke", p: path() });
-      else if (k < .88) out.push({ t: "text", s: one(TEXTS), x: at(0, 400), y: at(20, H) });
+      else if (k < .88) out.push({ t: "text", f: chance(.25) ? "strokeText" : "fillText", s: one(TEXTS), x: at(0, 400), y: at(20, H) });
       else { const f = one(how ? ["fillRect", "fillRect", "clearRect", "strokeRect"] : ["fillRect", "strokeRect"]); out.push({ t: "box", f, a: [...spot(), size(f, "width"), size(f, "height")] }); }
     } return out; };
     return Array.from({ length: PARTS }, (_, i) => [...(i ? [] : [{ t: "set", k: "fillStyle", v: chance(.5) ? "#fff" : colour() }, { t: "box", f: "fillRect", a: [0, 0, W, H] }, { t: "set", k: "font", v: `700 ${int(12, 120)}px "Helvetica Neue"` }, ...[1, 2].map((c) => ({ t: "on", c, s: [{ t: "set", k: "font", v: `400 ${int(9, 60)}px "${words("font", "family")}"` }] }))]), ...steps(int(3, 6), 0, 3, 0)]);
@@ -74,21 +78,23 @@
   // A line round one shape alone is proven only from some width on: these are drawn that wide, not left out.
   const THIN = PROVEN.stroke["width round one rectangle, circle or line"][0] * 1.0001, WIDE = PROVEN.stroke["width round one rectangle, circle or line"][1] * .9999, CURVED = PROVEN.stroke["width along a curve"][0] * 1.0001, most = (c) => { const m = c.getTransform(); return Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d)); }, least = (c) => { const m = c.getTransform(); return Math.min(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d)); };
   // Nor under a skew: those are left out.
+  const turned = (c) => { const { b, c: x } = c.getTransform(); return b || x; };
   const skewed = (c) => { const { a, b, c: x, d } = c.getTransform(), u = Math.hypot(a, b), v = Math.hypot(x, d); return Math.abs(a * x + b * d) > 1e-6 * u * v || Math.abs(u - v) > 1e-6 * u && Math.abs(a * b) + Math.abs(x * d) > 1e-6 * u * v; };
   const lone = (p) => p.length === 1 || p.length === 2 && p[1][0] === "lineTo";
   // Nor round an ellipse as flat as a needle, which kinora refuses: tests/values.html sees to that.
   const needle = (p, c) => { const { a, b, c: x, d } = c.getTransform(), k = Math.sqrt(Math.abs(a * d - b * x)); return p.some(([f, , , u, v]) => f === "ellipse" && Math.min(u, v) * k < 2 && Math.min(u, v) * 10 < Math.max(u, v)); };
+  const painted = (v, c) => { if (v.make === "createPattern") return c.createPattern(ON[v.c].canvas, v.how); const p = c[v.make](...v.a); for (const [at, colour] of v.stops) p.addColorStop(at, colour); return p; };
   function draw(steps, c) {
     const trace = (p) => { c.beginPath(); for (const [f, ...a] of p) c[f](...a); };
     for (const s of steps) switch (s.t) {
       case "group": c.save(); draw(s.s, c); c.restore(); break;
-      case "set": c[s.k] = s.v; break;
+      case "set": if (s.k === "shadow") [c.shadowColor, c.shadowBlur, c.shadowOffsetX, c.shadowOffsetY] = s.v ?? ["transparent", 0, 0, 0]; else if (s.k === "dash") { c.setLineDash(s.v[0]); c.lineDashOffset = s.v[1]; } else c[s.k] = s.v?.make ? painted(s.v, c) : s.v; break;
       case "move": c[s.f](...s.a); break;
       case "clip": trace(s.p); c.clip(s.r); break;
       case "fill": trace(s.p); c.fill(s.r); break;
       case "stroke": { if (lone(s.p) && skewed(c) || needle(s.p, c)) break; const w = c.lineWidth; if (lone(s.p)) c.lineWidth = Math.min(Math.max(w, THIN / least(c)), WIDE / most(c)); else if (s.p.some(([f]) => /urve|arc|ell|round/.test(f))) c.lineWidth = Math.max(w, CURVED / least(c)); trace(s.p); c.stroke(); c.lineWidth = w; break; }
       case "box": { if (s.f === "strokeRect" && skewed(c)) break; const w = c.lineWidth; if (s.f === "strokeRect") c.lineWidth = Math.min(Math.max(w, THIN / least(c)), WIDE / most(c)); c[s.f](...s.a); c.lineWidth = w; break; }
-      case "text": { const o = c.globalCompositeOperation; if (!PROVEN.fillText.mixing.includes(o)) c.globalCompositeOperation = "source-over"; c.fillText(s.s, s.x, s.y); c.globalCompositeOperation = o; break; }
+      case "text": { const o = c.globalCompositeOperation; if (!PROVEN.fillText.mixing.includes(o)) c.globalCompositeOperation = "source-over"; c[s.f && !skewed(c) && !(s.f === "strokeText" && turned(c)) ? s.f : "fillText"](s.s, s.x, s.y); c.globalCompositeOperation = o; break; }
       case "image": { const o = c.globalCompositeOperation; if (!PROVEN.drawImage.mixing.includes(o)) c.globalCompositeOperation = "source-over"; c.drawImage(ON[s.c].canvas, ...s.a); c.globalCompositeOperation = o; break; }
       case "on": draw(s.s, ON[s.c]); break;
     }

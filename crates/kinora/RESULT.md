@@ -1,4 +1,53 @@
-# Result, 23 December 2026
+# Kinora: where it stands
+
+## Goal and checkpoint (24 December 2026)
+
+**Goal:** kinora draws every page in `examples/stage/` whole, with footage, words, sound and data files, passes `tools/compare.py` against
+Chrome's frames, and finishes sooner than `oc render`. Proof: that comparison for all pages, `tests/proof.py` exiting 0, and a table of
+finished-video times. `oc` keeps Chrome until the user says otherwise.
+
+**Now: 3 of 100 pages** come out as finished videos (two-inks, one-dot, second-draft). That number moves only when a page's video is made and compared.
+
+| group | state |
+|---|---|
+| WebGL, through macOS's own ANGLE | done, 29 of 29 drawings the same |
+| canvas: gradients, patterns, pixels, pictures, shadows, filters, dashes, outlined words, path objects, all text settings | done: all 70 calls the pages use are proven within their ranges, 0 refused outright |
+| the page itself: elements, scripts one by one, many canvases | written (`src/dom.js`), not wired in |
+| styles and layout | styles and boxes written (`src/css.js`, `src/layout.js`), never run; drawing of boxes and SVG missing |
+| footage, pictures, font files, data files, sound | not begun |
+
+**The proof does not exit 0 on fresh random drawings.** Hand drawings (56), WebGL (29), paints (53), veils (44), lines (42), values (775), videos,
+kept drawings (149), all 4,546 frames of the three pages and the faults put back pass. Fresh random drawings fail a little: 7 pictures
+of 2,700 (seeds from 610000), then after fixes 1 of 3,000 (700000) and 3 of 3,000 (710000). All are a few pixels on edges, but beyond the
+agreed faint limits. Each fix uncovers another rare meeting of shapes.
+
+**Skia as the drawing engine is the way out, and it is the user's decision.** A side trial (`~/dev/kinora-skia-test/RESULT.md`) put Skia, the very library Chrome
+draws with, behind kinora's canvas. It passes the hand drawings and values, draws 1.9 to 3.1 times faster, and replaces some 2,000 lines that copy Skia by hand.
+It costs a 4.3 MB library and following Chrome's Skia version. The page side does not depend on that choice: it only calls the canvas.
+
+**Decisions**
+
+- **WebGL: macOS's ANGLE.** Chrome uses ANGLE on Metal too. It needs no download and gave the same pictures at once.
+- **HTML, CSS and SVG: our own, in JavaScript, painting through our canvas.** Compared:
+  - *macOS's web view (WebKit).* Everything is there, but its text, blurs, rounding and layout are Safari's. They differ from Chrome's and cannot be corrected.
+  - *Another engine (Blitz, Servo, Taffy with Parley).* Large downloads, and again not Chrome's text and rounding.
+  - *Chrome for those parts only.* A browser's start-up and a copy for every frame: what kinora is there to avoid.
+  - *Our own.* The pages use a small part of CSS. Letters, blurs and mixing are already the same as Chrome's. What is not built is refused by name.
+- **Footage** is to be decoded by the Mac's chip straight into the graphics memory.
+
+**Limits known:** the Mac's H.264 encoder tops out near 400 frames a second at 1920x1080 on the M2 Max. On two-inks and second-draft it is the limit already.
+Faster drawing helps only heavier pages. New timings wait for a quiet Mac: the load has been 33 to 140.
+
+Refused after today: `color-dodge` and `color-burn` (they enlarge a difference of one level in what lies below), outlined words that are turned, thin dashes round a
+circle, shadows with `hard-light` and `soft-light`, shadows blurred by more than 60.
+
+**Next:** wire in the page side and run the pages that are canvas only (about 72), then footage, files and sound, then boxes and SVG.
+
+---
+
+## The canvas alone, 23 December 2026
+
+The times "4 to 8 times sooner" compare with a slower path of `oc render` that is gone since; they are kept as a record only.
 
 **Three example pages pass our own gate on every one of their frames, and finish 4 to 8 times sooner than with Chrome.** Nothing is
 wired into `oc`; that is the next decision.

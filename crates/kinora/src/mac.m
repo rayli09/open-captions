@@ -12,7 +12,7 @@ int wrong(NSString *what) { fprintf(stderr, "%s\n", what.UTF8String); return -1;
 double mac_now(void) { static mach_timebase_info_data_t b; if (!b.denom) mach_timebase_info(&b); return mach_absolute_time() * 1e-9 * b.numer / b.denom; }
 
 // ---- Fonts ----
-#define FACES 256
+#define FACES 4096
 static CTFontRef faces[FACES];           // each at 1000 units to the em
 static NSMutableArray<NSString *> *face_names;
 
@@ -21,9 +21,16 @@ static int css_weight(double w) {        // Core Text's weights, as the browser 
   int best = 3; for (int i = 0; i < 9; i++) if (fabs(at[i] - w) < fabs(at[best] - w)) best = i;
   return (best + 1) * 100;
 }
+// Whether a font has small capitals by Apple's own table of features.
+static BOOL has_capitals(CTFontRef font) {
+  for (NSDictionary *f in (NSArray *)CFBridgingRelease(CTFontCopyFeatures(font))) if ([f[(id)kCTFontFeatureTypeIdentifierKey] intValue] == kLetterCaseType)
+    for (NSDictionary *s in f[(id)kCTFontFeatureTypeSelectorsKey]) if ([s[(id)kCTFontFeatureSelectorIdentifierKey] intValue] == kSmallCapsSelector) return YES;
+  return NO;
+}
 // The member of a family nearest to a CSS weight, by the CSS rules.
-static int face(NSString *family, int weight, int italic) {
-  NSString *key = [NSString stringWithFormat:@"%@/%d/%d", family, weight, italic];
+// caps: 1 small capitals, 2 and for the large ones too. -1: no such family; -2: it has no small capitals.
+static int face(NSString *family, int weight, int italic, int caps) {
+  NSString *key = [NSString stringWithFormat:@"%@/%d/%d/%d", family, weight, italic, caps];
   if (!face_names) face_names = [NSMutableArray new];
   NSUInteger known = [face_names indexOfObject:key]; if (known != NSNotFound) return (int)known;
   CTFontDescriptorRef want = CTFontDescriptorCreateWithAttributes((CFDictionaryRef)@{(id)kCTFontFamilyNameAttribute: family});
@@ -32,14 +39,29 @@ static int face(NSString *family, int weight, int italic) {
   for (id one in all) {
     NSDictionary *t = CFBridgingRelease(CTFontDescriptorCopyAttribute((__bridge CTFontDescriptorRef)one, kCTFontTraitsAttribute));
     uint32_t signs = [t[(id)kCTFontSymbolicTrait] unsignedIntValue]; int w = css_weight([t[(id)kCTFontWeightTrait] doubleValue]);
-    if ((signs & kCTFontTraitCondensed) || (signs & kCTFontTraitExpanded)) continue;
-    double off = abs(w - weight);
+    double off = abs(w - weight); if (signs & (kCTFontTraitCondensed | kCTFontTraitExpanded)) off += 5e4;
     if (weight > 500 && w < weight) off += 1000; if (weight < 400 && w > weight) off += 1000; if (weight >= 400 && weight <= 500 && (w < weight ? 1 : w > 500)) off += w < weight ? 1000 : 2000;
     if (!!(signs & kCTFontTraitItalic) != !!italic) off += 1e5;
     if (off < least) { least = off; best = (__bridge CTFontDescriptorRef)one; }
   }
-  if (!best || face_names.count >= FACES) return -1;
-  faces[face_names.count] = CTFontCreateWithFontDescriptor(best, 1000, NULL); [face_names addObject:key];
+  if (face_names.count >= FACES) return -1;
+  CTFontRef made = best ? CTFontCreateWithFontDescriptor(best, 1000, NULL) : CTFontCreateWithName((CFStringRef)family, 1000, NULL);
+  if (!best) for (NSString *name in @[CFBridgingRelease(CTFontCopyPostScriptName(made)), CFBridgingRelease(CTFontCopyFullName(made))]) if (![name caseInsensitiveCompare:family]) goto found;   // one font by its own name
+  if (!best) { CFRelease(made); return -1; }
+found:
+  if (caps) {
+    // By the features the font has: OpenType's, or Apple's own, which make only small letters small capitals.
+    __attribute__((objc_precise_lifetime)) NSData *table = CFBridgingRelease(CTFontCopyTable(made, kCTFontTableGSUB, kCTFontTableOptionNoOptions));
+    __attribute__((objc_precise_lifetime)) NSData *own = CFBridgingRelease(CTFontCopyTable(made, kCTFontTableMorx, kCTFontTableOptionNoOptions));
+    NSMutableArray *on = [NSMutableArray new];
+    if (own && !table) { if (caps != 1 || !has_capitals(made)) { CFRelease(made); return -2; } [on addObject:@{(id)kCTFontFeatureTypeIdentifierKey: @(kLetterCaseType), (id)kCTFontFeatureSelectorIdentifierKey: @(kSmallCapsSelector)}]; }
+    else for (NSString *tag in caps == 2 ? @[@"smcp", @"c2sc"] : @[@"smcp"]) {
+      if (!table || [table rangeOfData:[tag dataUsingEncoding:NSASCIIStringEncoding] options:0 range:NSMakeRange(0, table.length)].location == NSNotFound) { CFRelease(made); return -2; }
+      [on addObject:@{(id)kCTFontOpenTypeFeatureTag: tag, (id)kCTFontOpenTypeFeatureValue: @1}];
+    }
+    CTFontDescriptorRef more = CTFontDescriptorCreateWithAttributes((CFDictionaryRef)@{(id)kCTFontFeatureSettingsAttribute: on}); CTFontRef small = CTFontCreateCopyWithAttributes(made, 1000, NULL, more); CFRelease(more); CFRelease(made); made = small;
+  }
+  faces[face_names.count] = made; [face_names addObject:key];
   return (int)face_names.count - 1;
 }
 // How far the top of the em lies above the baseline, as Blink has it (simple_font_data.cc): in proportion to OS/2's typographic ascent and descent.
@@ -51,30 +73,54 @@ static double em_ascent(CTFontRef font, double size) {
 // Blink keeps the way from letter to letter in 65536ths of a pixel: the letter's own width, from single precision and cut off, and what
 // kerning adds, rounded.
 static double onward(double own, double way) { return (trunc((double)(float)own * 65536) + round((way - own) * 65536)) / 65536; }
-// Width, ascent, descent, ink to the left, right, up and down, the em's top, then each letter and its place.
+// The number of a font that macOS chose for a letter the asked one lacks. -3: its letters are pictures.
+static int stand_in(CTFontRef used) {
+  NSString *key = [@"=" stringByAppendingString:CFBridgingRelease(CTFontCopyPostScriptName(used))]; NSUInteger known = [face_names indexOfObject:key]; if (known != NSNotFound) return (int)known;
+  if (CTFontGetSymbolicTraits(used) & kCTFontTraitColorGlyphs) return -3; if (face_names.count >= FACES) return -1;
+  faces[face_names.count] = CTFontCreateCopyWithAttributes(used, 1000, NULL, NULL); [face_names addObject:key]; return (int)face_names.count - 1;
+}
+// Width, ascent, descent, ink to the left, right, up and down, the em's top, then a piece for each font: its number, size, and each letter with its place, right and down.
 // Like Blink, word by word: nothing is kerned with a space. The ink is that of the outlines (skia_text_metrics.cc).
-static NSArray *shape(int f, double size, NSString *s, double gap) {
+// list: the fonts to look for each letter in; what is in none macOS finds. word: what every space gets besides; how: 1 without kerning, 2 not word by word, 4 without joined letters, 8 from right to left.
+static NSArray *shape(NSArray *list, double size, NSString *s, double gap, double word, int how) {
+  int f = [list[0] intValue];
+  BOOL loose = how & 1, whole = how & 2, apart = how & 4 || gap, left = how & 8;
+  // What is written from right to left is laid out as a line, not word by word.
+  static NSCharacterSet *leftward; if (!leftward) { NSMutableCharacterSet *all = [NSMutableCharacterSet characterSetWithRange:NSMakeRange(0x590, 0x370)]; [all addCharactersInRange:NSMakeRange(0xfb1d, 0x1e3)]; [all addCharactersInRange:NSMakeRange(0xfe70, 0x8f)]; leftward = all; }
+  if ([s rangeOfCharacterFromSet:leftward].location != NSNotFound) whole = YES; else left = NO;
   CTFontRef font = CTFontCreateCopyWithAttributes(faces[f], size, NULL, NULL); NSString *asked = CFBridgingRelease(CTFontCopyPostScriptName(font)), *family = CFBridgingRelease(CTFontCopyFamilyName(font));
   double up = round(CTFontGetAscent(font)), down = round(CTFontGetDescent(font)), wide = 0;
   if ([@[@"Times", @"Helvetica", @"Courier"] containsObject:family]) up += floor((up + down) * .15 + .5);   // as Blink does, to match other systems' fonts
-  NSMutableArray *out = [NSMutableArray arrayWithObjects:@0, @(up), @(down), @0, @0, @0, @0, @(em_ascent(font, size)), nil]; CGRect ink = CGRectNull;
+  NSMutableArray *out = [NSMutableArray arrayWithObjects:@0, @(up), @(down), @0, @0, @0, @0, @(em_ascent(font, size)), nil]; CGRect ink = CGRectNull; NSMutableArray *piece = nil;
+  BOOL heavy = CTFontGetSymbolicTraits(font) & kCTFontTraitBold;
+  NSMutableDictionary *way = [@{(id)kCTFontAttributeName: (__bridge id)font, (id)kCTLigatureAttributeName: @(!apart)} mutableCopy]; if (loose) way[(id)kCTKernAttributeName] = @0;
+  if (whole) { CTWritingDirection to = left ? kCTWritingDirectionRightToLeft : kCTWritingDirectionLeftToRight; CTParagraphStyleSetting set = {kCTParagraphStyleSpecifierBaseWritingDirection, sizeof to, &to}; way[(id)kCTParagraphStyleAttributeName] = CFBridgingRelease(CTParagraphStyleCreate(&set, 1)); }
   for (NSUInteger from = 0, to; from < s.length; from = to) {
-    to = from + 1; if ([s characterAtIndex:from] != ' ') while (to < s.length && [s characterAtIndex:to] != ' ') to++;
-    NSAttributedString *a = [[NSAttributedString alloc] initWithString:[s substringWithRange:NSMakeRange(from, to - from)] attributes:@{(id)kCTFontAttributeName: (__bridge id)font, (id)kCTLigatureAttributeName: @(!gap)}];
-    CTLineRef line = CTLineCreateWithAttributedString((CFAttributedStringRef)a); double x = wide, before = 0, own = 0; BOOL last = NO;
+    to = whole ? s.length : from + 1; if (!whole && [s characterAtIndex:from] != ' ') while (to < s.length && [s characterAtIndex:to] != ' ') to++;
+    NSMutableAttributedString *a = [[NSMutableAttributedString alloc] initWithString:[s substringWithRange:NSMakeRange(from, to - from)] attributes:way];
+    BOOL thin = NO; for (NSUInteger i = from, n; i < to; i += n) {
+      NSRange one = [s rangeOfComposedCharacterSequenceAtIndex:i]; n = one.length; UniChar c[2] = {[s characterAtIndex:i], n > 1 ? [s characterAtIndex:i + 1] : 0}; CGGlyph g[2]; CFIndex wide = CFStringIsSurrogateHighCharacter(c[0]) ? 2 : 1; if (CTFontGetGlyphsForCharacters(font, c, g, wide)) continue;
+      CTFontRef other = NULL; for (NSUInteger k = 1; !other && k < list.count; k++) if (CTFontGetGlyphsForCharacters(faces[[list[k] intValue]], c, g, wide)) other = CTFontCreateCopyWithAttributes(faces[[list[k] intValue]], size, NULL, NULL);
+      // What macOS finds is a regular one: beside bold letters its family's bold is taken, if that has the letter.
+      if (!other) { other = CTFontCreateForString(font, (CFStringRef)s, CFRangeMake(i, n)); if (heavy && !(CTFontGetSymbolicTraits(other) & kCTFontTraitBold)) { CTFontRef bold = CTFontCreateCopyWithSymbolicTraits(other, size, NULL, kCTFontTraitBold, kCTFontTraitBold); if (bold && CTFontGetGlyphsForCharacters(bold, c, g, wide)) { CFRelease(other); other = bold; } else { if (bold) CFRelease(bold); thin = YES; } } }
+      [a addAttribute:(id)kCTFontAttributeName value:(__bridge id)other range:NSMakeRange(i - from, n)]; CFRelease(other);
+    }
+    if (thin) { CFRelease(font); return @[@(-4)]; }
+    CTLineRef line = CTLineCreateWithAttributedString((CFAttributedStringRef)a); double x = wide, before = 0, own = 0, more = 0; BOOL last = NO;   // more: what comes after the letter before
     for (id r in (__bridge NSArray *)CTLineGetGlyphRuns(line)) {
       CTRunRef run = (__bridge CTRunRef)r; CFIndex n = CTRunGetGlyphCount(run); CGGlyph g[n]; CGPoint p[n];
-      // Without joined letters Core Text hands back a font of its own, so fonts are told apart by name.
-      if (![(__bridge_transfer NSString *)CTFontCopyPostScriptName(CFDictionaryGetValue(CTRunGetAttributes(run), kCTFontAttributeName)) isEqual:asked]) wrong([NSString stringWithFormat:@"a letter of \"%@\" is not in the font", s]);
-      CGSize step[n]; CTRunGetGlyphs(run, CFRangeMake(0, 0), g); CTRunGetPositions(run, CFRangeMake(0, 0), p); CTFontGetAdvancesForGlyphs(font, kCTFontOrientationHorizontal, g, step, n);
+      // Without joined letters Core Text hands back a font of its own, so fonts are told apart by name. Another one has the letters this one lacks.
+      CTFontRef used = CFDictionaryGetValue(CTRunGetAttributes(run), kCTFontAttributeName); int by = f; if (![(__bridge_transfer NSString *)CTFontCopyPostScriptName(used) isEqual:asked]) by = stand_in(used); if (by < 0) { CFRelease(line); CFRelease(font); return @[@(by)]; }
+      if (!piece || [piece[0] intValue] != by) [out addObject:piece = [NSMutableArray arrayWithObjects:@(by), @(size), nil]];
+      CGSize step[n]; CFIndex of[n]; CTRunGetStringIndices(run, CFRangeMake(0, 0), of); CTRunGetGlyphs(run, CFRangeMake(0, 0), g); CTRunGetPositions(run, CFRangeMake(0, 0), p); CTFontGetAdvancesForGlyphs(used, kCTFontOrientationHorizontal, g, step, n);
       for (CFIndex i = 0; i < n; i++) {
-        if (i || last) x += onward(own, p[i].x - before) + gap;
-        before = p[i].x; own = step[i].width; last = YES; [out addObject:@(g[i])]; [out addObject:@(x)];
-        CGPathRef path = CTFontCreatePathForGlyph(font, g[i], NULL); if (!path) continue;
+        if (i || last) x += onward(own, p[i].x - before) + more;
+        more = gap + (from + of[i] && [s characterAtIndex:from + of[i]] == ' ' ? word : 0); before = p[i].x; own = step[i].width; last = YES; [piece addObject:@(g[i])]; [piece addObject:@(x)]; [piece addObject:@(-p[i].y)];
+        CGPathRef path = CTFontCreatePathForGlyph(used, g[i], NULL); if (!path) continue;
         CGRect b = CGPathGetBoundingBox(path); CGPathRelease(path); if (!CGRectIsEmpty(b)) ink = CGRectUnion(ink, CGRectOffset(b, x, p[i].y));
       }
     }
-    wide = x + onward(own, CTLineGetTypographicBounds(line, NULL, NULL, NULL) - before) + (last ? gap : 0); CFRelease(line);
+    wide = x + onward(own, CTLineGetTypographicBounds(line, NULL, NULL, NULL) - before) + more; CFRelease(line);
   }
   out[0] = @(wide);
   if (!CGRectIsNull(ink)) { out[3] = @(CGRectGetMinX(ink)); out[4] = @(CGRectGetMaxX(ink)); out[5] = @(CGRectGetMaxY(ink)); out[6] = @(-CGRectGetMinY(ink)); }
@@ -102,9 +148,13 @@ static JSValueRef submit(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t
   JSObjectRef o = (JSObjectRef)v[0]; const float *list = (float *)((char *)JSObjectGetTypedArrayBytesPtr(c, o, NULL) + JSObjectGetTypedArrayByteOffset(c, o, NULL));
   if (kinora_submit(list, JSObjectGetTypedArrayLength(c, o, NULL)) && !fault) fault = @"the engine could not draw this"; return JSValueMakeUndefined(c);
 }
+int kinora_hit(const float *list, size_t n, float x, float y);
+static uint8_t *bytes_of(JSContextRef c, JSValueRef v, size_t *n) { JSObjectRef o = (JSObjectRef)v; *n = JSObjectGetTypedArrayByteLength(c, o, NULL); return (uint8_t *)JSObjectGetTypedArrayBytesPtr(c, o, NULL) + JSObjectGetTypedArrayByteOffset(c, o, NULL); }
+static JSValueRef hit(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) {
+  size_t room; uint8_t *list = bytes_of(c, v[0], &room); return JSValueMakeBoolean(c, kinora_hit((float *)list, room / 4, JSValueToNumber(c, v[1], NULL), JSValueToNumber(c, v[2], NULL)));
+}
 // A part of a canvas as bytes: read(canvas, x, y, w, h, into, plain) and write(canvas, x, y, w, h, from, where in it, bytes a row, plain).
 // Red, green, blue, alpha. plain: not multiplied by alpha, which the canvas's own always are. Beside the canvas there is nothing.
-static uint8_t *bytes_of(JSContextRef c, JSValueRef v, size_t *n) { JSObjectRef o = (JSObjectRef)v; *n = JSObjectGetTypedArrayByteLength(c, o, NULL); return (uint8_t *)JSObjectGetTypedArrayBytesPtr(c, o, NULL) + JSObjectGetTypedArrayByteOffset(c, o, NULL); }
 static JSValueRef read_part(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) {
   int a[5]; for (int i = 0; i < 5; i++) a[i] = JSValueToNumber(c, v[i], NULL); size_t room; uint8_t *out = bytes_of(c, v[5], &room);
   if (room >= (size_t)a[3] * a[4] * 4) mac_read(a[0], a[1], a[2], a[3], a[4], out, JSValueToBoolean(c, v[6])); return JSValueMakeUndefined(c);
@@ -122,9 +172,11 @@ int mac_page(const uint8_t *dir, size_t dn, const uint8_t *stage_js, size_t sn, 
   about[0] = [s[@"width"] floatValue]; about[1] = [s[@"height"] floatValue]; about[2] = fps; about[3] = frames;
   page = [JSContext new]; page.exceptionHandler = ^(JSContext *c, JSValue *e) { fault = [NSString stringWithFormat:@"%@ (line %@:%@, %@)", e, e[@"line"], e[@"column"], e[@"stack"]]; };
   JSValue *native = [JSValue valueWithNewObjectInContext:page]; page[@"native"] = native;
-  native[@"face"] = ^(NSString *family, int weight, int italic) { return face(family, weight, italic); };
-  native[@"shape"] = ^(int f, double size, NSString *t, double gap) { return shape(f, size, t, gap); };
+  native[@"face"] = ^(NSString *family, int weight, int italic, int caps) { return face(family, weight, italic, caps); };
+  native[@"box"] = ^(int f, double size, int glyph) { CGGlyph g = glyph; CGRect b; CTFontGetBoundingRectsForGlyphs(faces[f], kCTFontOrientationHorizontal, &g, &b, 1); double k = size / CTFontGetSize(faces[f]); return @[@(b.origin.x * k), @(-CGRectGetMaxY(b) * k), @(b.size.width * k), @(b.size.height * k)]; };
+  native[@"shape"] = ^(NSArray *f, double size, NSString *t, double gap, double word, int how) { return shape(f, size, t, gap, word, how); };
   native[@"submit"] = [JSValue valueWithJSValueRef:JSObjectMakeFunctionWithCallback(page.JSGlobalContextRef, NULL, submit) inContext:page]; gl_page(native);
+  native[@"hit"] = [JSValue valueWithJSValueRef:JSObjectMakeFunctionWithCallback(page.JSGlobalContextRef, NULL, hit) inContext:page];
   native[@"read"] = [JSValue valueWithJSValueRef:JSObjectMakeFunctionWithCallback(page.JSGlobalContextRef, NULL, read_part) inContext:page]; native[@"write"] = [JSValue valueWithJSValueRef:JSObjectMakeFunctionWithCallback(page.JSGlobalContextRef, NULL, write_part) inContext:page];
   [page evaluateScript:text(canvas_js, cn)]; if (fault) return wrong(fault);
   NSString *json = [[NSString alloc] initWithData:[NSJSONSerialization dataWithJSONObject:clip options:0 error:nil] encoding:NSUTF8StringEncoding];
@@ -152,8 +204,8 @@ int mac_draw(double time, uint32_t *shown) { @autoreleasepool {
 // ---- The graphics chip ----
 #define ALIVE 8
 enum { SHEET_W = 4096, SHEET_H = 16384, LETTERS = 4096 };
-typedef struct { uint32_t canvas, width, height, clear, first, count; int32_t source; uint32_t sampled; } Pass;
-static id<MTLCommandQueue> queue; static id<MTLRenderPipelineState> edge_way, shape_way, four_way, split_way, mean_way; static id<MTLComputePipelineState> plane_way;
+typedef struct { uint32_t canvas, width, height, clear, first, count; int32_t source; uint32_t sampled; int32_t x, y; } Pass;   // clear: 2 for a filter
+static id<MTLCommandQueue> queue; static id<MTLRenderPipelineState> edge_way, shape_way, four_way, split_way, mean_way, filter_way; static id<MTLComputePipelineState> plane_way;
 static id<MTLTexture> sheet, letters; static NSMutableDictionary<NSNumber *, id<MTLTexture>> *canvases;
 static id<MTLBuffer> kept[ALIVE]; static size_t kept_n; static int turn; static dispatch_semaphore_t room; static double gpu_time, wait_time; static _Atomic int failed;
 static id<MTLCommandBuffer> work;   // what is drawn and not yet sent off
@@ -171,6 +223,8 @@ int mac_gpu(const uint8_t *source, size_t n) { @autoreleasepool {
   d = [MTLRenderPipelineDescriptor new]; d.vertexFunction = [lib newFunctionWithName:@"shape_vertex"]; d.fragmentFunction = [lib newFunctionWithName:@"shape_fragment"];
   d.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;
   shape_way = [gpu newRenderPipelineStateWithDescriptor:d error:&e]; if (!shape_way) return wrong(e.localizedDescription);
+  d.vertexFunction = [lib newFunctionWithName:@"all_vertex"]; d.fragmentFunction = [lib newFunctionWithName:@"filter_fragment"]; filter_way = [gpu newRenderPipelineStateWithDescriptor:d error:&e]; if (!filter_way) return wrong(e.localizedDescription);
+  d.vertexFunction = [lib newFunctionWithName:@"shape_vertex"];
   for (int k = 0; k < 5; k++) d.colorAttachments[k].pixelFormat = MTLPixelFormatBGRA8Unorm;
   id<MTLRenderPipelineState> __strong *ways[] = {&four_way, &split_way, &mean_way}; NSString *names[] = {@"shape_fragment_four", @"split_fragment", @"mean_fragment"};
   for (int i = 0; i < 3; i++) {
@@ -189,7 +243,7 @@ int mac_gpu(const uint8_t *source, size_t n) { @autoreleasepool {
 // (SkTMaskGamma_build_correcting_lut in SkMaskGamma.cpp, BSD, see NOTICES).
 static double to_linear(double v) { return v <= .04045 ? v / 12.92 : pow((v + .055) / 1.055, 2.4); }
 static double from_linear(double v) { return v <= .0031308 ? v * 12.92 : 1.055 * pow(v, 1 / 2.4) - .055; }
-static const uint8_t *thickness(uint32_t light) {
+const uint8_t *mac_thickness(uint32_t light) {
   static uint8_t tables[8][256]; static int made; if (made) return tables[light];
   for (int l = 0; l < 8; l++) { double ink = (l << 5 | l << 2 | l >> 1) / 255., ground = 1 - ink;
     for (int i = 0; i < 256; i++) { double a = i / 255.; tables[l][i] = lround(255 * (from_linear(to_linear(ink) * a + (1 - a) * to_linear(ground)) - ground) / (ink - ground)); } }
@@ -229,12 +283,12 @@ static int ink_of(int f, double size, float a, float b, float c, float d, uint32
 // A letter in the letter sheet, as thick as its colour's lightness asks. where: x y in the sheet, left, top, width, height.
 int mac_letter(int f, double size, float a, float b, float c, float d, uint32_t glyph, uint32_t light, float sub_x, float sub_y, int32_t *where, size_t wn) {
   int no = ink_of(f, size, a, b, c, d, glyph, sub_x, sub_y, where + 2), n = where[4] * where[5]; if (no || !n) return no;
-  const uint8_t *thick = thickness(light); for (int i = 0; i < n; i++) ink[i] = thick[ink[i]];
+  const uint8_t *thick = mac_thickness(light); for (int i = 0; i < n; i++) ink[i] = thick[ink[i]];
   return mac_keep(ink, where[4], where[5], where, wn);
 }
-// An upright letter's ink itself. where: left, top, width, height. Gives 1 if it is too large.
-int mac_ink(int f, double size, uint32_t glyph, uint8_t *out, size_t room, int32_t *where, size_t wn) {
-  int no = ink_of(f, size, 1, 0, 0, 1, glyph, 0, 0, where); if (!no) memcpy(out, ink, MIN(room, (size_t)where[2] * where[3])); return no;
+// A letter's ink itself. where: left, top, width, height. Gives 1 if it is too large.
+int mac_ink(int f, double size, float a, float b, float c, float d, uint32_t glyph, float sub_x, float sub_y, uint8_t *out, size_t room, int32_t *where, size_t wn) {
+  int no = ink_of(f, size, a, b, c, d, glyph, sub_x, sub_y, where); if (!no) memcpy(out, ink, MIN(room, (size_t)where[2] * where[3])); return no;
 }
 
 // ---- The video ----
@@ -306,13 +360,18 @@ int mac_submit(const float *edges, size_t en, const float *shapes, size_t sn, co
   const Pass *p = (const Pass *)passes; size_t n = pn * 4 / sizeof(Pass);
   for (size_t i = 0; i < n;) {
     if (!p[i].clear && !p[i].count) { i++; continue; }
-    size_t end = i, k; int sampled = 0; do sampled |= p[end++].sampled; while (end < n && p[end].canvas == p[i].canvas && !p[end].clear);
+    if (p[i].clear == 2) {
+      MTLRenderPassDescriptor *d = [MTLRenderPassDescriptor new]; d.colorAttachments[0].texture = canvas(p[i].canvas, p[i].width, p[i].height); d.colorAttachments[0].loadAction = MTLLoadActionDontCare; d.colorAttachments[0].storeAction = MTLStoreActionStore;
+      id<MTLRenderCommandEncoder> r = [work renderCommandEncoderWithDescriptor:d]; [r setRenderPipelineState:filter_way]; [r setFragmentBuffer:pb offset:pf + p[i].first * 4 atIndex:0]; [r setFragmentTexture:canvases[@(p[i].source)] atIndex:0]; [r drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3]; [r endEncoding];
+      i++; continue;
+    }
+    size_t end = i, k; int sampled = 0; do sampled |= p[end++].sampled; while (end < n && p[end].canvas == p[i].canvas && !p[end].clear && p[end].x == p[i].x && p[end].y == p[i].y);
     id<MTLTexture> to = canvas(p[i].canvas, p[i].width, p[i].height); MTLRenderPassDescriptor *d = [MTLRenderPassDescriptor new];
     MTLRenderPassColorAttachmentDescriptor *c = d.colorAttachments[sampled ? 4 : 0]; c.texture = to; c.storeAction = MTLStoreActionStore; c.loadAction = p[i].clear ? MTLLoadActionClear : MTLLoadActionLoad; c.clearColor = MTLClearColorMake(0, 0, 0, 0);
     if (sampled) for (k = 0; k < 4; k++) { c = d.colorAttachments[k]; c.texture = four(to.width, to.height)[k]; c.storeAction = MTLStoreActionDontCare; c.loadAction = p[i].clear ? MTLLoadActionClear : MTLLoadActionDontCare; c.clearColor = MTLClearColorMake(0, 0, 0, 0); }
-    id<MTLRenderCommandEncoder> r = [work renderCommandEncoderWithDescriptor:d]; float size[2] = {to.width, to.height};
+    id<MTLRenderCommandEncoder> r = [work renderCommandEncoderWithDescriptor:d]; float size[4] = {to.width, to.height, p[i].x, p[i].y};
     if (sampled && !p[i].clear) { [r setRenderPipelineState:split_way]; [r drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3]; }
-    [r setRenderPipelineState:sampled ? four_way : shape_way]; [r setVertexBuffer:sb offset:sf atIndex:0]; [r setVertexBytes:size length:8 atIndex:1]; [r setFragmentBuffer:sb offset:sf atIndex:0]; [r setFragmentBuffer:pb offset:pf atIndex:1]; [r setFragmentTexture:sheet atIndex:0]; [r setFragmentTexture:letters atIndex:1];
+    [r setRenderPipelineState:sampled ? four_way : shape_way]; [r setVertexBuffer:sb offset:sf atIndex:0]; [r setVertexBytes:size length:16 atIndex:1]; [r setFragmentBytes:size length:16 atIndex:2]; [r setFragmentBuffer:sb offset:sf atIndex:0]; [r setFragmentBuffer:pb offset:pf atIndex:1]; [r setFragmentTexture:sheet atIndex:0]; [r setFragmentTexture:letters atIndex:1];
     for (k = i; k < end; k++) { if (p[k].source >= 0) [r setFragmentTexture:canvases[@(p[k].source)] atIndex:2]; if (p[k].count) [r drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4 instanceCount:p[k].count baseInstance:p[k].first]; }
     if (sampled) { [r setRenderPipelineState:mean_way]; [r drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3]; }
     [r endEncoding]; i = end;

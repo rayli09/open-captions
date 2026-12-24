@@ -1,6 +1,6 @@
 //! What src/mac.m offers. Where something can go wrong it has already said so on stderr.
 
-use crate::field::{PAD, field};
+use crate::{blur::blur, cover, field::{PAD, field}};
 use std::ptr::from_mut;
 
 unsafe extern "C" {
@@ -9,8 +9,9 @@ unsafe extern "C" {
     fn mac_draw(time: f64, canvas: *mut u32) -> i32;
     fn mac_outline(face: i32, glyph: u32, out: *mut f32, room: usize) -> i64;
     fn mac_letter(face: i32, size: f64, a: f32, b: f32, c: f32, d: f32, glyph: u32, light: u32, sub_x: f32, sub_y: f32, place: *mut i32, n: usize) -> i32;
-    fn mac_ink(face: i32, size: f64, glyph: u32, out: *mut u8, room: usize, place: *mut i32, n: usize) -> i32;
+    fn mac_ink(face: i32, size: f64, a: f32, b: f32, c: f32, d: f32, glyph: u32, sub_x: f32, sub_y: f32, out: *mut u8, room: usize, place: *mut i32, n: usize) -> i32;
     fn mac_keep(bytes: *const u8, w: i32, h: i32, place: *mut i32, n: usize) -> i32;
+    fn mac_thickness(light: u32) -> *const u8;
     fn mac_new_letters();
     fn mac_video(path: *const u8, n: usize, w: u32, h: u32, fps: f64) -> i32;
     fn mac_submit(edges: *const f32, en: usize, shapes: *const f32, sn: usize, passes: *const u32, pn: usize, paints: *const f32, an: usize, used: u32) -> i32;
@@ -64,8 +65,18 @@ pub enum Letter {
     SheetFull,
 }
 
-/// Puts one letter in the letter sheet.
-pub fn letter(face: i32, size: f32, m: [f32; 4], glyph: u32, light: u32, sub: [f32; 2]) -> Result<Letter, Failed> {
+/// Puts one letter in the letter sheet. soft: the sigma it is blurred with, for a shadow.
+pub fn letter(face: i32, size: f32, m: [f32; 4], glyph: u32, light: u32, sub: [f32; 2], soft: f32) -> Result<Letter, Failed> {
+    if soft > 0. {
+        let mut ink = vec![0; 1 << 17];
+        let mut at = [0; 4];
+        if check(unsafe { mac_ink(face, f64::from(size), m[0], m[1], m[2], m[3], glyph, sub[0], sub[1], ink.as_mut_ptr(), ink.len(), at.as_mut_ptr(), at.len()) })? != 0 { return Ok(Letter::TooLarge); }
+        let [left, top, w, h] = at;
+        if w == 0 { return Ok(Letter::At([0; 6])); }
+        let (bytes, more) = blur(&ink[..(w * h) as usize], w as usize, h as usize, f64::from(soft));
+        let more = more as i32;
+        return keep(&bytes, left - more, top - more, w + 2 * more, h + 2 * more);
+    }
     let mut at = [0; 6];
     let said = check(unsafe { mac_letter(face, f64::from(size), m[0], m[1], m[2], m[3], glyph, light, sub[0], sub[1], at.as_mut_ptr(), at.len()) })?;
     Ok(match said { 0 => Letter::At(at), 1 => Letter::TooLarge, _ => Letter::SheetFull })
@@ -74,15 +85,37 @@ pub fn letter(face: i32, size: f32, m: [f32; 4], glyph: u32, light: u32, sub: [f
 /// Puts an upright letter's distance field in the letter sheet, left and top being where the field begins.
 pub fn far_letter(face: i32, size: f32, glyph: u32) -> Result<Letter, Failed> {
     let (mut ink, mut at) = (vec![0; 1 << 17], [0; 4]);
-    if check(unsafe { mac_ink(face, f64::from(size), glyph, ink.as_mut_ptr(), ink.len(), at.as_mut_ptr(), at.len()) })? != 0 { return Ok(Letter::TooLarge); }
+    if check(unsafe { mac_ink(face, f64::from(size), 1., 0., 0., 1., glyph, 0., 0., ink.as_mut_ptr(), ink.len(), at.as_mut_ptr(), at.len()) })? != 0 { return Ok(Letter::TooLarge); }
     let ([left, top, w, h], pad) = (at, PAD as i32);
     if w == 0 { return Ok(Letter::At([0; 6])); }
     let (wide, high) = (w + 2 * pad, h + 2 * pad);
     if wide > 256 || high > 256 { return Ok(Letter::TooLarge); }
     let bytes = field(&ink[..(w * h) as usize], w as usize, h as usize);
+    keep(&bytes, left - pad, top - pad, wide, high)
+}
+
+/// Puts a letter drawn as an outline in the letter sheet: a path in pixels a quarter as wide, or without `light` in whole ones,
+/// and then as a distance field.
+pub fn outlined_letter(verbs: &[f32], light: Option<u32>) -> Result<Letter, Failed> {
+    let (pad, (ink, [left, top, w, h])) = match light {
+        Some(light) => {
+            let (mut ink, at) = cover::letter(verbs);
+            let thick = unsafe { std::slice::from_raw_parts(mac_thickness(light), 256) };
+            for v in &mut ink { *v = thick[*v as usize]; }
+            (0, (ink, at))
+        }
+        None => (PAD as i32, cover::cover(verbs)),
+    };
+    if w == 0 { return Ok(Letter::At([0; 6])); }
+    if w + 2 * pad > 256 || h + 2 * pad > 256 { return Ok(Letter::TooLarge); }
+    if pad == 0 { return keep(&ink, left, top, w, h); }
+    keep(&field(&ink, w as usize, h as usize), left - pad, top - pad, w + 2 * pad, h + 2 * pad)
+}
+
+fn keep(bytes: &[u8], left: i32, top: i32, wide: i32, high: i32) -> Result<Letter, Failed> {
     let mut place = [0; 2];
     let said = check(unsafe { mac_keep(bytes.as_ptr(), wide, high, place.as_mut_ptr(), 2) })?;
-    Ok(if said == 0 { Letter::At([place[0], place[1], left - pad, top - pad, wide, high]) } else { Letter::SheetFull })
+    Ok(if said == 0 { Letter::At([place[0], place[1], left, top, wide, high]) } else { Letter::SheetFull })
 }
 
 /// Empties the letter sheet.

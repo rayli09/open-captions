@@ -1,7 +1,7 @@
 //! Turns the list of numbers canvas.js writes for a frame into what the graphics chip draws:
 //! edges that fill masks, shapes that read them, and passes that say which canvas each goes to.
 
-use crate::{mac::{self, Letter}, path::{Cut, Matrix, Pen, Step, corner, steps, stroke, walk}, stroke::strips};
+use crate::{dash::dashes, outline::outline, mac::{self, Letter}, path::{moved, Cut, Matrix, Pen, Step, corner, steps, stroke, walk}, stroke::strips};
 use std::{collections::HashMap, rc::Rc};
 
 const SHEET_W: f32 = 4096.;
@@ -94,22 +94,37 @@ fn trace(out: &mut Vec<f32>, verbs: &[f32], m: Matrix, k: &Mask) {
     line(out, at, start, k);
 }
 
+/// Whether a point lies on the line that a pen draws along a path. As in Skia the line is drawn in the page's units.
+pub fn hit(list: &[f32], (x, y): (f32, f32)) -> bool {
+    let (pen, verbs) = pen(list);
+    let m = pen.m;
+    if m.a * m.d == m.b * m.c { return false; }
+    // As large as they show, for the outline is only as close as a quarter of its unit.
+    let k = m.most();
+    let (back, dashed) = ({ let b = m.back(); Matrix { a: b.a * k, b: b.b * k, c: b.c * k, d: b.d * k, ..b } }, pen.dashes.iter().map(|d| d * k).collect::<Vec<_>>());
+    let ((x, y), verbs, pen) = (back.on(x, y), moved(verbs, back), Pen { m: Matrix::STILL, width: pen.width * k, offset: pen.offset * k, dashes: &dashed, ..pen });
+    let line = outline(&if pen.dashes.is_empty() { verbs } else { dashes(&verbs, &pen) }, &pen);
+    // Its curves are cut within a 256th of a pixel.
+    const FINE: f32 = 16.;
+    let (x, y) = (x * FINE, y * FINE);
+    let (mut at, mut start, mut turns) = ((0f32, 0f32), (0f32, 0f32), 0);
+    let mut side = |a: (f32, f32), b: (f32, f32)| if (a.1 <= y) != (b.1 <= y) {
+        let beside = (b.0 - a.0) * (y - a.1) - (x - a.0) * (b.1 - a.1);
+        if b.1 > a.1 && beside > 0. { turns += 1; } else if b.1 < a.1 && beside < 0. { turns -= 1; }
+    };
+    walk(&line, Matrix { a: FINE, d: FINE, ..Matrix::STILL }, Cut::Fine(0.), |step| match step {
+        Step::Move(p) => { side(at, start); (at, start) = (p, p); }
+        Step::Line { to, .. } => { side(at, to); at = to; }
+        Step::Close => { side(at, start); at = start; }
+    });
+    side(at, start);
+    turns != 0
+}
+
 /// Reads a pen, and gives what comes after it: width, cap, join, miter limit, dash offset, matrix, how many dashes, dashes.
 fn pen(n: &[f32]) -> (Pen<'_>, &[f32]) {
     let (dashes, rest) = n[10..].split_at(n[9] as usize);
     (Pen { width: n[0], cap: n[1] as u32, join: n[2] as u32, miter: n[3], offset: n[4], dashes, m: Matrix { a: n[5], b: n[6], c: n[7], d: n[8], ..Matrix::STILL } }, rest)
-}
-
-/// The same path under a matrix.
-fn moved(verbs: &[f32], m: Matrix) -> Vec<f32> {
-    let mut out = Vec::with_capacity(verbs.len());
-    for (verb, points) in steps(verbs) {
-        out.push(verb as f32);
-        let (pairs, weight) = points.as_chunks::<2>();
-        for p in pairs { let (x, y) = m.on(p[0], p[1]); out.extend([x, y]); }
-        out.extend(weight);
-    }
-    out
 }
 
 /// How a thing is put down: colour, mixing, clip. The first HEAD numbers of whatever is drawn.
@@ -130,8 +145,6 @@ impl Style<'_> {
 #[derive(Clone, Copy)]
 enum Kind {
     Rectangle, Path, EvenOdd, Letter,
-    /// A letter drawn as an outline: thinned like other letters, by the lightness of its colour.
-    Outlined(u32),
     /// A letter from its distance field.
     Far,
     /// A circle or ellipse alone in its path.
@@ -143,7 +156,7 @@ enum Kind {
 }
 
 impl Kind {
-    fn number(self) -> u32 { match self { Self::Rectangle => 0, Self::Path => 1, Self::EvenOdd => 2, Self::Letter => 3, Self::Outlined(light) => 5 + light, Self::Far => 13, Self::Oval => 14, Self::Frame => 15, Self::Turn => 16 } }
+    fn number(self) -> u32 { match self { Self::Rectangle => 0, Self::Path => 1, Self::EvenOdd => 2, Self::Letter => 3, Self::Far => 13, Self::Oval => 14, Self::Frame => 15, Self::Turn => 16 } }
     fn fill(even_odd: bool) -> Self { if even_odd { Self::EvenOdd } else { Self::Path } }
 }
 
@@ -156,11 +169,16 @@ fn eighth(x: f32) -> u32 {
 /// A quarter of a pixel, counted as Skia does.
 fn quarter(x: f32) -> f32 { ((x - x.floor()) * 4.).floor() / 4. }
 
+/// The outline of a line, its dashes cut first.
+fn drawn(verbs: &[f32], pen: &Pen) -> Vec<f32> { if pen.dashes.is_empty() { stroke(verbs, pen) } else { stroke(&dashes(verbs, pen), pen) } }
+
 /// Letters of these sizes Chrome draws from distance fields made at one size (SubRunControl.cpp), larger ones as paths.
 const FAR: std::ops::Range<f32> = 162.0..256.;
 const FAR_MADE: f32 = 256.;
 
-type LetterKey = (i32, [u32; 5], u32, u32, u32);
+type LetterKey = (i32, [u32; 6], u32, u32, u32);
+/// An outlined letter: its face, how light or none for a distance field, then the letter, its size, turn and place, and the pen, as bits.
+type OutlinedKey = (i32, Option<u32>, Vec<u32>);
 
 #[derive(Default)]
 pub struct Engine {
@@ -177,11 +195,16 @@ pub struct Engine {
     shelf: (f32, f32),
     letters: HashMap<LetterKey, Option<[i32; 6]>>,
     far: HashMap<(i32, u32), Option<[i32; 6]>>,
+    outlined: HashMap<OutlinedKey, Option<[i32; 6]>>,
     outlines: HashMap<(i32, u32), Rc<[f32]>>,
     target: u32,
     canvas: Area,
     source: i32,
 }
+
+/// Numbers per pass: canvas, width, height, how it begins, first shape or where a filter's numbers are, how many shapes, picture read,
+/// whether anything in it is sampled, the canvas's first pixel.
+const PASS: usize = 10;
 
 impl Engine {
     /// Finds a place in the mask sheet, shelf by shelf.
@@ -212,7 +235,7 @@ impl Engine {
         if quad.is_empty() { return; }
         let paint = match style.0[15] as usize {
             0 => 0,
-            n => { let (at, source) = self.known[n - 1]; if source >= 0 && source != self.source { self.begin(0, 0, false, source); } at + 1 }
+            n => { let (at, source) = self.known[n - 1]; if source >= 0 && source != self.source { self.begin(0, self.shapes.len() / SHAPE, source); } at + 1 }
         };
         let (s, i, bits) = (style.0, image, f32::from_bits);
         // The canvas's own edge cuts nothing: a rectangle that runs past it is not a thinner one.
@@ -229,26 +252,19 @@ impl Engine {
         }
         self.shapes.extend(cuts);
         self.shapes.extend([bits(style.masks().count() as u32), bits(paint as u32), 0., 0.]);
-        let last = self.passes.len() - 3;
-        self.passes[last] += 1;
+        let last = self.passes.len() - PASS;
+        self.passes[last + 5] += 1;
         let sampled = style.0[9] > 0. || matches!(kind, Kind::Path | Kind::EvenOdd) && !style.is_exact();
-        self.passes[last + 2] |= u32::from(sampled);
+        self.passes[last + 7] |= u32::from(sampled);
     }
 
-    fn line(&mut self, style: Style, verbs: &[f32], pen: Pen) {
-        let outline = if style.is_exact() || !pen.dashes.is_empty() { stroke(verbs, &pen) } else { strips(verbs, &pen, (self.canvas.x1, self.canvas.y1)) };
+    fn line(&mut self, style: Style, verbs: &[f32], pen: &Pen) {
+        let outline = if style.is_exact() { drawn(verbs, pen) } else {
+            let cut;
+            let verbs = if pen.dashes.is_empty() { verbs } else { cut = dashes(verbs, pen); &cut };
+            strips(verbs, pen, (self.canvas.x1, self.canvas.y1))
+        };
         self.path(style, &outline, Matrix::STILL, Kind::Path);
-    }
-
-    /// An outlined letter gets four samples to a pixel across, which draw.metal softens as Skia does.
-    fn outlined(&mut self, style: Style, verbs: &[f32], light: u32) {
-        let own = bounds(verbs, Matrix::STILL).whole();
-        let own = Area { x0: own.x0 - 1., x1: own.x1 + 1., ..own };
-        let quad = self.reach(style, own);
-        if quad.is_empty() || own.meet(quad).is_empty() { return; }
-        let mask = self.place(Area { x0: own.x0 * 4., x1: own.x1 * 4., ..own }, false);
-        trace(&mut self.edges, verbs, Matrix { a: 4., ..Matrix::STILL }, &Mask { exact: true, ..mask });
-        self.shape(style, quad, Kind::Outlined(light), own, (mask.dx, mask.dy), [0.; 10]);
     }
 
     fn path(&mut self, style: Style, verbs: &[f32], m: Matrix, kind: Kind) {
@@ -264,15 +280,39 @@ impl Engine {
         self.shape(style, quad, kind, room, (mask.dx, mask.dy), [0.; 10]);
     }
 
-    /// A pass: canvas, width, height, clear, first shape, how many, picture read, whether anything in it is sampled.
-    fn begin(&mut self, w: u32, h: u32, clear: bool, source: i32) {
-        self.passes.extend([self.target, w, h, clear.into(), (self.shapes.len() / SHAPE) as u32, 0, source as u32, 0]);
+    /// How it begins: 0 with what is there, 1 with nothing, 2 it is a filter.
+    fn begin(&mut self, how: u32, first: usize, source: i32) {
+        let c = self.canvas;
+        self.passes.extend([self.target, (c.x1 - c.x0) as u32, (c.y1 - c.y0) as u32, how, first as u32, 0, source as u32, 0, c.x0 as i32 as u32, c.y0 as i32 as u32]);
         self.source = source;
+    }
+
+    /// An outlined letter in the letter sheet, its size in the page's units, under a turn, a part of a pixel along. Without `light` it is a
+    /// distance field. None: the sheet is full, or in it: the letter is too large for it.
+    #[allow(clippy::too_many_arguments)]
+    fn outlined_letter(&mut self, face: i32, size: f32, turn: [f32; 4], sub: [f32; 2], glyph: u32, light: Option<u32>, pen: &Pen) -> Result<Option<Option<[i32; 6]>>, mac::Failed> {
+        let numbers = [size, pen.width, pen.miter, pen.offset, sub[0], sub[1]].into_iter().chain(turn).chain(pen.dashes.iter().copied()).map(f32::to_bits);
+        let key = (face, light, [glyph, pen.cap, pen.join].into_iter().chain(numbers).collect());
+        if let Some(&known) = self.outlined.get(&key) { return Ok(Some(known)); }
+        let verbs = Rc::clone(self.outlines.entry((face, glyph)).or_insert_with(|| mac::outline(face, glyph).into()));
+        // The line is drawn in the page's units, and then laid on pixels: a quarter as wide, for what is softened after.
+        let still = Pen { m: Matrix::STILL, ..*pen };
+        // Skia has the letter turned and in its place already, and turns it back for this: single precision shows.
+        let [a, b, c, d] = turn;
+        let s = size / 64.;
+        let there = Matrix { a, b, c, d, ..Matrix::STILL };
+        let letter = moved(&moved(&verbs, Matrix { a: a * s, b: b * s, c: c * s, d: d * s, e: sub[0], f: sub[1] }), there.back());
+        let line = if pen.dashes.is_empty() { outline(&letter, &still) } else { outline(&dashes(&letter, &still), &still) };
+        let wide = if light.is_some() { 4. } else { 1. };
+        let ink = moved(&moved(&line, there), Matrix { a: wide, ..Matrix::STILL });
+        let new = match mac::outlined_letter(&ink, light)? { Letter::At(at) => Some(at), Letter::TooLarge => None, Letter::SheetFull => return Ok(None) };
+        self.outlined.insert(key, new);
+        Ok(Some(new))
     }
 
     /// Letters, filled or, with a pen, drawn as outlines. False: the letter sheet is full.
     fn glyphs(&mut self, style: Style, g: &[f32], pen: Option<&Pen>) -> Result<bool, mac::Failed> {
-        let (face, size, m) = (g[0] as i32, g[1], Matrix::at(&g[2..]));
+        let (face, size, m, soft) = (g[0] as i32, g[1], Matrix::at(&g[2..]), g[9]);
         // Skia keeps a letter's turn in 1024ths (sk_relax), so one by a right angle is exact.
         let relax = |v: f32| (v * 1024. + 0.5).floor() / 1024.;
         let turn = [m.a, m.b, m.c, m.d].map(relax);
@@ -281,21 +321,21 @@ impl Engine {
         let across = turn[0].hypot(turn[1]);
         let down = if across > 0. { (turn[0] * turn[3] - turn[1] * turn[2]).abs() / across } else { 1. };
         let down = if down > 0. { down } else { 1. };
-        // As Skia has it: letters of 256 pixels and more are paths, and the lightness of the colour counts in eighths.
+        // As Skia has it: letters of 256 pixels and more are paths (and so are those with a soft below 0), and the lightness of the colour counts in eighths.
         let tall = size * m.most();
-        let (large, far) = (tall >= FAR.end, FAR.contains(&tall) && pen.is_none());
-        let light = (eighth(style.0[0]) * 54 + eighth(style.0[1]) * 183 + eighth(style.0[2]) * 19) / 8192;
-        for one in g[9..9 + 2 * g[8] as usize].as_chunks::<2>().0 {
-            let (glyph, (x, y)) = (one[0] as u32, m.on(one[1], 0.));
+        let (large, far) = (tall >= FAR.end || soft < 0., FAR.contains(&tall) && soft == 0.);
+        let light = if soft > 0. { 0 } else { (eighth(style.0[0]) * 54 + eighth(style.0[1]) * 183 + eighth(style.0[2]) * 19) / 8192 };
+        for one in g[10..10 + 3 * g[8] as usize].as_chunks::<3>().0 {
+            let (glyph, (x, y)) = (one[0] as u32, m.on(one[1], one[2]));
             if far {
-                let field = match self.far.get(&(face, glyph)) {
+                let field = if let Some(pen) = pen { match self.outlined_letter(face, FAR_MADE, [1., 0., 0., 1.], [0.; 2], glyph, None, &Pen { width: pen.width * FAR_MADE / size, ..*pen })? { Some(at) => at, None => return Ok(false) } } else { match self.far.get(&(face, glyph)) {
                     Some(&known) => known,
                     None => {
                         let new = match mac::far_letter(face, FAR_MADE, glyph)? { Letter::At(at) => Some(at), Letter::TooLarge => None, Letter::SheetFull => return Ok(false) };
                         self.far.insert((face, glyph), new);
                         new
                     }
-                };
+                } };
                 if let Some(l) = field {
                     let at = Matrix { e: x, f: y, ..m };
                     self.far_letter(style, at, size / FAR_MADE, l);
@@ -305,12 +345,14 @@ impl Engine {
             // Skia: a quarter of a pixel along the line, whole pixels across it.
             let (px, py) = (x + if upright { 0.5 } else { 0.125 }, y + if flat { 0.5 } else { 0.125 });
             let sub = [if upright { 0. } else { quarter(px) }, if flat { 0. } else { quarter(py) }];
-            let letter = if large || pen.is_some() { None } else {
-                let key = (face, [size, turn[0], turn[1], turn[2], turn[3]].map(f32::to_bits), glyph, light, (sub[0] * 4. + sub[1] * 16.) as u32);
+            let letter = if let Some(pen) = pen.filter(|_| !large) {
+                match self.outlined_letter(face, size, turn, sub, glyph, Some(light), pen)? { Some(at) => at, None => return Ok(false) }
+            } else if large { None } else {
+                let key = (face, [size, turn[0], turn[1], turn[2], turn[3], soft].map(f32::to_bits), glyph, light, (sub[0] * 4. + sub[1] * 16.) as u32);
                 match self.letters.get(&key) {
                     Some(&known) => known,
                     None => {
-                        let new = match mac::letter(face, size * down, turn.map(|v| v / down), glyph, light, sub)? { Letter::At(at) => Some(at), Letter::TooLarge => None, Letter::SheetFull => return Ok(false) };
+                        let new = match mac::letter(face, size * down, turn.map(|v| v / down), glyph, light, sub, soft)? { Letter::At(at) => Some(at), Letter::TooLarge => None, Letter::SheetFull => return Ok(false) };
                         self.letters.insert(key, new);
                         new
                     }
@@ -324,11 +366,9 @@ impl Engine {
             } else {
                 let verbs = Rc::clone(self.outlines.entry((face, glyph)).or_insert_with(|| mac::outline(face, glyph).into()));
                 let s = size / 64.;
-                let (e, f) = if large || pen.is_none() { (x, y) } else { (px.floor() + sub[0], py.floor() + sub[1]) };
-                let m = Matrix { a: m.a * s, b: m.b * s, c: m.c * s, d: m.d * s, e, f };
+                let m = Matrix { a: m.a * s, b: m.b * s, c: m.c * s, d: m.d * s, e: x, f: y };
                 match pen {
-                    Some(pen) if large => self.path(style, &stroke(&moved(&verbs, m), pen), Matrix::STILL, Kind::Path),
-                    Some(pen) => self.outlined(style, &stroke(&moved(&verbs, m), pen), light),
+                    Some(pen) => self.line(style, &moved(&verbs, m), pen),
                     None => match alone(&verbs, m) {
                         Some(own) if m.b == 0. && m.c == 0. => self.rectangle(style, own),
                         Some(_) => { let r = bounds(&verbs, Matrix::STILL); self.frame(style, &[r.x0, r.y0, r.x1, r.y1, m.a, m.b, m.c, m.d, m.e, m.f, 0., 0., 1., 0.]); }
@@ -383,6 +423,17 @@ impl Engine {
     /// Middle, radius, where it starts and ends, how far it turns, half the line's width, round ends.
     fn turn(&mut self, style: Style, g: &[f32]) {
         let (x, y, r, s) = (g[0], g[1], g[2], g[8]);
+        if s == -2. {
+            // A blurred rectangle: its corners and the sigma.
+            let own = Area { x0: x - 3. * g[4], y0: y - 3. * g[4], x1: r + 3. * g[4], y1: g[3] + 3. * g[4] };
+            return self.shape(style, self.reach(style, own), Kind::Turn, own, (0., 0.), [x, y, r, g[3], g[4], -2., 0., 0., 0., 0.]);
+        }
+        if s < 0. {
+            // A blurred circle: where it is full, and how far on it is gone.
+            let far = r + g[3];
+            let own = Area { x0: x - far, y0: y - far, x1: x + far, y1: y + far };
+            return self.shape(style, self.reach(style, own), Kind::Turn, own, (0., 0.), [x, y, 0., 0., 0., -1., r, g[3], 0., 0.]);
+        }
         let (far, near) = (r + s + 0.5, if s > 0. { r - s - 0.5 } else { -r - 9. });
         let own = Area { x0: x - far - 1., y0: y - far - 1., x1: x + far + 1., y1: y + far + 1. };
         self.shape(style, self.reach(style, own), Kind::Turn, own, (0., 0.), [x, y, far, near, g[7], if s > 0. { 1. + g[9] } else { 0. }, g[3], g[4], g[5], g[6]]);
@@ -401,6 +452,7 @@ impl Engine {
         if self.try_read(list)? { return Ok(()); }
         self.letters.clear();
         self.far.clear();
+        self.outlined.clear();
         mac::new_letters();
         if self.try_read(list)? { return Ok(()); }
         eprintln!("this frame has more letters than the sheet holds");
@@ -424,10 +476,11 @@ impl Engine {
                     self.target = n[0] as u32;
                     self.masks.clear();
                     self.known.clear();
-                    self.canvas = Area { x0: 0., y0: 0., x1: n[1], y1: n[2] };
-                    self.begin(0, 0, false, -1);
+                    self.canvas = Area { x0: n[3], y0: n[4], x1: n[3] + n[1], y1: n[4] + n[2] };
+                    self.begin(0, self.shapes.len() / SHAPE, -1);
                 }
-                2 => self.begin(n[0] as u32, n[1] as u32, true, -1),
+                2 => self.begin(1, self.shapes.len() / SHAPE, -1),
+                14 => { self.begin(2, self.paints.len(), n[1] as i32); self.paints.extend_from_slice(n); }
                 7 => {
                     // Numbered from 0 in every stretch for one canvas.
                     let (id, even_odd, verbs) = (n[0] as usize, n[1] > 0., &n[2..]);
@@ -445,7 +498,7 @@ impl Engine {
                         3 => self.rectangle(style, Area::at(what)),
                         4 => self.path(style, &what[1..], Matrix::STILL, Kind::fill(what[0] > 0.)),
                         5 => if !self.glyphs(style, what, None)? { return Ok(false); },
-                        8 => { let (pen, verbs) = pen(what); self.line(style, verbs, pen); }
+                        8 => { let (pen, verbs) = pen(what); self.line(style, verbs, &pen); }
                         9 => { let (pen, letters) = pen(what); self.glyphs(style, letters, Some(&pen))?; }
                         10 => self.oval(style, what),
                         11 => self.frame(style, what),

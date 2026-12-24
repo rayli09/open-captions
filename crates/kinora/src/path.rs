@@ -9,6 +9,12 @@ impl Matrix {
     pub fn at(n: &[f32]) -> Self { Self { a: n[0], b: n[1], c: n[2], d: n[3], e: n[4], f: n[5] } }
     /// The most it stretches a line, whichever way that runs.
     pub fn most(self) -> f32 { ((self.a + self.d).hypot(self.b - self.c) + (self.a - self.d).hypot(self.b + self.c)) / 2. }
+    /// What undoes it, but for its shift.
+    pub fn back(self) -> Self {
+        let [a, b, c, d] = [self.a, self.b, self.c, self.d].map(f64::from);
+        let one = 1. / (a * d - b * c);
+        Self { a: (d * one) as f32, b: (-b * one) as f32, c: (-c * one) as f32, d: (a * one) as f32, e: 0., f: 0. }
+    }
     pub fn on(self, x: f32, y: f32) -> (f32, f32) { (self.a * x + self.c * y + self.e, self.b * x + self.d * y + self.f) }
 }
 
@@ -29,6 +35,18 @@ pub fn steps(mut verbs: &[f32]) -> impl Iterator<Item = (u32, &[f32])> {
         verbs = after;
         Some((verb as u32, points))
     })
+}
+
+/// The same path under a matrix.
+pub fn moved(verbs: &[f32], m: Matrix) -> Vec<f32> {
+    let mut out = Vec::with_capacity(verbs.len());
+    for (verb, points) in steps(verbs) {
+        out.push(verb as f32);
+        let (pairs, weight) = points.as_chunks::<2>();
+        for p in pairs { let (x, y) = m.on(p[0], p[1]); out.extend([x, y]); }
+        out.extend(weight);
+    }
+    out
 }
 
 pub enum Step {
@@ -212,40 +230,9 @@ pub fn stroke(verbs: &[f32], pen: &Pen) -> Vec<f32> {
     let mut pencil = Pencil { out: &mut out, m: [a, b, c, d], half, step: f64::from(round_step(reach)), pen };
     for line in lines {
         // A line without length leaves nothing in Chrome; a dash without length does leave its caps.
-        if line.points.iter().all(|p| p.at == line.points[0].at) { continue; }
-        for piece in dashed(line, pen) { pencil.draw(piece); }
+        if line.points.len() < 2 || pen.dashes.is_empty() && line.points.iter().all(|p| p.at == line.points[0].at) { continue; }
+        pencil.draw(line);
     }
-    out
-}
-
-/// Cuts a line into its dashes.
-fn dashed(line: Stretch, pen: &Pen) -> Vec<Stretch> {
-    let all: f64 = pen.dashes.iter().map(|&d| f64::from(d)).sum();
-    if all <= 0. { return vec![line]; }
-    let mut points = line.points;
-    if line.closed { points.push(Spot::new(points[0].at)); }
-    let length = |i: usize| f64::from(pen.dashes[i % pen.dashes.len()]);
-    // Where in the pattern the line begins. A pattern is always even: canvas.js doubles an odd one.
-    let (mut i, mut left) = (0, f64::from(pen.offset).rem_euclid(all));
-    while left >= length(i) && left > 0. { left -= length(i); i += 1; }
-    let mut left = length(i) - left;
-    let mut out = Vec::new();
-    let mut now = if i % 2 == 0 { vec![points[0]] } else { vec![] };
-    for w in points.windows(2) {
-        let (from, to) = (w[0].at, w[1].at);
-        let long = (to - from).long();
-        let mut gone = 0.;
-        while long - gone > left {
-            gone += left;
-            let p = from + (to - from).by(gone / long);
-            if i % 2 == 0 { now.push(Spot::new(p)); out.push(Stretch { points: std::mem::take(&mut now), closed: false }); } else { now = vec![Spot::new(p)]; }
-            i += 1;
-            left = length(i);
-        }
-        left -= long - gone;
-        if i % 2 == 0 { now.push(w[1]); }
-    }
-    if now.len() > 1 { out.push(Stretch { points: now, closed: false }); }
     out
 }
 

@@ -9,6 +9,8 @@
 Parts: features  the drawings made by hand in tests/features.html
        shaders   what pages do with WebGL, tests/shaders.html
        paints    gradients, patterns, pictures and pixels, tests/paints.html
+       veils     shadows and filters, tests/veils.html
+       lines     dashes, outlined words, Path2D, settings of texts, tests/lines.html
        values    one picture for every value of every range in src/proven.json
        video     a video with one unproven thing in it must not be written
        kept      drawings that once failed, tests/kept.json
@@ -53,7 +55,7 @@ def ours(folder, kinora):
     done = run(kinora, folder, out, STAGE_JS); names, no, said = {}, {}, done.stderr
     for n, name, expect, count in re.findall(r"^drawing (\d+) (\S+) (\w+) (\d+)$", said, re.M): names[n] = (name, expect, int(count))
     for n, why in re.findall(r"^refused (\d+) (.*)$", said, re.M): no.setdefault(n, []).append(why)
-    if done.returncode: print(said[-2000:])
+    if done.returncode: names["99999"] = (f"kinora stopped after {len(names)} pictures: {(re.search(r'panicked at .*|.*rror.*', said) or [said[-300:]])[0][:200]}", "any", 0)
     return out, names, no, said
 
 def key(folder, frames, run_of=1):
@@ -107,12 +109,14 @@ def judged(title, names, marks, no):
     return wrong
 
 def features(kinora, page="features", expect="any"):
-    html = (ROOT / f"tests/{page}.html").read_text(); all = re.findall(r'^    "([a-z-]+)": \(\)', html, re.M)
+    html = (ROOT / f"tests/{page}.html").read_text(); all = re.findall(r'(?:^   |,) "([a-z-]+)": (?:\(\) =>|[a-z]+\([\d.]+\)(?=,))', html, re.M)
     folder = stage(page, html, len(all)); mine, _, no, _ = ours(folder, kinora)
     names = {f"{i:05}": (name, expect, 0) for i, name in enumerate(all)}
     return judged(page, names, look(names, mine, key(folder, len(all)), no), no)
 
 def shaders(kinora): return features(kinora, "shaders", "proven")
+def veils(kinora): return features(kinora, "veils", "proven")
+def lines(kinora): return features(kinora, "lines", "proven")
 def paints(kinora): return features(kinora, "paints", "proven")
 
 def filled(page, **what):
@@ -153,7 +157,7 @@ def random(kinora, seed, count):
     wrong = judged("random", {n: (a, "any", c) for n, (a, _, c) in names.items()}, marks, no)
     if len(no) > .1 * len(names): wrong.append(f"{len(no)} of {len(names)} refused: the drawings no longer try what is proven"); print("  " + wrong[-1])
     if (few := sum(marks[n][0] == "faint" and n not in no for n in names)) > .01 * len(names): wrong.append(f"{few} of {len(names)} {MANY}"); print("  " + wrong[-1])
-    bad = sorted({int(n) // PARTS for n in names if n not in no and marks[n][0] == "FAIL"})
+    bad = sorted({int(n) // PARTS for n in names if n not in no and marks[n][0] in ("FAIL", "faint")})
     return wrong, [dict(name=f"seed-{seed + k}", parts=parts[k]) for k in bad]
 
 def kept(kinora):
@@ -164,9 +168,9 @@ def kept(kinora):
 def video(kinora):
     """A video is written if all in it is proven, and neither written nor left half done if one frame of it is not; the call and the value are told."""
     wrong = []
-    for name, step, told in [("good", "g.fillRect(20, 20, 90, 60)", None), ("call", "g.createLinearGradient(0, 0, 9, 9); g.fillStyle = g.createLinearGradient(0, 0, 9, 9); g.fillRect(0, 0, 90, 90)", "createLinearGradient"),
+    for name, step, told in [("good", "g.fillRect(20, 20, 90, 60)", None), ("call", "g.lang = 'tr'; g.font = '40px Helvetica'; g.fillText('a', 0, 90)", "lang"),
                              ("value", "g.font = '400 5000px Helvetica'; g.fillText('a', 0, 200)", "size 5000, proven"),
-                             ("last", "g.filter = 'blur(2px)'; g.fillRect(0, 0, 90, 90)", "filter")]:
+                             ("last", "g.textRendering = 'geometricPrecision'; g.font = '40px Helvetica'; g.fillText('a', 0, 90)", "textRendering")]:
         page = f"""<!doctype html><meta charset="utf-8"><style>body {{ margin: 0; background: #fff; }}</style><canvas id="c" width="480" height="270"></canvas><script>
         const g = document.getElementById("c").getContext("2d"); stage.draw(() => {{ g.reset(); if (stage.frame === {9 if name == "last" else 7}) {{ {step}; }} else g.fillRect(5, 5, 50, 50); }});</script>"""
         out = WORK / f"video-{name}.mp4"; out.unlink(missing_ok=True); done = run(kinora, stage(f"video-{name}", page, 10), out, STAGE_JS); left = [p.name for p in WORK.glob(f"video-{name}*.mp4")]
@@ -186,7 +190,7 @@ FAULTS = {
     "a turn by a right angle taken as nearly one": ("src/engine.rs", "map(relax)", "map(|v| v)"),
     "corners cut nowhere, however far out": ("src/engine.rs", "* -0.25, f64::from(size) * 1.25", "* -1e9, f64::from(size) * 1e9"),
     "two triangles in a block of pixels not taken as one": ("src/draw.metal", "    if (first == 1) {", "    return;\n    if (first == 1) {"),
-    "a font's size not cut as Blink does": ("src/canvas.js", "Math.floor(Math.fround(Math.fround(", "Math.floor(Math.fround(("),
+    "a font's size not cut as Blink does": ("src/canvas.js", "Math.floor(Math.fround(Math.fround(v) * 100)) / 100", "v"),
     "nothing is ever refused": ("src/canvas.js", "refused.add(`${row}: ${why}`);", ""),
 }
 def teeth(kinora):
@@ -249,7 +253,7 @@ def shrink(kinora, bad, rounds=20, tries=500):
         names, marks, no, _ = drawings("shrink", kinora, filled("random.html", GIVEN=json.dumps(given)), len(given), 1)
         found = {}
         for n in names:
-            if n not in no and marks[n][0] == "FAIL":
+            if n not in no and marks[n][0] in ("FAIL", "faint"):
                 g = given[int(n)]; k = int(g["name"]); long = len(json.dumps(g["parts"]))
                 if k not in found or long < found[k][0]: found[k] = (long, g["parts"])
         for k in list(still):
@@ -263,7 +267,7 @@ def shrink(kinora, bad, rounds=20, tries=500):
 if __name__ == "__main__":
     ask = argparse.ArgumentParser(); ask.add_argument("parts", nargs="*"); ask.add_argument("--seed", type=int, default=1); ask.add_argument("--count", type=int, default=300)
     ask.add_argument("--shrink", action="store_true"); ask.add_argument("--kinora", default="target/release/kinora")
-    a = ask.parse_args(); do = a.parts or ["features", "shaders", "paints", "values", "video", "kept", "random", "teeth", "pages"]; begun, wrong = time.time(), []
+    a = ask.parse_args(); do = a.parts or ["features", "shaders", "paints", "veils", "lines", "values", "video", "kept", "random", "teeth", "pages"]; begun, wrong = time.time(), []
     print(chrome()[1])
     if (made := run("cargo", "build", "--release", "--offline", cwd=ROOT / "tools/answer-key")).returncode: raise SystemExit(made.stderr)   # it holds a copy of stage.js
     if a.kinora == "target/release/kinora" and (made := run("cargo", "build", "--release", "--offline")).returncode: raise SystemExit(made.stderr)
