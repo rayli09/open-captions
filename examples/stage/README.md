@@ -110,6 +110,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [open-at-nine](open-at-nine.html) | The window of a clockmaker, where nineteen stopped clocks are each right twice a day, and the camera is there when they are; needs no footage |
 | [blue-and-yellow](blue-and-yellow.html) | A launch film for a colour tool: on a screen, blue dragged over yellow is grey, #808080; the same two bars again in wet paint under a knife, and the last word of the sentence is another one; then a slider, a painting whose grass turns green, and a paint maker's chart in which grey is discontinued; the mixing is worked out as paint does it, and the page stops if its claim is not so; the page makes its own sound; needs no footage |
 | [plus-one](plus-one.html) | Seven years of one small wish on the forum of a calendar app, scrolled faster and faster through every +1, "bump" and "any news?" until it stops at one word, "Done.", and a small switch that puts the month below it right; three stories run down the thread, and the one who asked first has the last line; needs no footage; the page makes its own sound |
+| [friday-at-five](friday-at-five.html) | A launch film for safe deploys, told by one key in the last sun of a Friday: Return is pressed, a phone lights up out of focus, and nothing happens, twice; needs no footage |
 
 ## Tricks to lift out
 
@@ -291,6 +292,8 @@ Small pieces that work in any design.
   bends as in a dome: `same-five-stars`, `point` and `ground`.
 - While the camera hurries, let the drawing go soft and pale, or every dark line that rushes by is a flash:
   `the-rest-is-a-drawing`, `rush`.
+- The lens keeps a secret: either the key is sharp or the screens are, so one sees that an answer came and
+  cannot read it until the focus is pulled: `friday-at-five`, `FOCUS` and `seen`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -385,6 +388,7 @@ Small pieces that work in any design.
 - Handwriting that is a voice: a phrase is one line with a time, a width and a direction at every point, and
   `voice` says how hard the brush is pressed: `one-breath`, `SAID`, `HAND` and `STROKES`.
 - The shorter a post, the larger it is set, so a long thread gets a beat: `plus-one`, `SIZES`.
+- Doubts as comments typed behind a command and taken back: `friday-at-five`, `DOUBTS`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -627,6 +631,11 @@ Small pieces that work in any design.
   themselves: `blue-and-yellow`, `lay`; light, shadows and a window mirrored in the wet: `LIT`, `room`.
 - Two colours mixed as paint mixes, from 16 bands of light, the same in the shader and in the figures shown:
   `blue-and-yellow`, `paint`, `mixed` and `body`.
+- A whole keyboard for the price of one key, since a point asks only about the key it is over and how far the
+  next one is; dust, hairs and legends are one drawing: `friday-at-five`, `map`, `key` and `print`.
+- Sharp surface grain under `stage.rays`: light is smoothed there and paint is not, so how much more light each
+  grain takes goes into the paint; and a window that is asked for by name leaves no black specks: `ray` ("The
+  grain of a surface") and `window`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
