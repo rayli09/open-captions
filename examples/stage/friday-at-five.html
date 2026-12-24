@@ -3,7 +3,7 @@
 <!--
   A launch film for a tool that makes a deploy safe, told by one key. It is Friday, 16:59. The command is typed, and so
   are three reasons not to; then somebody presses Return. The film holds its breath. A phone lights up. It is Mum.
-  On Saturday night it does break, and nobody is there to see it mend itself. On Monday someone asks how it
+  At three that night it does break, and nobody is there to see it mend itself. On Monday someone asks how it
   went, and the answer is the name of the product: Dull.
   Suits tools whose best day is one on which nothing happens: safety, backups, insurance, monitoring. It wants one
   small act everybody has been afraid of, and the patience to wait after it.
@@ -59,7 +59,7 @@
   ];
   const PHONE = [{ from: BUZZ, to: HOME, who: "Mum", says: ["Fish or pasta?"] }, { from: ASKS, to: 99, who: "Ida", says: ["Landed. How", "did Friday go?"] }];
   // Where the lens is sharp: 0 on the key, 1 on the screens behind it.
-  const FOCUS = [[0, 0], [1.1, 0], [1.7, 1], [8.3, 1], [8.9, 0], [TOLD - .4, 0], [TOLD + .1, 1], [HOME - 1 / 30, 1], [HOME, 0], [NIGHT, 0], [NIGHT + .5, 1], [MONDAY - 1 / 30, 1], [MONDAY, 0], [MONDAY + .4, 0], [MONDAY + .95, 1]];
+  const FOCUS = [[0, 0], [1.1, 0], [1.7, 1], [8.3, 1], [8.9, 0], [TOLD - .4, 0], [TOLD + .1, 1], [HOME - 1 / 30, 1], [HOME, 0], [NIGHT, 0], [NIGHT + .5, 1], [MONDAY - 1 / 30, 1], [MONDAY, 0], [MONDAY + .2, 0], [MONDAY + .7, 1]];
   const track = (keys, t) => { let i = keys.findLastIndex((k) => t >= k[0] - 1e-4); if (i < 0) return keys[0][1]; const a = keys[i], b = keys[i + 1]; return b ? mix(a[1], b[1], soft(ramp(t, a[0], b[0]))) : a[1]; };
 
   // ---------------------------------------------------------------- what is printed on the keys, and what has settled there
