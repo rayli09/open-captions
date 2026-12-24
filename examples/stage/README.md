@@ -113,6 +113,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [friday-at-five](friday-at-five.html) | A launch film for safe deploys, told by one key in the last sun of a Friday: Return is pressed, a phone lights up out of focus, and nothing happens, twice; needs no footage |
 | [all-this-for-a-button](all-this-for-a-button.html) | A launch film for a design system that shows one button: as large as a car it is taken apart into its eleven layers, each with its true value, goes back to 160 by 48 on a white page, and somebody misses it by five pixels and it works, because of the layer nobody sees; needs no footage; the page makes its own sound |
 | [in-the-tunnel](in-the-tunnel.html) | A train at dusk, a phone on the folding table writing what to say to somebody not seen for eleven years; the tunnel comes, the bars drop from four to none, the answer simply goes on, and when the signal is back it brings a person; needs no footage; the page makes its own sound |
+| [the-goldfish-remembers](the-goldfish-remembers.html) | A launch film for a memory for assistants: a goldfish passes the same plaster castle and thinks "Oh, a castle.", three times; an assistant says the same hello three days running; then a switch goes over, the fish comes round again and knows the castle, and asks how your driving test was; bowl, water, light on the sill and fish are traced; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -653,6 +654,14 @@ Small pieces that work in any design.
   `in-the-tunnel`, `LAND`, `far_` and `falls`.
 - Words on a screen inside a traced picture that stay sharp: the tracer leaves the screen white, and the words
   are printed over it afterwards through the same lens and shutter: `in-the-tunnel`, `face`.
+- A bowl of water that is really bent light, without noise: one rule finds the next surface, one bends the ray
+  there or throws it back, so the window upside down, the fish twice and the mirror under the water happen by
+  themselves: `the-goldfish-remembers`, `next`, `cross_` and `seen`.
+- The bright net that glass throws on a table, made from half a million grains of sun sent through it, each
+  drawn as large as it has been spread, with the shadow of what swims in it: `the-goldfish-remembers`, `sow` and
+  `fall`.
+- An animal described once, lying straight, and bent afterwards: body, scales and thin fins all follow one line:
+  `the-goldfish-remembers`, `along`, `sway`, `slates` and `fin`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
