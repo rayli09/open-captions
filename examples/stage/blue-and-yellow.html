@@ -25,7 +25,7 @@
   Craft: paint is not painted here, it is laid (`lay`). A stroke is some hundred narrow lanes, each with a load of its own; step by
   step a lane scrapes up what lies there, stirs it into what it carries, and leaves some. The streaks, the green that
   trails on after the blue, the yellow that never got mixed, all come from that. Then rolls along the sides, a lip at the start, a torn
-  edge at the end. Everything grows with `size`, so the close-ups are strokes of their own, three times as coarse, and not
+  edge at the end. Everything grows with `size`, so the close-ups are strokes of their own, twice as coarse, and not
   a blown-up picture. A board is kept twice, before and after (`freeze`), with the moment each point was laid, so any frame
   can be drawn by itself. Light (`LIT`): one low window with bars, which the wet paint also mirrors (`room`), shadows
   walked towards it, hollows, and a lens (`leaning`). The knife is one bent plane in the same shader; it and the paint
@@ -71,7 +71,7 @@
     const high = new Float32Array(n * steps), tint = new Float32Array(n * steps), here = new Float32Array(n * steps), V = new Float32Array(n), M = new Float32Array(n).fill(own), C = new Float32Array(n), K = new Float32Array(n).fill(own), z = seed * 31.7, HOLD = 26 * gap;
     for (let j = 0; j < n; j++) { V[j] = load * (.55 + .9 * noise(j / 30 / size, z)); C[j] = HOLD; }
     // where a lane is on the board after s steps, and back again: along a line, or round a circle
-    const place = r ? (s, v) => { const a = a0 - sign * s / q * -1, d = q + sign * -v; return [cx + Math.cos(a0 + sign * s / q) * d, cy + Math.sin(a0 + sign * s / q) * d]; } : (s, v) => [x0 + dx * s - dy * v, y0 + dy * s + dx * v];
+    const place = r ? (s, v) => { const d = q + sign * -v; return [cx + Math.cos(a0 + sign * s / q) * d, cy + Math.sin(a0 + sign * s / q) * d]; } : (s, v) => [x0 + dx * s - dy * v, y0 + dy * s + dx * v];
     const found = r ? (x, y) => { let a = sign * (Math.atan2(y - cy, x - cx) - a0); a = ((a + Math.PI + 4 * TAU) % TAU) - Math.PI; if (round && a < -.12) a += TAU; return [a * q, -sign * (Math.hypot(x - cx, y - cy) - q)]; } : (x, y) => [(x - x0) * dx + (y - y0) * dy, -(x - x0) * dy + (y - y0) * dx];
     for (let i = 0; i < steps; i++) { const s = i - before, S = s / size, wob = size * (8 * (noise(S / 80, z + 5) - .5) + 3 * (noise(S / 22, z + 6) - .5)), wob2 = size * (8 * (noise(S / 90, z + 7) - .5) + 3 * (noise(S / 19, z + 8) - .5));
       for (let j = 0; j < n; j++) { const J = j / size, v = j - E - half, o = i * n + j, [X, Y] = place(s, v), hu = at(b.high, b, X, Y), mu = hu > .05 ? at(b.mix, b, X, Y) : own;
@@ -194,7 +194,6 @@
 
   // ---- The boards, each laid when it is first needed ----
   const boards = new Map(), get = (name) => { if (!boards.has(name)) { if (boards.size) { const [old] = boards.keys(); for (const b of [boards.get(old).before, boards.get(old).after]) { gl.deleteTexture(b.one); gl.deleteTexture(b.two); } boards.delete(old); } boards.set(name, BOARDS[name]()); } return boards.get(name); };
-  const bare = (w, h) => freeze(board(w, h));
   // the two bars of the first two shots: where from, where to, how wide, on a picture of 1920 by 1080
   const BARS = [{ from: [130, 592], to: [1790, 388], wide: 356 }, { from: [1236, 78], to: [1420, 962], wide: 316 }];
   const LAID = [.7, 2.2];                          // when the yellow goes over the blue in the second shot
@@ -211,7 +210,7 @@
     picture() { const k = 1.3, w = 1200 * k, h = 720 * k, b = board(w, h), go = (x0, y0, x1, y1, wide, mix, more) => lay(b, { from: [x0 * k, y0 * k], to: [x1 * k, y1 * k], wide: wide * k, mix, gap: 6, load: 14000, size: 1.1, take: .1, ...more });
       go(50, 110, 1150, 96, 130, 0, { seed: 11, gap: 3.5 }); go(1155, 215, 45, 222, 130, 0, { seed: 12, gap: 4 }); go(48, 322, 1150, 330, 130, 0, { seed: 13, gap: 3 }); 
       const cx = 860 * k, cy = 205 * k, r = 96 * k; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (Math.hypot(x - cx, y - cy) < r) { b.high[y * b.w + x] = 0; }
-      lay(b, { from: [cx, cy], to: [cx, cy], round: 47 * k, turn: 2.2, wide: 92 * k, mix: 1, gap: 9, load: 9000, seed: 14, edge: 1.4, take: .05 });
+      lay(b, { from: [cx, cy], to: [cx, cy], round: 47 * k, turn: 2.2, wide: 92 * k, mix: 1, gap: 9, load: 9000, seed: 14, take: .05 });
       go(1150, 440, 330, 470, 190, .34, { seed: 15, bend: 70 * k, tag: 0 }); go(46, 455, 760, 500, 200, .46, { seed: 16, bend: -60 * k });
       go(48, 560, 1152, 545, 130, .5, { seed: 17, bend: -30 * k, tag: 1 }); go(1150, 625, 50, 640, 130, .5, { seed: 18, tag: 1, gap: 7 });
       const f = freeze(b); return { before: f, after: f, k }; },
@@ -266,7 +265,7 @@
 
   // ---- The sound: a knife on a board, one click, and three notes. Blue is D, yellow is A. The screen pulls both to one dull pitch between them; paint keeps them and adds the F sharp. ----
   stage.score((audio) => {
-    const RATE = audio.sampleRate, all = audio.createDynamicsCompressor(), full = audio.createGain(); all.threshold.value = -20; all.ratio.value = 4; all.attack.value = .001; full.gain.value = 1.45; all.connect(full).connect(audio.destination);
+    const RATE = audio.sampleRate, all = audio.createDynamicsCompressor(), full = audio.createGain(); all.threshold.value = -20; all.ratio.value = 4; all.attack.value = .001; full.gain.setValueAtTime(1.45, 0); full.gain.setValueAtTime(1.45, AT.end - .6); full.gain.linearRampToValueAtTime(0, AT.end); all.connect(full).connect(audio.destination);
     let last = 11; const rnd = () => (last = last * 16807 % 2147483647) / 2147483647, buffer = (n, ch, f) => { const b = audio.createBuffer(ch, RATE * n, RATE); for (let c = 0; c < ch; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = f(i / RATE); } return b; };
     const hiss = buffer(3, 1, () => rnd() * 2 - 1), hall = audio.createConvolver(), wet = audio.createGain(); hall.buffer = buffer(1.5, 2, (t) => (rnd() * 2 - 1) * Math.exp(-t * 4.5) * Math.min(1, t / .01)); wet.gain.value = .14; hall.connect(wet).connect(all);
     const out = (pan = 0, send = 1) => { const p = audio.createStereoPanner(), s = audio.createGain(); p.pan.value = pan; s.gain.value = send; p.connect(all); p.connect(s).connect(hall); return p; };
