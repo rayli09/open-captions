@@ -29,13 +29,13 @@
   it stays open longer the faster the camera goes (`shutter`), or the hedges that rush past would flicker more than three times a second;
   on the way up it stays short round the opened path (`lane`), so that the line itself is sharp.
   Shears: only a shadow that closes as each hedge goes (`shears`, `blades`), laid flatter than a true one would be, or nobody could read it; clippings and pigeons are drawn over the picture (`flying`), each piece thrown at the moment of its cut.
-  Sound (`stage.score`): every sign asks the same rising question on a harpsichord, a step higher each time, and never gets home; then nothing;
-  then the shears, one step of a scale to a hedge, home at the gate. Plucked strings after Karplus and Strong (1983); no recordings.
+  Sound (`stage.score`): every sign but the last asks the same rising question on a harpsichord, a step higher each time, and never gets home; then nothing;
+  then the shears, one step of a scale to a hedge, and home only with the click. Plucked strings after Karplus and Strong (1983); no recordings.
   What `check` says: "Pause instead" and "Nearly there" have only some 3 to 3.6 to 1, as they stand in the shade, and are 65 px high; "Nearly there" then sinks
   into the sun it was hiding, which is the point. The plate on the bench has 3.8, and less when the focus goes over
   to the sandwich; the chalk on the lawn 3.4 to 3.6. "Are you sure?" is counted from the moment it is still far away and blurred.
-  Font: Gill Sans, which comes with macOS. 1920x1080, 27.2 s at 30 a second. Needs no footage.
-    oc stage shot --size 1920x1080 --length 27.2
+  Font: Gill Sans, which comes with macOS. 1920x1080, 28.4 s at 30 a second. Needs no footage.
+    oc stage shot --size 1920x1080 --length 28.4
   Invented: the product, the signs, the trial that is mourned. No figure in the film claims anything.
   After Motion's film (2026), problem first and relief second: that the relief must be paid for by the trouble before it. The maze, the
   cut, the words and the way back in are this page's own.
@@ -52,8 +52,8 @@
 
   // ---------------------------------------------------------------- the times
 
-  const DIVE = 2.3, DOWN = 4.8, CALL = 5.3, BENCH = 6.7, PAUSE = 9.0, NEARLY = 10.2, BITES = [11.1, 11.6, 12.1], ABOVE = 12.6, LIFT = 15.3, UP = 18.9, CLICK = 19.3, GATE = 20.1, LUNCH = 22.1, WHOLE = 25.1;
-  const FALL = [12.8, 0, BITES[2], 13.4, 14.05, 14.7, 15.3, 15.85, 16.35, 16.8, 17.2, 17.55, 17.9, 18.2, 18.5];      // when each hedge in the way goes, from the button to the gate
+  const DIVE = 2.3, DOWN = 4.8, CALL = 5.7, BENCH = 7.9, PAUSE = 10.2, NEARLY = 11.4, BITES = [12.3, 12.8, 13.3], ABOVE = 13.8, LIFT = 16.5, UP = 20.1, CLICK = 20.5, GATE = 21.3, LUNCH = 23.3, WHOLE = 26.3;
+  const FALL = [14.0, 0, BITES[2], 14.6, 15.25, 15.9, 16.5, 17.05, 17.55, 18.0, 18.4, 18.75, 19.1, 19.4, 19.7];      // when each hedge in the way goes, from the button to the gate
 
   // ---------------------------------------------------------------- the maze: 30 by 17 lanes of 2.4 m, grown from a number
 
@@ -313,7 +313,7 @@
       }
     }
     Hit meet(vec3 o, vec3 d, int how, float grow) {
-      Hit hit = Hit(1e5, vec3(0), 0, vec2(0)); float f = -o.y / d.y; if (f > 1e-4) { vec2 q = (o + d * f).xz; if (press > 0. && button(q)) { f = (-press - o.y) / d.y; vec2 w = (o + d * f).xz; if (!button(w)) f = f; } hit = Hit(f, vec3(0, 1, 0), 1, vec2(0)); }
+      Hit hit = Hit(1e5, vec3(0), 0, vec2(0)); float f = -o.y / d.y; if (f > 1e-4) { vec2 q = (o + d * f).xz; if (press > 0. && button(q)) { f = (-press - o.y) / d.y; } hit = Hit(f, vec3(0, 1, 0), 1, vec2(0)); }
       bool any = how > 0; if ((has & 1) > 0) gate(o, d, hit); if ((has & 2) > 0) bench(o, d, any, hit); if ((has & 4) > 0) fountain(o, d, any, hit); if ((has & 8) > 0) plates(o, d, hit); if ((has & 16) > 0) lunch(o, d, hit);
       if ((has & 32) > 0) for (int i = 0; i < ${MEN}; i++) if (coat[i].a > 0.) person(o, d, i, hit); if ((has & 64) > 0) umbrella(o, d, vec3(49.3, .47, 15.35), .3, 0, hit);
       hedges(o, d, hit, how, grow); return hit;
@@ -444,7 +444,7 @@
       // Light is smoothed afterwards and paint is not, so what each leaf and pebble takes of it goes into the paint.
       float c = max(dot(n, sun), 0.), back = thin * max(-dot(n, sun), 0.) * .55; if (hit.is == 2) { c *= mix(.45, 1.15, in_) * veil; back *= veil; } vec3 base = mix(haze, zenith, .6) * .45, all = S + base; vec3 through = hit.is == 2 ? vec3(1.5, 1.25, .35) : vec3(1.2);
       light = S + A; paint = tone * (S * (c + back * through) + base * in_ * (.75 + .5 * n.y * step(.5, N.y) + .25 * n.y)) / all; hint = mark * 2. + .25 * dot(tone, vec3(1)) * (hit.is == 2 ? 0. : 1.);
-      glow = spec * (hit.is == 2 || hit.is == 1 ? 1. : 1.) * air + fog; paint *= air; light = min(max(light, 0.), 40.); paint = min(max(paint, 0.), 4.); glow = min(max(glow, 0.), 60.);
+      glow = spec * air + fog; paint *= air; light = min(max(light, 0.), 40.); paint = min(max(paint, 0.), 4.); glow = min(max(glow, 0.), 60.);
     }
     uniform float iris;
     vec3 finish(vec3 v) {
@@ -474,7 +474,7 @@
       const q = calm(ramp(t, DIVE, DOWN)), top = [40, 59.1 - .25 * Math.min(t, DOWN), 25.7]; if (q === 0) return { ...TOP, eye: top };
       return { eye: bezier([top, [70, 46, 23], [90, 1.5, ZC], [72.75 - .25 * ramp(t, DOWN, CALL), E1, ZC]], q), yaw: -90 * soft(ramp(q, .04, .94)), pitch: mix(-90, 1.5, slow(ramp(q, .12, .97))), tan: mix(.355, .40, q), lens: 0, focus: 3 };
     }
-    if (t < BENCH) { const q = t - CALL; return { eye: [27.5 * P - q * .7, E1 + .015 * Math.sin(q * 11), 11.5 * P + .1], yaw: -90 + 2 - q, pitch: 1, tan: .40, lens: .012, focus: 2.6 }; }
+    if (t < BENCH) { const q = t - CALL; return { eye: [27.5 * P - q * .45, E1 + .015 * Math.sin(q * 11), 11.5 * P + .1], yaw: -90 + 2 - q, pitch: 1, tan: .40, lens: .012, focus: 2.6 }; }
     if (t < PAUSE) { const q = t - BENCH; return { eye: [49.37 - .02 * q, 1.12, 16.83 + .02 * q], yaw: -118, pitch: -25.5, tan: .42, lens: .025, focus: mix(.863, .975, soft(ramp(q, 1.2, 1.75))) }; }
     if (t < NEARLY) { const q = t - PAUSE; return { eye: [48.85 + .25 * q, 1.18, 16.55 - .30 * q], yaw: 104 - 3.5 * q, pitch: 2, tan: .42, lens: .010, focus: 2.2 }; }
     if (t < ABOVE) { const q = t - NEARLY; return { eye: [37.75 - .06 * q, E1, ZC + .05], yaw: 90, pitch: 4, tan: .42, lens: .008, focus: 2.6 }; }
@@ -588,7 +588,7 @@
     rush(DIVE, DOWN - .75, DOWN + .15, .17); rush(LIFT, LIFT + 1.8, UP + .2, .07);
     // Birds that sing until one is in the lanes, and again when it is light.
     const sing = (at, v, side) => { let t = at; const f0 = 2500 + 1400 * any(); for (let i = 0; i < 2 + 4 * any(); i++) { const l = .05 + .08 * any(), f = f0 * (.85 + .4 * any()), o = audio.createOscillator(), g = gain(0, both(.7, side)); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * (.8 + .5 * any()), t + l); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(2 * v, t + l * .3); g.gain.linearRampToValueAtTime(0, t + l); o.connect(g); o.start(t); o.stop(t + l + .02); t += l + .03 + .05 * any(); } };
-    for (const [at, v, side] of [[.2, .02, .5], [.95, .026, -.6], [1.5, .016, .2], [5.6, .006, .8], [GATE + .5, .02, .6], [GATE + 1.6, .016, -.4], [LUNCH + .6, .018, .7], [LUNCH + 2.1, .014, -.7]]) sing(at, v, side);
+    for (const [at, v, side] of [[.2, .02, .5], [.95, .026, -.6], [1.5, .016, .2], [CALL + .3, .006, .8], [GATE + .5, .02, .6], [GATE + 1.6, .016, -.4], [LUNCH + .6, .018, .7], [LUNCH + 2.1, .014, -.7]]) sing(at, v, side);
     // Gravel under his shoes, in every shot in which somebody walks.
     const step = (at, v, side = 0) => { for (let i = 0; i < 9; i++) { const t = at + .11 * any() ** 1.5; noise(t, t + .06, filter("bandpass", 1400 + 2600 * any(), 1.4, hit(t, v * (.25 + .75 * any()), .001, .009, both(1, side)))); } tone("sine", 90, at, at + .2, hit(at, v * .5, .004, .03, both(1, side))); };
     const walk = (from, to, v, side) => { for (let t = from, i = 0; t < to; t += .53, i++) step(t, 1.9 * v * (i % 2 ? 1 : .85), side); };
