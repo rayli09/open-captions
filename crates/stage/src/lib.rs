@@ -23,6 +23,7 @@ pub mod letters;
 pub mod live;
 pub mod look;
 pub mod matte;
+pub mod notes;
 pub(crate) mod over;
 pub mod page;
 pub mod probe;

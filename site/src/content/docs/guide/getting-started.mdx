@@ -47,6 +47,8 @@ oc see shot look.png --at 1.2
 oc render shot out.mp4
 ```
 
+While `oc play` runs, right-click the picture or press N to leave a note on that frame. `oc play shot --wait` hands the notes to whoever changes the page, each with a still and what lies under the mark; `oc play shot --done 1 "Moved it down"` closes one, and the player shows it.
+
 ## Render on another Mac
 
 `render` and `burn` take `--on HOST`, where `HOST` is a Mac of the same kind that `ssh HOST` reaches without a password. It needs `ffmpeg` and nothing else: `oc` sends itself, its Chrome, your fonts, the clip and the page to `~/.cache/open-captions` there, and later sends only what changed. Renders wait for each other there. Set `OPEN_CAPTIONS_ON=HOST` to always do so; `--on ''` then renders here.

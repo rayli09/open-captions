@@ -80,7 +80,8 @@ pub fn render(host: &str, stage: &Stage, out: &Path, options: &[String]) -> Resu
         let mut sends = vec![
             s.spawn(|| send(host, &[&program], "oc", &[])),
             s.spawn(|| {
-                let options = ["--delete", "--exclude=/stage.json"];
+                // What people said about the page is no part of the film.
+                let options = ["--delete", "--exclude=/stage.json", "--exclude=/play-notes*"];
                 let dir = stage.dir.join("");
                 send(host, &[&dir], &format!("jobs/{job}/stage/"), &options)
             }),

@@ -3,13 +3,19 @@
 //! Frames are too big to pass through the debugging pipe: it only carries text.
 
 use std::hash::{BuildHasher, RandomState};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 /// Answers a path with a content type and a body.
 pub type Serve = Box<dyn Fn(&str) -> Option<(String, Arc<Vec<u8>>)> + Send + Sync>;
+
+/// Takes what is posted to a path. An error is told to the one who sent it.
+pub type Take = Box<dyn Fn(&str, &[u8]) -> Result<(String, Arc<Vec<u8>>), String> + Send + Sync>;
+
+/// The most that is taken at once.
+const MOST: usize = 1 << 20;
 
 /// The header that carries the key.
 pub const KEY: &str = "x-stage";
@@ -23,6 +29,10 @@ pub struct Server {
 
 struct Shared {
     serve: Serve,
+    /// None where nothing may be written.
+    take: Option<Take>,
+    /// As a browser names this server.
+    host: String,
     key: String,
     cookie: String,
     missing: Mutex<Vec<String>>,
@@ -31,6 +41,15 @@ struct Shared {
 
 impl Server {
     pub fn open(serve: Serve) -> Result<Self, String> {
+        Self::with(serve, None)
+    }
+
+    /// One that is written to as well, by its own pages only.
+    pub fn taking(serve: Serve, take: Take) -> Result<Self, String> {
+        Self::with(serve, Some(take))
+    }
+
+    fn with(serve: Serve, take: Option<Take>) -> Result<Self, String> {
         let failed = |e| format!("serving the stage: {e}");
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).map_err(failed)?;
         let address = listener.local_addr().map_err(failed)?;
@@ -38,6 +57,8 @@ impl Server {
         let key = format!("{:016x}{:016x}", random(), random());
         let shared = Arc::new(Shared {
             serve,
+            take,
+            host: address.to_string(),
             key: key.clone(),
             cookie: format!("stage-{}={key}", address.port()),
             missing: Mutex::default(),
@@ -87,10 +108,12 @@ impl Shared {
         loop {
             let mut line = String::new();
             from.read_line(&mut line).ok()?;
+            let posted = line.starts_with("POST ");
             let path = line.split(' ').nth(1)?.to_string();
             let (path, query) = path.split_once('?').unwrap_or((&path, ""));
             let welcome = query == self.key;
             let mut known = welcome;
+            let (mut host, mut origin, mut length) = (None, None, None);
             loop {
                 let mut header = String::new();
                 from.read_line(&mut header).ok()?;
@@ -100,12 +123,37 @@ impl Shared {
                 known |= name.eq_ignore_ascii_case(KEY) && value.trim() == self.key;
                 known |= name.eq_ignore_ascii_case("cookie")
                     && value.split(';').any(|c| c.trim() == self.cookie);
+                for (header, kept) in [
+                    ("host", &mut host),
+                    ("origin", &mut origin),
+                    ("content-length", &mut length),
+                ] {
+                    if name.eq_ignore_ascii_case(header) {
+                        *kept = Some(value.trim().to_string());
+                    }
+                }
             }
             if !known {
                 return None;
             }
             let path = decode(path);
-            let (code, (kind, body)) = if let Some(file) = (self.serve)(&path) {
+            let text = |text: String| ("text/plain".to_string(), Arc::new(text.into_bytes()));
+            let (code, (kind, body)) = if posted {
+                // A browser sends the cookie along from any other server on this computer,
+                // but never lies about which page is asking.
+                let own = host.as_ref() == Some(&self.host)
+                    && origin == Some(format!("http://{}", self.host));
+                let (Some(take), true) = (&self.take, own) else {
+                    return None;
+                };
+                let length = length.and_then(|l| l.parse().ok()).filter(|l| *l <= MOST)?;
+                let mut body = vec![0; length];
+                from.read_exact(&mut body).ok()?;
+                match take(&path, &body) {
+                    Ok(answer) => ("200 OK", answer),
+                    Err(e) => ("400 Bad Request", text(e)),
+                }
+            } else if let Some(file) = (self.serve)(&path) {
                 ("200 OK", file)
             } else {
                 if path != "/favicon.ico" {
@@ -114,8 +162,13 @@ impl Shared {
                 ("404 Not Found", Default::default())
             };
             let head = format!(
-                "HTTP/1.1 {code}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\n{}\r\n",
+                "HTTP/1.1 {code}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\n{}{}\r\n",
                 body.len(),
+                // Nobody may lay these pages under theirs and have them clicked.
+                match self.take {
+                    Some(_) => "Content-Security-Policy: frame-ancestors 'self'\r\n",
+                    None => "",
+                },
                 if welcome {
                     format!("Set-Cookie: {}; HttpOnly; SameSite=Strict; Path=/\r\n", self.cookie)
                 } else {
@@ -150,8 +203,6 @@ fn decode(path: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use std::io::Read;
-
     use super::*;
 
     #[test]
@@ -180,5 +231,46 @@ mod tests {
         let cookie = format!("\r\nCookie: a=b; stage-{}=", server.address.port());
         assert!(ask(&format!("{cookie}{}", server.key)).ends_with("hello"));
         assert_eq!(ask(&format!("{cookie}guess")), "");
+    }
+    #[test]
+    fn only_its_own_pages_write() {
+        let server = |take: Option<Take>| Server::with(Box::new(|_| None), take).expect("a port");
+        let echo: Take = Box::new(|path, body| match path {
+            "/in" => Ok(("text/plain".to_string(), Arc::new(body.to_vec()))),
+            _ => Err("not here".to_string()),
+        });
+        let ask = |server: &Server, path: &str, host: &str, origin: &str, length: usize| {
+            let mut stream = TcpStream::connect(server.address).expect("it listens");
+            let _ = write!(
+                stream,
+                "POST {path} HTTP/1.1\r\nHost: {host}\r\n{origin}Cookie: {}\r\nContent-Length: {length}\r\n\r\nhello",
+                server.shared.cookie
+            );
+            let _ = stream.shutdown(std::net::Shutdown::Write);
+            let mut answer = String::new();
+            let _ = stream.read_to_string(&mut answer);
+            answer
+        };
+        let open = server(Some(echo));
+        let host = open.address.to_string();
+        let own = format!("Origin: http://{host}\r\n");
+        let good = ask(&open, "/in", &host, &own, 5);
+        assert!(good.starts_with("HTTP/1.1 200") && good.ends_with("\r\n\r\nhello"));
+        assert!(good.contains("frame-ancestors 'self'"));
+        let bad = ask(&open, "/out", &host, &own, 5);
+        assert!(bad.starts_with("HTTP/1.1 400") && bad.ends_with("not here"), "{bad}");
+        // Other sites, other servers on this computer, and names made to lead here.
+        for origin in ["", "Origin: null\r\n", "Origin: http://127.0.0.1:1\r\n", "Origin: https://a.example\r\n"] {
+            assert_eq!(ask(&open, "/in", &host, origin, 5), "", "{origin}");
+        }
+        let rebound = "Origin: http://a.example\r\n";
+        assert_eq!(ask(&open, "/in", "a.example", rebound, 5), "");
+        assert_eq!(ask(&open, "/in", "a.example", &own, 5), "");
+        assert_eq!(ask(&open, "/in", &host, &own, MOST + 1), "");
+        // Most servers take nothing.
+        let shut = server(None);
+        let host = shut.address.to_string();
+        let own = format!("Origin: http://{host}\r\n");
+        assert_eq!(ask(&shut, "/in", &host, &own, 5), "");
     }
 }

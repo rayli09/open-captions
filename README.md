@@ -62,10 +62,16 @@ oc stage clip.mp4 shot --words words.json     # footage and word times, ready to
 oc matte shot                                 # cut the people out, so words can go behind them
 # edit shot/index.html: HTML, CSS, SVG, canvas or WebGL
 oc play shot                                  # a link: plays with sound, updates on every save
+oc play shot --wait                           # what people marked on the picture while watching
 oc see shot look.png --at 0.5,1.2             # look at any moment
 oc check shot                                 # can people read it, and is it on time?
 oc render shot out.mp4 --shutter 180          # finished video, with motion blur (slower)
 ```
+
+See something wrong while it plays? Right-click the spot, or press N, and say what you mean:
+point, drag a box or draw, for one frame or a stretch of time. Your agent gets the words with the
+exact frame, a still with your mark on it and what the page has there, and its answer shows up in
+the player. Notes stay in the folder, in `play-notes.json`, and never reach the video.
 
 No footage at all? `oc stage shot --size 1920x1080 --length 20 --fps 30` starts from nothing, for
 films a page draws from first to last. `play`, `see`, `check` and `render` work the same.

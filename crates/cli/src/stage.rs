@@ -11,6 +11,7 @@ use open_captions_stage::flash::Flashing;
 use open_captions_stage::hear::Sound;
 use open_captions_stage::live::Live;
 use open_captions_stage::look::{Area, Look, Stretch};
+use open_captions_stage::notes::{self, Act, Note, State, Who};
 use open_captions_stage::speech;
 use open_captions_stage::video::Quality;
 use open_captions_stage::{
@@ -308,11 +309,37 @@ pub enum Tools {
     ///
     /// Prints a link and runs until stopped. Leave it open while you edit: the page
     /// keeps its place in time. Without motion blur.
+    ///
+    /// Whoever watches can right-click the picture, or press N, and leave a note on that
+    /// frame: words, a point, a box or a drawing, for one moment or a stretch of time. Each
+    /// is printed here with its time, its place, a still of the frame with the mark on it,
+    /// and what the page has there. They are kept in DIR/play-notes.json and never reach
+    /// the film.
+    ///
+    /// The options below do one thing beside a `play` that runs, and stop:
+    ///
+    ///   oc play DIR --wait                     the notes that wait for you, once there are any
+    ///   oc play DIR --done 3 "Moved it down"   the watcher sees that it is done, and why
+    ///   oc play DIR --answer 3 "Which word?"   and can answer back: then it waits for you again
+    #[command(verbatim_doc_comment)]
     Play {
         dir: PathBuf,
         /// The page in the stage folder
         #[arg(long, default_value = "index.html")]
         page: String,
+        /// Print the notes that are not done
+        #[arg(long)]
+        notes: bool,
+        /// Print the notes that wait for you, as soon as there is one. After --done or
+        /// --answer in the same command, it waits for the next
+        #[arg(long, conflicts_with = "notes")]
+        wait: bool,
+        /// Close a note, and say what you did
+        #[arg(long, num_args = 1..=2, value_names = ["NOTE", "TEXT"], conflicts_with = "answer")]
+        done: Option<Vec<String>>,
+        /// Ask or tell the watcher something
+        #[arg(long, num_args = 2, value_names = ["NOTE", "TEXT"])]
+        answer: Option<Vec<String>>,
     },
     /// Render a stage's page to MP4, with the clip's sound or the page's own
     ///
@@ -668,7 +695,26 @@ pub fn run(tool: Tools) -> Result<(), String> {
             Ok(())
         }
         Tools::Check { dir, page, every } => measure(&dir, &page, every),
-        Tools::Play { dir, page } => play(&dir, &page),
+        Tools::Play {
+            dir,
+            page,
+            notes,
+            wait,
+            done,
+            answer,
+        } => {
+            let said = done.as_ref().or(answer.as_ref());
+            if let Some(said) = said {
+                reply(&dir, said, done.is_some())?;
+            }
+            if notes || wait {
+                return hand_over(&dir, wait);
+            }
+            match said {
+                Some(_) => Ok(()),
+                None => play(&dir, &page),
+            }
+        }
         Tools::Render {
             dir,
             out,
@@ -948,11 +994,73 @@ fn look(
 fn play(dir: &Path, page: &str) -> Result<(), String> {
     let live = Live::open(&Stage::open(dir)?, page)?;
     println!("{}", live.link());
+    let (mut told, mut wrong) = (Vec::<Note>::new(), None);
     loop {
         for fault in live.missing() {
             eprintln!("{fault}");
         }
-        std::thread::sleep(std::time::Duration::from_millis(500));
+        let all = notes::settle(dir).and_then(|_| notes::read(dir));
+        match all {
+            Ok(all) => {
+                let new = all.notes.iter().filter(|n| waits(n) && n.settled() && !told.contains(n));
+                tell(dir, new)?;
+                (told, wrong) = (all.notes, None);
+            }
+            Err(e) if wrong.as_ref() != Some(&e) => {
+                eprintln!("{e}");
+                wrong = Some(e);
+            }
+            Err(_) => {}
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+}
+
+fn waits(note: &Note) -> bool {
+    note.state == State::Open
+}
+
+fn tell<'a>(dir: &Path, notes: impl Iterator<Item = &'a Note>) -> Result<(), String> {
+    let stage = Stage::open(dir)?;
+    notes.for_each(|note| println!("{}", note.tell(&stage)));
+    Ok(())
+}
+
+/// The agent's word on a note, given as its number and maybe a text.
+fn reply(dir: &Path, said: &[String], done: bool) -> Result<(), String> {
+    let stage = Stage::open(dir)?;
+    let id = said[0]
+        .parse()
+        .map_err(|_| format!("{:?} is not the number of a note", said[0]))?;
+    let text = said.get(1).cloned();
+    let acts = text.map(|text| Act::Say { id, text });
+    for act in acts.into_iter().chain(done.then_some(Act::Done { id })) {
+        notes::act(&stage, "", Who::Agent, act)?;
+    }
+    Ok(())
+}
+
+/// Prints the notes that are not done or, waiting for the first, those that wait for the agent.
+fn hand_over(dir: &Path, wait: bool) -> Result<(), String> {
+    /// The `play` that took a note draws its still. When none runs any more, this does.
+    const PATIENCE: std::time::Duration = std::time::Duration::from_secs(8);
+    Stage::open(dir)?;
+    let mut since = None;
+    loop {
+        let mut notes = notes::read(dir)?.notes;
+        notes.retain(|note| if wait { waits(note) } else { note.state != State::Done });
+        if notes.iter().all(Note::settled) {
+            if notes.is_empty() && !wait {
+                eprintln!("no open notes");
+            }
+            if !notes.is_empty() || !wait {
+                return tell(dir, notes.iter());
+            }
+            since = None;
+        } else if since.get_or_insert_with(std::time::Instant::now).elapsed() > PATIENCE {
+            notes::settle(dir)?;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
     }
 }
 

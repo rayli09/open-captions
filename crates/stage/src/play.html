@@ -1,5 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
 <title>oc play</title>
 <style>
   * { box-sizing: border-box; }
@@ -7,7 +8,11 @@
   main { flex: 1; position: relative; overflow: hidden; }
   iframe { position: absolute; left: 50%; top: 50%; border: 0; background: white; }
   footer { display: flex; gap: 12px; align-items: center; padding: 10px 14px; background: #1b1b1b; }
-  button { width: 64px; padding: 7px 0; border: 0; border-radius: 6px; background: #333; color: inherit; font: inherit; }
+  button { padding: 7px 10px; border: 0; border-radius: 6px; background: #333; color: inherit; font: inherit; white-space: nowrap; transition: transform 140ms cubic-bezier(.23, 1, .32, 1); }
+  button:active { transform: scale(.97); }
+  @media (hover: hover) { button:hover { background: #3d3d3d; } }
+  :focus-visible { outline: 2px solid #7fb2d9; outline-offset: 1px; }
+  #play { width: 64px; padding: 7px 0; }
   #line { position: relative; max-height: 40vh; overflow: hidden auto; padding: 6px 0; background: #161616; font-size: 11px; cursor: pointer; user-select: none; touch-action: none; }
   .row { position: relative; height: 18px; margin: 2px 0; }
   .row > * { position: absolute; top: 0; bottom: 0; overflow: hidden; white-space: nowrap; padding: 0 4px; line-height: 18px; border-radius: 3px; }
@@ -19,18 +24,123 @@
   output { font-variant-numeric: tabular-nums; white-space: nowrap; }
   #fault { padding: 10px 14px; background: #7a1f1f; color: white; line-height: 1.4; white-space: pre-wrap; }
   #fault:empty { display: none; }
+
+  /* Notes. The picture's own marks have a white edge, so that they show on anything. */
+  :root { --note: #d9381e; --answer: #2874c7; }
+  #over { position: absolute; }
+  #over.write { cursor: crosshair; touch-action: none; }
+  #marks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  #marks * { fill: none; stroke: #ff4d2e; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  #marks .edge { stroke: white; stroke-width: 5; }
+  /* What was put right is there to be looked at. */
+  #marks .done { opacity: .4; }
+  .pin { padding: 0; width: 24px; height: 24px; border-radius: 12px; background: var(--note); color: white; font-weight: 600; font-size: 12px; line-height: 24px; text-align: center; }
+  .pin.answered { background: var(--answer); }
+  .pin.done { background: #444; color: #b9dcb9; }
+  @media (hover: hover) { .pin:hover { background: var(--note); filter: brightness(1.12); } .pin.answered:hover { background: var(--answer); } .pin.done:hover { background: #444; } }
+  /* Its sharp corner is the spot. */
+  #over .pin { position: absolute; box-shadow: 0 0 0 1.5px white, 0 2px 8px #0006; border-bottom-left-radius: 2px; }
+  #over .pin.left { border-radius: 12px 12px 2px 12px; }
+  #over .pin.low { border-radius: 2px 12px 12px 12px; }
+  #over .pin.left.low { border-radius: 12px 2px 12px 12px; }
+  .pin.on { outline: 2px solid white; outline-offset: 2px; }
+  #notes { height: 20px; cursor: default; }
+  #notes > * { overflow: visible; padding: 0; }
+  #notes .pin { top: 1px; bottom: auto; width: 18px; height: 18px; font-size: 11px; line-height: 18px; border-radius: 9px; z-index: 1; }
+  #notes .pin.long { min-width: 18px; }
+  #notes .span { top: 8px; height: 4px; bottom: auto; background: var(--note); border-radius: 2px; opacity: .65; }
+  #notes .span.answered { background: var(--answer); }
+  #notes .span.done { background: #555; }
+  #notes .hint { left: 10px; color: #858585; line-height: 20px; }
+  #notes .hint.wrong { color: #ff9a8a; }
+  #notes .grip { top: 1px; bottom: auto; width: 10px; height: 18px; margin-left: -5px; border-radius: 3px; background: white; box-shadow: 0 0 0 2px var(--note); cursor: ew-resize; touch-action: none; z-index: 2; }
+  .card { position: fixed; z-index: 5; width: min(288px, 100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; padding: 10px; border-radius: 10px; background: #1f1f1f; box-shadow: 0 0 0 1px #ffffff1f, 0 10px 32px #000a; line-height: 1.4; transition: opacity 130ms, scale 130ms cubic-bezier(.23, 1, .32, 1); }
+  @starting-style { .card { opacity: 0; scale: .97; } }
+  @media (prefers-reduced-motion: reduce) { .card, button { transition: none; } }
+  .card[hidden] { display: none; }
+  .card.away { opacity: .15; pointer-events: none; }
+  .card header, .card .row2 { display: flex; align-items: center; gap: 6px; }
+  .card header { margin: -2px 0 8px; font-variant-numeric: tabular-nums; }
+  .card .gap { flex: 1; }
+  .card button { padding: 5px 9px; line-height: 1.2; }
+  .card .quiet { background: none; color: #a9a9a9; padding: 5px 6px; }
+  @media (hover: hover) { .card .quiet:hover { background: #333; color: #ddd; } }
+  .card .main { background: var(--note); color: white; font-weight: 600; }
+  @media (hover: hover) { .card .main:hover { background: var(--note); filter: brightness(1.12); } }
+  .card button:disabled { opacity: .5; }
+  /* With an answer being typed, sending it is what matters. */
+  #read:has(textarea:placeholder-shown) .send, #read:not(:has(textarea:placeholder-shown)) .delete { display: none; }
+  .card [aria-pressed=true] { background: #4b4b4b; color: white; }
+  .card textarea { display: block; width: 100%; max-height: 30vh; margin: 0 0 8px; padding: 7px 9px; border: 0; border-radius: 6px; background: #111; color: #eee; font: inherit; font-size: 14px; line-height: 1.4; resize: none; field-sizing: content; }
+  .card textarea::placeholder { color: #858585; }
+  .card .hint { margin: 0 0 8px; color: #9a9a9a; font-size: 12px; }
+  .card .wrong { margin: 0 0 8px; color: #ff9a8a; }
+  .card .moved { margin: 0 0 8px; color: #ffc861; font-size: 12px; }
+  .card :is(.wrong, .moved, .hint, .text):empty { display: none; }
+  .card .text, .card .said { margin: 0 0 8px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+  .card .said { padding-left: 9px; border-left: 2px solid #555; }
+  .card .said.agent { border-color: #7fb2d9; }
+  .card .said b { display: block; color: #a9a9a9; font-weight: 400; font-size: 12px; }
 </style>
-<main></main>
+<main>
+  <div id="over"><svg id="marks"></svg></div>
+</main>
 <div id="fault"></div>
-<div id="line" title="Click or drag to go there. Arrow keys: one frame"></div>
+<div id="line" title="Click or drag to go there. Arrow keys: one frame">
+  <div id="notes" class="row"></div>
+  <div id="chart"></div>
+  <div id="now"></div>
+</div>
 <footer>
-  <button title="Space">Play</button>
+  <button id="play" title="Space">Play</button>
   <output></output>
+  <span style="flex: 1"></span>
+  <button id="next" title="Go to the next note" hidden></button>
+  <button id="note" title="N, or right-click the picture">Note</button>
 </footer>
+
+<form id="write" class="card" aria-label="A note" hidden>
+  <header><span class="when"></span><span class="gap"></span><button type="button" class="quiet end"></button></header>
+  <textarea rows="2" placeholder="What should change?" aria-label="What should change?"></textarea>
+  <div class="row2" style="margin-bottom: 8px">
+    <button type="button" class="box" title="Click for a point, drag for a box">Point or box</button>
+    <button type="button" class="pen">Draw</button>
+    <span class="gap"></span>
+    <button type="button" class="quiet clear">Remove mark</button>
+  </div>
+  <p class="hint"></p>
+  <p class="wrong" role="alert"></p>
+  <div class="row2">
+    <span class="gap"></span>
+    <button type="button" class="quiet drop">Discard</button>
+    <button class="main" title="Enter">Leave note</button>
+  </div>
+</form>
+
+<form id="read" class="card" aria-label="A note" hidden>
+  <header>
+    <b class="when"></b><span class="gap"></span>
+    <button type="button" class="quiet back" aria-label="The note before" title="The note before">&lsaquo;</button>
+    <button type="button" class="quiet on" aria-label="The next note" title="The next note">&rsaquo;</button>
+    <button type="button" class="quiet shut" aria-label="Close" title="Esc">&times;</button>
+  </header>
+  <p class="text"></p>
+  <div class="answers"></div>
+  <p class="moved"></p>
+  <textarea rows="1" placeholder="Answer" aria-label="Answer"></textarea>
+  <p class="wrong" role="alert"></p>
+  <div class="row2">
+    <button type="button" class="done"></button>
+    <button type="button" class="quiet edit">Edit</button>
+    <span class="gap"></span>
+    <button type="button" class="quiet delete"></button>
+    <button class="main send" title="Enter">Send</button>
+  </div>
+</form>
 <script>
   const clip = __CLIP__;
   const $ = (name) => document.querySelector(name);
-  const line = $("#line"), sound = new Audio(), length = clip.frames / clip.fps;
+  const line = $("#line"), sound = new Audio();
   // Kept over a reload of the player itself.
   let frame = Math.min(clip.frames - 1, Number(location.hash.slice(1)) || 0);
   let page = null, drawn = -1, busy = false, times = [];
@@ -42,10 +152,14 @@
     const { clientWidth, clientHeight } = $("main");
     const scale = Math.min(clientWidth / clip.width, clientHeight / clip.height);
     for (const view of document.querySelectorAll("iframe")) view.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    const [w, h] = [clip.width * scale, clip.height * scale];
+    Object.assign($("#over").style, { left: `${(clientWidth - w) / 2}px`, top: `${(clientHeight - h) / 2}px`, width: `${w}px`, height: `${h}px` });
+    showNotes(true);
   }
 
   // What is said, the page's scenes and cues, and the shots of the clip, on one line of time.
   function chart(inside) {
+    const length = clip.frames / clip.fps;
     const place = (kind, text, from, to) => {
       const el = Object.assign(document.createElement("div"), { className: kind, textContent: text, title: `${text}  ${from.toFixed(2)} s` });
       el.style.left = `${from / length * 100}%`;
@@ -65,16 +179,17 @@
       const free = lanes.find((lane) => lane.every((s) => s.to <= scene.from || s.from >= scene.to));
       if (free) free.push(scene); else lanes.push([scene]);
     }
-    const now = Object.assign(document.createElement("div"), { id: "now" });
-    line.replaceChildren(
+    $("#chart").replaceChildren(
       ...(look?.shots ?? []).slice(1).map(({ start }) => place("cut", "", start)),
-      row(words.map((w) => place("word", w.text, w.start, w.end))),
+      ...(words.length ? [row(words.map((w) => place("word", w.text, w.start, w.end)))] : []),
       ...lanes.map((lane) => row(lane.map((s) => place("scene", s.name, s.from, s.to)))),
       ...(cues.length ? [row(cues.map((c, n) => place("cue", c.text, c.at, cues[n + 1]?.at ?? length)))] : []),
-      now,
     );
     tell();
     fit();
+    showRow();
+    showWriting();
+    showReading();
   }
 
   // The new page is drawn behind the old one, which stays until it is ready.
@@ -90,6 +205,13 @@
     await loaded;
     const inside = next.contentWindow;
     let wrong = null;
+    // The stage may have been made anew, with another size or length.
+    if (inside.stage && mine === turn) {
+      const { width, height, fps, frames } = inside.stage, resized = width !== clip.width || height !== clip.height;
+      Object.assign(clip, { width, height, fps, frames });
+      frame = Math.min(frame, frames - 1);
+      if (resized) { next.remove(); return open(); }
+    }
     try {
       await inside.__seek(frame / clip.fps, true);
     } catch (error) { wrong = error; }
@@ -123,9 +245,10 @@
   }
 
   function tell() {
-    if ($("#now")) $("#now").style.left = `${frame / clip.frames * 100}%`;
+    $("#now").style.left = `${frame / clip.frames * 100}%`;
     const rate = !sound.paused && times.length > 5 ? `  ${Math.round((times.length - 1) * 1000 / (times.at(-1) - times[0]))} fps` : "";
     $("output").textContent = `${(frame / clip.fps).toFixed(2)} s  frame ${frame}${rate}`;
+    showNotes();
   }
 
   async function tick() {
@@ -157,18 +280,21 @@
   async function toggle() {
     if (sound.paused) await sound.play(); else { sound.pause(); go(frame); }
     times = [];
-    $("button").textContent = sound.paused ? "Play" : "Pause";
+    $("#play").textContent = sound.paused ? "Play" : "Pause";
   }
 
   function keys(e) {
-    if (e.key === " ") toggle();
+    if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || e.target.closest?.("textarea")) return;
+    if (e.key === " " && !e.target.closest?.("button")) toggle();
     else if (e.key === "ArrowLeft") go(frame - 1);
     else if (e.key === "ArrowRight") go(frame + 1);
+    else if (e.key === "n" || e.key === "N") write();
+    else if (e.key === "Escape") putAway();
     else return;
     e.preventDefault();
   }
   addEventListener("keydown", keys);
-  $("button").onclick = (e) => { e.target.blur(); toggle(); };
+  $("#play").onclick = (e) => { e.target.blur(); toggle(); };
   const point = (e) => {
     const { left, width } = line.getBoundingClientRect();
     go(Math.floor((e.clientX - left) / width * clip.frames));
@@ -178,18 +304,26 @@
   addEventListener("resize", fit);
 
   async function watch() {
-    let last = null;
+    let last = null, said = null;
     for (;;) {
       const stamp = await fetch("/__stamp").then((r) => r.text(), () => null);
       if (stamp === null) fault("oc play has stopped");
-      else if (stamp !== last) {
-        last = stamp;
-        open();
+      else {
+        // The first line is the notes', the others the page's.
+        const cut = stamp.indexOf("\n"), files = stamp.slice(cut);
+        if (stamp !== said) readNotes();
+        said = stamp;
+        if (files !== last) open();
+        last = files;
       }
       await new Promise((done) => setTimeout(done, 100));
     }
   }
 
+</script>
+<script src="/__notes.js"></script>
+<script>
   watch();
   tick();
 </script>
+

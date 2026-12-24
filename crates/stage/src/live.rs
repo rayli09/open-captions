@@ -1,15 +1,16 @@
 //! A stage's page playing in a browser, with sound, and drawn again when it is saved.
 
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, UNIX_EPOCH};
 
-use serde_json::json;
+use serde_json::{json, Value};
 
 use crate::clip::Stage;
 use crate::footage::Footage;
+use crate::notes::{self, Who};
 use crate::page;
-use crate::server::Server;
+use crate::server::{Serve, Server, Take};
 
 const HTML: &str = "text/html; charset=utf-8";
 /// A render lets the page use its own folder only, and so does this.
@@ -20,8 +21,47 @@ addEventListener('error', (e) => __faults.push(e.message));
 addEventListener('unhandledrejection', (e) => __faults.push(e.reason?.message ?? e.reason));
 ";
 
+/// Where the player reads notes and leaves them.
+const NOTES: &str = "/__notes";
+const JSON: &str = "application/json";
+
 pub struct Live {
     server: Server,
+}
+
+/// The stage's files, as long as its clip and its length are the same.
+struct Open {
+    stage: Stage,
+    files: Arc<Serve>,
+}
+
+impl Open {
+    fn of(stage: &Stage) -> Result<Self, String> {
+        let files = page::serve(stage, Arc::new(Footage::open(stage)?));
+        Ok(Self {
+            stage: stage.clone(),
+            files: Arc::new(files),
+        })
+    }
+
+    fn shows(&self, other: &Stage) -> bool {
+        let clip = |s: &Stage| (s.source.clone(), s.rate.clone(), s.footage, s.frames);
+        clip(&self.stage) == clip(other) && self.stage.from == other.from
+    }
+}
+
+/// The notes on a page as the player shows them.
+fn told(dir: &Path, page: &str) -> Result<Value, String> {
+    let (stage, all) = (Stage::open(dir)?, notes::read(dir)?);
+    let mine = all.notes.iter().filter(|note| note.page == page);
+    let mine: Result<Vec<Value>, _> = mine
+        .map(|note| {
+            let mut told = serde_json::to_value(note)?;
+            told["moved"] = json!(note.moved(&stage));
+            Ok::<_, serde_json::Error>(told)
+        })
+        .collect();
+    Ok(json!({ "notes": mine.map_err(|e| e.to_string())? }))
 }
 
 impl Live {
@@ -29,7 +69,7 @@ impl Live {
         if !stage.dir.join(name).is_file() {
             return Err(format!("no {name} in {}", stage.dir.display()));
         }
-        let files = page::serve(stage, Arc::new(Footage::open(stage)?));
+        let open = Mutex::new(Open::of(stage)?);
         let player = include_str!("play.html").replace(
             "__CLIP__",
             &json!({
@@ -41,22 +81,51 @@ impl Live {
             })
             .to_string(),
         );
-        let (stage, page) = (stage.clone(), format!("/{name}"));
-        let server = Server::open(Box::new(move |path| match path {
+        let (dir, page) = (stage.dir.clone(), format!("/{name}"));
+        let serve: Serve = Box::new(move |path| match path {
             "/__play" => Some((HTML.to_string(), Arc::new(player.clone().into_bytes()))),
-            "/__stamp" => Some(("text/plain".to_string(), Arc::new(stamp(&stage.dir)))),
+            "/__notes.js" => {
+                let script = include_bytes!("notes.js").to_vec();
+                Some(("text/javascript; charset=utf-8".to_string(), Arc::new(script)))
+            }
+            "/__stamp" => Some(("text/plain".to_string(), Arc::new(stamp(&dir)))),
+            NOTES => {
+                let said = told(&dir, &page[1..]).unwrap_or_else(|e| json!({ "error": e }));
+                Some((JSON.to_string(), Arc::new(said.to_string().into_bytes())))
+            }
             _ if path == page => {
-                // Read again each time: `look`, `hear` and the words may have changed.
-                let script = Stage::open(&stage.dir).and_then(|s| page::script(&s));
+                // Read again each time: `stage`, `look`, `hear` and the words may have changed.
+                let script = Stage::open(&dir).and_then(|stage| {
+                    let mut open = open.lock().unwrap_or_else(|e| e.into_inner());
+                    if !open.shows(&stage) {
+                        *open = Open::of(&stage)?;
+                    }
+                    page::script(&stage)
+                });
                 let script = script.unwrap_or_else(|e| format!("throw new Error({})", json!(e)));
-                let html = std::fs::read_to_string(stage.dir.join(&page[1..])).ok()?;
+                let html = std::fs::read_to_string(dir.join(&page[1..])).ok()?;
                 Some((
                     HTML.to_string(),
                     Arc::new(before(&html, &(FAULTS.to_string() + &script)).into_bytes()),
                 ))
             }
-            _ => files(path),
-        }))?;
+            _ => {
+                let files = open.lock().unwrap_or_else(|e| e.into_inner()).files.clone();
+                files(path)
+            }
+        });
+        let (dir, page) = (stage.dir.clone(), name.to_string());
+        let take: Take = Box::new(move |path, body| {
+            if path != NOTES {
+                return Err(format!("nothing is taken at {path}"));
+            }
+            let act = serde_json::from_slice(body).map_err(|e| format!("not a note: {e}"))?;
+            let id = notes::act(&Stage::open(&dir)?, &page, Who::Person, act)?;
+            let mut said = told(&dir, &page)?;
+            said["id"] = json!(id);
+            Ok((JSON.to_string(), Arc::new(said.to_string().into_bytes())))
+        });
+        let server = Server::taking(serve, take)?;
         Ok(Self { server })
     }
 
@@ -89,30 +158,39 @@ fn before(html: &str, script: &str) -> String {
 }
 
 /// Changes when a file in the folder does. Layers are made by tools, not by hand:
-/// only a new one counts.
+/// only a new one counts. The notes are not the page: their file is the first line.
 fn stamp(dir: &Path) -> Vec<u8> {
     let mut all = Vec::new();
+    let mut notes = String::new();
     let mut folders = vec![dir.to_path_buf()];
     while let Some(folder) = folders.pop() {
         for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
             let Ok(about) = entry.metadata() else {
                 continue;
             };
-            if about.is_dir() && entry.file_name() != "layers" {
-                folders.push(entry.path());
-            }
             let time = about.modified().ok();
             let time = time.and_then(|t| t.duration_since(UNIX_EPOCH).ok());
-            all.push(format!(
+            let line = format!(
                 "{} {} {}",
                 entry.path().display(),
                 about.len(),
                 time.unwrap_or(Duration::ZERO).as_nanos()
-            ));
+            );
+            let name = entry.file_name();
+            if entry.path().parent() == Some(dir) && notes::ours(&name.to_string_lossy()) {
+                if name == notes::FILE {
+                    notes = line;
+                }
+                continue;
+            }
+            if about.is_dir() && name != "layers" {
+                folders.push(entry.path());
+            }
+            all.push(line);
         }
     }
     all.sort();
-    all.join("\n").into_bytes()
+    format!("{notes}\n{}", all.join("\n")).into_bytes()
 }
 
 #[cfg(test)]
