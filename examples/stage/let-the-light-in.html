@@ -9,7 +9,7 @@
   Suits anything whose plain chart is also a place: a budget, a shift plan, a building site, shelf space, screen time.
   Why it works: nobody has to be told that a full week is dark. Interface and town are one drawing seen from two sides, and the light is not an effect: it comes in because
   the table has changed. The product's sentence has two meanings from the start, and the last entry picks the second.
-  Change first: `MEETINGS` (day, start, hours, people, name, colour), what the tool does to them in `table`, then `LINES`, `PAINTS`, `VIEWS` and the times at the top.
+  Change first: `MEETINGS` (day, start, hours, people, name, colour), what the tool does to them in `table`, the four sums below `sunny`, which stop the page if the hours differ, the words of `NOTHING`, then `LINES`, `PAINTS`, `VIEWS` and the times at the top.
   Everything else follows from the table: entries, houses, signs, the count of free hours, and what the sun reaches.
 
   Craft: one unit is one pixel of the flat calendar and 11.5 cm of the street. The camera has no perspective at all while it looks straight down (`near` is 0), so the plan is
@@ -450,7 +450,7 @@
     const o = ease((t - CASEMENT) / .7), d = ease((t - DOOR) / .5), z0 = zOf(14) + 2.7; const q = SCOOT.reduce((a, s, i) => a + [.42, .30, .28][i] * soft((t - s) / .26), 0), turn = .75 * ease((t - SCOOT[1]) / .7);
     out.push(["left", [X + .3, 31.5, z0 + 33.1], 1.9 * o, 1], ["right", [X + .3, 31.5, z0 + 42.5], -1.9 * o, 1], ["leaf", [X + 3.5, 0, z0 + 57.9], -1.75 * d, 1]);
     if (t > DOOR) out.push(["chair", [X + 6 - 25 * q, 0, z0 + 62.8 - 1.5 * soft(q * 1.4 - .4)], -PI / 2 + turn, 1]);
-    if (t > PLAZA - 1.3) out.push(["cat", [X - 68, 0, 814], 2.75, 1.55]);
+    if (t > AWAY) out.push(["cat", [X - 68, 0, 814], 2.75, 1.55]);
     for (const [i, a, dx, y, dz] of [[0, PLAZA + .55, 0, 27, 0], [1, PLAZA + .72, 5, 30, 7], [2, PLAZA + 1.0, -4, 25, -5]]) { const u = (t - a) / 1.5; if (u > 0 && u < 1) out.push(["bird", [1095 + dx + 100 * u, y + 5 * sin(u * 2.6) + sin(t * 9 + i), 822 + dz - 78 * u], .66, 1, .55 + .45 * sin(t * 21 + i * 2)]); }
     return out;
   }
@@ -465,7 +465,7 @@
     for (let i = 0; i < LOOKS; i++) {
       const now = t + halton(i, 17) * OPENED, c = camera(floor(t * 30 + .01) === floor(now * 30 + .01) ? now : t), list = city(now), small = street(now), h = hour(now), S0 = axes(unit(sunAt(h))), r = sqrt((i + .5) / LOOKS) * v.open * v.half * .010, a = i * 2.39996, d = sqrt(halton(i, 2)) * .011, e = halton(i, 3) * TAU, key = unit(S0[2].map((x, j) => x + S0[0][j] * d * cos(e) + S0[1][j] * d * sin(e))), S = axes(key), f = halton(i, 5), g = halton(i, 7) * TAU, q = sqrt(1 - f * f), K = axes([q * cos(g), f, q * sin(g)]), slip = [0, 1].map((j) => (halton(i, 11 + 2 * j) - .5) * 2 * reach / 3072), m = mid.map((x, j) => x + S[0][j] * slip[0] + S[1][j] * slip[1]);
       const all = { aim: c.aim, right: c.right, up: c.up, back: c.back, eye: c.eye, half_: c.half, near_: 2600, lens: [r * cos(a) * c.k, r * sin(a) * c.k, 0, c.k], offset: [0, -v.bar * .122], air: 1 / max(1, v.bright) ** .8, jig: [(halton(i, 11) - .5) * 2 / W * mix(1, .75, flat_), (halton(i, 13) - .5) * 2 / H * mix(1, .75, flat_)], sun: key, sunC, low, lx: S[0], ly: S[1], lz: S[2], kx: K[0], ky: K[1], kz: K[2], mid: m, reach, now, words, flat_, bake: 5, shade: 0, shadeSmall: 1, sheet: 7, plan: 8, clock: 9, ...boxes };
-      const houses = (draw, wants) => list.forEach((b, j) => { if (!b.there) return; const quick = b.h.m === QUICK, whole = quarters(now) > 5.99; draw({ shift: b.at, sink: b.sink, yaw: [1, 0], row: j, mate: quick && !whole && b.h.k !== 5 && b.h.k ? 9 : quick && whole && b.h.k !== 5 && b.h.k ? 9 : 0, size: 1, flap: 1, fold: folded(v.steep), rim: quick ? [0, whole ? 153 : b.h.z1, 0, 0] : [b.h.z0, b.h.z1, 0, 0], rectA: LABELS[b.h.m.i], rectB: SHORT, swap: quick && quarters(now) < 1.05 ? 1 : 0, lie: quick ? (whole || b.h.k ? [0, 153, 0, 0] : [0, quarters(now) < 1.9 ? 23 : 153, 0, 0]) : [0, b.h.m.long * PER - 3, 0, 0] }); b.h.net.draw(); }), rest = (draw) => { for (const [n, at, yaw = 0, size = 1, flap = 1] of small) { draw({ flap, shift: at, sink: 0, yaw: [cos(yaw), sin(yaw)], size, fold: 0, rim: [0, 0, 0, 0], row: -1, lie: NOTHING }); if (n === "cat" && draw === put) 0; things[n].draw(); } };
+      const houses = (draw, wants) => list.forEach((b, j) => { if (!b.there) return; const quick = b.h.m === QUICK, whole = quarters(now) > 5.99; draw({ shift: b.at, sink: b.sink, yaw: [1, 0], row: j, mate: quick && b.h.k !== 5 && b.h.k ? 9 : 0, size: 1, flap: 1, fold: folded(v.steep), rim: quick ? [0, whole ? 153 : b.h.z1, 0, 0] : [b.h.z0, b.h.z1, 0, 0], rectA: LABELS[b.h.m.i], rectB: SHORT, swap: quick && quarters(now) < 1.05 ? 1 : 0, lie: quick ? (whole || b.h.k ? [0, 153, 0, 0] : [0, quarters(now) < 1.9 ? 23 : 153, 0, 0]) : [0, b.h.m.long * PER - 3, 0, 0] }); b.h.net.draw(); }), rest = (draw) => { for (const [n, at, yaw = 0, size = 1, flap = 1] of small) { draw({ flap, shift: at, sink: 0, yaw: [cos(yaw), sin(yaw)], size, fold: 0, rim: [0, 0, 0, 0], row: -1, lie: NOTHING }); things[n].draw(); } };
       gl.enable(gl.DEPTH_TEST); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); into(sunMap); gl.clear(gl.DEPTH_BUFFER_BIT); dark(all); houses(dark); rest(dark);
       into(skyMap); gl.clear(gl.DEPTH_BUFFER_BIT); dark(all, { lx: K[0], ly: K[1], lz: K[2] }); rest(dark); gl.disable(gl.POLYGON_OFFSET_FILL);
       into(look); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(empty); behind(all); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST);
@@ -514,7 +514,7 @@
     // Card on card: pushed, and set down.
     const slide = (from, to, v, x = 0) => { for (const [f, q, k] of [[1700, .8, .5], [3900, .7, .25], [420, .8, .7]]) noise(from, to + .05, filter("bandpass", f, q, line([[from, 0], [mix(from, to, .4), v * k], [mix(from, to, .8), v * k * .6], [to, 0]], both(1, .25, x)))); };
     const thud = (at, v, f = 120, x = 0) => { tone(f, at, .09, hit(at, .55 * v, .05, both(1, .3, x)), f * .6); noise(at, at + .1, filter("bandpass", 900, .7, hit(at, .32 * v, .012, both(1, .3, x)))); };
-    slide(JOIN + .08, JOIN + .62, .20, .1); thud(JOIN + .60, .55, 140, .1);
+    slide(JOIN + .08, JOIN + .70, .20, .1); thud(JOIN + .68, .55, 140, .1);
     for (let i = 0; i < 5; i++) { const at = CUT + i * .27; slide(at + .02, at + .24, .13, -.4); thud(at + .24, .5 + .06 * i, 175 - i * 19, -.4); } thud(CUT + 1.40, .35, 80, -.4);
     { for (const [f, q, v] of [[500, .7, .30], [1500, .6, .16], [4200, .5, .07]]) { const b = filter("bandpass", f, q, line([[AWAY, 0], [AWAY + .25, v * .4], [AWAY + .75, v], [AWAY + 1.5, 0]], both(1, .5, .1))); b.frequency.setValueAtTime(f * .6, AWAY); b.frequency.exponentialRampToValueAtTime(f * 2, AWAY + 1.3); noise(AWAY, AWAY + 1.6, b); } }
     // In the sun: birds, a window, a door, a chair, a spoon.
