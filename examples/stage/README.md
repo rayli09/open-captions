@@ -115,6 +115,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [in-the-tunnel](in-the-tunnel.html) | A train at dusk, a phone on the folding table writing what to say to somebody not seen for eleven years; the tunnel comes, the bars drop from four to none, the answer simply goes on, and when the signal is back it brings a person; needs no footage; the page makes its own sound |
 | [the-goldfish-remembers](the-goldfish-remembers.html) | A launch film for a memory for assistants: a goldfish passes the same plaster castle and thinks "Oh, a castle.", three times; an assistant says the same hello three days running; then a switch goes over, the fish comes round again and knows the castle, and asks how your driving test was; bowl, water, light on the sill and fish are traced; needs no footage; the page makes its own sound |
 | [read-the-small-print](read-the-small-print.html) | A launch film for insurance that covers AI agents, on one engraved certificate that asks to be read: its wavy lines are text, the hairline under one of them is text, and in the full stop of that, where the catch would be, it says "If it goes wrong, we pay."; one zoom of 80,000 times, all the way back, and a stamp; needs no footage; the page makes its own sound |
+| [further-back](further-back.html) | A launch film for version history: one shopping list and one slider, which ends at 3 March until the hand leans on it; behind that lies the same list on a screen of 1998, typed, in pencil on an envelope, with a quill, in wax, and at last pressed into wet clay, while the line at the side goes on saying dryly who changed what; restoring it changes one word; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -244,6 +245,8 @@ Small pieces that work in any design.
 - A ride whose wires, lamps, rail joints and tunnel mouth all hang on one curve of speed, each layer smeared by
   as far as the train goes in one exposure, worked out and not sampled: `in-the-tunnel`, `SPEED`, `way` and
   `LAND`.
+- A slider whose wipe is its own way between two notches, so two ages meet in the middle of a word, and an end
+  stop that gives a little, springs back and then moves along: `further-back`, `HAND`, `pos` and `reached`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -671,6 +674,12 @@ Small pieces that work in any design.
 - Paper with a tooth and threads for every distance, counted from the point the camera goes to; a banknote
   rosette from one line of sines; engraved letters with a cut shadow: `read-the-small-print`, `tooth`, `cotton`,
   `cords` and `engraved`.
+- One map of pen strokes that becomes any way of writing: for each dot how far it is from the edge of the line,
+  how hard it was pressed and how far the ink had come; from that come graphite on the tooth of paper, creeping
+  iron-gall ink that runs dry, a groove with a burr in wax and a gash in clay: `further-back`, `trace` and
+  `STUFF`.
+- A typewriter that hits each letter by itself, through the weave of its ribbon, with the mistake still under
+  the correction: `further-back`, `typed`. A tube screen dot by dot, with shades made of a chequer: `tube`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
