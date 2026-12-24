@@ -286,7 +286,7 @@
     if (t < BACK) return { x: 700 + 90 * drift(NEAR, BACK), y: 552, zoom: 2.4, turn: -.1, lean: .00062, thin: .05 };
     if (t < BLUE) return { x: 960, y: 540, zoom: 1 };
     if (t < SAYS) return { x: 960, y: 540, zoom: 1 + .01 * drift(BLUE, SAYS) };
-    if (t < RED) return { x: 806 + 14 * drift(SAYS, RED), y: 818, zoom: 1.26 };
+    if (t < RED) return { x: 806 + 14 * drift(SAYS, RED), y: 824, zoom: 1.26 };
     if (t < CAN) return { x: 960, y: 540, zoom: 1 };
     const p = run(t, DOWN, DOWN + 1.3), q = clamp(drift(CAN, DOWN));
     return { x: 880 + 80 * p, y: 742 + 372 * p, zoom: (1.2 + .05 * q) * (1 - p) + p };
