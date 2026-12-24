@@ -37,7 +37,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [voice-weight](voice-weight.html) | Loudness and pitch set each letter's weight, height and place; upright video |
 | [out-of-the-sea](out-of-the-sea.html) | Letters rise behind the horizon and light the water; the clip is one still photo |
 | [one-horizon](one-horizon.html) | One curve holds still while the world changes at every cut, from a cell to a planet, with something small alive in most; the page makes its own sound; needs no footage |
-| [kaleidoscope](kaleidoscope.html) | Words unfold between mirrors over petals and scales; needs no footage |
+| [kaleidoscope](kaleidoscope.html) | Words unfold between mirrors over fruit, a leaf and a feather, until the pattern is a butterfly; needs no footage |
 | [log-of-a-film](log-of-a-film.html) | A drawn film that holds itself is unrolled into tiles, tilted and rolled up into a spiral, as a lesson in maths; needs no footage |
 | [every-circle](every-circle.html) | Sixteen round things swap round one black pupil that never moves; needs no footage |
 | [torn-signal](torn-signal.html) | Twenty unlike pictures on one old screen, whose signal tears at every cut while small typed words stay calm; needs no footage |
@@ -757,7 +757,8 @@ Small pieces that work in any design.
   person cut out moment by moment inside the smear: `after-midnight`, `street`.
 - A fixed mesh over digits that race, which puts them behind glass: `racing-clock`.
 - Words exposed into the film itself, under its dust and scratches: `archive-flicker`, `title`.
-- Mirrors that dim, slip and ghost at every turn: `kaleidoscope`, `through` and `seen`.
+- Mirrors that dim, slip and ghost at every turn: `kaleidoscope`, `through` and `seen`. Things on a light table, lit from
+  behind and sharp at one height: its `SPECIMENS`, `photo` and `near`.
 - One frame as newspaper dots, two inks, a scan or chalk: `paper-strips`, `press`.
 - Black and white where one ink keeps its colour, told from skin by how much violet it has for its
   brightness: `to-do`, `violet` in the shader. The picture goes darker while words are on it: `dim`.
