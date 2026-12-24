@@ -30,8 +30,8 @@
   What `check` says: the smallest woven words, "Already read.", have a weakest part of 3.9 to 1, as the tufts of the mat show through; they are 76 px and stay 1.3 s. The first two frames of the belt are too quick to
   measure. The hands, stamps and the voucher are drawn by the shader, so it cannot read them: look at them with `see`; the smallest that matters is 41 px.
   Layers: the page alone, no footage and no files. Font: Gill Sans, which comes with macOS; the hands need none. One shader pass, about 50 MB of
-  pictures on the graphics card. 1920x1080, 28 s, 30 a second; render with --shutter 180 --samples 8:
-    oc stage shot --size 1920x1080 --length 28
+  pictures on the graphics card for one frame, 130 MB once a browser has drawn every part (`keep` lets go of nothing). 1920x1080, 29 s, 30 a second; render with --shutter 180 --samples 8:
+    oc stage shot --size 1920x1080 --length 29
   After Titouan Gillet's film for Zaro (2026): chapters that add up to one thing, each with its own ground, and one short line to each. The postcard, the
   hands, the places, words, look and tune are this page's own. Flap is an invented product, and so are Dr. Oakes and the foot.
 -->
@@ -51,11 +51,11 @@
   const AT = {
     hum: [-1.5, 1.9], go1: 3.1,
     belt: 3.4, stop: 4.15, rec1: 4.6, vinegar: [5.0, 6.75], go2: 7.05,
-    night: 7.4, turn: 8.35, rec2: 9.35, rec3: 12.55, customs: 9.75, strike: [10.25, 10.45], one: [10.5, 11.05], mark: [11.15, 11.75], go3: 12.1,
+    night: 7.4, turn: 8.35, rec2: 9.25, rec3: 12.55, customs: 9.91, strike: [10.25, 10.45], one: [10.5, 11.05], mark: [11.15, 11.75], go3: 12.1,
     rain: 12.3, slip: 13.0, foot: [13.4, 15.0], go4: 15.2,
     mat: 15.4, land: 15.85, also: 16.75,
     table: 18.1, slide: 18.5, inside: 19.4, fold: 19.6, shut: 20.05, over: 20.75,
-    pass: [21.05, 21.85, 22.65, 23.45], what: 23.75,
+    pass: [21.05, 21.85, 22.65, 23.45], what: 23.5,
     last: 24.6, there: 25.0, we: 25.85, name: 26.55,
   };
 
@@ -203,8 +203,8 @@
         s.base = vec3(.004, .150, .078) * (.84 + .34 * fbm(p / 150.)); float rub = noise(spin(.7) * p / vec2(300., 1.5)) * smoothstep(.45, .7, fbm(p / 210. + 9.)); s.base = mix(s.base, vec3(.05, .30, .19), .5 * smoothstep(.55, .8, rub)); s.base *= 1. - .6 * smoothstep(.965, .985, noise(p / 4.)); s.gloss = .5; s.base = mix(s.base, paint, word * .95);
         vec2 a = spin(.12) * (p - vec2(120., 250.)), hs = vec2(136., 190.); float d = box(a, hs, 16.); s.base *= 1. - .8 * smoothstep(16., -10., box(a - vec2(-9., 12.), hs, 16.)) * step(0., d); if (d < 0.) { float in_ = box(a, hs - 20., 6.); s.base = vec3(.62, .64, .66); s.gloss = .8; s.n = normalize(vec3(a / hs * smoothstep(-8., 0., d) * 1.2, 1.)); if (in_ < 0.) { float cloth = sin(a.x * 1.5) * sin(a.y * 1.5); s.base = vec3(.10, .028, .36) * (.65 + .25 * cloth + .5 * fbm(a / 60.)) * mix(.35, 1., smoothstep(0., -14., in_)); s.n = normalize(vec3((fbm(a / 50.) - .5) * .5, (fbm(a / 50. + 9.) - .5) * .5, 1.)); s.gloss = .35; } } }
       else if (place < 3.5) {   // a wet road that runs under red wires
-        vec2 q = vec2(p.x, p.y + roll); float far = noise(vec2(q.x / 5., q.y / 90.)) * .5 + noise(vec2(q.x / 2.2, q.y / 60.)) * .5, pud = smoothstep(.45, .62, fbm(vec2(q.x / 260., q.y / 900.) + 4.)); vec3 b = mix(vec3(.030, .042, .066), vec3(.10, .135, .19), pud) * (.55 + .9 * far); float line = smoothstep(56., 50., abs(p.x - 214. - 10. * sin(q.y / 900.))) * step(.42, fract(q.y / 2100.)); 
-        b = mix(b, vec3(.55, .58, .60), line * .0); b += vec3(.5, .55, .62) * pow(noise(vec2(q.x / 34., q.y / 420. + 3.)), 6.) * .7; s.base = b; s.gloss = .15;
+        vec2 q = vec2(p.x, p.y + roll); float far = noise(vec2(q.x / 5., q.y / 90.)) * .5 + noise(vec2(q.x / 2.2, q.y / 60.)) * .5, pud = smoothstep(.45, .62, fbm(vec2(q.x / 260., q.y / 900.) + 4.)); vec3 b = mix(vec3(.030, .042, .066), vec3(.10, .135, .19), pud) * (.55 + .9 * far); 
+        b += vec3(.5, .55, .62) * pow(noise(vec2(q.x / 34., q.y / 420. + 3.)), 6.) * .7; s.base = b; s.gloss = .15;
         for (int k = 0; k < 2; k++) { float x = k == 0 ? wire(p.y - 34.) : wire(p.x - 20.), r = k == 0 ? 11. : 9.; vec2 along = k == 0 ? p.xy : p.yx; float sh = k == 0 ? wire(p.y - 34. - 14.) : wire(p.x - 20. - 12.); s.base *= 1. - .35 * smoothstep(r + 7., r - 4., sh); if (x < r) { float u = (mod((k == 0 ? p.y - 34. : p.x - 20.) + 75., 150.) - 75.) / r, bow = sqrt(max(0., 1. - u * u)); s.n = k == 0 ? vec3(0., u, bow) : vec3(u, 0., bow); s.base = vec3(.62, .022, .012) * (.8 + .3 * noise(along / vec2(50., 5.))); s.gloss = .85; float bead = noise(along / vec2(9., 7.)); s.n = normalize(s.n + .7 * vec3(dFdx(bead), dFdy(bead), 0.) * smoothstep(.55, .75, bead)); s.base *= smoothstep(r, r - 2., x) * .75 + .25; } }
         s.base = mix(s.base, paint, word); if (word > .5) { s.n = vec3(0, 0, 1); s.gloss = 0.; } }
       else { vec2 root; vec4 k = tuft(p, root); float w = texture(words, (mix(p, root, .6) * cam.z + (vec2(960., 540.) - cam.xy * cam.z) - wordsAt) / vec2(${W}, ${H})).r, rim = box(p - vec2(960., 540.), vec2(932., 512.), 26.); vec3 dye = mix(vec3(.56, .052, .010), vec3(1.12, 1.10, 1.02), smoothstep(.3, .55, w)); s.base = dye * (.74 + .34 * k.z) * (.86 + .28 * noise(root / 60.)) * mix(1., mix(.36, .72, w), smoothstep(.5, 1.4, k.y)); s.n = normalize(vec3((p - root) / 6. * .7 + (k.w - .5) * .35, 1.)); s.gloss = .05; s.base *= 1. - .35 * smoothstep(.55, .75, fbm(p / 130. + 7.)) * .5;
@@ -268,10 +268,10 @@
       if (packed > .5) {   // back wall, its lining, and the flap standing open
         vec2 e = g - env; Stuff in_; in_.base = tint(e); in_.n = vec3(0, 0, 1); in_.gloss = .08; float dc = box((g - at.xy) / mini, HALF, 7.), sh = 1. - .55 * smoothstep(7., -5., box((g - at.xy - vec2(5., 7.)) / mini, HALF, 7.)); c = mix(c, lit(in_, pos, sh, sh), seen(box(e - HALF, HALF, 8.)));
         if (leaf < 0.) { vec2 f = hinge; if (f.y > 0. && f.y < 460.) { float d = flapEdge(f); in_.base = tint(f + 3.) * mix(1., .72, sin(fold)); float gum = smoothstep(-60., -52., d) * smoothstep(-8., -14., d); in_.base = mix(in_.base, vec3(.74, .76, .72), gum * .86); in_.gloss = .1 + gum * .5; in_.n = normalize(vec3((noise(f / 9.) - .5) * .2 * gum, .0, 1.)); c = mix(c, lit(in_, pos, sh, 1.), clamp(.5 - d * cam.z, 0., 1.)); } } }
-      { float k = dot(at - eye, N) / dot(dir, N); vec3 q = eye + dir * k; vec2 l = vec2(dot(q - at, U), dot(q - at, V)); float d = box(l, HALF, kind < .5 ? 7. : 9.); bool back = dot(N, dir) > 0.; float a = clamp(.5 - d * cam.z / k / max(abs(N.z), .15) * mix(1., .4, 0.), 0., 1.); if (kind < .5) a *= smoothstep(-.8, .8, -d + 1.6 * age * (noise(l / 9.) - .75) * 2.);
+      { float k = dot(at - eye, N) / dot(dir, N); vec3 q = eye + dir * k; vec2 l = vec2(dot(q - at, U), dot(q - at, V)); float d = box(l, HALF, kind < .5 ? 7. : 9.); bool back = dot(N, dir) > 0.; float a = clamp(.5 - d * cam.z / k / max(abs(N.z), .15), 0., 1.); if (kind < .5) a *= smoothstep(-.8, .8, -d + 1.6 * age * (noise(l / 9.) - .75) * 2.);
         if (a > 0. && k > 0.) { vec2 p = l + HALF; Stuff o; if (back) { if (kind < .5) o = picture(p); else o = outside(vec2(S.x - p.x, p.y), true); } else o = paper(p, back); vec3 T = o.n; if (back) T.xz *= vec2(-1., 1.); o.n = normalize(U * T.x * (back ? -1. : 1.) + V * T.y + N * T.z * (back ? -1. : 1.)); 
           float under = 1.; if (stampy.w > 0.) { vec2 w = (q.xy - stampy.xy) + (q - lamp).xy / lamp.z * -stampy.z * 0. - vec2(.5, .6) * stampy.z * .5; float ds = stampy.w < 1.5 ? length(w) - 98. : box(w, vec2(196., 88.), 12.); under = 1. - .75 * smoothstep(6. + stampy.z * .35, -6. - stampy.z * .35, ds); }
-          float rim = smoothstep(2.2, .2, -d); vec3 o1 = lit(o, q, under, 1.) * (1. + rim * .10); if (packed > .5) { vec2 e = g - env; } c = mix(c, o1, a); } }
+          float rim = smoothstep(2.2, .2, -d); vec3 o1 = lit(o, q, under, 1.) * (1. + rim * .10); c = mix(c, o1, a); } }
       if (packed > .5) {   // the pocket goes over the card, and the flap over both
         vec2 e = g - env; float notch = (30. + (HALF.x - abs(e.x - HALF.x)) * .30) - e.y, d = max(box(e - HALF, HALF, 8.), notch * .95); float over = box((g - at.xy) / mini, HALF, 7.); if (d > 0.) c *= 1. - .30 * exp(-d / 7.) * step(over, 0.) * step(0., e.y + 30.);
         Stuff o = outside(e, false); vec2 bulge = smoothstep(26., 0., abs(vec2(box(e - HALF, HALF - 20., 7.)))); o.base += .05 * smoothstep(2.4, 0., -notch) * step(notch, 0.); c = mix(c, lit(o, pos, 1., 1.), seen(d));
@@ -323,7 +323,7 @@
     if (t < AT.belt) { tag("Private e-mail"); say(["An ordinary", "e-mail is", "a postcard."], 806, 84); }
     else if (t < AT.night) say(["Every server", "on the way", "can read it."], 806, 84);
     else if (t >= AT.mat && t < AT.table) { if (t >= AT.land + .15) say(["Delivered."], 868, 84, 700); if (t >= AT.also) say(["Already read."], 960, 76, 700); }
-    else if (t >= AT.slide && t < AT.pass[0]) say(["Flap puts", "the same words", "in an envelope."], 806, 78);
+    else if (t >= AT.table && t < AT.pass[0]) say(["Flap puts", "the same words", "in an envelope."], 806, 78);
     else if (t >= AT.pass[0] && t < AT.pass[3]) say(["They still see", "who, and when."], 862, 70);
     else if (t >= AT.what && t < AT.last) say(["Not what."], 938, 84, 700);
     else if (t >= AT.there) { if (t >= AT.name) tag("Private mail by default"); say(["The doctor", "has answered."], 690, 78); if (t >= AT.we) say(["We can’t read", "it either."], 890, 78); }
