@@ -148,6 +148,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [let-the-light-in](let-the-light-in.html) | A launch film for a calendar that protects free time: a full week seen from above throws shadows, tilts and is a town, one floor for every person for every hour, and dark at the bottom; the tool moves two meetings together, cuts one short and sends one away, the sun reaches the ground of Wednesday from two to four, and back up there it is an entry called "Nothing."; one table makes calendar, town and light, and the page stops if the sun does not do what is said; the page makes its own sound; needs no footage |
 | [your-year-from-the-side](your-year-from-the-side.html) | A launch film for a tool that turns tables into shapes: 365 rows of sleep, rain and coffee become 365 glass beads on pins, a cloud that turns; the camera goes to the wall, where the coloured shadow of the year falls together into a line and stops dead, "You sleep better when it rains", with axes and r = 0.84; except for fourteen nights in June, over which the shadow of a name is written in red; the rows are made by a rule in the page, and the page stops if they do not bear the words out; a loop; the page makes its own sound; needs no footage, but a graphics card |
 | [the-blue-door](the-blue-door.html) | A launch film for picture search in your own words: four hundred front doors, all different, and somebody who remembers one of them; with each remark all doors that do not fit turn round and are wall, 400, 61, 9, 2, 1, until one opens a hand's width and a cat comes out into the last sun and sits down; every remark is a true filter over one table, and the page stops if a figure is not so; the page makes its own sound; needs no footage |
+| [written-inside-the-ring](written-inside-the-ring.html) | A launch film for a ring that keeps one sentence, engraved inside where only you look: it lies on a wash basin beside a green soap and says "Don't mention the boat"; its full stop is a small green ball that rolls the old letters flat and writes the next line; the soap gets thinner, which is the clock; and at the end a second, larger ring answers, since size 62 has room for a comma; metal, water, soap and the light thrown by the ring are traced; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -365,6 +366,8 @@ Small pieces that work in any design.
   the last frame meets the first: `your-year-from-the-side`, `now`.
 - Things that leave in a wave from the button that was pressed, on sixteenth notes, and are heard from the same
   list: `the-blue-door`, `tick`, `way` and `leaving`; those that stay close ranks: `hung` and `place`.
+- A ring put down on china, that runs round on its edge until it lies, and taps from the same turn:
+  `written-inside-the-ring`, `settle`, `tilted`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -595,6 +598,9 @@ Small pieces that work in any design.
   `let-the-light-in`, `signed`.
 - A name bent from one rod of red glass, seen only as its shadow: `your-year-from-the-side`, `NAME`, `curve`,
   `wire` and `onWire`.
+- A pen that writes any typeface, stroke by stroke: each letter is flooded from its first corner as water would
+  run through it, and the pen rides on the front of the flood: `written-inside-the-ring`, `engraved` (`path`)
+  and `pen`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -1044,6 +1050,10 @@ Small pieces that work in any design.
 - Roses from bud to open, each turned its own way, among leaves with teeth and a rib, only on the sheet for the
   near look: `the-blue-door`, `climber`, `rose` and `leafOf`.
 - A dent is seen by its light, not by its cracks: `the-blue-door`, `hollow` in `door`.
+- Letters cut into metal, from any typeface: a map of distances from their edges is the groove, its upper side
+  dark and its lower side bright, or they look raised: `written-inside-the-ring`, `engraved`, `deep` and `side`.
+- The bright curve that a ring throws on the table, with its engraving in it the wrong way round: sun counted
+  ray by ray in plain JavaScript, once for each place: `written-inside-the-ring`, `thrown`, `lace`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
