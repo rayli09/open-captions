@@ -75,9 +75,46 @@
     return text(await new Promise((done) => film.toBlob(done)));
   };
 
+  // Small copies of these frames, to tell which came out in one colour. They are read all at
+  // once, as each reading makes the graphics card wait.
+  const WIDE = 32, HIGH = 18;
+  function copies(count) {
+    const pen = new OffscreenCanvas(WIDE, HIGH * count).getContext("2d", { alpha: false });
+    pen.imageSmoothingQuality = "medium";
+    let all = null;
+    return {
+      take(k) { pen.drawImage(film, 0, k * HIGH, WIDE, HIGH); },
+      empty(k) {
+        const { data } = all ??= pen.getImageData(0, 0, WIDE, HIGH * count), size = WIDE * HIGH * 4;
+        for (let i = k * size; i < (k + 1) * size; i++) if (Math.abs(data[i] - data[k * size + i % 4]) > 2) return false;
+        return true;
+      },
+    };
+  }
+
   // Frames `from` up to `to` as H.264 that stands alone. Null if the chip gave up.
-  let encoder = null, parts = [], failed = false;
+  // A graphics card that is short of memory leaves a frame empty and says nothing: what is
+  // not empty when it is drawn once more was not meant to be.
   window.__encode = async (from, to, fps, quantizer) => {
+    let spoilt;
+    for (let tries = 0; tries < 3; tries++) {
+      const first = copies(to - from), video = await encode(from, to, fps, quantizer, first);
+      if (!video) return null;
+      const empty = [];
+      for (let n = from; n < to; n++) if (first.empty(n - from)) empty.push(n);
+      if (!empty.length) return text(video);
+      const second = copies(empty.length);
+      for (const [k, n] of empty.entries()) {
+        await draw(n / fps);
+        second.take(k);
+      }
+      spoilt = empty.find((n, k) => !second.empty(k));
+      if (spoilt === undefined) return text(video);
+    }
+    throw new Error(`frame ${spoilt} came out empty three times, and not when drawn alone: does this page, or other work, ask too much of the graphics card?`);
+  };
+  let encoder = null, parts = [], failed = false;
+  async function encode(from, to, fps, quantizer, seen) {
     if (!encoder) {
       encoder = new VideoEncoder({
         output(part) {
@@ -92,12 +129,13 @@
     for (let n = from; n < to && !failed; n++) {
       await draw(n / fps);
       if (failed) break;
+      seen.take(n - from);
       const frame = new VideoFrame(film, { timestamp: Math.round(n * 1e6 / fps) });
       encoder.encode(frame, { keyFrame: n === from, avc: { quantizer } });
       frame.close();
       while (encoder.encodeQueueSize > 6 && !failed) await new Promise((done) => encoder.addEventListener("dequeue", done, { once: true }));
     }
     if (!failed) await encoder.flush().catch(() => { failed = true; });
-    return failed ? null : text(new Blob(parts.splice(0)));
-  };
+    return failed ? null : new Blob(parts.splice(0));
+  }
 </script>

@@ -1220,7 +1220,12 @@ fn follow(
 
 fn measure(dir: &Path, page: &str, every: f64) -> Result<(), String> {
     let stage = Stage::open(dir)?;
-    let found = check::check(&stage, page, every, |_| {})?;
+    let tenth = (stage.frames * 2).div_ceil(10);
+    let found = check::check(&stage, page, every, |done| {
+        if done % tenth == 0 {
+            eprintln!("{}% checked", done / tenth * 10);
+        }
+    })?;
     for text in &found.text {
         let [x, y, w, h] = text.area;
         println!(

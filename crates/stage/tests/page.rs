@@ -842,7 +842,7 @@ fn a_film_shows_what_the_screen_shows() {
 fn greedy(when: &str) -> String {
     format!(
         r#"<body style="margin:0;background:#000"><canvas id=c width=320 height=180 style="display:block"></canvas><script>
-        const draw = stage.shader(c, "uniform float t; void main() {{ colour = vec4(1. - t * .001, 1, 1, 1); }}");
+        const draw = stage.shader(c, "uniform float t; void main() {{ colour = vec4(1. - t * .001, 1, gl_FragCoord.x / 320., 1); }}");
         let drawn = 0;
         stage.draw((t) => {{
           draw({{ t }});
@@ -891,6 +891,50 @@ fn a_film_that_loses_the_graphics_card_is_not_black() {
     })
     .unwrap();
     assert_eq!(count, stage.frames);
+}
+
+/// Black in the frames that `empty` picks, by the frame `n` and how often it was `drawn`.
+/// Frame 9 is meant to be black.
+fn short_of_memory(empty: &str) -> String {
+    format!(
+        "<body style='margin:0'><script>const times = {{}};
+        stage.draw(t => {{
+          const n = Math.round(t * 30), drawn = times[n] = (times[n] ?? 0) + 1;
+          document.body.style.background = n === 9 || {empty} ? '#000' : 'linear-gradient(90deg, #0f0, #fff)';
+        }})</script>"
+    )
+}
+
+#[test]
+fn a_frame_that_comes_out_empty_is_drawn_again() {
+    let (stage, folder) = blank("empty", &short_of_memory("(n === 7 || n === 14) && drawn === 1"));
+    let black = |shot: &image::RgbImage| shot.pixels().all(|p| p.0.iter().all(|v| *v < 20));
+    let all: Vec<u32> = (0..stage.frames).collect();
+    let mut dark = Vec::new();
+    open_captions_stage::page::frames(&stage, "index.html", &all, Shutter::OFF, |frame, shot| {
+        dark.extend(black(&shot).then_some(frame));
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(dark, [9]);
+
+    let out = folder.0.join("out.mp4");
+    let draw = |stage: &Stage| {
+        render(stage, "index.html", &out, Shutter::OFF, Quality::Fast, |_| ())
+    };
+    draw(&stage).unwrap();
+    let (mut frame, mut dark) = (0, Vec::new());
+    video::read(&out, 0.0, 9.0, u32::MAX, |_, shot| {
+        dark.extend(black(&shot).then_some(frame));
+        frame += 1;
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!((frame, dark), (stage.frames, vec![9]));
+
+    // Every other time: the film never comes out whole.
+    std::fs::write(stage.dir.join("index.html"), short_of_memory("n === 7 && drawn % 2")).unwrap();
+    assert!(draw(&stage).unwrap_err().contains("frame 7 "));
 }
 
 #[test]

@@ -105,7 +105,8 @@ const FAINT: u8 = 12;
 /// How much smaller the pictures are in which flashes are counted.
 const SMALL: f64 = 0.2;
 
-/// Runs a page through and measures its text every `every` seconds.
+/// Runs a page through and measures its text every `every` seconds. It goes through all
+/// frames twice, and tells `progress` how many of the two rounds are done.
 pub fn check(
     stage: &Stage,
     name: &str,
@@ -150,11 +151,11 @@ pub fn check(
                 .iter_mut()
                 .for_each(|b| b.id += opened.get() * 1_000_000);
             let words: Vec<Drawn> = read(page, "__said()")?;
-            let shot = again.contains(&frame).then(|| page.chrome.screenshot(None));
+            let shot = again.contains(&frame).then(|| page.shot(time));
             Ok((blocks, words, shot.transpose()?))
         })?;
         told |= !words.is_empty();
-        before.extend(shot.map(|shot| (frame, shot.to_rgb8())));
+        before.extend(shot.map(|shot| (frame, shot)));
 
         let mut keys: Vec<Key> = Vec::new();
         for block in &blocks {
@@ -322,6 +323,7 @@ pub fn check(
                 it.samples.push(sample);
             }
             notes.extend(blind.filter(|e| !notes.contains(e)));
+            progress(stage.frames + frame + 1);
             Ok(())
         },
     )?;

@@ -146,6 +146,13 @@ impl Page {
 
     pub(crate) fn shot(&mut self, time: f64) -> Result<RgbImage, String> {
         self.seek(time)?;
+        let shot = self.chrome.screenshot(None)?.to_rgb8();
+        // A graphics card that is short of memory leaves a picture empty and says nothing.
+        let first = shot.get_pixel(0, 0);
+        if shot.pixels().any(|p| p != first) {
+            return Ok(shot);
+        }
+        self.seek(time)?;
         Ok(self.chrome.screenshot(None)?.to_rgb8())
     }
 
