@@ -1,26 +1,42 @@
 <!doctype html>
 <meta charset="utf-8">
 <!--
-  One curve never moves while everything it is made of does: the edge of the earth, a
-  glazed bowl, a leaf, a brain scan, lace, fur. Words sit on the curve and grow through
-  the cuts. Then night falls, the name hangs there, and the camera sinks back into the
-  first dawn, so the end meets the start.
-  Suits a launch, a title or a trailer: a few words and no speech.
-  Why it works: the eye holds on to the one line that stays, so the cuts can be very
-  fast without tiring anyone, and the words feel as though every world agrees on them.
-  Change first: `lines` and `CUTS`. To add a world, add an entry to `WORLDS`. Its code
-  gives each point a colour (`base`), a height (`high`, in pixels) and how wet it looks
-  (`gloss`); `d` is how deep under the curve the point lies, `s` how far along it. Photos
-  cut to the same curve work as well.
-  Craft: nothing is painted to look lit. A world is only stuff with bumps; `photo` puts
-  a low lamp beside it, casts its shadows and darkens its hollows, and `film` shoots
-  that through a shallow lens on to grainy stock, words and all. What makes it look
-  found and not made is damage: stains, chips, gaps in the ink, no two parts the same.
-  The rhythm tightens (1.5 s, 1 s, .5 s, then .25 s) and then comes a long stop.
-  Font: Charter (comes with macOS). 1920x1080, shutter 180, samples 8.
-  The clip only gives the length and the music; cuts fall on 120 beats a minute:
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=30 -i music.wav -shortest horizon.mp4
-  After "Introducing Claude Opus 5.5" and its sister films, by Anthropic.
+  One curve stays while everything it is made of changes: the edge of the earth at dawn, a
+  hill of snow, an eye, a heart, a burning letter, a pencil line, the moon. Something small
+  is alive in most of them: a train, a fox, an ant, a needle. Then we are back where we
+  began, by night, and only there are there any words.
+  Suits a launch, a title or a trailer: six words and no speech.
+  Why it works: the eye holds on to the one line that stays, so the scale may jump from
+  a cell to a planet at every cut without tiring anyone. Every world fills the frame and
+  is a picture of its own in which the curve happens to be, light and dark by turns, and
+  the words, small, white and in one place, have nothing left to prove.
+  Change first: `CUTS` and `lines`; picture and sound follow. To add a world, add an entry
+  at the end of `WORLDS` (its place there seeds its paper). Its code is given `d`, how deep
+  under the curve a point lies, `s`, how far along it, and `since`, the seconds since the
+  cut, and sets `base`, a colour. With `flat: true` that is the picture. Without it, it also
+  sets `high`, a height in pixels, `gloss`, where it is wet (`shine` says how much), and
+  `glow_`, where it shines by itself (`glow` for all of it), and `photo` lights it: `sun` is
+  where the lamp stands, `light` how strong it is, `lamp` and `shade` the colours of light
+  and shadow. `soft` is how far out of focus the frame gets above the curve, below it and
+  to the sides, `grain` how much grain it has. Without `moves: true`
+  a world is drawn once and stands still. `life` names the function that draws what lives
+  there on a plain canvas, and `put` stands it on the curve. Photographs cut to the same
+  curve work as well.
+  Craft: `film` shoots every world, with all that lives in it and the words, through one
+  shallow lens on to one grainy stock; that is what makes them one film. Choose worlds that
+  light and noise can make: snow, mist, embers, a screen, a disc. Cloth and cut paper gave
+  themselves away and went. Who lives there is best against the light, nearly black with a
+  bright edge (`fox`, `ant`), and its feet stand still on the ground while it walks (`gait`).
+  Rows of hills are one noise at six depths with mist between them (`dawn`); `ground` lays
+  noise down as land seen across; `garden` is a background far out of focus with no edge
+  anywhere; the letter in the fire is real type (`page`), since made-up letters look made up.
+  Rhythm: 2.6 s, 1.9, 1.5, then .7 to .9 for eleven worlds, and five seconds of rest. The
+  first dawn rises again at the end, so the film can run round.
+  Font: Charter, Futura, American Typewriter, Helvetica Neue (all come with macOS).
+    oc stage horizon --size 1920x1080 --length 19.4
+  1920x1080 at 30 fps, no clip needed; the sound is made in `stage.score`.
+  After the films with which Anthropic introduced Claude Fable 5.2 and Opus 5.6: one curve
+  through many worlds, one walker, a name at the end. The worlds and who lives there are ours.
 -->
 <style>
   body { margin: 0; overflow: hidden; background: #000; }
@@ -28,22 +44,19 @@
 </style>
 <canvas id="world" width="1920" height="1080"></canvas>
 <script>
-  // When it starts, what it is made of, and "light" or "dark" words on it.
+  // When each world starts. The first and the last are one place, by day and by night.
   const CUTS = [
-    [0, "dawn"], [1.5, "resin"], [2.5, "amber"], [3.5, "papaya"], [4, "glaze"], [4.5, "blueprint"], [5, "scan"], [5.5, "leaf"], [6, "pleats"],
-    [6.5, "pottery", "light"], [7, "beads", "light"], [7.25, "engraving", "light"], [7.75, "eclipse", "light"],
-    [8.25, "brocade", "light"], [8.75, "heat", "dark"], [9, "lace", "light"],
-    [9.5, "dust", "light"], [10, "stem", "dark"], [10.25, "wood", "light"], [10.5, "paper", "dark"], [10.75, "wing", "light"],
-    [11, "drafting", "dark"], [11.5, "fur", "light"], [12, "gills", "light"],
-    [12.5, "night"],
+    [0, "dawn"], [2.6, "snow"], [4.5, "eclipse"], [6, "iris"], [6.9, "scan"], [7.6, "ember"], [8.3, "pond"], [9.1, "gills"], [9.9, "record"],
+    [10.6, "pencil"], [11.5, "moon"], [12.2, "bubble"], [12.9, "dial"], [13.6, "city"], [14.4, "dawn"],
   ];
-  // Words, from and to when, and how big they are then.
-  const lines = [["Words", 6.5, 8.25, 62, 74], ["can be", 8.25, 9.5, 88, 100], ["anything", 9.5, 12.5, 118, 176]];
-  const NAME = [12.5, 13.1], SINK = [14.5, 17];
+  // Words, from and to when. They stand still, in one place, only once we are home.
+  const HOME = CUTS.at(-1)[0], lines = [["Words can be\nanything", HOME, HOME + 2.2], ["open captions", HOME + 2.2, HOME + 4.4]], FADE = .5, DAY = [HOME + 2.7, HOME + 5];
   const APEX = 548, RADIUS = 3100;
+  // The edge of the mushroom wanders by these waves (how far, how fast, from where), and whoever walks there has to know.
+  const LIP = [[12, .0061, 1], [6, .017, 4], [2.6, .049, 0]], lip = (s) => LIP.reduce((sum, [far, fast, from]) => sum + far * Math.sin(s * fast + from), 0);
 
   const TOOLS = `
-    uniform float time, sink;
+    uniform float time, since, day; uniform sampler2D page;
     const float PI = 3.14159265;
     uint mixed(uvec2 q) { q = q * 1664525u + 1013904223u; q.x += q.y * 1664525u; q.y += q.x * 1664525u; q ^= q >> 16u; q.x += q.y * 1664525u; return q.x ^ (q.x >> 16u); }
     float hash(vec2 p) { return float(mixed(uvec2(ivec2(floor(p)) + 65536))) / 4294967295.; }
@@ -56,43 +69,14 @@
     float fbm(vec2 p) { float v = 0., a = .5; for (int i = 0; i < 7; i++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1; a *= .5; } return v; }
     float ridge(vec2 p) { float v = 0., a = .5; for (int i = 0; i < 6; i++) { v += a * (1. - abs(2. * noise(p) - 1.)); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 5.7; a *= .5; } return v; }
     vec2 bend(vec2 p, float much) { return p + much * (vec2(fbm(p * .9 + 4.), fbm(p * .9 + 31.)) - .5); }
-    // How far to the nearest of scattered points, how far to the edge between two, and which one.
-    vec3 cells(vec2 p) {
-      vec2 i = floor(p), f = p - i, o, best; float far = 9., edge = 9., id = 0.;
-      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), r = g + .08 + .84 * hash2(i + g) - f; float l = dot(r, r); if (l < far) { far = l; best = r; o = g; id = hash(i + g + 7.); } }
-      for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { vec2 g = o + vec2(x, y), r = g + .08 + .84 * hash2(i + g) - f; if (dot(best - r, best - r) > 1e-4) edge = min(edge, dot(.5 * (best + r), normalize(r - best))); }
-      return vec3(sqrt(far), edge, id);
-    }
-    // The same, with the corners filled in as in foam or tissue.
-    vec2 foam(vec2 p) {
-      vec2 i = floor(p), f = p - i, o, best; float far = 9., sum = 0., id = 0.;
-      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), r = g + .12 + .76 * hash2(i + g) - f; float l = dot(r, r); if (l < far) { far = l; best = r; o = g; id = hash(i + g + 7.); } }
-      for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { vec2 r = o + vec2(x, y); r = r + .12 + .76 * hash2(i + r) - f; if (dot(best - r, best - r) > 1e-4) sum += exp(-15. * dot(.5 * (best + r), normalize(r - best))); }
-      return vec2(-log(sum) / 15., id);
-    }
-    // Folds and channels of an even width, as in a brain or a crawling glaze: -1 to 1.
-    float maze(vec2 p) {
-      vec2 i = floor(p); float v = 0., all = 0.;
-      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) for (int k = 0; k < 3; k++) {
-        vec2 g = i + vec2(x, y), r = p - g - hash2(g + 57. * float(k)); float a = 2. * PI * hash(g + 91. + 13. * float(k)), w = exp(-dot(r, r) * 2.6);
-        v += w * cos(2. * PI * 1.25 * dot(r, vec2(cos(a), sin(a))) + 2. * PI * hash(g + 33. + 7. * float(k))); all += w * w;
-      }
-      return clamp(v / sqrt(all) * .9, -1., 1.);
-    }
     float line(float x, float wide) { return 1. - smoothstep(wide * .5 - .8, wide * .5 + .8, abs(x)); }
     float every(float x, float step) { return (fract(x / step + .5) - .5) * step; }
-    // A line as a hand draws it: it wobbles, thins, and skips where the paper is low.
-    float drawn(float x, float wide, vec2 p) {
-      x += 2.4 * (noise(p * .02) - .5) + 1.8 * (noise(p * .16) - .5); wide *= .65 + .7 * noise(p * .035 + 9.);
-      return line(x, wide) * smoothstep(.2, .42, fbm(p * .24 + 40.) + .12);
-    }
     float dome(float in_, float r) { float x = 1. - clamp(in_ / r, 0., 1.); return in_ < 0. ? 0. : sqrt(1. - x * x); }
     float fibres(vec2 p) { return .5 * fbm(p * .5) + .3 * fbm(vec2(p.x * .03 + p.y * .1, p.y * .5 - p.x * .04)) + .2 * fbm(p * .025); }
-    // Round specks of every size; "much" is the share of places filled.
-    float grit(vec2 p, float step_, float much) { vec2 c = floor(p / step_), o = (fract(p / step_) - .25 - .5 * hash2(c)) * step_; return step(1. - much, hash(c + 3.)) * smoothstep(.0, -1.6, length(o) - step_ * .22 * hash(c + 5.) - .6) * (.4 + .6 * hash(c + 8.)); }
+    // Ground seen across: small at the crest, large at our feet.
+    vec2 ground(float s, float d, float eye) { float near = eye / (eye + d); return vec2(s * near, -1.9 * eye * log(near)); }
     vec3 card(vec2 p, vec3 tint) { p += SEED; float f = fibres(p); vec2 c = floor(p / 64.), o = p - (c + .2 + .6 * hash2(c)) * 64.; float a = 6.3 * hash(c + 3.); o = mat2(cos(a), sin(a), -sin(a), cos(a)) * o; o.y += .03 * o.x * o.x;
       return tint * (.88 + .24 * f) * (1. - .34 * step(.82, hash(c + 5.)) * smoothstep(2.2, .4, abs(o.y)) * smoothstep(12., 5., abs(o.x))); }
-    vec3 hot(float x) { return mix(mix(vec3(.16, .04, .36), vec3(.8, .1, .44), smoothstep(.0, .42, x)), mix(vec3(.97, .52, .24), vec3(.8, .88, .24), smoothstep(.6, .95, x)), smoothstep(.36, .68, x)); }
     // Air seen from the side, over the edge of the night.
     vec3 air(float h, float s) {
       h += 16. * (fbm(vec2(s * .0012 + 3., h * .006)) - .5) + 9. * (fbm(vec2(s * .0022, h * .035)) - .5) * smoothstep(0., 90., h);
@@ -101,265 +85,348 @@
       vec3 sky = c[0]; for (int i = 1; i < 9; i++) { float x = clamp((h - at_[i - 1]) / (at_[i] - at_[i - 1]), 0., 1.); sky = mix(sky, c[i], mix(x, x * x * (3. - 2. * x), .35)); }
       return sky;
     }
+    // Leaves and light far out of focus: soft rounds and nothing else, since the squares of a noise show when it is this large.
+    vec3 garden(vec2 p, vec3 far_, vec3 leaf, vec3 sun_) {
+      vec3 c = far_; for (int i = 0; i < 22; i++) { float n = float(i), r = mix(120., 400., hash(vec2(n, 62.))); vec2 o = p - (hash2(vec2(n, 61.)) - .5) * vec2(2600., 1500.); o.x *= 1. + .8 * hash(vec2(n, 63.)); c = mix(c, hash(vec2(n, 64.)) > .6 ? sun_ : leaf * (.5 + .9 * hash(vec2(n, 65.))), .72 * exp(-dot(o, o) / (r * r))); }
+      return c;
+    }
     // What each world sets.
-    vec3 base = vec3(0); float high = 0., gloss = 0.;
+    vec3 base = vec3(0); float high = 0., gloss = 0., glow_ = 0.;
   `;
 
-  // glow: 0 is lit by the lamp, 1 shines by itself or is lit from behind. sun: where the lamp is
-  // (right, down, up out of the page). soft: how blurred it gets far above and far below the curve.
-  // moves: drawn again on every frame.
   const WORLDS = {
-    dawn: { glow: 1, soft: [0, 0], grain: 1.1, moves: true, code: `
-      float h = -d + 7. * (fbm(vec2(s * .0035, 3.)) - .5);
-      base = air(h, s + time * 9.); base *= 1. + .05 * (fbm(vec2(s * .003, d * .02)) - .5);
-      base = mix(base, vec3(.045, .045, .05), smoothstep(20., 420., d)); base += .3 * vec3(.8, .8, .75) * step(.99996, hash(floor(p / 2.))) * step(0., -d - 380.);` },
-    resin: { glow: .72, sun: [-.5, -.6, .5], shine: .9, soft: [9, 3], grain: .8, code: `
-      vec2 q = vec2(s, d); float in_ = d + 13. * (fbm(vec2(s * .006, 1.)) - .5) + 5. * (noise(vec2(s * .05, 5.)) - .5);
-      base = vec3(.03, .032, .045) + vec3(.05, .055, .08) * pow(fbm(p * .006 + 3.), 2.) * 2.; float cloud = smoothstep(.5, .75, fbm(p * .004 + 8.));
-      base += vec3(.85, .8, .62) * (grit(p, 9., .07 * cloud) + .7 * grit(p + 60., 21., .1 * cloud));
-      if (in_ > 0.) {
-        float far = in_ / 400.; float streak = .28 * fbm(vec2(s * .0045 + d * .002, d * .05)) + .72 * fbm(bend(q * vec2(.006, .011), 1.4)), fine = .5 * fbm(vec2(s * .02, d * .2)) + .5 * fbm(q * .06);
-        vec3 rind = mix(vec3(.25, .17, .13), vec3(.62, .5, .34), fbm(q * vec2(.012, .03))) * (.7 + .6 * fine), oil = mix(vec3(.8, .6, .16), vec3(.5, .36, .07), streak) * (.85 + .3 * fine);
-        base = mix(rind, oil, smoothstep(80., 170., in_ + 50. * (fbm(q * .012) - .5))); base += vec3(.5, .46, .3) * pow(fbm(vec2(s * .003, d * .11 + 7.)), 6.) * 6.;
-        high = 26. * dome(in_, 60.) + 9. * streak; gloss = .5;
-        for (int i = -1; i <= 1; i++) {                                          // bubbles caught in the rind
-          float n = floor(s / 94.) + float(i), r = 8. + 30. * pow(hash(vec2(n, 3.)), 1.5); vec2 o = bend((vec2(s - (n + .5) * 94. - 26. * (hash(vec2(n, 8.)) - .5), in_ - 34. - 34. * hash(vec2(n, 4.)))) * .03, .5) / .03; o.x *= .72;
-          float l = length(o) / r, wall = exp(-pow((l - 1.) / .13, 2.)); float side = .5 + .5 * dot(normalize(o), vec2(-.5, .8));
-          if (l < 1.) base = mix(vec3(.1, .1, .16), base * 1.2, .25 + .5 * fbm(o * .08 + n)); base = mix(base, vec3(.98, .92, .72), wall * (.3 + .7 * side) * (.4 + .9 * fine)); high += 12. * wall;
+    dawn: { flat: true, soft: [0, 0], grain: 1.1, moves: true, life: train, code: `
+      float k = mix(.34, 1., day), h = (-d + 7. * (fbm(vec2(s * .0035, 3.)) - .5)) / k;
+      base = air(h, s + time * 9.) * mix(.8, 1., day); base *= 1. + .05 * (fbm(vec2(s * .003, d * .02)) - .5);
+      if (d > 0.) {                                                                // rows of hills, mist lying between them, and towns that are awake
+        float n = 0., under = d, rough = (noise(vec2(s, d) * .2) + .6 * noise(vec2(s, d) * .47)) * (.2 + 1.5 * noise(vec2(s * .013, d * .01)));
+        for (int i = 1; i < 7; i++) { float k = float(i), tall_ = (16. + 21. * k) * (.6 + .8 * hash(vec2(k, 77.))); vec2 a = vec2(s * (.0026 + .0034 * hash(vec2(k, 78.))) + k * 7.3, k * 3.1); float top = 14. * k + 13. * k * k - tall_ * 1.7 * (fbm(a) - .36) * (.5 + noise(vec2(s * .0016 + k, k))); if (d + (1. + .7 * k) * rough > top) { n = k; under = d - top; } }
+        float near_ = n / 6., foot = smoothstep(0., 26. + 27. * n, under + (n < 1. ? 9. : 0.)), drift_ = fbm(vec2(s * .0022 + since * .01, d * .009) + n * 3.), wood = fbm(vec2(s, d) * .05 + n * 9.);
+        vec3 slope = mix(vec3(.2, .105, .085), vec3(.012, .014, .02), pow(near_, .45)) * (.6 + .8 * wood), mist = mix(vec3(.62, .35, .25), vec3(.15, .15, .185), pow(near_, .6));
+        base = mix(base, mix(slope, mist, clamp(pow(foot, 1.3) * smoothstep(.2, .62, drift_) * .95, 0., 1.)) * mix(.42, 1., day), smoothstep(0., 7., d));
+        float town = smoothstep(.55, .85, noise(vec2(s * .0065 + n * 5.7, n * 2.))) * smoothstep(.1, .45, foot) * smoothstep(.62, .3, drift_);
+        for (int i = 0; i < 2; i++) { float size = (4. + n) * (i == 0 ? 1. : 2.3); vec2 g_ = vec2(s, d * 1.6) / size + float(i) * 31., c = floor(g_); float who = hash(c + 5.); base += mix(vec3(1., .5, .18), vec3(1., .86, .66), hash(c + 8.)) * step(1. - .3 * town - .0004, who) * (.12 + 1.1 * pow(hash(c + 2.), 4.)) * smoothstep(.45, .05, length(fract(g_) - .3 - .4 * hash2(c + 3.))) * mix(1., .75, day); }
+      }
+      float star = hash(floor(p / 2.)); base += .6 * hash(floor(p / 2.) + 40.) * vec3(.8, .8, .75) * step(mix(.9997, .99996, day), star) * step(380. * k, -d);` },
+    snow: { sun: [-.9, -.3, .3], lamp: [1.2, .95, .7], shade: [.17, .26, .45], soft: [6, 5], grain: 1, light: 1.1, life: fox, code: `
+      float in_ = d + 14. * (fbm(vec2(s * .0022, 4.)) - .5) + 3. * (noise(vec2(s * .02, 1.)) - .5), h = -in_;
+      if (in_ < 0.) {
+        glow_ = 1.; base = mix(vec3(.93, .74, .64), vec3(.62, .68, .78), smoothstep(-20., 330., h)); base = mix(base, vec3(.36, .47, .66), smoothstep(240., 640., h)); base += .12 * (fbm(p * vec2(.0013, .006) + 3.) - .5) * smoothstep(100., 300., h);
+        float hills = 46. + 150. * (fbm(vec2(p.x * .0011 + 2., 5.)) - .3); base = mix(base, mix(vec3(.8, .68, .66), vec3(.92, .76, .68), smoothstep(hills, 0., h)), .42 * smoothstep(-16., 22., hills - h));   // a far range, nearly lost in the haze
+      } else {
+        vec2 q = ground(s, in_, 240.); float swell = .62 * noise(q * vec2(.0022, .0062) + 2.) + .27 * noise(q * vec2(.006, .015) + 7.) + .05 * noise(q * vec2(.017, .05)), crust = ridge(bend(q * vec2(.006, .04), 1.)), blown = smoothstep(.5, .68, fbm(q * vec2(.0035, .008) + 30.)), fine = fbm(q * vec2(.12, .34)), near = smoothstep(0., 220., in_);
+        base = vec3(.84, .86, .9) * (.95 + .08 * fine); base += .5 * step(.9985, hash(floor(p / 2.))) * near; high = 20. + (185. * swell + 9. * blown * smoothstep(.5, .9, crust) + 2.4 * fine) * mix(.2, 1., near);
+      }` },
+    eclipse: { flat: true, soft: [1, 1], grain: 1.7, moves: true, code: `
+      float e = d + 2.5 * (fbm(vec2(s * .01, 2.)) - .5); vec2 sun = vec2(s + 500. - since * 60., d - 4.); float near = exp(-abs(sun.x) / 420.), l = length(sun), a = atan(sun.y, sun.x);
+      base = vec3(.004); base += vec3(.1, .13, .75) * exp(-pow((e + 19.) / 18., 2.)) * (.45 + .8 * near); base += vec3(.72, .78, 1.) * exp(-pow((e + 1.) / 13., 2.)) * (.55 + near); base += vec3(.7, .22, .06) * exp(-pow((e - 17.) / 9., 2.)) * (.3 + near); base += vec3(.05, .06, .2) * exp(-max(-e, 0.) / 60.) * step(e, 0.) * near;
+      float spokes = pow(.5 + .5 * cos(a * 8. + .5), 7.) * .8 + .5 * pow(.5 + .5 * cos(a * 13. + 1.7), 9.) + .35 * noise(vec2(a * 9., 2. + since)); base += (1. + .25 * since) * (vec3(1., .5, .26) * (spokes * exp(-pow(l / (46. + 78. * noise(vec2(cos(a), sin(a)) * 2.6 + 5.)), 1.5)) * 1.3 + 1. * exp(-l / 44.)) + vec3(1., .95, .88) * 2.4 * exp(-pow(l / 26., 2.)) + vec3(.5, .1, .03) * exp(-l / 150.) * .55);
+      vec2 ghost = p + .7 * vec2(-500. + since * 60., 60.) ; base += vec3(.1, .035, .02) * smoothstep(60., 50., length(ghost)) * .5; base += .8 * step(.99994, hash(floor(p / 2.))) * step(d, -60.);` },
+    iris: { glow: .2, sun: [-.5, -.7, .5], lamp: [1.15, 1.02, .9], shade: [.2, .23, .27], shine: .6, soft: [9, 3], grain: 1, light: 1.4, moves: true, code: `
+      // So near that the coloured part fills the frame: ropes of tissue that part and meet, finer threads over them, and pits between.
+      float wide = 70. * exp(-since * 4.5) + 4. * sin(since * 7.) - 14., u = (-d - wide) * 900. / (900. - wide);
+      float x = s + 120. * (fbm(vec2(s * .0021, u * .0024)) - .5) + 34. * (fbm(vec2(s * .009, u * .0062)) - .5), ropes = 0., threads = 0., sum = 0.;
+      for (int i = 0; i < 3; i++) { float n = float(i), f = .0125 * pow(1.9, n), amp = pow(.62, n), lean = (n - 1.) * .16; float w = noise(vec2((x + lean * u) * f + n * 17., u * .0016 * (1. + n) + n * 5.)); ropes += amp * pow(1. - abs(2. * w - 1.), 1.7); sum += amp; } ropes /= sum;
+      for (int i = 0; i < 3; i++) { float n = float(i), f = .075 * pow(1.9, n), amp = pow(.75, n), lean = (n - .8) * .1; threads += amp * (1. - abs(2. * noise(vec2((x + lean * u) * f + n * 23., u * .0032 * (1. + n))) - 1.)); } threads /= 2.31;
+      float knot = 215. + 90. * (fbm(vec2(s * .0042, 6.)) - .5) + 26. * (noise(vec2(s * .021, 2.)) - .5), out_ = smoothstep(-70., 80., u - knot), pit = smoothstep(.36, .2, noise(vec2(x * .0135 + 40., u * .0058 + 3.))) * smoothstep(-20., 60., u - knot) * smoothstep(.62, .3, ropes);
+      float tone = clamp(.15 + .75 * ropes + .5 * (threads - .45), 0., 1.) * (1. - .8 * pit); vec3 blue = mix(vec3(.05, .12, .15), vec3(.4, .58, .6), smoothstep(.12, .62, tone)); blue = mix(blue, vec3(.8, .86, .78), smoothstep(.55, .95, tone)); vec3 amber = mix(vec3(.17, .07, .03), vec3(.72, .42, .17), smoothstep(.12, .62, tone)); amber = mix(amber, vec3(.93, .72, .42), smoothstep(.55, .95, tone));
+      base = mix(amber, blue, clamp(out_ * (1.25 - .9 * smoothstep(.5, .72, fbm(vec2(x * .005, u * .0045) + 20.))), 0., 1.)); base *= .6 + .8 * fbm(vec2(s * .0021, u * .0026 + 60.));
+      float rope = exp(-pow((u - knot) / 30., 2.)); base = mix(base, vec3(.86, .74, .5), .5 * rope * (.3 + tone)); high = 30. + 92. * ropes + 13. * threads - 40. * pit + 34. * rope; gloss = .5 * smoothstep(20., 70., u) * tone;
+      // The pupil has no edge one could cut out: dark beads of its own lining, and then nothing.
+      float ruff = 16. + 13. * noise(vec2(s * .022, 4.)) + 5. * noise(vec2(s * .09, 9.)), dark = smoothstep(ruff + 15., ruff - 15., u); base = mix(base * mix(.35, 1., smoothstep(0., 90., u - ruff)), vec3(.02, .012, .011), dark); high = mix(high, 10., dark); gloss *= 1. - dark;
+      // On the wet of it stands the room one is in: a tall window, roofs and a tree outside, and a second, fainter one.
+      for (int i = 0; i < 2; i++) {
+        vec2 w = p - (i == 0 ? vec2(330., 150.) : vec2(-560., 260.)); w.x += (i == 0 ? .1 : -.16) * w.y + .0005 * w.y * w.y; w.x /= 1. - .0007 * w.y; vec2 half_ = i == 0 ? vec2(112., 236.) : vec2(62., 210.); w.y -= .0011 * w.x * w.x;
+        float pane = smoothstep(16., -16., max(abs(w.x) - half_.x, abs(w.y) - half_.y) + 5. * noise(w * .06)) * smoothstep(0., 11., abs(w.x)) * smoothstep(0., 10., abs(every(w.y + half_.y / 3., half_.y / 1.5) )), roof = half_.y * (.17 + .3 * (fbm(vec2(w.x * .02, 3.)) - .5)); vec3 day_ = mix(vec3(1., .96, .88), vec3(.72, .82, .92), smoothstep(half_.y * .3, -half_.y, w.y)); day_ = mix(day_, vec3(.2, .19, .17), smoothstep(roof - 7., roof + 7., w.y) * .85); day_ *= .82 + .3 * fbm(w * .02);
+        float much = pane * (i == 0 ? .6 : .1) * (.65 + .5 * fbm(p * .006)); base = mix(base, day_, much); glow_ = max(glow_, much);
+      }` },
+    pencil: { glow: .35, sun: [-.75, -.5, .42], soft: [9, 7], grain: .9, light: 1.12, moves: true, life: pencil, code: `
+      vec2 q = p * .8; float tooth = .5 * fbm(p * .3) + .5 * noise(p * .42), pulp = fibres(q * 1.3); base = card(q, vec3(.93, .905, .86)); base *= .93 + .13 * fbm(p * .003 + 2.); high = 20. + 3.6 * tooth + 6. * pulp + 26. * fbm(p * .0022);
+      float grid = max(line(every(p.x + p.y * .02 - 40., 176.) + 1.5 * noise(p * .05), 3.), line(every(p.y - p.x * .02 + 30., 176.) + 1.5 * noise(p * .05 + 8.), 3.)); base = mix(base, vec3(.45, .66, .74), .5 * grid * smoothstep(.3, .5, tooth + .06) * (.5 + .7 * noise(p * .01)));
+      // Lead stays only on the tops of the paper, more of it where the hand presses.
+      float tip = -300. + 560. * since, press = .25 + .75 * noise(vec2(s * .0095, 1.)) , grip = smoothstep(.62 - .34 * press, .74 - .2 * press, tooth + .1 * noise(p * .9)), wide = 5.2 + 5. * press + 2.4 * (noise(vec2(s * .09, 3.)) - .5);
+      float mark = smoothstep(wide, wide - 5., abs(d + 1.6 * sin(s * .013)) + 3. * noise(p * .3)) * step(s, tip); base = mix(base, vec3(.2, .2, .215), clamp(mark * (.16 + .85 * grip) * (.55 + .5 * press), 0., .92));
+      float ghost = smoothstep(5., 1., abs(d - 118. + 7. * noise(vec2(s * .004, 7.)))) + .7 * smoothstep(4., 1., abs(d - 131. + 11. * noise(vec2(s * .006, 9.)))); base = mix(base, vec3(.34, .34, .36), .4 * min(ghost, 1.) * grip); base = mix(base, vec3(.3, .3, .32), .5 * smoothstep(4., 1., min(abs(s + 330. + d * .02), abs(s - 210.))) * grip * step(abs(d), 46.));
+      base = mix(base, vec3(.42, .42, .44), .2 * smoothstep(80., 0., abs(d - 36.)) * step(s, tip - 30.) * fbm(p * vec2(.006, .03))); vec2 c = floor(p / 46.); base = mix(base, vec3(.17), .85 * step(.55, hash(c + 3.)) * smoothstep(.6 + 2.4 * pow(hash(c + 9.), 3.), 0., length((fract(p / 46.) - .15 - .7 * hash2(c)) * 46.) - .5) * smoothstep(90., 10., abs(d - 16.)) * step(s, tip));` },
+    pond: { flat: true, soft: [7, 5], grain: .9, moves: true, code: `
+      vec2 w = p + 6. * (vec2(fbm(p * .012 + since * .2), fbm(p * .012 + 9.)) - .5); base = mix(vec3(.75, .77, .6), vec3(.9, .9, .76), fbm(p * .0016 + 4.)); base *= 1. - .3 * pow(length(p - vec2(-160., 40.)) / 1200., 2.);
+      base *= .9 + .14 * fbm(p * .03); vec3 field = base;
+      // Whoever lives there. It rolls as it swims, and rows with its edge.
+      vec2 me = p - vec2(-330. + 330. * since, 170. - 40. * since + 14. * sin(since * 5.)); float a = -.2 + .12 * sin(since * 4.); me = mat2(cos(a), sin(a), -sin(a), cos(a)) * me; me.y += .0009 * me.x * me.x * sin(since * 3.);
+      me *= 1.5; float fat = 62. * (1. - .24 * smoothstep(-60., 170., me.x)), body = length(me / vec2(176., fat)) - 1. + .1 * smoothstep(20., 110., me.x) * smoothstep(-10., 30., me.y), th = atan(me.y / fat, me.x / 176.);
+      float hair = smoothstep(.2, .0, body * 1.05) * step(0., body) * (.35 + .65 * pow(.5 + .5 * sin(th * 120. + 6. * sin(th * 6. - since * 26.) + body * 9.), 2.)); base = mix(base, vec3(.36, .4, .27), .5 * hair);
+      if (body < 0.) {
+        vec3 skin = mix(vec3(.72, .74, .55), vec3(.42, .47, .28), .75 * fbm(me * .035 + 2.) + .35 * noise(me * .2)); skin = mix(vec3(.86, .87, .7), skin, smoothstep(0., -.18, body)); skin *= .95 + .07 * sin(me.y * .7 + me.x * .16 + 2. * noise(me * .04)); skin = mix(skin, vec3(.3, .37, .15), .5 * smoothstep(.55, .75, fbm(me * .05 + 8.)));
+        for (int i = 0; i < 9; i++) { float n = float(i); vec2 c = vec2(-120. + 28. * n, 30. * (hash(vec2(n, 3.)) - .5) + 8. * sin(since * 3. + n)); float r = 7. + 11. * hash(vec2(n, 8.)); if (i == 2) r = 20. * abs(cos(since * 3.)) + 2.; float l = length(me - c); skin = mix(skin, i % 3 == 1 ? vec3(.34, .42, .16) : vec3(.88, .88, .7), .8 * smoothstep(r, r - 4., l)); skin = mix(skin, vec3(.28, .32, .18), .6 * smoothstep(3., 1., abs(l - r))); }
+        float gullet = length((me - vec2(20., 18.)) * mat2(.9, .4, -.4, .9) / vec2(60., 13.)); skin = mix(skin, vec3(.32, .35, .2), .55 * smoothstep(1., .7, gullet)); base = mix(mix(base, vec3(.3, .35, .19), .6), skin, smoothstep(.0, -.09, body)); base = mix(base, vec3(.97, .97, .84), .4 * exp(-pow((body + .16) / .07, 2.)) * (.5 + .5 * noise(me * .05)));
+      }
+      // The rim of the drop bends the light: black, then white, and only dry glass above it.
+      float e = d + 9. * (fbm(vec2(s * .004, 2.)) - .5) + 2. * noise(vec2(s * .05, 1.)); if (e < 0.) base = mix(vec3(.9, .89, .8), vec3(.74, .75, .68), smoothstep(0., 620., -e)) * (.94 + .1 * fbm(p * .005)) * (1. - .12 * fbm(vec2(p.x * .002 + p.y * .02, p.y * .001))), field = base * (.96 + .05 * fbm(p * .02));
+      base = mix(base, vec3(.5, .42, .27), (.35 + .6 * noise(vec2(s * .006, 3.))) * smoothstep(12., 2., abs(e - 9. - 3. * noise(vec2(s * .02, 5.))))); base = mix(base, vec3(1., 1., .92), .85 * smoothstep(7., 1., abs(e - 31.))); base = mix(base, vec3(.33, .36, .26), .5 * smoothstep(9., 0., abs(e - 47.))); base = mix(base, vec3(1., .99, .93), .6 * smoothstep(9., 1., abs(e + 17.)));
+      // Lit from the side, as for jewels: what was dark on light now shines on black.
+      float was = dot(field, vec3(.33)), shift = abs(was - dot(base, vec3(.33))); vec3 hue = base / max(max(base.r, base.g), max(base.b, .02)); base = vec3(.012, .02, .024) + mix(vec3(.8, .95, .95), hue, .8) * mix(1., .55, smoothstep(.0, .3, hue.g - hue.r)) * pow(shift * 1.8, 1.3) * (.75 + .5 * noise(p * .006)); base += vec3(.1, .2, .2) * exp(-abs(e) / 70.) * .5;
+      // Globes of green cells, hollow, each with its daughters inside; they turn, and only one of them is in focus.
+      if (d > 0.) for (int i = 0; i < 6; i++) {
+        float n = float(i), r = i == 0 ? 262. : i == 1 ? 176. : i == 2 ? 118. : i == 3 ? 205. : i == 4 ? 60. : 84., blur = i == 0 ? .05 : i == 1 ? .55 : i == 2 ? .85 : i == 3 ? 1. : i == 4 ? .25 : .6; vec2 mid = i == 0 ? vec2(405., 372.) : i == 1 ? vec2(-742., 396.) : i == 2 ? vec2(846., 262.) : i == 3 ? vec2(-250., 560.) : i == 4 ? vec2(86., 96.) : vec2(-540., 170.);
+        vec2 o = (p - mid - since * vec2(10. - 5. * n, -6.) - 5. * sin(since * 1.4 + n)) / r; float l = length(o), edge = .015 + .2 * blur; if (l > 1.4) continue; float disc = smoothstep(1. + edge, 1. - edge, l), z = sqrt(max(0., 1. - l * l)), turn = since * (.5 + .1 * n) + n * 2.; vec3 sum = vec3(.1, .2, .07) * disc * (.25 + 1.5 * pow(min(l, 1.), 5.)) * (.8 + .5 * noise(o * 3. + n));
+        for (int k = 0; k < 2; k++) {
+          vec3 v = vec3(o, k == 0 ? z : -z); v.xz = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * v.xz; v.xy = mat2(.8, .6, -.6, .8) * v.xy; v /= abs(v.x) + abs(v.y) + abs(v.z); vec2 m = (v.z >= 0. ? v.xy : (1. - abs(v.yx)) * vec2(v.x >= 0. ? 1. : -1., v.y >= 0. ? 1. : -1.)) * (i == 0 ? 19. : 12.), c = floor(m); float far_ = length(m - c - .28 - .44 * hash2(c + n * 40.)), size = .1 + .08 * hash(c + 9.);
+          sum += vec3(.62, .95, .3) * disc * smoothstep(size + .07 + .3 * blur, size - .05, far_) * (k == 0 ? .95 : .4) * (.45 + .8 * hash(c + 4.)) * (1. - .55 * blur);
         }
-        float second = in_ - 360. - 10. * fbm(vec2(s * .004, 2.)); base = mix(base, vec3(.9, .72, .22), smoothstep(-1., 8., second) * .8); base += vec3(.95, .8, .4) * exp(-pow(second / 5., 2.)) * .6 * (.4 + fine);
-        base *= 1. - .45 * smoothstep(.5, .74, fbm(q * vec2(.005, .02) + 77.)); base *= .8 + .4 * fbm(q * .006 + 5.); base = mix(base, vec3(.2, .11, .04), .8 * grit(q * vec2(.6, 1.), 34., .12)); base = mix(base, vec3(.3, .18, .06), .7 * grit(q * vec2(.5, 1.), 13., .05));
-      }` },
-    amber: { glow: 1, soft: [2, 4], grain: .7, code: `
-      vec2 q = vec2(s, d); base = vec3(.006, .007, .008) + vec3(.2, .01, .012) * smoothstep(-26., 0., d);
-      vec3 honey = mix(vec3(.78, .52, .22), vec3(.86, .6, .29), smoothstep(0., 130., d)); honey = mix(honey, vec3(.76, .43, .13), smoothstep(130., 330., d)); honey = mix(honey, vec3(.5, .2, .07), smoothstep(330., 620., d));
-      honey *= .93 + .14 * fbm(q * vec2(.002, .02)); honey += .1 * (fbm(bend(q * .004, 1.4)) - .5) * smoothstep(100., 500., d);
-      honey = mix(honey, vec3(.8, .42, .24), .5 * smoothstep(.35, .85, fbm(q * vec2(.003, .012) + 5.)) * smoothstep(200., 1100., s + d));
-      for (int i = 0; i < 26; i++) {                                                // grit, some of it with a trail
-        float n = float(i); vec2 o = q - vec2((hash(vec2(n, 1.)) - .5) * 1700., 90. + 330. * pow(hash(vec2(n, 2.)), .8)); float r = 1.6 + 6. * pow(hash(vec2(n, 3.)), 4.), near = .3 + .7 * hash(vec2(n, 6.));
-        o = o + 3. * (hash2(floor(o / 2.) + n) - .5) * .5; honey = mix(honey, vec3(.09, .035, .02), near * smoothstep(r + 3.5 - 2.5 * near, r - 1., length(o * vec2(.8, 1.2))));
+        for (int k = 0; k < 5; k++) { float m = float(k); vec3 at_ = vec3(hash2(vec2(m, n + 3.)), hash(vec2(m, n + 6.))) * 1.1 - .55; at_.xz = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * at_.xz; float own = .15 + .13 * hash(vec2(m, n + 9.)), l2 = length(o - at_.xy) / own; if (l2 > 1.6) continue; float ball = smoothstep(1.06 + edge * 2., .94 - edge * 2., l2); sum = mix(sum, vec3(.17, .4, .08) * (.35 + .5 * fbm(o * 26. + m) + .75 * pow(min(l2, 1.), 3.)), ball * .85); }
+        base = base * (1. - .5 * disc) + sum * (1. - .35 * blur);
       }
-      vec2 o = q - vec2(222., 262.), e = o + 7. * (vec2(noise(o * .17), noise(o * .17 + 8.)) - .5); float bug = min(length(e * vec2(.42, 1.)) - 5., length((e - vec2(2., 8.)) * vec2(1., .55)) - 4.); honey = mix(honey, vec3(.95, .62, .36), .35 * exp(-pow((bug - 5.) / 3., 2.))); honey = mix(honey, vec3(.05, .012, .01), smoothstep(1.6, -1.4, bug)); honey = mix(honey, vec3(.6, .24, .09), .35 * exp(-pow(o.x / 9., 2.)) * step(12., o.y) * exp(-o.y / 160.));
-      base = mix(base, honey, smoothstep(-12., 10., d));` },
-    papaya: { glow: .55, sun: [-.4, -.7, .5], shine: .6, soft: [0, 0], grain: 1.9, code: `
-      vec2 q = vec2(s, d); float in_ = d + 9. * (fbm(vec2(s * .005, 6.)) - .5); base = vec3(.16, .56, .54) * (.93 + .14 * fbm(p * .5)); 
+      for (int i = 0; i < 3; i++) { float n = float(i), size = 34. + 60. * n; vec2 g_ = p / size + n * 9. + since * vec2(.12, .05) * (n + .5), c = floor(g_), o = (fract(g_) - .25 - .5 * hash2(c)) * size; float r = .7 + (4. + 9. * n) * pow(hash(c + 2.), 5.), soft_ = 1. + 5. * hash(c + 8.) * step(.6, hash(c + 9.)); if (hash(c + 6.) > .5 && d > 0.) base += mix(vec3(.75, .6, .35), vec3(.8, .95, .9), hash(c + 3.)) * .5 * smoothstep(r + soft_, r - soft_, length(o * vec2(1., 1. + hash(c + 12.))) + 3. * (noise(o * .5 + c) - .5)) / soft_; }
+      for (int i = 0; i < 16; i++) { float n = float(i), r = 14. + 40. * hash(vec2(n, 3.)); vec2 o = p - (hash2(vec2(n, 9.)) - .5) * vec2(2100., 1200.) - since * vec2(14., 6.) * (hash(vec2(n, 4.)) + .3); base += vec3(.34, .5, .42) * (.1 + .4 * pow(hash(vec2(n, 7.)), 3.)) * smoothstep(r + 9., r - 9., length(o)) * (.55 + .45 * smoothstep(r * .4, r, length(o))); }` },
+    record: { flat: true, soft: [22, 6], grain: 1.1, moves: true, life: needle, code: `
+      float turn = s + 210. * since, warp_ = 26. * sin(turn * .0016 + 1.), in_ = d + 2.5 * sin(turn * .003);
+      if (in_ < 0.) {                                                              // the platter's strobe dots, far out of focus, in an orange lamp
+        float h = -in_; base = mix(vec3(.05, .04, .038), vec3(.012), smoothstep(30., 420., h)); float row = floor((h - 70.) / 62.), x = every(turn * (1. + .03 * row) + 40. * row, 74.); base += vec3(.95, .33, .1) * .85 * smoothstep(22., 16., length(vec2(x, h - 101. - 62. * row))) * step(0., row) * step(row, 3.) * (.55 + .6 * hash(vec2(floor((turn * (1. + .03 * row) + 40. * row) / 74. + .5), row + 50.))) * exp(-pow((s - 330.) / 520., 2.));
+        base += vec3(.9, .28, .07) * .2 * exp(-pow(length(vec2(s - 420., h - 300.)) / 420., 2.));
+      } else {
+        float loud = fbm(vec2(in_ * .017, turn * .0004)), gap = smoothstep(13., 9., abs(in_ - 356.)) + smoothstep(76., 60., in_), n = floor(in_ / 4.6), f = fract(in_ / 4.6) - .5;
+        float sway = noise(vec2(turn * (.05 + .1 * hash(vec2(n, 2.))), n)) - .5, cut = 1. - gap; float shine_ = 0.;
+        for (int i = 0; i < 3; i++) { float at_ = i == 0 ? -330. : i == 1 ? 150. : 760., broad = i == 1 ? 60. : 150., power_ = i == 0 ? 1. : i == 1 ? .4 : .55; float x = s - at_ - in_ * (i == 0 ? -.34 : .12) - warp_ - cut * (190. * loud * sway + 60. * (hash(vec2(n, 7.)) - .5)); shine_ += power_ * (exp(-x * x / (broad * broad)) + .28 * exp(-abs(x) / (broad * 3.2))); }
+        float ridge_ = mix(1., .35 + .9 * smoothstep(.5, .05, abs(f + .3 * sway)), cut); base = vec3(.018, .018, .02) + vec3(.98, .86, .74) * shine_ * ridge_ * mix(.62, .55 + .75 * hash(vec2(n, 4.)), cut) * .95; base += vec3(.6, .2, .06) * .35 * exp(-pow((s - 430.) / 380., 2.)) * ridge_ * exp(-in_ / 240.);
+        base += vec3(1., .85, .7) * exp(-pow((in_ - 12.) / 5., 2.)) * (.2 + shine_); base *= .4 + .6 * smoothstep(0., 9., in_); 
+        vec2 g_ = vec2(turn, in_) / 46., c = floor(g_), o = (fract(g_) - .2 - .6 * hash2(c)) * 46.; float bit = hash(c + 5.), an = 6.3 * hash(c + 8.); o = mat2(cos(an), sin(an), -sin(an), cos(an)) * o; o.y += .02 * o.x * o.x; base += vec3(.9, .85, .8) * (bit > .9 ? smoothstep(1.7, .5, abs(o.y)) * smoothstep(16., 9., abs(o.x)) : bit > .62 ? smoothstep(2.6, .8, length(o)) : 0.) * (.12 + .8 * shine_);
+        float scratch = turn * .7 + in_ * 1.4 - 300.; base += .3 * line(scratch + 6. * noise(vec2(in_ * .02, 1.)), 2.) * shine_ * step(in_, 330.);
+      }` },
+    ember: { glow: .3, sun: [-.6, -.65, .45], soft: [3, 9], grain: 1.1, light: 1.2, moves: true, life: sparks, code: `
+      vec2 q = vec2(s, d); float in_ = d + 78. * (fbm(vec2(s * .0075, 2.)) - .5) + 26. * (fbm(q * .035) - .5) + 16. * (since - .3);
+      if (in_ < 0.) {
+        float h = -in_; base = card(p, vec3(.9, .85, .74)) * (.94 + .1 * fbm(p * .004)); high = 60. + 6. * fibres(p) + 50. * fbm(vec2(s * .006, d * .004)) - 26. * smoothstep(120., 0., h);
+        base = mix(base, vec3(.17, .16, .2), .85 * texture(page, uv).a * smoothstep(.16, .42, fbm(p * .2) + .06));
+        float scorch = h + 40. * (fbm(q * .02) - .5); base = mix(base, base * vec3(.72, .46, .24), smoothstep(150., 40., scorch)); base = mix(base, vec3(.11, .06, .035), smoothstep(52., 14., scorch)); base += vec3(.9, .28, .04) * .22 * exp(-h / 90.);
+      } else {
+        float flick = .75 + .5 * noise(vec2(s * .02, since * 9.)), crack = ridge(bend(q * .012, 1.1)), web = smoothstep(.71, .86, crack + .1 * noise(q * .1)), life_ = exp(-in_ / 70.), ash = fbm(q * vec2(.012, .02) + 5.);
+        base = mix(vec3(.05, .045, .045), vec3(.33, .32, .32), smoothstep(.45, .75, ash) * smoothstep(20., 160., in_)) * (.7 + .6 * fbm(q * .09)); high = 34. + 60. * fbm(q * .009 + 3.) + 16. * crack - 60. * smoothstep(260., 620., in_); base *= 1. - .6 * smoothstep(300., 620., d);
+        float heat = clamp((exp(-in_ / 9.) * 1.5 + life_ * (.25 + 1.3 * web) + .5 * web * exp(-in_ / 210.) * smoothstep(.4, .7, fbm(q * .006 + since * .4))) * flick, 0., 1.5); vec3 fire = mix(vec3(.75, .09, .01), vec3(1., .5, .09), smoothstep(.2, .75, heat)); fire = mix(fire, vec3(1., .9, .55), smoothstep(.8, 1.35, heat)); base = mix(base, fire, smoothstep(.06, .4, heat)); glow_ = smoothstep(.06, .4, heat);
+      }` },
+    scan: { flat: true, soft: [1, 2], grain: 1.2, moves: true, life: readings, code: `
+      base = vec3(.012, .014, .016); float in_ = d + 3. * (noise(vec2(s * .01, 2.)) - .5);
       if (in_ > 0.) {
-        vec3 k = cells(bend(q * .034, 1.5)); float pulp = .6 * fbm(q * .018) + .4 * fbm(q * .08), deep = smoothstep(26., 150., in_ + 60. * (fbm(q * .012) - .5));
-        vec3 flesh = mix(vec3(.94, .25, .1), vec3(.99, .43, .17), .35 + .9 * (pulp - .3)); flesh = mix(flesh, vec3(1., .72, .42), .55 * smoothstep(.13, .0, k.y) * k.z); flesh = mix(flesh, vec3(1., .86, .6), smoothstep(.17, .1, k.x) * step(.72, k.z));
-        vec3 skin = mix(vec3(.86, .5, .14), vec3(.93, .55, .2), fbm(q * vec2(.01, .06))) * (.86 + .3 * fbm(q * vec2(.03, .2)));
-        base = mix(skin, flesh, deep); base = mix(vec3(.45, .62, .12), base, smoothstep(5., 17., in_ + 9. * (fbm(vec2(s * .02, 2.)) - .5))); base = mix(base, vec3(.98, .8, .35), .6 * exp(-pow((in_ - 62. - 30. * sin(s * .004)) / 3.5, 2.)) * smoothstep(.45, .6, noise(vec2(s * .008, 4.))));
-        high = 24. * dome(in_, 30.) + 6. * smoothstep(0., .35, k.y) * deep + 12. * pulp; gloss = .35 * deep;
-      }` },
-    glaze: { glow: .8, sun: [.05, -.6, .7], shine: 1, soft: [2, 9], grain: .7, code: `
-      vec2 q = vec2(s, d); base = vec3(.095, .07, .082); base += vec3(.25, .22, .24) * smoothstep(-34., -6., d) * .6;
-      if (d > -14.) {
-        float side = smoothstep(-90., -560., s + 420. * (fbm(q * .005) - .5)) * smoothstep(50., 190., d + 60. * (fbm(q * .01) - .5)), rim = smoothstep(230., 40., d); vec2 g = bend(q * .011, .8);
-        float big = maze(g * .9 + 3.), mid = maze(g * 1.9 + 20.), small = maze(g * 3.6 + 50.), net = mix(mid, small, rim); float vein = mix(smoothstep(.0, .42, net + .1), smoothstep(.2, .06, abs(big + .25 * (mid - .3)) - .07 * noise(q * .02)), side);
-        vec3 blue = mix(vec3(.035, .13, .3), vec3(.12, .44, .62), fbm(q * .006 + 2.)); blue = mix(blue, vec3(.04, .07, .2), smoothstep(160., 480., d) * .7); blue = mix(blue, vec3(.13, .065, .09), side);
-        vec3 milk = mix(vec3(.55, .78, .86), vec3(.93, .97, .96), fbm(q * .02)); base = mix(base, mix(blue, milk, clamp(vein, 0., 1.)), smoothstep(-14., 6., d));
-        base = mix(base, vec3(.82, .92, .93), .92 * smoothstep(74., 14., d + 26. * (fbm(q * .01) - .5)) * smoothstep(-14., 4., d)); base += vec3(.5, .7, .75) * exp(-pow((s - 40.) / 120., 2.)) * smoothstep(60., 330., d) * (.35 + .4 * vein);
-        high = 8. * clamp(vein, 0., 1.); gloss = .4;
-      }` },
-    blueprint: { glow: .75, sun: [-.7, -.4, .4], soft: [0, 0], grain: 1.7, code: `
-      vec3 blue = card(p, vec3(.215, .4, .585)) * (.95 + .12 * fbm(p * .004)); float a = s + 60. + 5. * noise(vec2(d * .02, 1.)), ink = drawn(d, 6., vec2(s, d)), h = -d; vec2 q = p;
-      float fan = floor(s / 186. + .5); ink = max(ink, drawn(every(s - 20. * (hash(vec2(fan, 2.)) - .5) - d * .0, 186.) + d * .09 * (hash(vec2(fan, 4.)) - .5), 6., q) * step(-14. * hash(vec2(fan, 1.)), d));
-      ink = max(ink, drawn(s + 78. - d * .03, 4., q) * step(-70., d)); ink = max(ink, drawn(s + 56. - d * .03, 4., q) * step(-58., d) * step(.3, fract(d / 46.)));
-      vec2 u = mat2(.77, .64, -.64, .77) * (p - vec2(-760., -330.)); for (int i = 0; i < 6; i++) { float n = float(i), y = -170. + 62. * n + 18. * hash(vec2(n, 6.)); ink = max(ink, drawn(u.y - y, 5., q) * step(-900., u.x) * step(u.x, 60. + 420. * hash(vec2(n, 9.)))); }
-      for (int i = 0; i < 4; i++) ink = max(ink, drawn(u.x + 40. + 38. * float(i), 5., q) * step(abs(u.y + 60. - 30. * float(i)), 105.));
-      vec2 w = mat2(.75, -.66, .66, .75) * (p - vec2(620., -300.)); ink = max(ink, drawn(w.y, 5., q) * step(.16, fract(w.x / 150.)) * step(-560., w.x)); ink = max(ink, drawn(w.y + 330., 6., q) * step(-60., w.x)); ink = max(ink, drawn(w.x + 60., 6., q) * step(w.y, -330.));
-      ink = max(ink, drawn(w.x - 250., 6., q) * step(abs(w.y), 80.)); ink = max(ink, drawn(length(vec2(s - 560., d - 190.)) - 96., 5., vec2(s, d))); ink = max(ink, drawn(d - 370., 5., vec2(s, d)));
-      base = mix(blue, vec3(.9, .94, .97), clamp(ink, 0., 1.)); base = mix(base, vec3(.75, .84, .92), .5 * step(.9994, hash(floor(p / 3.)))); base *= 1. - .16 * line(p.x - 420. + 3. * noise(vec2(p.y * .01, 2.)), 7.); high = 5. * fibres(p) + 3. * ink;` },
-    scan: { glow: 1, soft: [0, 1], grain: 1.3, code: `
-      float in_ = d + 12. * (fbm(vec2(s * .003, 2.)) - .5); vec2 q = vec2(s, in_); base = vec3(.012);
-      if (in_ > -3.) {
-        float skin = smoothstep(-3., 4., in_) * smoothstep(44., 30., in_ + 5. * fbm(q * .02)) * (.62 + .5 * fbm(q * vec2(.01, .13))), bone = smoothstep(56., 62., in_) * smoothstep(92., 80., in_) * (.33 + .3 * fbm(q * .06));
-        float fold = .5 + .5 * maze(bend(q * vec2(.0088, .0078), .7)) + .3 * smoothstep(170., 460., d) + .1 + .1 * (fbm(q * .04) - .5), band = smoothstep(.12, .34, fold), white = smoothstep(.5, .68, fold);
-        float brain = smoothstep(104., 122., in_ + 26. * (fold - .5)); float tone = band * mix(.44, .86, white) + .03; tone *= .84 + .3 * fbm(q * .03); tone += .05 * (noise(p * .33) - .5);
-        float grey = max(max(skin, bone), brain * tone); grey = max(grey, .15 * smoothstep(92., 104., in_)); grey *= 1. - .25 * smoothstep(300., 640., d);
-        base = vec3(.93, .97, 1.) * grey;
+        float beat = fract(time * 1.35), squeeze = exp(-pow((beat - .22) / .13, 2.)), deep = in_ / 620.; vec2 q = vec2(s * (1. - .12 * deep), in_), m = q; m += 80. * (vec2(fbm(q * .0045 + .1 * since), fbm(q * .0045 + 9.)) - .5) + 12. * (vec2(noise(q * .03), noise(q * .03 + 5.)) - .5);
+        float wet = .5 * noise(vec2(q.x * .05, q.y * .24 + time * .7)) + .32 * noise(vec2(q.x * .11, q.y * .4 - time * .5)) + .18 * noise(vec2(q.x * .021 + 3., q.y * .16)); wet = pow(wet, 1.8) * 2.4;
+        float flesh = .1 + .46 * fbm(m * vec2(.004, .024)) + .3 * fbm(m * .013), sheet_ = 0.; for (int i = 0; i < 6; i++) { float n = float(i); sheet_ += (.95 - .1 * n) * exp(-pow((m.y - 20. - 31. * n - 44. * fbm(vec2(m.x * .0032, n * 5.)) - 2. * squeeze * n) / (2.5 + 4. * hash(vec2(n, 2.))), 2.)) * smoothstep(.25, .75, noise(vec2(m.x * .0085 + n * 4., n * 3.))); }
+        // Two rooms of a heart, thick walls round them, and the door between.
+        vec2 a = m - vec2(-250., 418.), b = m - vec2(250., 392.); a = mat2(.94, .34, -.34, .94) * a; b = mat2(.9, -.43, .43, .9) * b; vec2 ae = a / (vec2(345., 132.) * (1. - .2 * squeeze)), be = b / (vec2(205., 112.) * (1. + .13 * squeeze)); float left = length(ae) - 1. + .5 * (fbm(a * .008) - .5), right = length(be) - 1. + .5 * (fbm(b * .01 + 4.) - .5), room = min(left, right), level = abs(normalize(left < right ? ae : be).y);
+        float muscle = smoothstep(.55, .3, room), hollow_ = smoothstep(.07, -.12, room + .16 * (wet - .5)), skin = exp(-pow((room - .03) / .07, 2.)) * mix(.12, .8, level * level) * smoothstep(.25, .6, noise(m * .018)); float grey = mix(flesh * .75 + 1.05 * sheet_ * smoothstep(230., 150., in_), .34 + .26 * fbm(m * vec2(.02, .05)), muscle * .8); grey = mix(grey, .035 + .13 * fbm(m * .012 + since) * smoothstep(.0, -.5, room) + .12 * smoothstep(330., 260., in_), hollow_) + .6 * skin + .8 * exp(-pow((left - .62) / .05, 2.)) * step(0., a.y) * level;
+        float open_ = mix(-.5, .75, smoothstep(.36, .6, beat) * smoothstep(1.05, .8, beat)); for (int i = 0; i < 2; i++) { float up = i == 0 ? 1. : -1.; vec2 v = m - vec2(44., 398. - up * 78.); float t_ = clamp(v.y * up / 84., 0., 1.); v.x -= -62. * open_ * t_ * t_ - 16. * t_; grey += .8 * exp(-pow(v.x / (9. - 4. * t_), 2.)) * smoothstep(-10., 6., v.y * up) * smoothstep(90., 78., v.y * up); }
+        grey *= .36 + 1.05 * wet; grey *= mix(1., .35 + .95 * smoothstep(.2, .7, noise(vec2(s * .009, 3.))), smoothstep(60., 260., in_)); grey *= 1.3 - .8 * deep; grey += .75 * exp(-in_ / 6.) + .25 * exp(-in_ / 26.) * wet; base += vec3(.93, .97, 1.) * clamp(grey, 0., 1.);
       }
-      base *= .82 + .24 * sin(p.y * PI / 2.6); base += .012;` },
-    leaf: { sun: [-.75, -.55, .42], shine: .25, soft: [0, 1], grain: 1, code: `
-      vec2 q = vec2(s, d); float in_ = d + 12. * (fbm(vec2(s * .006, 9.)) - .5) + 4. * (noise(vec2(s * .035, 2.)) - .5); in_ -= 16. * exp(-pow((s - 330.) / 22., 2.));
-      base = card(p, vec3(.95, .89, .81)); high = 5. * fibres(p);
+      base *= .84 + .22 * sin(p.y * PI / 2.6);` },
+    gills: { sun: [-.7, -.6, .42], lamp: [1.2, 1.04, .82], shade: [.13, .15, .17], shine: .3, soft: [2, 17, 10], grain: 1, light: 1.45, life: ant, code: `
+      vec2 q = vec2(s, d); float in_ = d + ${LIP.map(([far, fast, from]) => `${far.toFixed(1)} * sin(s * ${fast.toFixed(4)} + ${from.toFixed(1)})`).join(" + ")} + 3. * (noise(vec2(s * .11, 1.)) - .5) + 7. * smoothstep(.74, .95, noise(vec2(s * .052, 8.))); glow_ = in_ < 0. ? 1. : 0.;
+      base = garden(p, vec3(.66, .72, .5), vec3(.42, .54, .24), vec3(.95, .93, .74)); base = mix(base, vec3(.93, .94, .84), .5 * smoothstep(100., -560., p.y + .2 * p.x));
       if (in_ > 0.) {
-        vec2 m = q + vec2(60., 0.); float mid = m.x - d * .14 - 26. * sin(d * .004), side = abs(mid), v = every(d + side * (.3 + .0004 * side) + 30. * (fbm(q * .004) - .5), 172.), two = every(side + 1.1 * v + 60. * (fbm(q * .008 + 3.) - .5), 78.);
-        vec2 g = bend(q * .026, .9); vec3 k = cells(g), j = cells(g * 2.6 + 4.); float vein = max(smoothstep(8., 1., abs(v)), smoothstep(11., 3., side) * 1.2), small = max(.62 * smoothstep(4.5, .5, abs(two)), .55 * smoothstep(.075, .0, k.y)), tiny = smoothstep(.09, .0, j.y);
-        base = mix(vec3(.24, .33, .11), vec3(.42, .5, .2), fbm(q * .007 + 2.)); base *= .8 + .42 * fbm(q * .09); base = mix(base, vec3(.55, .66, .27), clamp(vein * .85 + small * .5 + tiny * .16, 0., 1.));
-        float ill = fbm(q * .0075 + 21.) + .24 * exp(-pow((mid - 50.) / 90., 2.)); base = mix(base, vec3(.78, .6, .24), .85 * smoothstep(.71, .8, ill)); base = mix(base, vec3(.31, .17, .07), .85 * smoothstep(.8, .86, ill + .12 * noise(q * .06)));
-        base = mix(base, vec3(.27, .15, .06), .8 * smoothstep(.985, .995, noise(q * .045)) ); base = mix(vec3(.38, .3, .1), base, smoothstep(0., 7. + 6. * noise(vec2(s * .02, 1.)), in_));
-        high = 17. + 15. * dome(in_, 26.) + 3. * smoothstep(0., .3, k.y) + 1.2 * smoothstep(0., .3, j.y) - 9. * vein - 3.5 * small + 40. * fbm(q * .009) + 4. * fbm(q * .11); gloss = .3;
+        float x = (s + 90. * (fbm(vec2(s * .003, d * .0035)) - .5) + 26. * (fbm(vec2(s * .012, d * .006)) - .5) - s * d * .00016) / 38., split = smoothstep(150., 210., d + 120. * hash(vec2(floor(x), 2.))), a = abs(fract(x) - .5) * 2., b = abs(fract(x * 2.) - .5) * 2.; float blade = pow(clamp(mix(1. - b, 1. - a, split), 0., 1.), .75), own = hash(vec2(floor(x * 2.), 5.));
+        float wax = fbm(q * vec2(.05, .012)), age = fbm(q * vec2(.004, .003) + 4.); vec3 skin = mix(vec3(.9, .7, .54), vec3(.74, .36, .24), smoothstep(.3, .62, age + .12 * own)); skin = mix(skin, vec3(.5, .24, .2), .7 * smoothstep(.52, .7, fbm(q * vec2(.011, .006) + 30.)));
+        base = mix(vec3(.1, .028, .026), skin * (.78 + .4 * wax), smoothstep(.08, .7, blade)); base = mix(base, vec3(.97, .83, .68), .55 * smoothstep(.86, 1., blade) * smoothstep(.35, .6, wax)); high = 20. + 50. * sqrt(blade) * mix(.55, 1., split) + 3. * wax + 40. * fbm(q * .006); gloss = .5 * smoothstep(.5, .9, blade);
+        float rim = smoothstep(34., 20., in_ + 14. * (fbm(q * vec2(.03, .05)) - .5)); float fibre = fbm(vec2(s * .2, in_ * .045)); base = mix(base, mix(vec3(.8, .69, .52), vec3(.4, .22, .13), smoothstep(3., 27., in_ + 9. * (fibre - .5))) * (.55 + .8 * fibre) * (.8 + .4 * fbm(q * .011)), rim); high = mix(high, 118. * dome(in_, 24.) + 9. * fibre, rim); base += vec3(.2, .13, .06) * exp(-in_ / 5.); base *= 1. - .7 * smoothstep(120., 640., d);
       }` },
-    pleats: { sun: [-.85, -.35, .35], shine: .15, soft: [0, 2], grain: 1.7, light: 1.6, code: `
-      vec2 q = vec2(s * (1. + d * .00022), d); float a = q.x / 142. + .34 * noise(vec2(s * .004, 1.)), n = floor(a), f = fract(a) - .5; float ridge = 1. - pow(abs(f) * 2., 1.7);
-      float torn = 13. * (fbm(vec2(s * .04, 3.)) - .5), in_ = d + 62. * ridge * (.65 + .6 * hash(vec2(n, 2.))) - 32. + torn; base = card(p, vec3(.235, .61, .73)); high = 4. * fibres(p);
+    bubble: { flat: true, soft: [0, 4, 5], grain: .9, moves: true, code: `
+      // A garden far behind it, seen through the film as well.
+      vec2 far_ = p + vec2(since * 14., 0.); base = garden(far_ + 300., vec3(.56, .68, .6), vec3(.32, .46, .2), vec3(.93, .93, .8)); base = mix(base, vec3(.84, .91, .93), .65 * smoothstep(-60., -560., p.y - .15 * p.x));
+      vec3 behind = base;
+      if (d > 0.) {
+        vec2 q = vec2(s, d) * vec2(.0021, .0052) + vec2(since * .16, -since * .05); vec2 flow = q + .75 * (vec2(noise(q * 1.7 + since * .3), noise(q * 1.7 + 31.)) - .5); flow += .42 * (vec2(noise(flow * 3.6 + 7.), noise(flow * 3.6 + 17. - since * .3)) - .5); flow += .16 * (vec2(noise(flow * 9. + 3.), noise(flow * 9. + 13.)) - .5);
+        float thick = max(0., .1 + 1.02 * pow(d / 600., .72) + .62 * (noise(flow * 1.6) - .42) * smoothstep(0., 160., d) + .16 * (noise(flow * vec2(2., 7.)) - .5)); vec3 wave = sin(PI * 2. * 1.33 * thick / vec3(.65, .53, .45)); wave *= wave; float skin = .1 + .9 * exp(-d / 150.);
+        wave = mix(vec3(dot(wave, vec3(.33))), wave, .72); base = base * (.34 - .12 * skin) * vec3(.8, .92, .95) + wave * vec3(1., .93, 1.) * (.2 + .62 * skin) * (.75 + .5 * noise(q * 2. + 50.)); base += vec3(.85, .9, 1.) * .75 * smoothstep(5., 0., abs(d - 4.)) + vec3(.5, .55, .6) * .3 * exp(-d / 16.);
+        // The sky stands on it as a bent strip, with the trees along its lower edge.
+        float x = s + 330., tree = 168. + 92. * (fbm(vec2(x * .0062, 2.)) - .5) - .00026 * x * x, strip = smoothstep(46., 78., d - .00016 * x * x) * smoothstep(tree + 17., tree - 17., d) * smoothstep(470., 190., abs(x)); base = mix(base, vec3(.88, .94, .97) * (.62 + .2 * smoothstep(tree, 60., d)) + .14 * wave, strip * .62);
+        base = mix(behind, base, smoothstep(0., 4., d));
+      }` },
+    moon: { sun: [-.93, .1, .2], soft: [0, 1], grain: 1.3, light: 1.15, life: craft, code: `
+      float in_ = d + 30. * (fbm(vec2(s * .0045, 5.)) - .5) + 7. * (fbm(vec2(s * .03, 2.)) - .5); base = vec3(.004);
       if (in_ > 0.) {
-        float worn = smoothstep(.57, .7, fbm(q * vec2(.022, .011) + n * 3.) + .1 * abs(f)), thread = fbm(q * vec2(.5, .05)), tier = smoothstep(9., 0., abs(in_ - 118. - 22. * hash(vec2(n, 7.)) - 10. * noise(vec2(s * .03, 2.))));
-        base = mix(vec3(.17, .055, .075), vec3(.3, .13, .13), fbm(q * .02)) * (.65 + .75 * thread); base = mix(base, vec3(.88, .62, .52), .85 * worn * smoothstep(110., 210., in_)); base = mix(base, vec3(.55, .36, .33), .6 * smoothstep(13., 0., in_ + 8. * (thread - .5)));
-        high = 20. + 118. * ridge + 9. * thread + 22. * smoothstep(118., 130., in_ + 10. * noise(vec2(s * .03, 2.))) + 8. * tier + 10. * fbm(q * .03); gloss = .2;
-      }` },
-    pottery: { sun: [-.7, -.6, .4], shine: .35, soft: [0, 1], grain: .9, light: 1.5, code: `
-      vec2 q = vec2(s, d); float in_ = d + 40. * (fbm(vec2(s * .008, 8.)) - .5) + 11. * (noise(vec2(s * .045, 3.)) - .5); base = vec3(.058, .058, .061) * (.85 + .3 * fbm(p * .4));
-      if (in_ > 0.) {
-        vec3 clay = mix(vec3(.72, .42, .34), vec3(.9, .63, .54), fbm(q * .011)) * (.78 + .4 * fbm(q * .11)); float chip = smoothstep(.6, .64, fbm(q * .02 + 4.) + .1 * fbm(q * .15)), wear = fbm(q * vec2(.06, .12) + 7.);
-        float u = fract(s / 126. + .02 * noise(vec2(s * .01, 1.))) * 6., w = (d - 104. - 5. * (fbm(q * .02) - .5)) / 19.; vec2 g = vec2(u, w) + .3 * (vec2(noise(q * .06), noise(q * .06 + 9.)) - .5);
-        const int key[5] = int[5](31, 17, 29, 1, 63); float stroke = g.y > 0. && g.y < 5. && ((key[int(g.y)] >> int(mod(g.x, 6.))) & 1) == 1 ? 1. : 0.;
-        float glaze = max(stroke, max(smoothstep(70., 60., in_ + 9. * fbm(q * .03)), line(d - 236. - 4. * noise(vec2(s * .02, 1.)), 17.))); glaze *= 1. - .93 * smoothstep(.68, .76, wear + .12 * chip); glaze *= 1. - chip * .8;
-        base = mix(clay, vec3(.075, .088, .095) * (.7 + .8 * fbm(q * .05)), clamp(glaze, 0., 1.)); base = mix(base, vec3(.93, .72, .64), .7 * smoothstep(9., 0., in_) * fbm(q * .08) * 1.6);
-        float crack = smoothstep(.02, .0, cells(bend(q * .0065, .9)).y); base *= 1. - .7 * crack; base = mix(base, vec3(.95, .87, .8), step(.9975, hash(floor(q / 3.))) * .8);
-        high = 10. + 52. * dome(in_, 64.) + 11. * fbm(q * .05) + 7. * fbm(q * .3) - 14. * chip - 12. * crack + 20. * exp(-pow((d - 262.) / 26., 2.)) + 3. * glaze + 60. * smoothstep(300., 420., d) ; gloss = .5 * glaze;
-      }` },
-    beads: { glow: .62, sun: [-.4, -.65, .6], shine: 1, soft: [0, 3], grain: .9, code: `
-      vec2 q = vec2(s, d); base = vec3(.012, .013, .014) + vec3(.4, .05, .04) * step(.9998, hash(floor(p / 3.)));
-      if (d > -4.) {
-        vec2 g = bend(bend(q * .015, 1.3), .5); vec2 k = foam(g * vec2(1., .6)); float web = smoothstep(.1, .0, k.x) * smoothstep(120., 260., d), band = fbm(vec2(s * .003, d * .02));
-        vec3 jelly = mix(vec3(.72, .22, .42), vec3(.45, .06, .2), smoothstep(30., 260., d + 60. * band)); jelly = mix(jelly, vec3(.78, .28, .44), .6 * web); jelly *= .8 + .4 * fbm(q * .06); jelly = mix(jelly, vec3(.99, .8, .7), .85 * smoothstep(22., 0., d + 10. * noise(vec2(s * .04, 2.)))); jelly += .1 * step(.992, hash(floor(q / 2.5)));
-        base = mix(base, jelly, smoothstep(-4., 3., d)); high = 30. * dome(d, 60.) + 8. * web; gloss = .3;
-      }
-      for (int i = -2; i <= 2; i++) {
-        float n = floor(s / 104.) + float(i), r = (15. + 40. * pow(hash(vec2(n, 5.)), 1.3)) * mix(.4, 1., smoothstep(90., 260., abs((n + .5) * 104.))); vec2 o = vec2(s - (n + .5) * 104. - 44. * (hash(vec2(n, 2.)) - .5), d + r * .74); float l = length(o) / r;
-        if (l < 1.) {
-          float dark = hash(vec2(n, 11.)), mark = fbm(o * .06 + n * 5.); vec3 red = mix(vec3(.86, .13, .1), vec3(.27, .03, .03), step(.6, dark)); red *= .7 + .55 * mark; red = mix(red, vec3(.7, .33, .1), .6 * step(.6, dark) * smoothstep(.55, .7, fbm(o * .14 + n)));
-          red = mix(red, vec3(.97, .36, .22), .7 * smoothstep(.62, .97, l) * (1. - step(.6, dark) * .5)); red *= 1. - .5 * smoothstep(.93, 1., l); base = mix(base, red, smoothstep(1., .97, l)); high = 45. + r * .55 * sqrt(1. - l * l); gloss = .3;
+        vec2 q = vec2(s, 1.15 * sqrt(max(d, 0.) * 760.)); float land = 0., bright = .0, squash = smoothstep(0., 210., in_);
+        for (int i = 0; i < 6; i++) {                                              // craters of six sizes, old ones worn down by the new
+          float n = float(i), size = 470. * pow(.56, n); vec2 g_ = q / size + n * 13.7, c0 = floor(g_);
+          for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 c = c0 + vec2(x, y); if (hash(c + 3.) < .34) continue; float r = .16 + .3 * pow(hash(c + 5.), 2.), l = length(g_ - c - .15 - .7 * hash2(c)) * (1. + .16 * (noise(g_ * 5. + n) - .5)) / r, worn = .35 + .65 * hash(c + 9.); if (l > 2.2) continue;
+            float bowl = l < 1. ? -.85 + 1.15 * l * l : .3 * exp(-(l - 1.) * 4.2); if (r > .33) bowl = max(bowl, -.62) + .22 * exp(-l * l * 30.); land += bowl * r * size * (i == 0 ? .2 : .42) * worn; bright += .16 * step(.86, hash(c + 11.)) * exp(-l * 1.4) * (.5 + noise(vec2(atan(g_.y - c.y - .5, g_.x - c.x - .5) * 6., n))); }
         }
+        float dust = fbm(q * .02); land += 34. * (fbm(q * .006) - .5) + 7. * dust; high = clamp(128. + .8 * land * mix(.3, 1., squash), 4., 246.); base = vec3(.62, .6, .57) * (.72 + .5 * dust) * (1. - .34 * smoothstep(.45, .62, fbm(q * .0022 + 8.))) + bright; 
+        base *= smoothstep(900., 260., s + .35 * d);
       }` },
-    engraving: { glow: .85, sun: [-.6, -.6, .5], soft: [0, 0], grain: 1.4, code: `
-      vec2 q = vec2(s, d) + 2.2 * (vec2(fbm(p * .07), fbm(p * .07 + 9.)) - .5); float in_ = q.y + 5. * (fbm(vec2(s * .02, 3.)) - .5); base = vec3(.018) + .13 * step(.9988, hash(floor(p / 2.))) + .02 * fbm(p * .3);
-      if (in_ > 0.) {
-        float tone = .25 + .9 * fbm(q * vec2(.006, .009)) - .2, n = floor(s / 238.), ink = 0., rag = 2.6 * (fbm(q * .16) - .5);
-        if (in_ < 74.) { ink = line(every(q.x, 11.5) + rag, 4. + 4.5 * noise(vec2(floor(q.x / 11.5), 3.))) * step(6., in_); if (abs(every(q.x, 238.)) < 17. + 7. * noise(vec2(in_ * .1, n))) ink = step(.45, fbm(vec2(q.x * .09, in_ * .06) + n)); }
-        else if (in_ < 118.) { float u = every(q.x, 44.), b = length(vec2(u, in_ - 96.) * vec2(1., 1.1)); ink = max(line(in_ - 78. + rag, 5.), line(in_ - 114. + rag, 5.)); ink = max(ink, step(17. + rag, b) * step(b, 40.) * step(.2, noise(q * .2))); ink = max(ink, line(b - 9., 3.) * step(.5, hash(vec2(floor(q.x / 44. + .5), 2.)))); }
-        else { float t = every(in_ + 7. * sin(s * .004 + n) + rag, 11.), hatch = every(q.x + q.y * .8 + rag, 12.), ditch = every(q.x - q.y * .55 + rag, 13.); ink = line(t, 2.4 + 6. * tone); ink = max(ink, line(hatch, 7.5 * smoothstep(.42, .75, tone))); ink = max(ink, line(ditch, 8. * smoothstep(.6, .85, tone))); float bow = in_ - 300. - 26. * noise(vec2(s * .004, 2.)); if (bow > 0.) ink = max(line(bow - 5. + rag, 10.), bow > 10. ? line(every(q.x * .6 + q.y + rag, 15.), 2. + 13. * smoothstep(.35, .7, fbm(q * .008 + 30.))) : 0.); }
-        ink *= smoothstep(.24, .34, fbm(q * .13 + 60.) + .08); base = mix(card(p, vec3(.96, .93, .89)), vec3(.055, .05, .05), clamp(ink, 0., 1.)); high = 2.5 * ink + 3. * fibres(p);
-      }` },
-    eclipse: { glow: 1, soft: [0, 0], grain: 1, moves: true, code: `
-      float e = d + 2.5 * (fbm(vec2(s * .01, 2.)) - .5); vec2 sun = vec2(s + 520. - time * 34., d - 4.); float near = exp(-abs(sun.x) / 420.), l = length(sun), a = atan(sun.y, sun.x);
-      base = vec3(.004); base += vec3(.1, .13, .75) * exp(-pow((e + 15.) / 15., 2.)) * (.35 + .8 * near); base += vec3(.72, .78, 1.) * exp(-pow((e + 1.) / 7.5, 2.)) * (.5 + near); base += vec3(.62, .16, .03) * exp(-pow((e - 15.) / 9., 2.)) * (.3 + near); base += vec3(.05, .06, .2) * exp(-max(-e, 0.) / 60.) * step(e, 0.) * near;
-      float spokes = pow(.5 + .5 * cos(a * 8. + .5), 24.) + .55 * pow(.5 + .5 * cos(a * 13. + 1.7), 30.) + .3 * noise(vec2(a * 14., 2.)); base += vec3(1., .5, .26) * (spokes * exp(-l / 62.) * 1.5 + 1.1 * exp(-l / 46.)) + vec3(1., .95, .88) * 2.4 * exp(-pow(l / 26., 2.)); base += vec3(.5, .1, .03) * exp(-l / 150.) * .55;
-      vec2 ghost = p * vec2(1., 1.) - vec2(330., 150.); base += vec3(.1, .035, .02) * smoothstep(60., 50., length(ghost)) * .5; base += .8 * step(.99994, hash(floor(p / 2.))) * step(d, -60.);` },
-    brocade: { sun: [-.75, -.45, .5], shine: .1, soft: [0, 0], grain: 1.2, light: 2, code: `
-      vec2 q = vec2(s, d); float in_ = d + 5. * (noise(vec2(s * .02, 4.)) - .5) - 4.; float fringe = in_ + 20. * hash(vec2(floor(s / 3.4), 3.)) * smoothstep(.3, .7, noise(vec2(s * .02, 8.)));
-      vec2 t = mat2(.98, .19, -.19, .98) * p; float warp_ = fract(t.x / 5.2), row = floor(t.y / 4.4 + floor(t.x / 5.2) * .34 * 1.), up = sin((t.y / 4.4 + floor(t.x / 5.2) * .7) * PI * .5); float slub = .55 + .8 * noise(vec2(floor(t.x / 5.2) * 3.1, t.y * .025)); 
-      base = mix(vec3(.045, .1, .19), vec3(.33, .46, .6), smoothstep(-.2, .9, up) * slub * (.45 + .6 * hash(vec2(floor(t.x / 5.2), row)))); base *= .72 + .56 * fbm(p * .012 + 2.); high = 9. * sin(warp_ * PI) * (.6 + .5 * up) + 5. * hash(vec2(floor(t.x / 5.2), row));
-      if (fringe > 0.) {
-        vec2 y = q / vec2(4.6, 5.4); float over = mod(floor(y.y) + floor(y.x), 2.); vec2 w = floor(y) * vec2(4.6, 5.4); w += 9. * (vec2(noise(w * .03), noise(w * .03 + 9.)) - .5); vec3 yarn = mix(vec3(.2, .065, .06), vec3(.27, .09, .07), step(.5, fbm(w * .02)));
-        for (int i = 0; i < 9; i++) {                                              // big leaves laid over each other
-          vec2 m = floor(w / vec2(250., 190.)) + vec2(i % 3, i / 3) - 1.; float turn = 6.3 * hash(m + 2.), big = 270. + 90. * hash(m + 3.); vec2 o = w - (m + .25 + .5 * hash2(m)) * vec2(250., 190.); o = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * o; o.y += .0016 * o.x * o.x;
-          float along = o.x / big + .5; if (along < 0. || along > 1.) continue; float half_ = big * .4 * pow(sin(PI * pow(along, .75)), .8) * (.72 + .28 * abs(sin(along * 15. - abs(o.y) * .03))), rib = abs(fract((o.x - abs(o.y) * .8) / 23.) - .5) * 23.; if (abs(o.y) > half_) continue;
-          float shade = hash(m + 6.); vec3 dye = shade < .4 ? vec3(.68, .15, .1) : shade < .72 ? vec3(.78, .33, .19) : vec3(.44, .27, .17); yarn = mix(dye, dye * .55, step(rib, 4.) + .45 * step(.5, fract(o.y / 12. + along * 3.)) * step(half_ * .45, abs(o.y))); if (abs(o.y) < 3.5 || half_ - abs(o.y) < 5.) yarn = mix(dye, vec3(.9, .6, .4), .6);
-        }
-        yarn *= .7 + .5 * hash(floor(y)); yarn *= .75 + .45 * fbm(q * .01 + 8.); float r = sin(fract(y.x) * PI) * (.65 + .35 * sin(fract(y.y) * PI)); base = yarn * (.45 + .75 * r); high = 26. + 11. * r + 5. * over + 26. * fbm(q * .009);
-        if (in_ < 0.) { base = vec3(.7, .16, .1) * (.5 + .8 * hash(vec2(floor(s / 3.4), 1.))); high = 24. * sin(fract(s / 3.4) * PI); }
-      }` },
-    heat: { glow: 1, soft: [20, 14], grain: 1.7, code: `
-      float n = floor(p.x / 62. + .8 * noise(vec2(p.x * .006, 1.))); vec2 q = vec2(s, d); float stripe = .5 * fbm(vec2(p.x * .013, p.y * .0012)) + .55 * noise(vec2(p.x * .031 + .4 * fbm(p * .004), p.y * .002 + 4.)); float in_ = d + 24. * smoothstep(-.7, .7, sin(s * .054 + 2. * noise(vec2(s * .006, 2.)))) * (.5 + noise(vec2(s * .02, 5.))) - 16.;
-      float above = .32 + .9 * smoothstep(.12, 1., stripe) - .16 * smoothstep(80., 0., -d); vec3 sky = hot(above); sky = mix(sky, vec3(.33, .7, .5), .7 * smoothstep(.62, .74, noise(vec2(p.x * .022, 8.)))); sky = mix(sky, vec3(.24, .82, .33), .85 * exp(-pow((in_ + 17.) / 12., 2.)) * smoothstep(.3, .7, noise(vec2(s * .03, 3.)))); sky = mix(sky, vec3(.2, .2, .32), .8 * smoothstep(.8, .9, noise(vec2(p.x * .05, 3.))));
-      float rings = .5 + .5 * cos((d + 24. * (fbm(q * vec2(.003, .01)) - .5)) * .042); float below = mix(.2, .42, noise(vec2(s * .035, d * .02))) ; below = mix(below, .1 + .85 * pow(rings, 1.3), smoothstep(40., 90., d)); below -= .15 * smoothstep(300., 600., d);
-      base = mix(sky, hot(below + .1 * (fbm(q * .02) - .5)), smoothstep(-7., 7., in_));` },
-    lace: { sun: [-.6, -.6, .5], soft: [0, 0], grain: .9, light: 1.7, glow: .4, code: `
-      vec2 q = vec2(s, d) + 5. * (vec2(fbm(p * .012), fbm(p * .012 + 7.)) - .5); base = vec3(.013) + .16 * step(.9993, hash(floor(p / 2.))) + .012 * fbm(p * .02);
-      float n = floor(s / 172. + .5), u = every(s, 172.) / 86., wide = .8 + .4 * hash(vec2(n, 1.)), in_ = q.y + (34. + 16. * hash(vec2(n, 3.))) * sqrt(max(0., 1. - u * u)) - 22.; float thread = 0., net = 0.;
-      if (in_ > 0.) {
-        vec2 h = q / vec2(13.6, 11.8); h.x += .5 * mod(floor(h.y), 2.); vec2 c = fract(h) - .5; net = smoothstep(.27, .4, max(abs(c.y), abs(c.x) * .87 + abs(c.y) * .5));
-        for (int i = 0; i < 6; i++) {                                             // roses, each its own size and turn
-          float low = float(i / 3), m = floor((s + 165. * low) / 330.) + float(i % 3) - 1. + .5 * low; vec2 o = q - vec2((m + .5 - low) * 330. + 70. * (hash(vec2(m * 2., 4.)) - .5), 128. + 70. * hash(vec2(m * 2., 5.)) + 235. * low); float l = length(o), a = atan(o.y, o.x) + 6. * hash(vec2(m * 2., 6.)) + .12 * sin(l * .06), big = 96. + 26. * hash(vec2(m * 2., 7.)), petals = 5. + floor(3. * hash(vec2(m * 2., 8.)));
-          float rim = big * (.66 + .34 * sqrt(abs(cos(a * petals * .5)))), inner = rim * .56; if (l < rim) { net = step(.45, fract(l / 7.5)) * (.35 + .4 * step(.4, fract(a * l / 9.))); if (l < inner) net = step(.3, fract((o.x + o.y) / 9.)) * step(.3, fract((o.x - o.y) / 9.)); if (l < 25.) net = 0.; }
-          thread = max(thread, max(line(l - rim, 8.5), line(l - inner, 6.5))); thread = max(thread, line(l - 25., 7.)); thread = max(thread, line(every(a, 2. * PI / petals) * l, 5.) * step(inner, l) * step(l, rim));
-          vec2 v = o - vec2(165., 40. + 60. * hash(vec2(m * 2., 9.))); float turn = 1.2 * hash(vec2(m * 2., 12.)) - .3; v = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * v; for (int j = 0; j < 3; j++) { vec2 w = v - vec2(0., -46. + 52. * float(j)); w.x = abs(w.x) - 25.; w = mat2(.8, .6, -.6, .8) * w; float lf = length(w * vec2(1., 1.9)) - 24.; if (lf < 0.) net = max(net, .75 * step(.4, fract(w.x / 6.5))); thread = max(thread, line(lf, 6.)); } thread = max(thread, line(v.x + 5. * sin(v.y * .05), 5.) * step(abs(v.y), 100.));
-        }
-        thread = max(thread, max(line(in_ - 6., 9.), line(in_ - 27., 5.))); if (in_ < 27.) net = step(.42, fract(s / 15. + .2 * noise(vec2(s * .1, 2.)))) ; thread = max(thread, .9 * smoothstep(9., 6., length(vec2(every(s, 21.), in_ - 1.))));
-      }
-      float yarn = max(net * .78, thread), twist = .68 + .5 * noise(vec2((q.x + q.y) * .5, (q.x - q.y) * .16)); yarn *= smoothstep(.12, .26, fbm(q * .09) + .06); base = mix(base, vec3(.93, .92, .89) * twist, clamp(yarn * 1.15, 0., 1.)); high = 24. * yarn * twist;` },
-    dust: { sun: [-.5, -.8, .32], shine: .5, soft: [4, 7], grain: 1, light: 2.1, moves: true, code: `
-      vec2 q = vec2(s, d); float rough_ = 26. * (fbm(vec2(s * .03, 2.)) - .5) + 12. * hash(vec2(floor(s / 3.), 1.)), in_ = d + rough_; base = vec3(.007, .006, .005) + vec3(.3, .17, .05) * exp(-max(-d, 0.) / 46.) * .7;
-      for (int i = 0; i < 4; i++) { float n = float(i), size = 5. + 4. * n * n * .6; vec2 g = vec2(s + 30. * time * (.3 + .3 * n) + 20. * noise(vec2(d * .01, n)), d + time * (24. + 26. * n)) / (size * 5.) + n * 17.; vec2 c = floor(g); vec2 o = (fract(g) - .2 - .6 * hash2(c)) * size * 5.; float seen = step(.9 - .55 * exp(-max(-d, 0.) / 130.) , hash(c + 3.)) * exp(-max(-d, 0.) / 330.); base += seen * vec3(.95, .66, .3) * (.9 - .17 * n) * smoothstep(size * .55, size * .1, length(o * vec2(1., .7 + .6 * hash(c + 9.)))); }
-      if (in_ > 0.) {
-        vec3 k = cells(q * .19), j = cells(q * .08 + 5.); float flow = fbm(bend(vec2(s * .003 + d * .003, d * .017), 1.2)), rib = pow(ridge(vec2(s * .0028 - d * .002, d * .016 + 3.)), 5.); vec3 gold = mix(vec3(.42, .2, .04), vec3(.86, .54, .16), flow); gold = mix(gold, vec3(.75, .27, .06), .7 * smoothstep(.55, .75, fbm(q * .005 + 12.)));
-        gold = mix(gold, vec3(.98, .78, .42), .7 * smoothstep(.12, .4, rib)); gold *= .75 + .5 * k.z; gold *= 1.5 - .6 * smoothstep(0., 500., d); gold += vec3(.9, .72, .4) * step(.955, j.z) * smoothstep(.3, .1, j.x); base = mix(gold, vec3(.9, .7, .42), .6 * smoothstep(46., 0., in_)); high = 20. + 40. * dome(in_, 200.) + 4. * (1. - smoothstep(.1, .5, k.x)) + 8. * (1. - smoothstep(.1, .45, j.x)) * step(.6, j.z) + 60. * flow + 26. * rib; gloss = .6 * step(.8, k.z);
-      }` },
-    stem: { glow: .93, sun: [-.5, -.6, .6], soft: [0, 0], grain: 1.5, code: `
-      vec2 q = vec2(s, d) + 9. * (vec2(fbm(p * .01), fbm(p * .01 + 5.)) - .5); float in_ = q.y + 24. * (fbm(vec2(s * .005, 5.)) - .5); base = card(p, vec3(.925, .885, .86)); 
-      if (in_ > 0.) {
-        float layer = in_ + 16. * (noise(q * .02) - .5), size = layer < 46. ? 14. : layer < 122. ? 27. : 48.; vec2 k = foam(q / size + size); float wall = smoothstep(.1, .03, k.x), shade = smoothstep(.3, .05, k.x);
-        vec3 lumen = mix(vec3(.93, .92, .84), vec3(.83, .9, .82), k.y); lumen = mix(lumen, vec3(.6, .8, .76), .5 * shade); base = mix(lumen, vec3(.08, .36, .42), wall); if (layer < 46.) base = mix(mix(vec3(.5, .74, .6), vec3(.9, .9, .6), k.y), vec3(.04, .13, .29), smoothstep(.17, .05, k.x));
-        for (int i = 0; i < 3; i++) {
-          float gap = i == 1 ? 305. : 268., m = floor((s + 90. * float(i)) / gap); vec2 o = vec2(s + 90. * float(i) - (m + .5) * gap - 60. * (hash(vec2(m, float(i))) - .5), in_ - (i == 0 ? 96. : i == 1 ? 215. : 350.) - 26. * hash(vec2(m, 4. + float(i)))); float big = (i == 0 ? 50. : 62.) * (.8 + .35 * hash(vec2(m, 8.))), l = length(o * vec2(1.1, .86)) + 7. * (noise(o * .05 + m) - .5);
-          if (l < big) { vec2 j = foam(o / 11. + m * 7.); float cap = smoothstep(big * .55, big * .75, l); base = mix(mix(vec3(.12, .62, .55), vec3(.55, .9, .7), j.y), vec3(.015, .12, .24), smoothstep(.2, .06, j.x)); base = mix(base, mix(vec3(.03, .2, .36), vec3(.2, .7, .66), .55 * step(.6, j.y)), cap); for (int e = -1; e <= 1; e++) { float hole = length((o - vec2(float(e) * big * .42, e == 0 ? big * .34 : -2.)) * vec2(1., .9)) - big * (e == 0 ? .16 : .23); base = mix(base, vec3(.95, .96, .82), smoothstep(1.5, -1.5, hole)); base = mix(base, vec3(.01, .1, .22), line(hole - 2., 5.)); } }
-        }
-        base = mix(vec3(.03, .06, .22), base, smoothstep(3., 11., in_ + 3. * noise(vec2(s * .1, 1.)))); base *= .86 + .24 * fbm(p * .006 + 4.);
-      }` },
-    wood: { sun: [-.6, -.7, .33], shine: .1, soft: [0, 2], grain: 1.1, light: 1.6, code: `
-      vec2 q = vec2(s, d); float in_ = d + 30. * (fbm(vec2(s * .014, 3.)) - .5) + 12. * (ridge(vec2(s * .05, 1.)) - .5); base = vec3(.05, .042, .038) * (.7 + .6 * fbm(p * .01));
-      if (in_ > 0.) {
-        float bark = smoothstep(58., 50., in_ + 14. * (fbm(vec2(s * .012, 9.)) - .5)), w = d + 95. * (fbm(vec2(s * .0016, d * .0015)) - .5) + 9. * (fbm(q * vec2(.01, .03)) - .5), year = floor(w / 27. + 1.4 * noise(vec2(w * .012, 3.))), ring = fract(w / 27. + 1.4 * noise(vec2(w * .012, 3.)));
-        float late = smoothstep(.35, .95, ring) * (1. - smoothstep(.95, 1., ring)), pore = smoothstep(.62, .8, noise(vec2(s * .42, d * .3))) * smoothstep(.3, .0, ring), ray = noise(vec2(s * .33, d * .01)); vec3 pale = mix(vec3(.8, .58, .36), vec3(.7, .44, .24), hash(vec2(year, 2.))); base = mix(pale, vec3(.4, .2, .09), late * (.55 + .45 * hash(vec2(year, 5.)))); base *= .82 + .3 * ray; base *= 1. - .3 * pore;
-        base = mix(base, vec3(.33, .2, .13), .6 * smoothstep(.55, .75, fbm(q * vec2(.004, .003) + 14.))); float saw = noise(vec2((s + d * .55) * .11, 7.)); base *= .93 + .14 * saw;
-        float n = floor(s / 390. + .5), split = every(s + 34. * (fbm(vec2(d * .008, n)) - .5) + 90. * (hash(vec2(n, 3.)) - .5), 390.), open_ = (3. + 10. * hash(vec2(n, 8.))) * smoothstep(70. + 200. * hash(vec2(n, 6.)), 470., d); float crack = smoothstep(open_ + 1.5, open_ - 1., abs(split)); base = mix(base, vec3(.05, .025, .015), crack);
-        high = 46. + 3. * saw - 4. * late + 1.5 * ray - 40. * crack - 2. * pore + 9. * fbm(q * vec2(.006, .012)); float plate = ridge(q * vec2(.03, .02)); base = mix(base, mix(vec3(.12, .085, .065), vec3(.42, .33, .26), pow(plate, 2.) * fbm(q * .06) * 1.7), bark); high = mix(high, 26. * dome(in_, 24.) + 44. * plate + 10. * fbm(q * .12), bark);
-      }` },
-    paper: { sun: [-.65, -.6, .42], soft: [0, 0], grain: 1.4, light: 1.35, code: `
-      vec2 q = vec2(s, d); float cut = 7. * sin(s * .0065) + 5. * (noise(vec2(s * .012, 1.)) - .5) - 5. * abs(every(s, 520.)) / 260., in_ = d + cut; base = card(p, vec3(.94, .95, .87)); high = 4. * fibres(p);
-      if (in_ > 0.) { base = card(p + 300., vec3(.17, .33, .57)); high = 14. + 4. * fibres(p + 300.); }
-      for (int i = -1; i <= 1; i++) for (int row = 0; row < 3; row++) {
-        float m = floor(s / 226.) + float(i), n = m * 3. + float(row), kind = floor(8. * hash(vec2(n, 1.))), big = 84. + 56. * hash(vec2(n, 2.)), turn = 6.3 * hash(vec2(n, 3.)); vec2 o = q - vec2((m + .5) * 226. + 90. * (hash(vec2(n, 4.)) - .5), 104. + 172. * float(row) + 44. * (hash(vec2(n, 5.)) - .5)); o += 4. * (vec2(noise(o * .03 + n), noise(o * .03 + n + 9.)) - .5);
-        vec2 r = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * o; float a = atan(r.y, r.x), l = length(r), shape = kind < 1. ? max(l, max(abs(r.x), abs(r.x * .5 + r.y * .87)) * 1.08) - big * .75 : kind < 2. ? l - big * (.62 + .3 * cos(a * 5.)) : kind < 3. ? max(abs(r.x + r.y * .22) - big * .42, abs(r.y) - big * 1.05) : kind < 4. ? max(l - big, -(length(r - vec2(big * .55, 0.)) - big * .72)) : kind < 5. ? max(max(abs(r.x) - big, abs(r.y) - big * .7), -(length(r - vec2(0., big * .75)) - big * .52)) : kind < 6. ? length(r * vec2(2.5, 1.)) - big * 1.1 : kind < 7. ? min(max(abs(r.y - big * .4) - big * .22, abs(r.x) - big * .8), max(abs(abs(r.x) - big * .58) - big * .24, abs(r.y + r.x * .7) - big * .7)) : l - big * (.8 + .12 * sin(a * 3. + n));
-        if (in_ < shape * 0. + 8.) shape = max(shape, 8. - in_); float pick = floor(8. * hash(vec2(n, 9.))); vec3 dye = pick < 1. ? vec3(.95, .85, .5) : pick < 2. ? vec3(.27, .54, .36) : pick < 3. ? vec3(.77, .16, .13) : pick < 4. ? vec3(.17, .15, .33) : pick < 5. ? vec3(.92, .48, .2) : pick < 6. ? vec3(.7, .53, .78) : pick < 7. ? vec3(.3, .13, .07) : vec3(.92, .91, .84);
-        if (shape < 0.) { vec2 g = p + n * 97.; base = card(g, dye); if (pick > 6.5) base = mix(base, vec3(.12), .85 * drawn(every(r.x + r.y * .2 + 14. * noise(r * .02), 21.), 3.5, r)); float crease = r.x * .6 + r.y + 20. * noise(r * .02 + 3.) ; base *= 1. + .1 * exp(-pow(crease / 5., 2.)); base = mix(base, vec3(.95), .35 * smoothstep(-2.6, 0., shape)); high = 25. + 9. * hash(vec2(n, 6.)) + 5. * fibres(g) + 6. * exp(-pow(crease / 9., 2.)) + 4. * smoothstep(-26., 0., shape); }
-      }` },
-    wing: { sun: [-.7, -.55, .4], shine: .8, soft: [3, 5], grain: 1, light: 1.7, code: `
-      base = vec3(.03, .06, .05) * (.7 + .6 * fbm(p * .006)) + .05 * step(.999, hash(floor(p / 3.))); vec2 q = vec2(s, d + 7. * sin(s * .021) * noise(vec2(s * .004, 1.)));
-      for (int i = 5; i >= -1; i--) {                                               // rows of scales, each row over the next
-        float row = floor(q.y / 16.) + float(i) , top = row * 16., n = floor(s / 13. + .5 * mod(row, 2.)), x = s - (n - .5 * mod(row, 2.) + .5) * 13. + 4. * (hash(vec2(n, row)) - .5); if (row < 0.) continue;
-        float y = q.y - top + 6. * (hash(vec2(n, row + 40.)) - .5), long_ = 42. + 9. * hash(vec2(n, row + 9.)); if (y < 0. || y > long_ ) continue; float u = x / (8.4 * pow(clamp(y / 16., 0., 1.), .5)); if (abs(u) > 1. || y > long_ - 4. * abs(sin(x * .8 + n))) continue;
-        float where_ = top + 40. * (fbm(vec2(s * .0045, row * .06)) - .5) + 26. * hash(vec2(n, row + 3.)) + .12 * s; vec3 dye = mix(vec3(.04, .16, .08), vec3(.25, .42, .12), hash(vec2(n, row + 5.))); dye = mix(dye, vec3(.95, .66, .12), smoothstep(76., 104., where_)); dye = mix(dye, vec3(.86, .22, .05), smoothstep(134., 160., where_)); dye = mix(dye, vec3(.07, .025, .02), smoothstep(178., 194., where_)); dye = mix(dye, vec3(.94, .5, .1), smoothstep(262., 280., where_)); dye = mix(dye, vec3(.06, .22, .12), smoothstep(330., 362., where_));
-        base = dye * (.75 + .75 * hash(vec2(n, row + 7.))) * (.8 + .35 * step(.45, fract(x / 2.9))) * mix(.6, 1.35, y / long_); float bend_ = 1. - u * u; high = 34. + 4. * sqrt(bend_) + y * .2 + 2. * sin(x * 2.1); gloss = .9; break;
-      }
-      float vein = every(s - d * .5, 560.) + 10. * sin(d * .01); if (d > 0.) { high += 20. * exp(-pow(vein / 10., 2.)); base = mix(base, vec3(.05, .05, .03), .7 * exp(-pow(vein / 7., 2.))); }` },
-    drafting: { glow: .86, sun: [-.7, -.5, .5], soft: [0, 0], grain: 1.5, code: `
-      vec2 o = vec2(p.x, d); base = card(p, vec3(.985, .955, .93)); base = mix(base, vec3(.9, .84, .76), .35 * smoothstep(.55, .8, fbm(p * .003 + 6.))); vec3 pen = vec3(.27, .2, .17); float in_ = step(0., d);
-      #define LINE(x, w, c, a) base = mix(base, c, (a) * drawn(x, w, p));
-      base = mix(base, vec3(.78, .85, .45), .55 * drawn(d + 1., 9., vec2(s, d)) * smoothstep(-420., -200., s) * smoothstep(380., 260., s)); LINE(d, 4.5, pen, .95) LINE(d - 296., 4.2, pen, .9) LINE(d - 512., 4., pen, .9) LINE(d - 520., 2.6, pen, .6) LINE(o.x, 3.6, pen, in_ * .9)
-      for (int i = 0; i < 9; i++) { float n = float(i), at_ = -1000. + 226. * n + 120. * hash(vec2(n, 1.)), steep = .92 + .06 * hash(vec2(n, 5.)); LINE(o.x - at_ - (o.y) * steep, 3.2, pen, in_ * .85) LINE(o.x + at_ + (o.y) * steep, 3.2, pen, in_ * .85) if (hash(vec2(n, 2.)) > .55) { LINE(o.x - at_ - 17. - o.y * steep, 2.6, pen, in_ * .8) LINE(o.x - at_ - 34. - o.y * steep, 2.6, pen, in_ * .7) } }
-      vec3 wash = vec3(1); wash = mix(wash, vec3(.95, .52, .5), in_ * .8 * (line(o.x - o.y * .93, 17.) + line(o.x + o.y * .93, 17.)) * (.6 + .5 * fbm(p * .05))); wash = mix(wash, vec3(.45, .74, .88), in_ * .8 * line(o.x - 520. + o.y * .9, 13.) * (.6 + .5 * fbm(p * .05))); wash = mix(wash, vec3(.55, .82, .5), in_ * .8 * line(o.x - 1120. + o.y * .9, 13.)); base *= wash;
-      LINE(o.x - o.y * .93, 4., vec3(.78, .14, .16), in_) LINE(o.x + o.y * .93, 4., vec3(.78, .14, .16), in_) LINE(o.x - 520. + o.y * .9, 3.6, vec3(.12, .42, .62), in_) LINE(o.x - 1120. + o.y * .9, 3.6, vec3(.16, .5, .2), in_)
-      LINE(length(vec2(o.x, o.y - 296.)) - 30., 3.4, pen, .9) base = mix(base, pen, .8 * smoothstep(5., 3., length(vec2(o.x, o.y - 296.)))); base = mix(base, vec3(.45, .33, .25), .6 * step(.9996, hash(floor(p / 3.)))); high = 5. * fibres(p);` },
-    fur: { glow: .75, sun: [-.3, -.8, .5], soft: [2, 15], grain: 1.1, light: 1.05, moves: true, code: `
-      base = vec3(.02); float hair = 0., tallest = 0.;
-      for (int i = 0; i < 16; i++) {
-        float k = float(i), front = k / 15., tuft = noise(vec2(s * .011 + k * 3.7, k)), lean = (noise(vec2(s * .0045, k * .7)) - .5) * 1.9 + (tuft - .5) * .8 + .16 * sin(time * 2.4 + s * .005 + k * .5), root = d + 150. * (1. - front) * .5 - 170. * front * front + 40.;
-        float away = max(0., -root + 120.) , deep = clamp(d - 170. * front * front, -220., 130.), x = s + lean * deep * .55 + .0011 * lean * deep * deep, wide = mix(5.2, 9., front), c = x / wide + k * 31.7, n = floor(c), tall = (20. + 92. * pow(tuft, 1.6) * (.45 + .75 * hash(vec2(n, k)))) , in_ = d + tall - 170. * front * front; if (in_ < 0.) continue;
-        float thin = clamp(in_ / 120., .0, 1.), one = smoothstep(.52 * thin + .12, .1 * thin, abs(fract(c) - .5 + .18 * sin(d * .03 + n))), fade = smoothstep(0., 46., in_); float tone = (.5 + .5 * hash(vec2(n, k + 9.))) * mix(.62, 1.05, tuft); hair = mix(hair, tone * (.55 + .5 * smoothstep(240., 0., in_)), one * fade * .82);
-      }
-      base = mix(base, vec3(.93, .94, .97), hair); base *= 1. - .45 * smoothstep(260., 640., d); high = 20. * hair;` },
-    gills: { sun: [-.8, -.35, .5], shine: .15, soft: [0, 3], grain: 1, light: 1.6, code: `
-      vec2 q = vec2(s, d); float in_ = d + 26. * (fbm(vec2(s * .012, 7.)) - .5) + 9. * (noise(vec2(s * .06, 1.)) - .5); base = vec3(.045, .043, .045) * (.8 + .4 * fbm(p * .3));
-      if (in_ > 0.) {
-        float x = (s + 90. * (fbm(vec2(s * .003, d * .0035)) - .5) + 34. * (fbm(vec2(s * .012, d * .009)) - .5) - s * d * .00016) / 38., split = smoothstep(150., 210., d + 120. * hash(vec2(floor(x), 2.))), a = abs(fract(x) - .5) * 2., b = abs(fract(x * 2.) - .5) * 2.; float blade = mix(1. - pow(1. - min(b, 1.), 1.) * 1., 1. - a, split); blade = pow(clamp(mix(1. - b, 1. - a, split), 0., 1.), .75);
-        float grain_ = fbm(q * vec2(.12, .03)); base = mix(vec3(.2, .045, .025), vec3(.8, .33, .17), smoothstep(.05, .6, blade)) * (.68 + .6 * grain_); base = mix(base, vec3(.95, .57, .34), .5 * smoothstep(.8, 1., blade) * fbm(q * vec2(.03, .012)) * 1.6); high = 20. + 38. * sqrt(blade) * mix(.55, 1., split) + 7. * grain_ + 26. * fbm(q * .01); gloss = .15;
-        float lip = smoothstep(38., 22., in_ + 18. * (fbm(q * vec2(.03, .05)) - .5)); base = mix(base, mix(vec3(.72, .46, .24), vec3(.97, .86, .68), fbm(q * .06)) * (.75 + .5 * fbm(q * .2)), lip); high = mix(high, 130. * dome(in_, 24.) + 22. * fbm(q * .07), lip); base *= 1. - .35 * smoothstep(250., 600., d);
+    dial: { flat: true, soft: [6, 9], grain: 1.2, moves: true, life: stations, code: `
+      // A wireless in a dark room: painted glass above, celluloid lit by two small bulbs below.
+      float warm = exp(-pow(length(vec2(s + 430., (d - 190.) * 1.5)) / 520., 2.)) + .8 * exp(-pow(length(vec2(s - 560., (d - 250.) * 1.5)) / 470., 2.)); warm *= .97 + .03 * noise(vec2(time * 24., 1.));
+      vec3 lit_ = mix(vec3(.36, .13, .03), vec3(.93, .6, .2), smoothstep(.0, .75, warm)); lit_ = mix(lit_, vec3(1., .87, .55), smoothstep(.65, 1.25, warm)); lit_ *= .9 + .16 * fbm(p * .004 + 3.); lit_ *= .96 + .07 * fbm(p * .3);
+      vec3 dark_ = mix(vec3(.05, .044, .036), vec3(.115, .125, .115), smoothstep(-100., -560., p.y - .22 * p.x) * (.6 + .5 * fbm(p * .0022 + 6.))) + vec3(.35, .13, .035) * exp(-max(-d, 0.) / 60.) * (.2 + .8 * warm); dark_ += vec3(.055, .065, .07) * smoothstep(.45, .8, fbm(vec2(p.x * .0012 + p.y * .003, 4.))); base = mix(dark_, lit_, smoothstep(-5., 5., d + 2. * noise(vec2(s * .05, 1.))));
+      base += vec3(.8, .6, .35) * line(d + 3., 3.) * .5; for (int i = 0; i < 9; i++) { float n = float(i), a = 6.3 * hash(vec2(n, 4.)); vec2 o = p - (hash2(vec2(n, 2.)) - .5) * vec2(1900., 1000.); o = mat2(cos(a), sin(a), -sin(a), cos(a)) * o; o.y += .0009 * o.x * o.x; base += vec3(.5, .42, .3) * .24 * line(o.y, 1.6) * smoothstep(90. + 150. * hash(vec2(n, 8.)), 30., abs(o.x)) * (.3 + warm); }
+      vec2 g_ = p / 38., c = floor(g_), o = (fract(g_) - .15 - .7 * hash2(c)) * 38.; float r = .8 + 4.6 * pow(hash(c + 4.), 5.); base = mix(base, d > 0. ? base * .45 : base + .16, step(.55, hash(c + 9.)) * smoothstep(r + .8, r - .6, length(o)));` },
+    city: { flat: true, soft: [0, 1], grain: 1.3, moves: true, code: `
+      vec2 q = vec2(s + since * 26., 1.25 * sqrt(max(d, 0.) * 1100.)); base = vec3(.006, .007, .011); float h = -d;
+      if (d < 0.) { vec2 k = p + vec2(since * 12., 0.), c = floor(k / 3.); float star = hash(c); base += step(.9983, star) * vec3(.8, .85, 1.) * pow(hash(c + 7.), 3.) * smoothstep(2.2, .6, length(k - (c + .5) * 3.)); base += vec3(.3, .46, .2) * .5 * exp(-pow((h - 40. - 8. * noise(vec2(s * .004, 1.))) / (h < 40. ? 15. : 32.), 2.)) + vec3(.32, .1, .12) * .34 * exp(-h / 120.) * (.6 + .8 * fbm(vec2(s * .004, h * .002))) + vec3(.16, .3, .62) * .75 * exp(-h / 13.); }
+      else {
+        float land = smoothstep(.4, .47, fbm(q * .0015 + 11.)), town = pow(smoothstep(.36, .8, fbm(q * .0052 + 3.)), 1.6), core = pow(smoothstep(.55, .85, fbm(q * .0052 + 3.)), 1.4); base = mix(base, vec3(.02, .021, .027), land) * (.6 + .8 * fbm(q * .01));
+        vec2 r_ = bend(q * .009, 1.1); float road = smoothstep(.93, .995, 1. - abs(2. * noise(r_) - 1.)) + .7 * smoothstep(.93, .995, 1. - abs(2. * noise(r_ * 2.3 + 8.) - 1.)); road *= smoothstep(.02, .3, town); float points = 0.;
+        for (int i = 0; i < 4; i++) { float n = float(i), size = 3.4 * pow(1.62, n); vec2 g_ = mat2(cos(n), sin(n), -sin(n), cos(n)) * q / size, c = floor(g_); float on_ = hash(c + 3.), need = 1. - clamp(.75 * town + .55 * road, 0., .9) * pow(.62, n); points += step(need, on_) * (.35 + .9 * hash(c + 5.)) * (1. + .5 * n) * smoothstep(.42, .1, length(fract(g_) - .25 - .5 * hash2(c + 20.))); }
+        vec3 lamp_ = mix(vec3(1., .5, .16), vec3(1., .84, .6), clamp(core * 1.3 + .4 * hash(floor(q / 40.)) - .1, 0., 1.)); base += land * lamp_ * (points * (.55 + .8 * core) + .22 * town + .3 * road * town + .5 * core * core) * mix(.45, 1., smoothstep(0., 60., d));
+        float cloud = smoothstep(.5, .74, fbm(bend(q * vec2(.0026, .0034) + 30., 1.2))); base = mix(base, vec3(.05, .055, .07) + base * .3, .85 * cloud);
+        for (int i = 0; i < 3; i++) { float n = float(i), when = since - .1 - .27 * n; vec2 o = q - vec2(n < 1. ? 430. : n < 2. ? -520. : 60., n < 1. ? 430. : n < 2. ? 330. : 640.); float bolt = when > 0. ? exp(-when * 5.) * (.65 + .35 * sin(when * 60.)) : 0.; base += vec3(.62, .7, 1.) * bolt * (.16 + 1.9 * smoothstep(.3, .75, fbm(q * .012 + n))) * exp(-pow(length(o * vec2(1., 1.2)) / 150., 2.)); }
+        base += vec3(.12, .24, .5) * .4 * exp(-d / 13.);
       }` },
   };
-  WORLDS.night = WORLDS.dawn;
   const KINDS = Object.keys(WORLDS);
 
-  // 1. The stuff itself, a little larger than the frame: colour in the upper half, bumps below.
+  // What moves of its own accord is drawn over the picture before the lens and the film, so it is as soft and as grainy.
   const WIDE = 2400, TALL = 1350, OVER = 1.1;
   const canvas = (width, height) => Object.assign(document.createElement("canvas"), { width, height });
+  const clamp = (x) => Math.min(1, Math.max(0, x)), chance = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const alive = canvas(1920 * OVER, 1080 * OVER), L = alive.getContext("2d");
+  // At s along the curve and so far above it, turned to it.
+  function put(s, up, draw) { L.save(); L.translate(0, APEX - 540 + RADIUS); L.rotate(s / RADIUS); L.translate(0, -RADIUS - up); draw(); L.restore(); }
+  function shape(fill, ...points) { L.fillStyle = fill; L.beginPath(); points.forEach((p, i) => p.length === 2 ? L[i ? "lineTo" : "moveTo"](...p) : p.length === 4 ? L.quadraticCurveTo(...p) : L.bezierCurveTo(...p)); L.closePath(); L.fill(); }
+  function stroke(colour, width, ...points) { Object.assign(L, { strokeStyle: colour, lineWidth: width, lineCap: "round", lineJoin: "round" }); L.beginPath(); points.forEach((p, i) => p.length === 2 ? L[i ? "lineTo" : "moveTo"](...p) : L.quadraticCurveTo(...p)); L.stroke(); }
+  function blend(x, y, x2, y2, ...colours) { const g = L.createLinearGradient(x, y, x2, y2); colours.forEach((c, i) => g.addColorStop(i / (colours.length - 1), c)); return g; }
+  function halo(x, y, r, colour) { const g = L.createRadialGradient(x, y, 0, x, y, r); for (let i = 0; i <= 24; i++) { const f = i / 24; g.addColorStop(f, `rgb(${colour} / ${.95 * Math.exp(-((f / .13) ** 2)) + .035 * (1 - f) ** 5})`); } L.fillStyle = g; L.fillRect(x - r, y - r, 2 * r, 2 * r); }
+
+  function train(since, t) {
+    const nose = t < HOME ? -1010 + 205 * t : 860 + 240 * (t - HOME);
+    for (let i = 0; i < 8; i++) put(nose - 40 - i * 77, 0, () => {
+      L.scale(1.35, 1.35);
+      shape("#0b090b", [-27, 0], [-27, -12], ...(i ? [[27, -12], [27, 0]] : [[12, -12.5], [25, -11, 30, 0]]));
+      for (let w = 0; w < 6; w++) if (chance(i * 9 + w) > .2 && (i || w < 4)) { L.fillStyle = chance(i * 5 + w * 3) > .3 ? "#ffd694" : "#e39a4c"; L.fillRect(-23.5 + w * 8, -9, 5.4, 4); }
+      if (!i) { halo(29, -4, 60, "255 226 170"); L.fillStyle = "#fff3d8"; L.fillRect(26, -5.5, 4, 3.5); }
+    });
+  }
+
+  // Where a foot is, seen from the body: it stays where it stands while the body passes over it, then it is thrown forward.
+  function gait(gone, stride, late) { const x = ((gone / stride + late) % 1 + 1) % 1, u = (x - .6) / .4; return x < .6 ? [stride * (.3 - x), 0] : [stride * (.6 * u * u * (3 - 2 * u) - .3), Math.sin(u * Math.PI)]; }
+
+  function fox(since) {
+    const gone = 118 * since, bob = 1.4 * Math.abs(Math.sin(gone / 25 * Math.PI)), low = -22;
+    const legs = (colour) => [[-19, .5, -1, .8], [15, 0, 1, .8], [-16, 0, -1, 1], [18, .5, 1, 1]].forEach(([x, late, way, near]) => { const [dx, up] = gait(gone, 50, late), foot = [x + dx * .8, -up * 6]; const knee = [x + dx * .3 + way * (way < 0 ? -1.5 : .5), low + 9]; shape(colour, [x - 4.5, low - 3], [x + 4.5, low - 3], [knee[0] + 1.6, knee[1]], [knee[0] - 1.6, knee[1]]); stroke(colour, 2.5 * near, knee, [x + dx * .5 - (way < 0 ? 5 : 0), -7 - up * 5, ...foot]); stroke(colour, 2, foot, [foot[0] + 2.6, foot[1]]); });
+    const body = (fill, dy = 0) => shape(fill, [-22, -30 + dy], [-34, -33 + dy, -44, -27 + dy, -58, -19 + dy], [-68, -13, -74, -11], [-66, -8, -52, -9], [-38, -12, -25, -22], [-10, -19, 4, -20], [14, -17, 21, -21], [27, -26, 31, -29], [37, -28, 47, -29], [48, -30.5, 45, -32 + dy], [40, -36 + dy, 36, -37 + dy], [35.5, -44 + dy], [31.5, -38.5 + dy], [28, -44.5 + dy], [27, -36 + dy], [21, -33 + dy, 12, -32.5 + dy], [-6, -31 + dy, -22, -30 + dy]);
+    const post = (i) => (wood) => { const lean = (chance(i) - .5) * 9; shape(wood, [-4, 6], [-4 + lean, -66 - 12 * chance(i + 4)], [4 + lean, -67 - 12 * chance(i + 4)], [5, 6]); };
+    const BLUE = "rgb(66 88 138 / .6)", cast = (draw) => { L.save(); L.transform(1, 0, -2.3, -.42, 0, 0); draw(BLUE); L.restore(); };
+    const posts = [-905, -742, -590, -432, -291, -128, 470, 640, 788, 961], at = 40 + gone;
+    posts.forEach((s, i) => put(s, 0, () => cast(post(i)))); put(at, 0, () => { L.scale(1.15, 1.15); cast((blue) => { body(blue); legs(blue); }); });
+    for (const y of [54, 30]) for (let i = 0; i < posts.length - 1; i++) if (i !== 5) { L.save(); L.translate(0, APEX - 540 + RADIUS); const on = (s, up) => [Math.sin(s / RADIUS) * (RADIUS + up), -Math.cos(s / RADIUS) * (RADIUS + up)]; stroke("rgb(60 52 60 / .7)", 1.4, on(posts[i], y), [...on((posts[i] + posts[i + 1]) / 2, y - 13 * chance(i + y)), ...on(posts[i + 1], y)]); L.restore(); }
+    posts.forEach((s, i) => put(s, 0, () => { post(i)(blend(-5, 0, 6, 0, "#c08a68", "#4a3836", "#261f23")); const lean = (chance(i) - .5) * 9, top = -67 - 12 * chance(i + 4); shape("#eef0f6", [-6 + lean, top + 2], [-5 + lean, top - 7, 5 + lean, top - 7, 6 + lean, top + 2]); }));
+    // Against the light: nearly black, a bright edge along the back, and fur that breaks it.
+    put(at, bob, () => {
+      L.scale(1.15, 1.15); legs("#1c110e"); body("#ffcb96", -1.3); body(blend(0, -44, 0, -10, "#5a2c17", "#2c1711", "#190f0d")); shape("rgb(214 196 184 / .55)", [-74, -11], [-70, -14, -64, -15], [-62, -11, -64, -8.5], [-70, -9, -74, -11]);
+      const back = [[-72, -12], [-58, -19.5], [-42, -28], [-22, -30.5], [-5, -31.5], [12, -33], [26, -36]], belly = [[-70, -9], [-52, -9], [-38, -12.5], [-25, -21.5]];
+      for (const [line, n, colours, side] of [[back, 210, ["rgb(255 203 150 / .8)", "#4a2414"], -1], [belly, 70, ["#190f0d", "#2c1711"], 1]]) for (let i = 0; i < n; i++) { const x = chance(i + 300 * side) * (line.length - 1), k = Math.floor(x), f = x - k, [a, b] = [line[k], line[k + 1]], px = a[0] + (b[0] - a[0]) * f, py = a[1] + (b[1] - a[1]) * f, long = (k < 2 ? .22 : .13) * (.5 + chance(i + 500)), wild = 1.3 * chance(i + 700); stroke(colours[i % 2], .5, [px, py], [px - (b[0] - a[0]) * long, py - (b[1] - a[1]) * long + side * wild]); }
+    });
+    for (let i = 0; i < 9; i++) put(-1000 + ((chance(i) * 2000 + since * (260 + 120 * chance(i + 3))) % 2000), 3 + 10 * chance(i + 7), () => { L.scale(1, .05); L.globalAlpha = .45; halo(0, 0, 130 + 90 * chance(i + 5), "255 240 236"); L.globalAlpha = 1; });
+  }
+
+  function pencil(since) {
+    const tip = -300 + 560 * since, body = 105, lead = 74, cone = 268, bite = [30, 44, 25];              // how far the lacquer reaches down on each of the three sides one sees
+    const across = (...c) => blend(0, -body, 0, body, ...c), lacquer = () => shape(across("#0b322d", "#1d6a5c", "#2f8f7c", "#175247", "#0f3f38", "#061d1a"), [cone + 4, -body], [1900, -body], [1900, body], [cone - 10, body], [cone + bite[0], body * .7, cone - 3, body / 3 + 3], [cone + bite[1], 4, cone + 7, -body / 3], [cone + bite[2], -body * .7, cone + 4, -body]);
+    const draw = () => {
+      lacquer(); L.save(); L.beginPath(); L.rect(cone - 20, -body, 1700, 2 * body); L.clip();
+      // Printed in gilt once, and rubbed by a hand ever since; edges worn pale, small dents.
+      Object.assign(L, { fillStyle: "rgb(214 190 128 / .85)", font: "500 38px Futura", letterSpacing: "7px", textAlign: "left", textBaseline: "middle" }); L.fillText("LONG WAY ROUND  2B", cone + 118, 1); Object.assign(L, { letterSpacing: "0px", textBaseline: "alphabetic" });
+      for (let i = 0; i < 90; i++) { const x = cone + 100 + 560 * chance(i), y = -26 + 52 * chance(i + 100); stroke(`rgb(35 116 101 / ${.4 + .5 * chance(i + 9)})`, 1 + 3.5 * chance(i + 5) ** 3, [x, y], [x + 6 + 34 * chance(i + 7), y + 5 * (chance(i + 3) - .5)]); }
+      for (const [y, light] of [[-body / 3 + 1, .55], [body / 3 + 1, .2]]) for (let i = 0; i < 46; i++) { const x = cone + 14 + 16 * i; stroke(`rgb(190 232 218 / ${light * chance(i + y) ** 1.5})`, 1.4 + 2.2 * chance(i + 60), [x, y], [x + 17, y + .8 * (chance(i + 80) - .5)]); }
+      shape(blend(0, -body * .62, 0, -body * .36, "rgb(255 255 255 / 0)", "rgb(226 246 240 / .34)", "rgb(255 255 255 / 0)"), [cone, -body * .62], [1900, -body * .62], [1900, -body * .36], [cone, -body * .36]);
+      for (let i = 0; i < 70; i++) { const x = cone + 30 + 700 * chance(i + 210), y = body * (1.9 * chance(i + 230) - .95), wide = 1 + 4 * chance(i + 250) ** 4; L.fillStyle = i % 4 ? `rgb(6 28 25 / ${.25 + .4 * chance(i)})` : `rgb(206 226 214 / ${.2 + .3 * chance(i)})`; L.beginPath(); L.ellipse(x, y, wide * (1 + 2 * chance(i + 270)), wide, chance(i) * 3, 0, 7); L.fill(); }
+      L.restore();
+      // Bare wood, cut by a sharpener that turns round it, and dirty from the lead.
+      shape(across("#a0764a", "#dcb27e", "#eccb9c", "#c99a66", "#875a35", "#5b391e"), [lead, -29], [cone + 5, -body + 1], [cone + bite[2], -body * .7, cone + 8, -body / 3], [cone + bite[1], 4, cone - 2, body / 3 + 3], [cone + bite[0], body * .7, cone - 9, body - 1], [lead, 29], [lead - 9, 0, lead, -29]);
+      L.save(); L.beginPath(); L.moveTo(lead, -29); L.lineTo(cone + 5, -body + 1); L.lineTo(cone + 24, 0); L.lineTo(cone - 9, body - 1); L.lineTo(lead, 29); L.clip();
+      for (let i = 0; i < 60; i++) { const v = 1.96 * chance(i + 11) - .98, from = lead + 150 * chance(i + 4), to = from + 40 + 130 * chance(i + 70); stroke(`rgb(${i % 3 ? "96 56 26" : "250 222 178"} / ${.08 + .2 * chance(i + 9)})`, .8 + 1.4 * chance(i + 31), [from, v * (29 + (from - lead) * .39)], [to, v * (29 + (to - lead) * .39)]); }
+      for (let i = 0; i < 26; i++) { const x = lead + 6 + 8.4 * i + 5 * chance(i + 21), h = 29 + (x - lead) * .39; stroke(`rgb(92 56 28 / ${.05 + .13 * chance(i + 33)})`, 1 + chance(i), [x + 7, -h], [x - 9 - .06 * x, 0, x + 5, h]); }
+      L.fillStyle = blend(lead, 0, lead + 80, 0, "rgb(52 46 46 / .5)", "rgb(60 50 46 / 0)"); L.fillRect(lead - 10, -80, 100, 160); L.restore();
+      // The cut edge of the lacquer, chipped.
+      stroke("rgb(146 206 190 / .5)", 1.6, [cone + 7, -body + 3], [cone + bite[2] + 2, -body * .7, cone + 10, -body / 3], [cone + bite[1] + 2, 4, cone, body / 3 + 3], [cone + bite[0] + 2, body * .7, cone - 7, body - 3]);
+      shape(across("#26262a", "#54555d", "#8f919c", "#46474e", "#26272b", "#121215"), [4, -6], [lead + 2, -30], [lead - 6, 0, lead + 2, 30], [4, 5], [-4, 1, 4, -6]); for (let i = 0; i < 16; i++) { const y = .9 * (2 * chance(i + 51) - 1); stroke(`rgb(${i % 2 ? "22 22 26" : "196 198 208"} / .3)`, 1, [8 + 20 * chance(i), y * 9], [lead - 6, y * 27]); }
+    };
+    // The canvas blurs nothing that is mirrored, so the shadow is the same outline, blurred and turned.
+    put(tip, 0, () => { L.save(); L.rotate(-.36); L.filter = "blur(16px)"; shape("rgb(48 46 62 / .5)", [0, -4], [cone, -body], [1900, -body], [1900, body], [cone, body], [0, 4]); L.restore(); L.save(); L.rotate(-.92 + .02 * Math.sin(since * 9)); draw(); L.restore(); });
+  }
+
+  function needle(since) {
+    const bob = 2.2 * Math.sin(since * 21) + 3 * Math.sin(since * 5);
+    put(150 + 3 * Math.sin(since * 13), -262 + bob, () => {
+      L.save(); L.scale(1, -.7); L.globalAlpha = .55; shape("#000", [-4, 0], [120, -60], [150, -130], [900, -420], [980, -180], [240, -14]); L.restore();
+      stroke(blend(0, -4, 10, 14, "#fff3e2", "#a39a92", "#4c4744"), 9, [2, -12], [128, -58]); stroke("rgb(255 250 240 / .8)", 2, [4, -15], [126, -61]);
+      shape("#efe6da", [-7, -14], [8, -18], [1, 1]); halo(0, -3, 16, "255 244 225");
+      shape(blend(120, -190, 200, 10, "#3d2f2b", "#141215", "#08080a"), [106, -46], [122, -176], [150, -196, 190, -210], [1100, -560], [1100, -190], [250, -28], [140, -22, 106, -46]);
+      stroke("rgb(255 176 112 / .75)", 3, [124, -174], [150, -194, 190, -209], [1100, -559]); stroke("rgb(255 225 200 / .35)", 2, [108, -48], [122, -174]);
+      for (let i = 0; i < 40; i++) { const x = 170 + 620 * chance(i + 90), y = -40 - .33 * (x - 170) - 70 * chance(i + 60); stroke(`rgb(230 214 200 / ${.08 + .3 * chance(i) ** 3})`, 1 + 1.6 * chance(i + 7), [x, y], [x + 26 * chance(i + 33) ** 4 + .5, y - 3 * chance(i + 2)]); }
+    });
+  }
+
+  function stations(since) {
+    const names = [[540, -1010], [600, -742], [700, -446], [850, -118], [1000, 178], [1200, 520], [1400, 806], [1600, 1040]];
+    for (let i = 0; i < names.length - 1; i++) for (let k = 0; k < 10; k++) put(names[i][1] + (names[i + 1][1] - names[i][1]) * k / 10, 0, () => { L.fillStyle = "#1d0d05"; L.fillRect(k ? -1.5 : -3.5, 14, k ? 3 : 7, k ? (k === 5 ? 44 : 27) : 66); });
+    for (const [n, s] of names) put(s, 0, () => { Object.assign(L, { fillStyle: "#1d0d05", font: "500 96px Futura", textAlign: "center", letterSpacing: "-3px" }); L.fillText(n, 0, 172); });
+    Object.assign(L, { letterSpacing: "3px" }); for (const [name, s] of [["Harbour", -590], ["North", -270], ["Ida", 40], ["Lower town", 360], ["Night mail", 690]]) put(s, 0, () => { Object.assign(L, { fillStyle: "rgb(130 28 14)", font: "500 34px Futura", textAlign: "center" }); L.fillText(name, 0, 262); }); L.letterSpacing = "0px";
+    const at = 40 - 330 * Math.exp(-since * 5.5) * Math.cos(since * 7); put(at, 0, () => { L.save(); L.filter = "blur(9px)"; L.fillStyle = "rgb(40 10 0 / .5)"; L.fillRect(9, -44, 12, 760); L.restore(); L.fillStyle = blend(-5, 0, 5, 0, "#6e1208", "#f2522a", "#ff9a62", "#c22d14"); L.fillRect(-4.5, -52, 9, 760); });
+  }
+
+  function sparks(since) {
+    for (let i = 0; i < 22; i++) { const age = (since * (.9 + chance(i)) + chance(i + 30)) % 1, s = -950 + 1900 * chance(i + 60) + 46 * Math.sin(age * 5 + i) + age * 60, up = 8 + age * (130 + 260 * chance(i + 90)), left = 1 - age; put(s, up, () => { L.globalAlpha = left; halo(0, 0, 13, "255 120 30"); stroke("#ffd9a0", 2.6 * left + .8, [0, 0], [(chance(i + 7) - .5) * 9, 9 + 6 * chance(i)]); L.globalAlpha = 1; }); }
+  }
+
+  function readings(since) {
+    Object.assign(L, { fillStyle: "rgb(214 224 230 / .85)", font: "500 25px 'Helvetica Neue'", textAlign: "left" });
+    stage.says("Depth 14 cm Rate 81", () => { L.fillText("Depth  14 cm", -880, -432); L.fillText("Rate  81", -880, -396); L.fillStyle = "rgb(240 190 90 / .9)"; L.fillText("Gain  52", -880, -360); });
+    for (let i = 0; i < 22; i++) { L.fillStyle = "rgb(214 224 230 / .75)"; L.fillRect(884 - (i % 5 ? 0 : 12), -420 + i * 42, i % 5 ? 9 : 21, 2.4); }
+    // Somebody is measuring a wall.
+    const k = Math.min(1, since * 2.4), x = 238 + 14 * k, y = 214 + 92 * k, cross = (x, y) => { stroke("#f1d35c", 2.6, [x - 11, y], [x + 11, y]); stroke("#f1d35c", 2.6, [x, y - 11], [x, y + 11]); }; cross(238, 214); cross(x, y); L.setLineDash([3, 9]); stroke("#f1d35c", 2.4, [238, 214], [x, y]); L.setLineDash([]);
+  }
+
+  function ant(since) {
+    const gone = 128 * since, s = -330 + gone, up = lip(s), tilt = -Math.atan((lip(s + 60) - lip(s - 60)) / 120);
+    put(s, up, () => {
+      const floor = (x) => up - lip(s + x), breath = 1.2 * Math.sin(since * 9);
+      const leg = (root, reach, late, near) => {
+        const [dx, lift] = gait(gone, 104, late), x = reach + dx, y = floor(x) - 24 * lift, hip = [root, -46 + breath], knee = [root + (x - root) * .5 + Math.sign(reach - root) * 8, -98 - 10 * lift], ankle = [x - Math.sign(reach - root) * 15, y - 15], colour = near ? "#170b07" : "#3d291c";
+        stroke(colour, near ? 7 : 5.5, hip, [(hip[0] + knee[0]) / 2 - 3, (hip[1] + knee[1]) / 2 - 5, ...knee]); stroke(colour, near ? 4.6 : 3.8, knee, ankle); stroke(colour, 2.8, ankle, [x, y]); stroke(colour, 2.4, [x, y], [x + 7, y - 1]); L.fillStyle = colour; L.beginPath(); L.arc(...knee, near ? 3.7 : 3, 0, 7); L.fill();
+        if (near) { stroke("rgb(236 176 112 / .5)", 1.1, [hip[0] + (knee[0] - hip[0]) * .35 - 3, hip[1] + (knee[1] - hip[1]) * .35 - 2], [knee[0] - 4, knee[1] - 1]); for (let i = 0; i < 7; i++) { const f = i / 7, px = knee[0] + (ankle[0] - knee[0]) * f, py = knee[1] + (ankle[1] - knee[1]) * f; stroke("rgb(40 20 12 / .8)", 1, [px, py], [px + 7, py + 5]); } }
+      };
+      const reach = [[4, -74, 0], [20, 16, .5], [36, 104, 0]]; L.save(); L.scale(1, -.16); L.globalAlpha = .5; halo(-20, 0, 170, "40 16 10"); L.restore();
+      L.filter = "blur(1.8px)"; for (const [root, far, late] of reach) leg(root, far + 12, late + .5, false); L.filter = "none";
+      L.save(); L.rotate(tilt); L.translate(0, breath);
+      // Light comes from behind: dark in the middle, amber where the shell is thin, one hard glint.
+      const lit_ = (x, y, w, h, a, tail = 0) => {
+        L.save(); L.translate(x, y); L.rotate(a); L.scale(w, h); const c = L.createRadialGradient(.08, .42, .3, .02, .1, 1.12); [[0, "#0a0403"], [.5, "#180b06"], [.76, "#38190c"], [.89, "#7d3f1a"], [.96, "#c98242"], [1, "#f6c48c"]].forEach(([k, v]) => c.addColorStop(k, v)); L.fillStyle = c;
+        L.beginPath(); L.moveTo(1, .05); L.bezierCurveTo(.95, -.75, .4, -1.02, -.05, -1); L.bezierCurveTo(-.6, -.98, -.92 - tail * .3, -.5, -1 - tail, .12 + tail); L.bezierCurveTo(-.8, .75, -.4, .98, .05, .96); L.bezierCurveTo(.6, .92, 1, .6, 1, .05); L.fill(); L.restore();
+      };
+      const hair = (x, y, w, h, n, long) => { for (let i = 0; i < n; i++) { const a = -Math.PI * (.06 + .9 * chance(i + x)), px = x + w * Math.cos(a), py = y + h * Math.sin(a), far = long * (.4 + .9 * chance(i + 8)); stroke(`rgb(120 74 40 / ${.35 + .4 * chance(i)})`, .8, [px, py], [px + Math.cos(a) * far - 3, py + Math.sin(a) * far]); } };
+      hair(-88, -60, 62, 36, 60, 9); lit_(-88, -60, 64, 37, .1, .1); for (const [x, k] of [[-117, .8], [-85, .95], [-56, .75]]) { const g_ = L.createLinearGradient(0, -98, 0, -34); g_.addColorStop(0, "rgb(236 176 112 / .75)"); g_.addColorStop(.5, "rgb(120 66 32 / .3)"); g_.addColorStop(1, "rgb(0 0 0 / 0)"); stroke(g_, 1.7, [x, -60 - 36 * k], [x + 15, -62, x + 2, -60 + 34 * k]); }
+      lit_(-19, -52, 8, 13, -.25); lit_(-2, -50, 9, 9, 0); lit_(20, -54, 28, 15, .16); lit_(48, -62, 20, 16, -.3); hair(36, -60, 34, 15, 24, 6);
+      shape("#120805", [98, -64], [116, -58, 122, -44], [112, -48, 98, -50]); lit_(86, -70, 33, 22, .5); hair(86, -70, 28, 21, 18, 5); L.save(); L.translate(92, -77); L.rotate(.5); L.fillStyle = blend(0, -8, 0, 8, "#6a4a38", "#070403"); L.beginPath(); L.ellipse(0, 0, 6.5, 4.6, 0, 0, 7); L.fill(); L.restore();
+      for (const [x, y, w, a] of [[-104, -88, 19, -.2], [30, -68, 9, .1], [80, -86, 9, .3]]) { L.save(); L.translate(x, y); L.rotate(a); L.scale(1, .28); halo(0, 0, w * 2.4, "255 246 224"); L.restore(); }
+      for (const k of [1, 0]) { const w = 9 * Math.sin(since * 13 + k * 2), colour = k ? "#4a3323" : "#1a0c07", elbow = [130 + k * 9, -128 + w * .4]; stroke(colour, 3.4, [102, -82], [118, -104, ...elbow]); for (let i = 0; i < 9; i++) stroke(colour, 2.4 + .16 * i, [elbow[0] + 5.4 * i, elbow[1] + .42 * i * i + w * .06 * i], [elbow[0] + 5.4 * i + 3.6, elbow[1] + .42 * (i + .7) ** 2 + w * .06 * i]); }
+      L.restore(); for (const [root, far, late] of reach) leg(root, far, late, true);
+    });
+  }
+
+  function craft(since) {
+    L.save(); L.translate(300 + 46 * since, -206 - 7 * since); L.rotate(.1 + .05 * since); L.scale(.5, .5);
+    for (const side of [-1, 1]) { shape(blend(0, -9, 0, 9, "#8a93a8", "#2d3448"), [side * 13, -8], [side * 48, -8], [side * 48, 8], [side * 13, 8]); for (let i = 1; i < 4; i++) stroke("#c7cede", 1, [side * (13 + i * 9), -8], [side * (13 + i * 9), 8]); }
+    shape(blend(-10, 0, 10, 0, "#fff6e2", "#b98f4d", "#3a2a18"), [-10, -12], [10, -12], [10, 13], [-10, 13]); stroke("#d9d9dd", 2, [0, 13], [0, 24]); shape("#e9e9ee", [-11, 30], [0, 20, 11, 30]); L.restore();
+    if (since > .3) { L.save(); L.translate(300 + 46 * since - 34, -210 - 7 * since); halo(0, 0, 44 * Math.max(0, 1 - Math.abs(since - .46) / .16), "255 250 240"); L.restore(); }
+  }
+
+  // A letter for the fire.
+  const page = canvas(alive.width, alive.height), P = page.getContext("2d"); P.translate(page.width / 2, page.height / 2); P.rotate(-.05); P.font = "29px 'American Typewriter'";
+  ["had meant to say it at the station, and then the train was early, for once,", "and I stood there with my hat in my hand like a man selling hats.", "So here it is on paper, where I can cross things out.", "", "I have looked at the word for a week now. It is a small word. My sister", "says it fits in any sentence. I have tried it in several, and it falls out", "of all of them, or it stays in and the rest of the sentence leaves.", "You would laugh. You would say, then use another one, there are plenty,", "they cost nothing. But they do, Ida, and I have been careless with them,", "and now that I need one there is only this one left, and the post goes", "at six. I will put it at the end, where you cannot miss it, and then I", "will burn this and simply come."].forEach((row, i) => P.fillText(row, -640, -520 + i * 46));
+
+  // 1. The stuff itself, a little larger than the frame: colour in the upper half, bumps below.
   let made = null;
   function make(kind, values) {
     if (made?.kind !== kind) {
       // A browser keeps only a few of these alive, so hand the last one back.
       made?.print.getContext("webgl2").getExtension("WEBGL_lose_context").loseContext();
-      const print = canvas(WIDE, TALL * 2);
+      const flat = WORLDS[kind].flat, print = canvas(WIDE, flat ? TALL : TALL * 2);
       made = { kind, print, fresh: true, draw: stage.shader(print, `
         #define SEED vec2(${KINDS.indexOf(kind) * 613}, ${KINDS.indexOf(kind) * 377})
         ${TOOLS}
         void main() {
-          vec2 uv = vec2(at.x, fract(at.y * 2.)), p = (uv - .5) * vec2(${1920 * OVER}, ${1080 * OVER}), v = p - vec2(0, ${APEX - 540}. + sink + ${RADIUS}.);
+          vec2 uv = vec2(at.x, ${flat ? "at.y" : "fract(at.y * 2.)"}), p = (uv - .5) * vec2(${1920 * OVER}, ${1080 * OVER}), v = p - vec2(0, ${APEX - 540}. + ${RADIUS}.);
           float s = atan(v.x, -v.y) * ${RADIUS}., d = ${RADIUS}. - length(v);
           { ${WORLDS[kind].code} }
           float h = clamp(high + 8., 0., 255.);
-          colour = at.y < .5 ? vec4(clamp(base, 0., 1.), 1) : vec4(floor(h) / 255., fract(h), clamp(gloss, 0., 1.), 1);
+          colour = ${flat ? "" : "at.y >= .5 ? vec4(floor(h) / 255., fract(h), glow_ > 0. ? .5 + .5 * min(glow_, 1.) : .49 * clamp(gloss, 0., 1.), 1) : "}vec4(clamp(base, 0., 1.), 1);
         }`) };
     }
     if (made.fresh || WORLDS[kind].moves) { made.draw(values); made.fresh = false; return true; }
@@ -368,28 +435,28 @@
 
   // 2. A lamp beside it: light on the slopes, cast shadows, dark hollows, wet glints.
   const lit = canvas(WIDE, TALL), photo = stage.shader(lit, `
-    uniform sampler2D print; uniform vec3 sun; uniform float glow, shine, light;
+    uniform sampler2D print; uniform vec3 sun, warm, shade; uniform float glow, shine, light;
     ivec2 on(vec2 q) { return ivec2(clamp(q, vec2(0), vec2(${WIDE - 1}, ${TALL - 1}))); }
     float tall(vec2 q) { vec2 h = texelFetch(print, on(q) + ivec2(0, ${TALL}), 0).rg; return h.r * 255. + h.g; }
     float smooth_(vec2 q, float lod) { return textureLod(print, vec2(q.x / ${WIDE}., clamp(q.y / ${TALL}., .02, .98) * .5 + .5), lod).r * 255. + .5; }
     void main() {
       vec2 q = vec2(at.x * ${WIDE}., at.y * ${TALL}.); vec3 base = texelFetch(print, on(q), 0).rgb; base = pow(base, vec3(2.2));
-      float h = tall(q), gloss = texelFetch(print, on(q) + ivec2(0, ${TALL}), 0).b;
+      float h = tall(q), kind = texelFetch(print, on(q) + ivec2(0, ${TALL}), 0).b, gloss = kind < .5 ? kind * 2. : 0., self = max(glow, kind * 2. - 1.);
       vec2 slope = vec2(tall(q + vec2(1, 0)) - tall(q - vec2(1, 0)), tall(q + vec2(0, 1)) - tall(q - vec2(0, 1))) * .5; slope = slope * .55 + .45 * vec2(tall(q + vec2(3, 0)) - tall(q - vec2(3, 0)), tall(q + vec2(0, 3)) - tall(q - vec2(0, 3))) / 6.;
       slope /= 1. + .25 * length(slope);
       vec3 n = normalize(vec3(-slope, 1.)), l = normalize(sun); float open = 1.;
       for (int i = 1; i <= 36; i++) { float t = float(i) * (1. + float(i) * .07); open = min(open, 1. - clamp((tall(q + l.xy / length(l.xy) * t) - h - t * l.z / length(l.xy) - .6) / (1.5 + t * .16), 0., 1.)); }
       float hollow = 1.; for (int i = 2; i < 7; i++) hollow *= 1. - .5 * clamp((smooth_(q, float(i)) - h) / (5. * exp2(float(i) * .8)), 0., 1.);
       vec3 half_ = normalize(l + vec3(0, 0, 1)); float wet = pow(max(dot(n, half_), 0.), 60.) * gloss * shine * open;
-      vec3 lamp = vec3(1.08, 1., .88) * light * max(dot(n, l), 0.) / max(l.z, .35) * open * .8 + vec3(.2, .235, .29) * hollow * (.75 + .25 * n.z);
-      vec3 seen = base * mix(lamp, vec3(1), glow * (.55 + .45 * hollow)) + wet * vec3(1., .97, .9) * .85;
+      vec3 lamp = warm * light * max(dot(n, l), 0.) / max(l.z, .35) * open * .8 + shade * hollow * (.75 + .25 * n.z);
+      vec3 seen = base * mix(lamp, vec3(1), self * (self > glow ? 1. : .55 + .45 * hollow)) + wet * vec3(1., .97, .9) * .85;
       seen = seen / (1. + .22 * max(max(seen.r, seen.g), seen.b)) * 1.1;
       colour = vec4(pow(clamp(seen, 0., 1.), vec3(1. / 2.2)), 1);
     }`);
 
   // 3. The camera: a shallow lens, light that bleeds in the film, worn letters, grain and dust.
   const film = stage.shader(document.getElementById("world"), `
-    uniform sampler2D lit, words; uniform float frame, cut, near, grain, dark; uniform vec2 soft, drift;
+    uniform sampler2D lit, words, alive; uniform float frame, cut, near, grain, living; uniform vec3 soft;
     uint mixed(uvec2 q) { q = q * 1664525u + 1013904223u; q.x += q.y * 1664525u; q.y += q.x * 1664525u; q ^= q >> 16u; q.x += q.y * 1664525u; return q.x ^ (q.x >> 16u); }
     float hash(vec2 p) { return float(mixed(uvec2(ivec2(floor(p)) + 65536))) / 4294967295.; }
     float noise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
@@ -398,21 +465,24 @@
     vec2 on(vec2 p) { return p / vec2(${1920 * OVER}, ${1080 * OVER}) + .5; }
     void main() {
       vec2 px = at * vec2(1920, 1080), weave = .9 * vec2(noise(vec2(frame * .37, 1.)) - .5, noise(vec2(frame * .31, 9.)) - .5), p = px - vec2(960, 540) + weave, apex = vec2(0, ${APEX - 540});
-      vec2 q = apex + (p - apex) / near + drift; float d = ${RADIUS}. - length(p - apex - vec2(0, ${RADIUS}));
-      float r = d < 0. ? soft.x * smoothstep(30., 520., -d) : soft.y * smoothstep(70., 560., d); r += .55 + 1.6 * pow(length(p) / 1100., 3.);
+      vec2 q = apex + (p - apex) / near; float d = ${RADIUS}. - length(p - apex - vec2(0, ${RADIUS}));
+      float r = d < 0. ? soft.x * smoothstep(30., 520., -d) : soft.y * smoothstep(70., 560., d); r += soft.z * smoothstep(260., 1000., abs(p.x)); r += .75 + 1.6 * pow(length(p) / 1100., 3.);
       vec3 seen = vec3(0); float turn = 6.28 * hash(px); vec2 split = p * .00055 * (length(p) / 1100.);
-      for (int i = 0; i < 22; i++) { float k = float(i) + .5, a = k * 2.39996 + turn; vec2 o = r * sqrt(k / 22.) * vec2(cos(a), sin(a)); float lod = max(0., log2(r * .5)); seen += vec3(light(textureLod(lit, on(q + o + split), lod).rgb).r, light(textureLod(lit, on(q + o), lod).rgb).g, light(textureLod(lit, on(q + o - split), lod).rgb).b); }
+      for (int i = 0; i < 22; i++) {
+        float k = float(i) + .5, a = k * 2.39996 + turn; vec2 o = r * sqrt(k / 22.) * vec2(cos(a), sin(a)); float lod = max(0., log2(r * .5)); vec3 one = vec3(light(textureLod(lit, on(q + o + split), lod).rgb).r, light(textureLod(lit, on(q + o), lod).rgb).g, light(textureLod(lit, on(q + o - split), lod).rgb).b);
+        vec4 over = living > .5 ? textureLod(alive, on(q + o), max(0., lod - .3)) : vec4(0); seen += over.a > .003 ? one * (1. - over.a) + light(over.rgb / over.a) * over.a : one;   // canvases arrive with their colour already multiplied
+      }
       seen /= 22.;
       // The letters were printed with the picture: soft, a little eaten at the edges.
-      vec2 rag = 1.5 * vec2(noise(px * .33 + cut * 9.) - .5, noise(px * .33 + cut * 9. + 50.) - .5); float ink = 0.; for (int i = 0; i < 5; i++) ink += texture(words, (px + weave + rag + .8 * vec2(i == 1 ? 1 : i == 2 ? -1 : 0, i == 3 ? 1 : i == 4 ? -1 : 0)) / vec2(1920, 1080)).a / 5.;
-      ink *= .97 + .03 * noise(px * .5 + cut); seen = mix(seen, dark > .5 ? vec3(.012, .009, .008) : vec3(.93, .9, .83), ink * .99);
+      vec2 rag = .8 * vec2(noise(px * .33 + cut * 9.) - .5, noise(px * .33 + cut * 9. + 50.) - .5); float ink = 0.; for (int i = 0; i < 5; i++) ink += texture(words, (px + weave + rag + .8 * vec2(i == 1 ? 1 : i == 2 ? -1 : 0, i == 3 ? 1 : i == 4 ? -1 : 0)) / vec2(1920, 1080)).a / 5.;
+      ink *= .97 + .03 * noise(px * .5 + cut); seen = mix(seen, vec3(.93, .9, .83), ink * .99);
       // Bright light passes through the film and comes back red.
-      vec3 bleed = vec3(0); for (int i = 3; i < 7; i++) bleed += pow(light(textureLod(lit, on(q), float(i)).rgb), vec3(1.6)) * .25; float spill = dark > .5 ? 0. : .5 * textureLod(words, at, 4.).a + .5 * textureLod(words, at, 5.5).a;
-      seen += bleed * (1. - dark * ink) * vec3(.12, .045, .022) + spill * vec3(.075, .04, .022);
+      vec3 bleed = vec3(0); for (int i = 3; i < 7; i++) bleed += pow(light(textureLod(lit, on(q), float(i)).rgb), vec3(1.6)) * .25; float spill = .5 * textureLod(words, at, 4.).a + .5 * textureLod(words, at, 5.5).a;
+      seen += bleed * vec3(.12, .045, .022) + spill * vec3(.075, .04, .022);
       seen *= 1. - .34 * pow(length(p / vec2(1180, 860)), 2.6); seen *= 1. + .022 * (hash(vec2(frame, 3.)) - .5);
       // Paper white is never white, and black is never quite black.
       seen = mix(vec3(dot(seen, vec3(.28, .6, .12))), seen, .8); vec3 c = pow(max(seen, 0.), vec3(1. / 2.2)); c = mix(c, c * c * (3. - 2. * c), .3); c = c * vec3(.957, .95, .93) + vec3(.02, .021, .024);
-      float bright = dot(c, vec3(.3, .55, .15)), much = grain * (.024 + .115 * sqrt(clamp(bright, 0., 1.)) * (1.15 - bright));
+      float bright = dot(c, vec3(.3, .55, .15)), much = .6 * grain * (.024 + .115 * sqrt(clamp(bright, 0., 1.)) * (1.15 - bright));
       float g = .62 * clump(px, frame * 131.) + .5 * clump(px * .52, frame * 71. + 900.); vec3 tint = vec3(clump(px * .7, frame * 37.), clump(px * .7, frame * 41. + 300.), clump(px * .7, frame * 43. + 600.));
       c += much * (g + .3 * tint);
       // A speck or a hair now and then, on one frame only.
@@ -421,40 +491,59 @@
     }`);
 
   const sheet = canvas(1920, 1080), g = sheet.getContext("2d");
-  const clamp = (x) => Math.min(1, Math.max(0, x));
 
-  // Letters stand on the curve one by one, each turned to it.
-  function curved(text, size) {
-    Object.assign(g, { fillStyle: "#fff", textAlign: "left", textBaseline: "alphabetic", font: `${size}px Charter`, letterSpacing: "0px" });
-    const r = RADIUS + 18 + size * .1, all = g.measureText(text).width;
-    [...text].forEach((letter, i) => {
-      const x = g.measureText(text.slice(0, i + 1)).width - g.measureText(letter).width / 2 - all / 2;
-      g.save(); g.translate(960, APEX + RADIUS); g.rotate(x / r); g.fillText(letter, -g.measureText(letter).width / 2, -r); g.restore();
-    });
+  // The words stand still on straight lines, just above the crest.
+  function written(text) {
+    Object.assign(g, { fillStyle: "#fff", textAlign: "center", textBaseline: "alphabetic", font: "78px Charter", letterSpacing: "0px" });
+    text.split("\n").forEach((row, i, rows) => g.fillText(row, 960, APEX - 30 - 86 * (rows.length - 1 - i)));
   }
 
   stage.draw((t) => {
-    const n = CUTS.findLastIndex(([start]) => start <= t + 1e-6), [start, kind, ink] = CUTS[n], world = WORLDS[kind], since = t - start;
-    // Falls slowly at first, and lands softly where the film began.
-    const p = clamp((t - SINK[0]) / (SINK[1] - SINK[0])), eased = p < .5 ? 8 * p ** 4 : 1 - (-2 * p + 2) ** 4 / 2;
-    const night = kind === "night", way = n % 2 ? 1 : -1;
-    if (make(kind, { time: t, sink: night ? 470 * (1 - eased) : 0 })) {
-      photo({ print: made.print, sun: world.sun ?? [-.6, -.6, .5], glow: world.glow ?? 0, shine: world.shine ?? 0, light: world.light ?? 1.3 });
-    }
+    const n = CUTS.findLastIndex(([start]) => start <= t + 1e-6), [start, kind] = CUTS[n], world = WORLDS[kind], since = t - start, home = t >= HOME;
+    // At home it is night, and at the very end the first dawn comes up again.
+    const p = clamp((t - DAY[0]) / (DAY[1] - DAY[0])), day = home ? p * p * (3 - 2 * p) : 1;
+    if (make(kind, { time: t, since, day, page }) && !world.flat) photo({ print: made.print, sun: world.sun, glow: world.glow ?? 0, shine: world.shine ?? 0, light: world.light, warm: world.lamp ?? [1.08, 1, .88], shade: world.shade ?? [.2, .235, .29] });
+    L.reset(); L.translate(alive.width / 2, alive.height / 2); world.life?.(since, t);
 
     g.clearRect(0, 0, 1920, 1080);
     const said = lines.find(([, from, to]) => t >= from && t < to);
-    if (said) stage.says(said[0], () => curved(said[0], said[3] + (said[4] - said[3]) * (t - said[1]) / (said[2] - said[1])));
-    // The name comes up out of the dark, and is left behind above as the camera sinks.
-    const shown = night ? clamp((t - NAME[0]) / (NAME[1] - NAME[0])) : 0;
-    if (shown && eased < .75) {
-      Object.assign(g, { fillStyle: `rgb(255 255 255 / ${shown})`, textAlign: "center", font: "92px Charter", letterSpacing: "-2px" });
-      stage.says("open captions", () => g.fillText("open captions", 960, 560 - eased * 900));
-    }
+    if (said) { g.globalAlpha = said === lines.at(-1) ? clamp((said[2] - t) / FADE) : 1; stage.says(said[0], () => written(said[0])); g.globalAlpha = 1; }
     film({
-      lit, words: sheet, frame: Math.floor(t * stage.fps + .01), cut: n, dark: ink === "dark", grain: world.grain, soft: world.soft,
-      // Every world drifts a little: closer, and along the curve.
-      near: night || kind === "dawn" ? 1 : 1.012 + .014 * since, drift: night || kind === "dawn" ? [0, 0] : [way * (6 - 16 * since), 0],
+      lit: world.flat ? made.print : lit, words: sheet, alive, living: world.life ? 1 : 0, frame: Math.floor(t * stage.fps + .01), cut: n, grain: world.grain, soft: [...world.soft, 0].slice(0, 3),
+      // Every world but the first comes a little closer.
+      near: kind === "dawn" ? 1 : 1.01 + .012 * since,
     });
+  });
+
+  // Every world is heard as closely as it is seen, over one low chord that never stops. A world sounds from its cut to the next, wherever it stands in CUTS.
+  stage.score(async (audio) => {
+    const out = audio.createDynamicsCompressor(); Object.entries({ threshold: -16, ratio: 5, attack: .004, release: .16, knee: 8 }).forEach(([k, v]) => { out[k].value = v; }); const master = audio.createGain(); master.gain.value = 1.25; out.connect(master).connect(audio.destination);
+    const END = lines.at(-1)[2] + .6, hiss = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate), h = hiss.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = 2 * chance(i * .37 + 5) - 1;
+    const shape = (param, points) => points.forEach(([at, v], i) => i ? param.linearRampToValueAtTime(v, at) : param.setValueAtTime(v, at));
+    function noise(points, type, hz, q = 1, speed = 1) { const n = audio.createBufferSource(), f = audio.createBiquadFilter(), a = audio.createGain(); Object.assign(n, { buffer: hiss, loop: true }); n.playbackRate.value = speed; Object.assign(f, { type }); f.Q.value = q; Array.isArray(hz) ? shape(f.frequency, hz) : f.frequency.value = hz; shape(a.gain, points); n.connect(f).connect(a).connect(out); n.start(points[0][0]); n.stop(points.at(-1)[0] + .02); }
+    function tone(points, hz, type = "sine") { const o = audio.createOscillator(), a = audio.createGain(); o.type = type; Array.isArray(hz) ? shape(o.frequency, hz) : o.frequency.value = hz; shape(a.gain, points); o.connect(a).connect(out); o.start(points[0][0]); o.stop(points.at(-1)[0] + .02); }
+    const tick = (at, level, hz, q = 2, long = .03) => noise([[at, 0], [at + .002, level], [at + long, 0]], "bandpass", hz, q);
+    const bell = (at, hz, level, long = 1.6) => [1, 2, 3.01].forEach((k, i) => tone([[at, 0], [at + .008, level / (1 + 2.4 * i)], [at + long / (1 + i), 0]], hz * k));
+    const hold = (a, b, level, soft = .03) => [[a, 0], [a + soft, level], [b - soft, level], [b, 0]], some = (n, from, long, make) => { for (let i = 0; i < n; i++) make(from + long * chance(i * 3.7 + from), i); };
+    const rails = (from, to, near) => { for (let at = from; at < to; at += .46) [0, .11].forEach((late) => { const v = .26 * near((at - from) / (to - from)); tick(at + late, v, 210, 3, .06); tick(at + late, v * .3, 1500, 3, .02); }); };
+    const SOUNDS = {
+      dawn: (a, b) => a < HOME ? rails(a + .5, b - .05, (x) => .25 + .75 * x) : rails(a + .1, a + 2.6, (x) => 1 - x),
+      snow: (a, b) => { noise(hold(a, b, .09, .12), "bandpass", [[a, 420], [a + (b - a) / 2, 760], [b, 380]], 1.4); for (let at = a + .08; at < b - .05; at += 25 / 118) tick(at, .13, 2600, 1, .05); },
+      eclipse: (a, b) => { noise(hold(a, b, .035, .2), "highpass", 5200); [659, 988, 1319].forEach((hz, i) => tone([[a, 0], [b - .5, .022 / (1 + i)], [b - .05, .03 / (1 + i)], [b, 0]], hz)); },
+      iris: (a, b) => { tone([[a, 0], [a + .02, .3], [a + .3, 0]], [[a, 92], [a + .3, 48]]); noise(hold(a, b, .03), "lowpass", 900); },
+      scan: (a, b) => { for (let beat = Math.floor(a * 1.35); beat < b * 1.35; beat++) for (const late of [.12, .5]) { const at = (beat + late) / 1.35; if (at > a && at + .2 < b) noise([[at, 0], [at + .06, .3], [at + .2, 0]], "bandpass", [[at, 260], [at + .06, 620], [at + .2, 240]], 2.2); } tone([[a + .42, 0], [a + .425, .05], [a + .48, .05], [a + .49, 0]], 1760); },
+      ember: (a, b) => { noise(hold(a, b, .07), "lowpass", 420); some(26, a + .02, b - a - .06, (at, i) => tick(at, .1 + .4 * chance(i + 40) ** 3, 1200 + 3600 * chance(i + 80), 1.6, .012 + .02 * chance(i + 9))); },
+      pond: (a, b) => { noise(hold(a, b, .05), "lowpass", 340); some(6, a + .05, b - a - .15, (at, i) => { const hz = 420 + 560 * chance(i + 12); tone([[at, 0], [at + .012, .07], [at + .08, 0]], [[at, hz], [at + .08, hz * 1.7]]); }); },
+      gills: (a, b) => { noise(hold(a, b, .03, .08), "bandpass", 3300, .8); for (let at = a + .04; at < b - .03; at += 104 / 128 / 6) tick(at, .06, 6200, 3, .01); [2637, 3136].forEach((hz, i) => tone([[a + .3 + .12 * i, 0], [a + .33 + .12 * i, .012], [a + .4 + .12 * i, 0]], [[a + .3 + .12 * i, hz], [a + .4 + .12 * i, hz * 1.08]])); },
+      record: (a, b) => { noise(hold(a, b, .022), "highpass", 2500); some(12, a, b - a - .02, (at, i) => tick(at, .05 + .1 * chance(i + 210), 3800, 1, .006)); [329.6, 392, 493.9].forEach((hz, i) => tone([[a + .06 + .2 * i, 0], [a + .08 + .2 * i, .07], [b - .01, .02], [b, 0]], hz, "triangle")); },
+      pencil: (a, b) => { for (let at = a + .02; at < b - .05; at += .032) noise([[at, 0], [at + .01, .1 + .1 * chance(at * 31)], [at + .034, 0]], "bandpass", 2300 + 900 * chance(at * 57), 1.2); },
+      bubble: (a, b) => { [880, 1318.5, 1760].forEach((hz, i) => tone(hold(a, b, .03 / (1 + i), .12), [[a, hz], [b, hz * 1.03]])); tick(b - .03, .2, 3000, .8, .02); },
+      dial: (a, b) => { noise(hold(a, b, .035), "bandpass", 1900, .7); tone([[a, 0], [a + .02, .045], [a + .42, .012], [a + .5, 0]], [[a, 2300], [a + .22, 700], [a + .5, 330]]); [220, 277.2].forEach((hz) => tone([[a + .36, 0], [a + .46, .05], [b - .02, .05], [b, 0]], hz, "triangle")); },
+      city: (a, b) => { for (const late of [.1, .37]) noise([[a + late, 0], [a + late + .05, .2], [b + .3, 0]], "lowpass", 130, .7, .6); },
+    };                                                                             // the moon has none: there is no air
+    CUTS.forEach(([at, kind], i) => SOUNDS[kind]?.(at, CUTS[i + 1]?.[0] ?? END));
+
+    [55, 82.4, 110.3].forEach((hz, i) => tone([[0, 0], [1.6, .07 / (1 + i * .6)], [HOME - .4, .05 / (1 + i * .6)], [HOME + .3, .085 / (1 + i * .6)], [END - 1.6, .06 / (1 + i * .6)], [END, 0]], hz)); tone([[HOME, 0], [HOME + .6, .03], [END - 1.4, .022], [END, 0]], 164.8); tone([[HOME, 0], [HOME + 1, .02], [END - 1.4, .015], [END, 0]], 207.7);
+    bell(HOME, 415.3, .07); bell(lines[1][1], 329.6, .1, 2.2); bell(lines[1][1] + .02, 493.9, .05, 2.2);
   });
 </script>
