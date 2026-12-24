@@ -2,8 +2,11 @@
 
 Pages, each made for one clip. They are here to be read, not picked
 from: a new video deserves its own idea, which may borrow from several of these
-or from none. The comment at the top of each page says when the idea fits, what
-to change first, and which layers and fonts it needs. Times and places belong to
+or from none. `oc examples WORDS` searches them, and the tricks below too.
+
+The comment at the top of each page says when the idea fits, what to change first, and
+which layers and fonts it needs. It opens with a line of labels, which `oc examples` lists
+and explains; a new page needs one, and a line in this table. Times and places belong to
 the clip it was made for. The footage is not in this repository; a page that
 "needs no footage" can be made from its comment alone.
 

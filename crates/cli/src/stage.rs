@@ -23,7 +23,7 @@ use open_captions_stage::{
     captions, cut, fonts, grab, guard, letters, matte, page, probe, room, track, Shutter, Stage,
 };
 
-use crate::away;
+use crate::{away, examples};
 
 #[derive(Subcommand)]
 pub enum Tools {
@@ -107,6 +107,9 @@ pub enum Tools {
         /// Start from a finished captions page: one of those `styles` lists
         #[arg(long)]
         style: Option<String>,
+        /// Start from a copy of a finished page: one of those `examples` finds
+        #[arg(long, value_name = "NAME", conflicts_with = "style")]
+        example: Option<String>,
         /// Where in the clip to start and stop, in seconds
         #[arg(long, default_value_t = 0.0, requires = "clip")]
         from: f64,
@@ -555,13 +558,15 @@ pub fn run(tool: Tools) -> Result<(), String> {
             fps,
             words,
             style,
+            example,
             from,
             to,
         } => {
             let words = words.map(|path| crate::read_words(&path)).transpose()?;
-            if style.is_some() && dir.join("index.html").exists() {
+            let example = example.map(|name| examples::page(&name)).transpose()?;
+            if (style.is_some() || example.is_some()) && dir.join("index.html").exists() {
                 return Err(format!(
-                    "{} has a page already: --style is for a new stage",
+                    "{} has a page already: --style and --example are for a new stage",
                     dir.display()
                 ));
             }
@@ -580,6 +585,9 @@ pub fn run(tool: Tools) -> Result<(), String> {
             };
             if let Some(name) = style {
                 dress(&stage, &name)?;
+            }
+            if let Some(code) = example {
+                stage.give_page(code)?;
             }
             print!(
                 "{}: {}x{}, {} frames at {} fps",

@@ -2,6 +2,7 @@
 //! tools.
 
 mod away;
+mod examples;
 mod stage;
 
 use std::path::{Path, PathBuf};
@@ -38,6 +39,12 @@ enum Commands {
     },
     /// List the style presets
     Styles,
+    /// Search the finished pages by what they are for, how they tell it and how they look
+    ///
+    /// Without words it lists the labels. With a page's name it prints that page's
+    /// notes: why it works, what to change first, how it is made. Small pieces that work
+    /// in any design are searched too. `stage --example NAME` starts from a page.
+    Examples { words: Vec<String> },
     /// Put captions on a video in one step
     ///
     /// To change more than the look's name, use `stage --style` and edit its page.
@@ -80,6 +87,7 @@ fn run() -> Result<(), String> {
             }
             Ok(())
         }
+        Commands::Examples { words } => examples::show(&words),
         Commands::Make { words, out, style, width, height } => {
             let parsed = read_words(&words)?;
             let preset = preset(&style, width, height)?;

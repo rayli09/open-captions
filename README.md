@@ -95,7 +95,14 @@ your fonts included. `--on HOST` uses that Mac alone, `--on ''` only this one.
 `matte` needs a Mac. There are more tools for finding faces and free space,
 following the camera and matching a reference: see `oc --help`.
 
-[More than fifty finished pages](examples/stage) show what is possible. Copy from them freely.
+[Over 150 finished pages](examples/stage) show what is possible. Copy from them freely. `oc examples`
+searches them by what they are for, how they tell it and how they look:
+
+```sh
+oc examples launch paper no footage          # pages that fit, and small pieces to lift out
+oc examples monday-by-itself                 # one page's notes: why it works, what to change first
+oc stage shot --size 1920x1080 --length 26 --example monday-by-itself
+```
 
 ## Learn more
 
