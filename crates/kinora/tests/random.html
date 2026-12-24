@@ -1,0 +1,107 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Small drawings made by chance out of what src/proven.json calls proven, three pictures each: what the first leaves behind, the
+     next draws on. tests/proof.py puts in the ranges, the first seed, or drawings that are given. A drawing is data, so that one that
+     fails can be cut down. -->
+<style>body { margin: 0; background: #fff; } canvas { position: absolute; inset: 0; }</style>
+<canvas id="c" width="480" height="270"></canvas>
+<script>
+  const PROVEN = {/*PROVEN*/}, SEED = 0/*SEED*/, GIVEN = null/*GIVEN*/, TELL = false/*TELL*/;
+  const W = 480, H = 270, PARTS = 3, SIZES = [[W, H], [200, 150], [W, H]];
+
+  // ---- Making one ----
+  function make(seed) {
+    let s = (seed * 2654435761 + 1013904223) >>> 0;
+    const next = () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const one = (list) => list[Math.floor(next() * list.length)], chance = (p) => next() < p, from = (lo, hi) => lo + next() * (hi - lo), int = (lo, hi) => Math.floor(from(lo, hi + 1));
+    // A place: on a pixel, on a half, or anywhere.
+    const at = (lo, hi) => { const v = from(lo, hi), k = next(); return k < .4 ? Math.round(v) : k < .6 ? Math.round(v) + .5 : +v.toFixed(2); };
+    // A size out of a proven range, small ones as likely as large, now and then its very ends.
+    const size = (row, what, most = 260) => { const [lo, hi] = PROVEN[row][what], a = Math.max(lo, .1), b = Math.min(hi, most); return chance(.04) ? lo : +(a * (b / a) ** Math.sqrt(next())).toFixed(2); };
+    const words = (row, what) => one(PROVEN[row][what]);
+    const colour = () => { const c = [int(0, 255), int(0, 255), int(0, 255)]; return chance(.5) ? one(["#0b0b0c", "#f0391f", "#2a62dc", "#ffc21a", "#1c6f70", "#f2eee5", "#fff"]) : chance(.6) ? `rgb(${c})` : `rgba(${c},${from(0, 1).toFixed(2)})`; };
+    const spot = () => [at(-20, W + 20), at(-20, H + 20)];
+    const path = (kind = one(["polygon", "polygon", "curves", "arc", "arc", "circle", "circle", "ellipse", "round", "rect", "two"])) => {
+      const [x, y] = [at(20, W - 40), at(20, H - 30)], r = size("arc", "radius", 130), back = chance(.3);
+      const ways = {
+        polygon: () => { const n = int(3, 6), p = Array.from({ length: n }, () => [at(x - 90, x + 90), at(y - 80, y + 80)]); return [["moveTo", ...p[0]], ...p.slice(1).map((q) => ["lineTo", ...q]), ...(chance(.6) ? [["closePath"]] : [])]; },
+        curves: () => { const p = [["moveTo", x, y]], near = () => [at(x - 100, x + 100), at(y - 90, y + 90)]; for (let i = int(1, 3); i > 0; i--) p.push(chance(.5) ? ["quadraticCurveTo", ...near(), ...near()] : ["bezierCurveTo", ...near(), ...near(), ...near()]); if (chance(.5)) p.push(["closePath"]); return p; },
+        arc: () => { const a = from(0, 6.3), b = a + (back ? -1 : 1) * from(.1, 6); return [...(chance(.6) ? [["moveTo", x, y]] : []), ["arc", x, y, r, +a.toFixed(3), +b.toFixed(3), back], ...(chance(.7) ? [["closePath"]] : [])]; },
+        circle: () => [["arc", x, y, chance(.06) ? size("arc", "radius", 1e6) : r, 0, 2 * Math.PI, back]],
+        ellipse: () => [["ellipse", x, y, r, size("ellipse", "smaller radius", 130), +from(0, 3).toFixed(2), 0, chance(.6) ? 2 * Math.PI : +from(.2, 6).toFixed(2), false]],
+        round: () => { const w = size("roundRect", "width", 200), h = size("roundRect", "height", 160); return [["roundRect", x - 60, y - 50, w, h, chance(.6) ? size("roundRect", "corner", 60) : [int(0, 30), int(0, 30), int(0, 30), int(0, 30)]]]; },
+        rect: () => [["rect", x - 60, y - 50, size("fillRect", "width", 220), size("fillRect", "height", 160)]],
+        two: () => [...path("circle"), ...(chance(.5) ? [["moveTo", x, y]] : []), ...path(one(["rect", "polygon", "round"]))],
+      };
+      return ways[kind]();
+    };
+    // Shapes that share edges: a fan about a point, or a rectangle cut in strips.
+    const touching = () => {
+      const [x, y] = [at(80, W - 80), at(70, H - 70)], c = colour(), same = chance(.6), dye = () => same ? c : colour();
+      if (chance(.55)) { const n = int(3, 7), p = Array.from({ length: n }, (_, i) => { const a = 2 * Math.PI * (i + from(0, .7)) / n, r = from(30, 110); return [+(x + r * Math.cos(a)).toFixed(2), +(y + r * Math.sin(a)).toFixed(2)]; }), clip = chance(.25);
+        return p.flatMap((q, i) => { const tri = [["moveTo", x, y], ["lineTo", ...q], ["lineTo", ...p[(i + 1) % n]], ["closePath"]]; return clip ? [{ t: "group", s: [{ t: "clip", p: tri, r: "nonzero" }, { t: "set", k: "fillStyle", v: dye() }, { t: "box", f: "fillRect", a: [0, 0, W, H] }] }] : [{ t: "set", k: "fillStyle", v: dye() }, { t: "fill", p: tri, r: "nonzero" }]; }); }
+      const down = chance(.5), out = [], thick = at(20, 120); let k = down ? y - 60 : x - 60; for (let i = int(2, 5); i > 0; i--) { const d = at(2, 50); out.push({ t: "set", k: "fillStyle", v: dye() }, { t: "box", f: "fillRect", a: down ? [x - 60, k, thick, d] : [k, y - 60, d, thick] }); k = +(k + d).toFixed(2); } return out;
+    };
+    const setting = () => { const k = one(["fillStyle", "fillStyle", "strokeStyle", "globalAlpha", "globalCompositeOperation", "lineWidth", "lineWidth", "lineCap", "lineJoin", "miterLimit", "font", "font", "letterSpacing", "textAlign", "textBaseline"]);
+      const v = { fillStyle: colour, strokeStyle: colour, globalAlpha: () => +from(0, 1).toFixed(2), globalCompositeOperation: () => chance(.5) ? "source-over" : words("globalCompositeOperation", "value"), lineWidth: () => size("lineWidth", "pixels", 40), lineCap: () => words("lineCap", "value"), lineJoin: () => words("lineJoin", "value"), miterLimit: () => +from(...PROVEN.miterLimit.value).toFixed(1),
+        font: () => `${chance(.15) ? `italic ${words("font", "weight of italics")}` : words("font", "weight")} ${size("font", "size", 330)}px "${words("font", "family")}"`, letterSpacing: () => `${from(-1, 6).toFixed(2)}px`, textAlign: () => words("textAlign", "value"), textBaseline: () => words("textBaseline", "value") }[k](); return { t: "set", k, v }; };
+    const TEXTS = ["Rag", "Handgloves", "fi 27", "a", "say, jay", "WAVE to", "Offing", "l", "0123.5%"];
+    // on: which canvas. how: what is still allowed under the turn so far: 3 moved by whole pixels, 2 moved, 1 scaled, 0 turned.
+    const steps = (n, on, how, deep) => { const out = []; for (; n > 0; n--) {
+      const k = next();
+      if (k < .2) out.push(setting());
+      else if (k < .3 && deep < 3) { const s = [], turn = one(["none", "translate", "translate", "scale", "rotate", "transform", "setTransform"]); let h = how;
+        if (turn === "translate") { const a = chance(.5) ? [int(-60, 60), int(-40, 40)] : [at(-60, 60), at(-40, 40)]; if (!a.every(Number.isInteger)) h = Math.min(h, 2); s.push({ t: "move", f: turn, a }); }
+        if (turn === "scale") { h = Math.min(h, 1); const x = +from(.3, 2.2).toFixed(2); s.push({ t: "move", f: turn, a: [x, chance(.5) ? x : +from(.3, 2).toFixed(2)] }); }
+        if (turn === "rotate") { h = 0; s.push({ t: "move", f: "translate", a: [at(100, 300), at(60, 180)] }, { t: "move", f: turn, a: [chance(.2) ? Math.PI / 2 : +from(-3.2, 3.2).toFixed(3)] }, { t: "move", f: "translate", a: [at(-250, -100), at(-150, -60)] }); }
+        if (turn === "transform") { h = 0; s.push({ t: "move", f: turn, a: [+from(.6, 1.4).toFixed(2), +from(-.4, .4).toFixed(2), +from(-.4, .4).toFixed(2), +from(.6, 1.4).toFixed(2), at(-20, 20), at(-20, 20)] }); }
+        if (turn === "setTransform") { h = 3; s.push({ t: "move", f: turn, a: [1, 0, 0, 1, int(-40, 40), int(-40, 40)] }); }
+        if (chance(.4)) s.push({ t: "clip", p: path(), r: words("clip", "rule") });
+        out.push({ t: "group", s: [...s, ...steps(int(2, 5), on, h, deep + 1)] }); }
+      else if (k < .38 && !on && !deep) { const c = int(1, 2); out.push({ t: "on", c, s: [...(chance(.5) ? [{ t: "box", f: "clearRect", a: [0, 0, ...SIZES[c]] }] : []), ...steps(int(1, 4), c, 3, 1)] }); if (chance(.7)) out.push({ t: "image", c, a: [int(-40, 200), int(-40, 90)] }); }
+      else if (k < .43 && !on && how === 3) { const c = int(1, 2), [w, h] = SIZES[c]; const [a, b, p, q] = [int(0, w - 60), int(0, h - 60), int(4, 60), int(4, 60)]; out.push({ t: "image", c, a: chance(.5) ? [int(-60, 300), int(-60, 200)] : [a, b, p, q, int(0, 400), int(0, 200), p, q] }); }
+      else if (k < .52) out.push(...touching());
+      else if (k < .68) out.push({ t: "fill", p: path(), r: words("fill", "rule") });
+      else if (k < .78) out.push({ t: "stroke", p: path() });
+      else if (k < .88) out.push({ t: "text", s: one(TEXTS), x: at(0, 400), y: at(20, H) });
+      else { const f = one(how ? ["fillRect", "fillRect", "clearRect", "strokeRect"] : ["fillRect", "strokeRect"]); out.push({ t: "box", f, a: [...spot(), size(f, "width"), size(f, "height")] }); }
+    } return out; };
+    return Array.from({ length: PARTS }, (_, i) => [...(i ? [] : [{ t: "set", k: "fillStyle", v: chance(.5) ? "#fff" : colour() }, { t: "box", f: "fillRect", a: [0, 0, W, H] }, { t: "set", k: "font", v: `700 ${int(12, 120)}px "Helvetica Neue"` }, ...[1, 2].map((c) => ({ t: "on", c, s: [{ t: "set", k: "font", v: `400 ${int(9, 60)}px "${words("font", "family")}"` }] }))]), ...steps(int(3, 6), 0, 3, 0)]);
+  }
+
+  // ---- Drawing one ----
+  const g = document.getElementById("c").getContext("2d"), ON = [g, ...SIZES.slice(1).map(([w, h]) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c.getContext("2d"); })];
+  // A line round one shape alone is proven only from some width on: these are drawn that wide, not left out.
+  const THIN = PROVEN.stroke["width round one rectangle, circle or line"][0] * 1.0001, WIDE = PROVEN.stroke["width round one rectangle, circle or line"][1] * .9999, CURVED = PROVEN.stroke["width along a curve"][0] * 1.0001, most = (c) => { const m = c.getTransform(); return Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d)); }, least = (c) => { const m = c.getTransform(); return Math.min(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d)); };
+  // Nor under a skew: those are left out.
+  const skewed = (c) => { const { a, b, c: x, d } = c.getTransform(), u = Math.hypot(a, b), v = Math.hypot(x, d); return Math.abs(a * x + b * d) > 1e-6 * u * v || Math.abs(u - v) > 1e-6 * u && Math.abs(a * b) + Math.abs(x * d) > 1e-6 * u * v; };
+  const lone = (p) => p.length === 1 || p.length === 2 && p[1][0] === "lineTo";
+  // Nor round an ellipse as flat as a needle, which kinora refuses: tests/values.html sees to that.
+  const needle = (p, c) => { const { a, b, c: x, d } = c.getTransform(), k = Math.sqrt(Math.abs(a * d - b * x)); return p.some(([f, , , u, v]) => f === "ellipse" && Math.min(u, v) * k < 2 && Math.min(u, v) * 10 < Math.max(u, v)); };
+  function draw(steps, c) {
+    const trace = (p) => { c.beginPath(); for (const [f, ...a] of p) c[f](...a); };
+    for (const s of steps) switch (s.t) {
+      case "group": c.save(); draw(s.s, c); c.restore(); break;
+      case "set": c[s.k] = s.v; break;
+      case "move": c[s.f](...s.a); break;
+      case "clip": trace(s.p); c.clip(s.r); break;
+      case "fill": trace(s.p); c.fill(s.r); break;
+      case "stroke": { if (lone(s.p) && skewed(c) || needle(s.p, c)) break; const w = c.lineWidth; if (lone(s.p)) c.lineWidth = Math.min(Math.max(w, THIN / least(c)), WIDE / most(c)); else if (s.p.some(([f]) => /urve|arc|ell|round/.test(f))) c.lineWidth = Math.max(w, CURVED / least(c)); trace(s.p); c.stroke(); c.lineWidth = w; break; }
+      case "box": { if (s.f === "strokeRect" && skewed(c)) break; const w = c.lineWidth; if (s.f === "strokeRect") c.lineWidth = Math.min(Math.max(w, THIN / least(c)), WIDE / most(c)); c[s.f](...s.a); c.lineWidth = w; break; }
+      case "text": { const o = c.globalCompositeOperation; if (!PROVEN.fillText.mixing.includes(o)) c.globalCompositeOperation = "source-over"; c.fillText(s.s, s.x, s.y); c.globalCompositeOperation = o; break; }
+      case "image": { const o = c.globalCompositeOperation; if (!PROVEN.drawImage.mixing.includes(o)) c.globalCompositeOperation = "source-over"; c.drawImage(ON[s.c].canvas, ...s.a); c.globalCompositeOperation = o; break; }
+      case "on": draw(s.s, ON[s.c]); break;
+    }
+  }
+  let last = -2, all = new Map();
+  stage.draw(() => {
+    const n = stage.frame, k = Math.floor(n / PARTS), part = n % PARTS, name = GIVEN ? GIVEN[k]?.name : `seed-${SEED + k}`;
+    if (GIVEN && k >= GIVEN.length) return;
+    if (!all.has(k)) { all.clear(); all.set(k, GIVEN ? GIVEN[k].parts : make(SEED + k)); }
+    console.log(`drawing ${String(n).padStart(5, "0")} ${name}/${part + 1} proven 0`);
+    if (TELL && !part) console.log(`parts ${k} ${JSON.stringify(all.get(k))}`);
+    if (last !== n - 1 || !part) { for (const c of ON) { c.reset(); c.font = '10px Helvetica'; } g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); }
+    for (let i = last === n - 1 && part ? part : 0; i <= part; i++) draw(all.get(k)[i] ?? [], g);
+    last = n;
+  });
+</script>

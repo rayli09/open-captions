@@ -1,3 +1,4 @@
 [workspace]
 members = ["crates/core", "crates/cli", "crates/stage"]
+exclude = ["crates/kinora"]
 resolver = "2"

@@ -1,0 +1,7 @@
+[package]
+name = "kinora"
+version = "0.1.0"
+edition = "2024"
+description = "Draws the canvas pages of open-captions on the graphics chip, without a browser"
+
+[workspace]
