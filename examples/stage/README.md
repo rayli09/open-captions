@@ -144,6 +144,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [many-small-hands](many-small-hands.html) | A launch film for small agents that finish a report: ants take a printed page apart letter by letter, walk it round in rings until it is in order, and walk it back in as words, with the missing bar and a total that is right; the last one is late with the full stop, and when all have gone one comes back and turns "Stolen by ants" into "Tested by ants"; needs no footage; the page makes its own sound |
 | [ten-figures](ten-figures.html) | A launch film for a typeface of ten figures and no letters: it counts down from 9 to 0, and each figure stands in the same place at the same size while the world round it changes at every cut, from a shirt in the wind to skate lines in ice, the discs of a bus, a glass door, a wet road, enamel, a boat, a pool and a pitch; 0 is a candle on a cake, "She is 0 today", and then the ten stand together, each used once: 26.8, 7:05, 3.1 kg, 49 cm; the outlines of the typeface are a table in the page, free to lift; the page makes its own sound; needs no footage |
 | [herein-is-the-api](herein-is-the-api.html) | A launch film for documentation: an API reference as a book of about 1400, with a gilded G for GET and a hand in the margin at "required"; then a knight in the margin fetches what is asked for: GET /foes/dragon is a hole in the vellum, 404, in which an eye opens once he has gone; GET /foes/snail is 200 and "undefeated"; for DELETE /foes/snail he charges, the lance bends over the snail and breaks on its golden house, he climbs down and kneels: 409 Conflict; a hare in the border keeps the score; the whole opening with all its gold; "Last updated: this morning.", still being written; no font at all, textura and capitals are drawn by the page; needs no footage; the page makes its own sound |
+| [same-door](same-door.html) | A launch film for a library of easing curves: one pink door is closed eight times in the same frame, seven times in the same 1.2 seconds, each time with another curve, and each time one knows who it was: "Somebody who lives here", "Somebody who used to", somebody with two soups; the light on the floor keeps the curve when the door has long been shut; the last one stops a hand's breadth short, and a voice from the dark asks for a bit more; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -346,6 +347,8 @@ Small pieces that work in any design.
   horse comes nearer, then it is two pieces; what falls (gold leaves, curls of the pen, chips) knows from the
   start where it will lie, so any frame can be drawn alone; seven drawings from the saddle to the knees:
   `herein-is-the-api`, `charge`, `rests`, `CHIPS`.
+- One number that moves a thing, its light, its shadow and the muffling of the room behind it, from a table of
+  eight curves to lift out: `same-door`, `ease`, `shutness` and `behind` in `stage.score`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -978,6 +981,12 @@ Small pieces that work in any design.
 - Figures as a miniaturist paints them: a few points, a flat colour, hatching stroke by stroke, a contour with
   the same nib as the writing, and a hand that shakes anew for each of ten drawings a second:
   `herein-is-the-api`, `painter`, `horse`, `snail`; a border that grows, ivy wherever there is room: `spray`.
+- each row of the floor looks at the moving door once, when its own moment comes, and keeps the edge and the
+  colour it saw, so the light lies there as a drawing of the movement: `same-door`, `floorLight`, `told` and
+  `band`.
+- Gloss paint without a reflection pass: a window behind the camera, mirrored in slopes of a tenth of a
+  millimetre, slides over the panels as the door turns: `same-door`, `leafHigh` and `seen`; coloured light that
+  stays coloured where it is bright, half by channel and half by hue: `film`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
