@@ -11,7 +11,7 @@
   nothing of it. And the counts are true: eleven R in eleven fonts, nineteen stripes with their numbers, four marks, 214 files.
   Change first: the words in `row(...)`, `C` (the colours each look may wear), `rest` (what each letter wears when it is read),
   `AT` (the frames), `BEHIND` (the evidence), `kit` and `returned` (the product and the end). Take care that a count stays a count.
-  Craft: `STUFF` is eighteen looks for any letter. Each gets a letter that can only be filled and stroked (`printed` from a font,
+  Craft: `STUFF` is eighteen looks for any letter (`hair` is not worn here). Each gets a letter that can only be filled and stroked (`printed` from a font,
   `drawn` from a path), so any look works with any letter: `slab` with halftone foot and two sides, `lanes` and `tape` laid along bones (`BONES`),
   `nib`, a blackletter written with a broad pen held at 40 degrees (`NIB`), `pixel`, `halves`, `brush`, `thorns`, `shards` of
   foil (`shatter`), cut `paper`, a `stamp`. `dress` decides who changes when: one or two at a time, never two neighbours in one colour, and
@@ -26,7 +26,7 @@
   while it is still a stamp's size in the hole of the O. The first half second is a small line on black, on purpose.
   Layers: the page alone, no footage. Fonts: Futura, Superclarendon, American Typewriter, Arial Black, Arial Rounded MT Bold, Impact, Bodoni 72, Didot,
   Hoefler Text, Rockwell, Marker Felt, Avenir Next Condensed, Brush Script MT, Luminari, Phosphate, Snell Roundhand, Courier New, all
-  with macOS; Anton. 1920x1080, 15.5 s, 30 a second, no motion blur: it would smear the holds.
+  with macOS; and Anton (OFL), which has to be installed: only the look torn wears it. 1920x1080, 17 s, 30 a second, no motion blur: it would smear the holds.
   After a teaser of 4.7 s by laxmanacharyaa: the two clocks, letters that cannot agree, the relapse, the breath in glass, the tube
   and the dive through a letter are learned there. The words, the story, the looks, the colours and the page are this one's own;
   so are Custody and Halfmoon, which are invented.
@@ -223,7 +223,7 @@
   // ================================================================ when
 
   // Frames, 30 a second. Letters live on these; the camera and the grounds do not know them.
-  const FPS = 30, AT = { bang: 18, two: 41, glass: 95, fonts: 101, blues: 131, logos: 161, demand: 191, dive: 262, page: 274, end: 376, last: 465 };
+  const FPS = 30, AT = { bang: 18, two: 41, glass: 95, fonts: 101, blues: 131, logos: 161, demand: 191, dive: 262, page: 274, end: 376, last: 510 };
   const C = { nib: [[WHITE, TOMATO, SKY], [GOLD, TOMATO, INK]], pixel: [[GOLD, TOMATO, INK], [PINK, TOMATO, INK]], stripes: [[GOLD, TOMATO, INK], [PINK, BLUE, INK]], lanes: [[SKY, BLUE, INK], [PINK, TOMATO, INK]], hatch: [[TOMATO, SKY, INK], [LEAF, WHITE, INK]],
     halves: [[GOLD, PINK, TOMATO], [WHITE, SKY, BLUE], [GOLD, LEAF, BLUE]], didone: [[GOLD, TOMATO, INK], [WHITE, SKY, BLUE], [PINK, TOMATO, INK]], inline: [[LEAF, BLUE, INK], [WHITE, TOMATO, TOMATO]], brush: [[PINK, TOMATO, INK], [LEAF, BLUE, INK]], block: [[PINK, 0, INK], [TOMATO, 0, INK]],
     hair: [[WHITE, PINK, INK]], thorns: [[TOMATO, GOLD, "#7d1605"], [GOLD, TOMATO, "#a34a00"]], torn: [[SKY, TOMATO, GOLD], [WHITE, TOMATO, SKY]], shards: [[]], stamp: [[TOMATO], [WHITE]], paper: [[GOLD, 0, TOMATO], [PINK, 0, BLUE], [SKY, 0, TOMATO]], tape: [["#efdcae"], [SKY]], slab: [[WHITE, GOLD, TOMATO]] };
@@ -318,7 +318,7 @@
     if (f >= AT.end + 52) { say(g, "Custody", 206, 924, 78, { bold: true, ink: "#fff" }); say(g, "Keeps a brand to one page.", 588, 924, 46, { ink: "#fff" }); }
   }
   function page(g, t) {
-    const f = t * FPS; g.fillStyle = TRUE; g.fillRect(-W, -H, W * 3, H * 3); const up = soft(ramp(f, AT.end, AT.end + 13)); if (f >= AT.end - 1) returned(g, f); if (up < 1) { g.save(); g.translate(0, -up * 1080); kit(g, f); g.restore(); }
+    const f = t * FPS; g.fillStyle = TRUE; g.fillRect(-W, -H, W * 3, H * 3); const up = soft(ramp(f, AT.end, AT.end + 13)); if (up > 0) { g.save(); g.beginPath(); g.rect(0, 1018 - up * 1080, W, H * 2); g.clip(); returned(g, f); g.restore(); } if (up < 1) { g.save(); g.translate(0, -up * 1080); kit(g, f); g.restore(); }
   }
 
   // ================================================================ the picture
