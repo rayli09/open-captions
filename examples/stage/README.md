@@ -125,6 +125,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [the-other-sock](the-other-sock.html) | A launch film for a tool that finds the people a customer list has twice: 812 knitted socks with names sewn on, seen from straight above, from one stitch up to the whole field; they sort themselves by colour, the paler, shrunken sock goes under the other because it is the same man, two that differ only in the heel are father and son and stay two, and the last of the 811 is a test; the page makes its own sound; needs no footage |
 | [one-ring-each](one-ring-each.html) | A launch film for a shop whose records are pressed only when enough people want them: the record in the sleeve is blank, an order is one ring round its middle, and 300 orders are the record; then it turns for the first time, a needle comes down and there is music, where until then there were only clicks; 300 of it fill the picture and leave, the one that stays is the full stop, and from close up its rings have names; begins at full speed and carries one disc through every change; the page makes its own sound; needs no footage |
 | [four-at-once](four-at-once.html) | A launch film for software that writes down who said what when everybody talks at once: a family dinner is printed on one sheet, each voice in its own ink, all in the same place, until nobody can follow a word; then only the light changes, in green, blue and red light one voice at a time is left, and the last lamp, a black light, shows a fourth that nobody had seen, "I can read now."; the page makes its own sound; needs no footage |
+| [warm-at-the-back](warm-at-the-back.html) | A launch film for a server that heats: a black slab, one line of cold light and solemn numbers, then one walk round it with no cut while morning comes, and it stands in a greenhouse in the snow with twenty-three tomatoes at its warm back, four of them in beta; steamed panes with drops that run, light through leaves and fruit, plants that move in the air of the fans, all traced in one shader; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -346,6 +347,9 @@ Small pieces that work in any design.
   from its two ends, not from a zoom: `behind-the-cursor`, `cam`, `lead`, `rear`.
 - A walk round a thing that is flat as a sign at both ends and deep in the middle: low and very far away where
   it has to line up, higher and nearer on the way: `fast-from-here`, `place`.
+- One walk as one table, a row for each place where one stands, looks and focuses, and a curve through all of it
+  that never stops, so that a dark product shot turns into a garden with no cut; what must not be seen yet is
+  left out until the moment something hides it: `warm-at-the-back`, `WALK`, `glide` and `HIDDEN`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -768,6 +772,13 @@ Small pieces that work in any design.
   `force` and `pool`; a pen that eats only black light and gives it back in green: `eaten`.
 - Ink pulled over the tooth of the paper in the time a word is spoken, tips first, then the hollows, wet for a
   moment: `four-at-once`, `plates` and `dry` in the shader.
+- Plants under traced light: 1,600 leaflets, stalks and fruits sorted anew each frame into boxes in a texture; a
+  leaflet is a bent sheet cut out by a drawn outline, a tomato one formula with shoulders, ribs and a hollow
+  that a ray walks up to, with red light going farthest under its skin: `warm-at-the-back`, `leaf`, `tomato`,
+  `build` and `seen`.
+- Steamed glass: the garden behind it far out of focus, but sharp where a drop has run and upside down in the
+  drops that sit; and a roof whose snow has gone where the warm air rises: `warm-at-the-back`, `pane`, `runs`
+  and `roof`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
