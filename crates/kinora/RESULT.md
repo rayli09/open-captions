@@ -136,7 +136,7 @@ Pictures and sound were the same as with everything drawn, to the last bit.
 - A page that goes on with its own last picture gets everything drawn, as before, after a change in the middle. Of 129 pages looked at for one second, 29 do so or cannot be told apart from it.
   Mostly a canvas is never cleared: with `g.clearRect` or a full fill at the start of a frame they gain too. Such a stage is not looked at again for a day.
 - `tests/proof.py again` changes one thing at a time on a small page: 31 cases, 0 wrong. `tests/proof.py left` leaves out one of the things that go into the number, or one of the checks:
-  all 24 were caught in one run; since then one came, and it and the six whose places were touched were caught again.
+  all 25 are caught.
 
 **Mended on the way:** the sound that a page makes itself was cut off after 0.7 s once it was in the video; the test page showed it (ffmpeg was asked to go to a place in a pipe). Its WAV file was right, which is what had been compared.
 
@@ -161,8 +161,22 @@ times faster, with the same results.
 - A page that reads more of its pictures back than is kept (cut-open: whole frames, 8 MB each) is not looked at first; that took longer than drawing it.
 - we-have-your-brand comes out otherwise in about one run of 15: up to 4 pixels of 2 million, 1 level of 255 off, before these changes too. Not explained; nobody can see it.
 
-**Next:**
-3. Repeated frames and reuse inside a frame, if there is a gain left in them.
-4. A plan for several videos at once.
+**Repeated frames and reuse inside a frame: looked at, nothing built.**
+- Pages with many repeated frames (second-draft, two-inks, open-secret, one-dot) make 3 s of video in 0.9 to 1.4 s with one process. Script and drawing are 0.1 to 0.36 s of that, so leaving
+  out the repeated ones would save 0.2 s at most. The rest is start-up and the encoder, which has to write a frame whether it repeats or not. Leaving repeats out would need a video with an uneven frame rate, which editors and players handle less well.
+- "Reuse at most" above was too kind. Counted by what really comes out of a pass, on 13 heavy pages (half a second each): 0 to 2 % of the time went into passes that left their target as it
+  was. With every earlier result kept in memory it would be 0 to 7 % on the 10 pages counted that way. Light, camera or grain move in every frame.
+
+**Several videos at once**, four different pages, 2 s of each, started by hand. Other work kept the Mac busy, load 60 at the first row and 13 at the last, and
+it sank from left to right too, so this is rough:
+
+| all four done after | one by one | two at once | four at once |
+|---|---|---|---|
+| held by the encoder | 3.4 s | 4.0 | 2.0 |
+| held by their script | 16.3 | 10.6 | 5.1 |
+| held by the chip | 22.1 | 24.2 | 21.4, and the first is ready after 14.5 s instead of 7.3 |
+| one of each kind and one more | 12.1 | 9.4 | 9.1 |
+
+**Next:** several videos at once, planned from this.
 
 Then the finished video of every page, the rest of the sound, and the table.
