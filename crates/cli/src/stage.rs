@@ -9,6 +9,7 @@ use clap::{Args, Subcommand};
 use open_captions::styles::preset;
 use open_captions::words::Word;
 use open_captions_stage::check::{self, Sample};
+use open_captions_stage::clip::DRAFT;
 use open_captions_stage::compare::{self, Side, Take};
 use open_captions_stage::flash::{Flashes, Flashing};
 use open_captions_stage::hear::Sound;
@@ -241,6 +242,8 @@ pub enum Tools {
         zoom: Option<f64>,
         #[arg(long, default_value_t = 4)]
         columns: u32,
+        #[command(flatten)]
+        size: Size,
     },
     /// Read colours and places off a page or a video, frame by frame
     ///
@@ -374,6 +377,8 @@ pub enum Tools {
         look: Drawing,
         #[command(flatten)]
         part: Part,
+        #[command(flatten)]
+        size: Size,
         /// Write the video slowly, a little closer to the picture: it keeps film grain in the
         /// dark, which goes otherwise
         #[arg(long)]
@@ -435,6 +440,23 @@ pub struct Moments {
     look: Drawing,
 }
 
+/// How large a page is drawn.
+#[derive(Args, Default, Clone, Copy)]
+pub struct Size {
+    /// A draft, half as wide and high: much sooner there where a page works light out for
+    /// every point. The page is laid out as ever. A page that only lies over footage is
+    /// quick, and rendered whole all the same
+    #[arg(long)]
+    draft: bool,
+}
+
+impl Size {
+    fn of(self, stage: Stage) -> Stage {
+        let scale = if self.draft { DRAFT } else { 1.0 };
+        Stage { scale, ..stage }
+    }
+}
+
 impl Moments {
     fn stage(&self) -> Result<Option<Stage>, String> {
         let is_stage = self.source.is_dir();
@@ -472,15 +494,18 @@ impl Moments {
     /// Gives each picture with its time.
     fn read(
         &self,
+        size: Size,
         mut each: impl FnMut(f64, image::RgbImage) -> Result<(), String>,
     ) -> Result<(), String> {
-        let stage = self.stage()?;
+        let stage = self.stage()?.map(|stage| size.of(stage));
+        let scale = stage.as_ref().map_or(1.0, |stage| stage.scale);
         let side = self.side(stage.as_ref());
         let fps = side.fps()?;
         let frames = self.frames(fps);
         side.read(&frames, |frame, shot| {
             let size = [0, 0, shot.width(), shot.height()];
-            let [x, y, w, h] = self.crop.unwrap_or(size);
+            let crop = self.crop.map(|crop| crop.map(|n| (f64::from(n) * scale).round() as u32));
+            let [x, y, w, h] = crop.unwrap_or(size);
             let part = image::imageops::crop_imm(&shot, x, y, w, h).to_image();
             if part.width() == 0 || part.height() == 0 {
                 return Err(format!("the crop is outside {}x{}", size[2], size[3]));
@@ -644,7 +669,7 @@ pub fn run(tool: Tools) -> Result<(), String> {
             within,
         } => {
             let [left, top, ..] = moments.crop.unwrap_or_default();
-            moments.read(|time, part| {
+            moments.read(Size::default(), |time, part| {
                 match probe::probe(&part, colour.map(|c| (c, within))) {
                     Some(found) => {
                         let show = |[r, g, b]: [u8; 3]| format!("{r:02x}{g:02x}{b:02x}");
@@ -670,10 +695,11 @@ pub fn run(tool: Tools) -> Result<(), String> {
             out,
             zoom,
             columns,
+            size: drawn,
         } => {
             let (mut shots, mut times) = (Vec::new(), Vec::new());
             let count = moments.count()?;
-            let mut draw = || meanwhile("still drawing", || moments.read(|time, part| {
+            let mut draw = || meanwhile("still drawing", || moments.read(drawn, |time, part| {
                 let across = count.min(columns).max(1);
                 let down = count.div_ceil(across);
                 let most = (across * part.width()).max(down * part.height());
@@ -802,9 +828,10 @@ pub fn run(tool: Tools) -> Result<(), String> {
             out,
             look,
             part,
+            size,
             best,
             on,
-        } => render(&dir, &out, &look, &part, best, on.as_deref()),
+        } => render(&dir, &out, &look, &part, size, best, on.as_deref()),
     }
 }
 
@@ -966,6 +993,7 @@ pub fn burn(
                 samples: 1,
             },
             &Part::default(),
+            Size::default(),
             best,
             on,
         )
@@ -979,10 +1007,11 @@ fn render(
     out: &Path,
     look: &Drawing,
     part: &Part,
+    size: Size,
     best: bool,
     on: Option<&str>,
 ) -> Result<(), String> {
-    let stage = Stage::open(dir)?;
+    let stage = size.of(Stage::open(dir)?);
     let frames = part.frames(&stage)?;
     if out.extension().is_some_and(|e| e == "wav") {
         if !part.is_all() {
@@ -1002,6 +1031,7 @@ fn render(
         format!("--shutter={}", look.shutter),
         format!("--samples={}", look.samples),
     ];
+    options.extend(size.draft.then(|| "--draft".to_string()));
     options.extend(best.then(|| "--best".to_string()));
     options.push(format!("--from={}", part.from));
     options.extend(part.length.map(|long| format!("--for={long}")));

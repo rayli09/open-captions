@@ -12,8 +12,11 @@
 <body>
 <script>
   const film = document.createElement("canvas"), page = document.createElement("iframe");
-  film.width = innerWidth & ~1;
-  film.height = innerHeight & ~1;
+  // A draft has fewer points than the page has pixels.
+  const scale = devicePixelRatio;
+  film.width = Math.ceil(innerWidth * scale) & ~1;
+  film.height = Math.ceil(innerHeight * scale) & ~1;
+  film.style.cssText = `width: ${film.width / scale}px; height: ${film.height / scale}px`;
   // Chrome's names for a canvas that can draw what is in it.
   film.setAttribute("content", "drawable");
   page.setAttribute("drawable", "");

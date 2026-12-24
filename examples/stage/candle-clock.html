@@ -20,7 +20,7 @@
 -->
 <style>
   body { margin: 0; overflow: hidden; background: #000; }
-  canvas { position: absolute; inset: 0; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
 </style>
 <canvas id="film" width="1920" height="1080"></canvas>
 <script>
@@ -41,7 +41,7 @@
 
   // ---------------------------------------------------------------- small helpers
 
-  const W = 1920, H = 1080, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, x) => a + (b - a) * x, soft = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, ease = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); }, ramp = (t, a, b) => clamp((t - a) / (b - a));
+  const W = 1920 * stage.scale, H = 1080 * stage.scale, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, x) => a + (b - a) * x, soft = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, ease = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); }, ramp = (t, a, b) => clamp((t - a) / (b - a));
   const dice = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return ((seed ^ (seed >>> 15)) >>> 0) / 4294967296; };
   const wander = (t, k) => Math.sin(t * .73 + k * 2.1) * .5 + Math.sin(t * 1.31 + k * 5.3) * .3 + Math.sin(t * 2.17 + k * 1.7) * .2;
 
@@ -76,7 +76,7 @@
 
   // ---------------------------------------------------------------- wax, iron, brass and fire
 
-  const gl = document.querySelector("#film").getContext("webgl2", { antialias: false, preserveDrawingBuffer: true }); gl.getExtension("EXT_color_buffer_float"); gl.getExtension("EXT_float_blend"); const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
+  const gl = Object.assign(document.querySelector("#film"), { width: W, height: H }).getContext("webgl2", { antialias: false, preserveDrawingBuffer: true }); gl.getExtension("EXT_color_buffer_float"); gl.getExtension("EXT_float_blend"); const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
   const build = (fs) => { const p = gl.createProgram(); for (const [type, text] of [[gl.VERTEX_SHADER, `void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0, 1); }`], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(type); gl.shaderSource(s, `#version 300 es\nprecision highp float; precision highp int;\n${text}`); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); } gl.linkProgram(p); const known = {}; return { p, at: (n) => known[n] ??= gl.getUniformLocation(p, n) }; };
   const NOISE = `float h1(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + 1.), f.x), f.y); }

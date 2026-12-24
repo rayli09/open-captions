@@ -84,6 +84,13 @@
                                its own: `int stage_ray` says which ray of the point this
                                is, from 0. A picture that takes long is drawn in strips by
                                itself, so that the graphics card is never held for too long
+  stage.scale                  1, or .5 when `see` or `render` is asked for a --draft: the
+                               page keeps its size, and canvases for shader and rays get
+                               a quarter of the points by themselves, if they are on the
+                               page or as large as it is. WebGL of your
+                               own follows if its sizes do: const W = 1920 * stage.scale,
+                               for the canvas, with its CSS size given, and all it draws
+                               into. Canvases with words on them may stay whole
   await stage.once("lights", async () => ...)
                                for what takes long to make ready and is the same for
                                every frame. Up to six browsers draw a video, and each

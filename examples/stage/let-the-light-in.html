@@ -36,7 +36,7 @@
 <canvas id="film" width="1920" height="1080"></canvas>
 <canvas id="type" width="1920" height="1080"></canvas>
 <script>
-  const W = 1920, H = 1080, TAU = Math.PI * 2, { sin, cos, abs, min, max, floor, sqrt, exp, hypot, round, PI } = Math;
+  const W = 1920 * stage.scale, H = 1080 * stage.scale, TAU = Math.PI * 2, { sin, cos, abs, min, max, floor, sqrt, exp, hypot, round, PI } = Math;
   const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, p) => a + (b - a) * p, ramp = (x, a, b) => clamp((x - a) / (b - a));
   const soft = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, ease = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };
   const dice = (s) => () => { s = (s + 0x6D2B79F5) | 0; let x = Math.imul(s ^ (s >>> 15), 1 | s); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
@@ -85,7 +85,7 @@
 
   // ---------------------------------------------------------------- the graphics card
 
-  const gl = document.getElementById("film").getContext("webgl2", { antialias: false, alpha: false, preserveDrawingBuffer: true }); gl.getExtension("EXT_color_buffer_float"); gl.getExtension("OES_texture_float_linear"); const lots = gl.getExtension("EXT_texture_filter_anisotropic");
+  const gl = Object.assign(document.getElementById("film"), { width: W, height: H }).getContext("webgl2", { antialias: false, alpha: false, preserveDrawingBuffer: true }); gl.getExtension("EXT_color_buffer_float"); gl.getExtension("OES_texture_float_linear"); const lots = gl.getExtension("EXT_texture_filter_anisotropic");
   function program(vertex, fragment) {
     const p = gl.createProgram();
     for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) { const s = gl.createShader(kind); gl.shaderSource(s, "#version 300 es\nprecision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DShadow;\n" + text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
@@ -482,9 +482,9 @@
   const pen = document.getElementById("type").getContext("2d"), INK = "#1b2145";
   const LINES = [[0, "moves meetings together, so there is time for nothing."], [TILT[0] + 1.1, "One floor for every person, for every hour."], [STREET, "Wednesday, ten to three. It is sunny on the roof."], [ACTS, "moves two together,"], [CUT - .25, "cuts one short,"], [AWAY - .25, "and sends one away."], [PLAZA, ""], [RISE[0], "moves meetings together, so there is time for nothing."]];
   function say(t) {
-    pen.clearRect(0, 0, W, H); const v = camera(t), { all, most } = free(t), line = LINES.findLast((l) => t >= l[0])[1], bar = t > TILT[0] && t < PLAZA ? clamp((t - TILT[0]) / .3) : t >= RISE[0] ? 1 : 0;
+    pen.clearRect(0, 0, 1920, 1080); const v = camera(t), { all, most } = free(t), line = LINES.findLast((l) => t >= l[0])[1], bar = t > TILT[0] && t < PLAZA ? clamp((t - TILT[0]) / .3) : t >= RISE[0] ? 1 : 0;
     if (t >= PLAZA && t < RISE[0]) return; pen.save();
-    if (bar > 0) { pen.fillStyle = `rgba(240, 242, 245, ${bar})`; pen.fillRect(0, 0, W, 132); pen.fillStyle = `rgba(27, 33, 69, ${bar * .16})`; pen.fillRect(0, 132, W, 1); }
+    if (bar > 0) { pen.fillStyle = `rgba(240, 242, 245, ${bar})`; pen.fillRect(0, 0, 1920, 132); pen.fillStyle = `rgba(27, 33, 69, ${bar * .16})`; pen.fillRect(0, 132, 1920, 1); }
     pen.fillStyle = INK; pen.textBaseline = "alphabetic"; pen.textAlign = "left"; pen.font = `700 54px ${FACE}`; const x = 62 + pen.measureText("Siesta").width + (/^[A-Z]/.test(line) ? 30 : 15);
     stage.says(`Siesta ${line}`, () => { pen.font = `700 54px ${FACE}`; pen.fillText("Siesta", 60, 86); pen.font = `500 37px ${FACE}`; pen.fillText(line, x, 86); });
     const a = `${span(all)} free, `, b = `${span(most)} at a time`; stage.says(a + b, () => { pen.textAlign = "right"; pen.font = `700 37px ${FACE}`; pen.fillText(b, 1856, 86); const w = pen.measureText(b).width; pen.font = `500 37px ${FACE}`; pen.fillText(a, 1856 - w, 86); });

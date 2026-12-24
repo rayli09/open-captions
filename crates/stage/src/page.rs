@@ -61,6 +61,7 @@ pub(crate) fn script(stage: &Stage) -> Result<String, String> {
         "fps": stage.fps(),
         "frames": stage.frames,
         "duration": stage.duration(),
+        "scale": stage.scale,
         "layers": stage.layers(),
         "look": Look::open(stage)?,
         "tracks": Tracks::open(stage)?,
@@ -83,7 +84,7 @@ impl Page {
         let (serve, hand) = serve(stage, footage.clone());
         let made = hand.clone();
         let take = Box::new(move |path: &str, body: &[u8]| made.put(path, body));
-        let mut chrome = Chrome::open(stage.width, stage.height, serve, take)?;
+        let mut chrome = Chrome::open((stage.width, stage.height), stage.scale, serve, take)?;
         let script = script(stage)?;
         chrome.call(
             "Page.addScriptToEvaluateOnNewDocument",
@@ -399,10 +400,15 @@ pub fn render(
     quality: Quality,
     mut progress: impl FnMut(u32),
 ) -> Result<Vec<String>, String> {
-    let size = (stage.width, stage.height);
     // Motion blur mixes light, footage and all.
     let sharp = shutter.angle <= 0.0;
-    if sharp && quality == Quality::Fast && !lies_over(stage, name) {
+    let over = lies_over(stage, name);
+    // What only lies over the footage is quick as it is, and the footage stays whole.
+    let scale = if sharp && over { 1.0 } else { stage.scale };
+    let stage = &Stage { scale, ..stage.clone() };
+    let size = [stage.width, stage.height].map(|side| (f64::from(side) * scale).ceil() as u32);
+    let size = (size[0], size[1]);
+    if sharp && quality == Quality::Fast && !over {
         let heard = OnceLock::new();
         let film = std::thread::scope(|s| {
             s.spawn(|| {

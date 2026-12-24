@@ -5,6 +5,7 @@ use std::process::Command;
 
 use open_captions::words::Word;
 use open_captions_stage::check::{self, check};
+use open_captions_stage::clip::DRAFT;
 use open_captions_stage::page::{frames, render};
 use open_captions_stage::video::{self, Quality};
 use open_captions_stage::{Footage, Page, Shutter, Stage};
@@ -1327,4 +1328,48 @@ fn what_one_browser_made_ready_the_others_get() {
     .unwrap();
     assert_eq!(seen.len(), 6);
     assert!(seen.iter().all(|colour| *colour == seen[0]), "{seen:?}");
+}
+
+#[test]
+fn a_draft_is_the_same_picture_with_fewer_points() {
+    // Our shader in the page and beside it, stuff read point by point, and a layout.
+    let page = "<style>body { margin: 0 } div { position: absolute; right: 0; bottom: 0; width: 80px; height: 60px; background: #0f0 }</style>
+        <canvas id=c width=160 height=180 style='display: block'></canvas>
+        <canvas id=d width=160 height=100 style='position: absolute; left: 160px; top: 0'></canvas>
+        <canvas id=e width=80 height=60 style='position: absolute; left: 160px; top: 120px'></canvas><div></div><script>
+        const half = 'void main() { colour = vec4(gl_FragCoord.x < 80. ? 1. : 0., 0, at.y, 1); }';
+        const canvas = (width, height) => Object.assign(document.createElement('canvas'), { width, height });
+        const other = canvas(320, 180), stuff = canvas(80, 60);
+        const weave = stage.shader(stuff, 'void main() { colour = vec4(gl_FragCoord.x < 40. ? 1. : 0., .5, 0, 1); }');
+        const read = stage.shader(e, 'uniform sampler2D stuff; void main() { colour = texelFetch(stuff, ivec2(gl_FragCoord.xy), 0); }');
+        const [here, there] = [c, other].map((canvas) => stage.shader(canvas, half)), pen = d.getContext('2d');
+        stage.draw(() => {
+          here(); there(); weave(); read({ stuff });
+          if (c.width !== 160 || innerWidth !== 320) throw new Error('the page sees that it is a draft');
+          pen.drawImage(other, 0, 0); pen.drawImage(other, 80, 90, 80, 90, 0, 50, 160, 50);
+        });</script>";
+    let (stage, folder) = blank("draft", page);
+    let draft = Stage { scale: DRAFT, ..stage.clone() };
+    let [whole, small] = [&stage, &draft]
+        .map(|stage| Page::open(stage, "index.html").unwrap().frame(3, Shutter::OFF).unwrap());
+    assert_eq!((whole.dimensions(), small.dimensions()), ((320, 180), (160, 90)));
+    for (x, y, seen) in small.enumerate_pixels() {
+        // An edge lies between two points of a draft.
+        if [39, 40, 79, 80, 99, 100, 119, 120].contains(&x) || [24, 25, 49, 50, 59, 60].contains(&y) {
+            continue;
+        }
+        let near = whole.get_pixel(x * 2, y * 2).0.iter().zip(seen.0).all(|(a, b)| a.abs_diff(b) < 8);
+        assert!(near, "at {x}, {y}: {seen:?} is not {:?}", whole.get_pixel(x * 2, y * 2));
+    }
+    let out = folder.0.join("draft.mp4");
+    let quality = Quality::Fast;
+    let said = render(&draft, "index.html", 0..5, &out, Shutter::OFF, quality, |_| ());
+    assert_eq!(said, Ok(Vec::new()));
+    let mut sizes = Vec::new();
+    video::read(&out, 0.0, 9.0, u32::MAX, |_, shot| {
+        sizes.push(shot.dimensions());
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(sizes, [(160, 90); 5]);
 }

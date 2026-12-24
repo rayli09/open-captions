@@ -31,6 +31,16 @@ pub struct Stage {
     pub frames: u32,
     /// Word times count from the first frame of the stage.
     pub words: Vec<Word>,
+    /// How large it is drawn: 1, or `DRAFT`. The page lays itself out as ever.
+    #[serde(skip, default = "whole")]
+    pub scale: f64,
+}
+
+/// Half as wide and half as high: a quarter of the points to work out.
+pub const DRAFT: f64 = 0.5;
+
+fn whole() -> f64 {
+    1.0
 }
 
 impl Stage {
@@ -70,6 +80,7 @@ impl Stage {
             footage: (0, 0),
             frames: promised,
             words: shift(words, from, to)?,
+            scale: 1.0,
         };
         let footage = Footage::open(&stage)?;
         stage.frames = footage.count(promised)?;
@@ -103,6 +114,7 @@ impl Stage {
             footage: size,
             frames: frames as u32,
             words: shift(words, 0.0, length)?,
+            scale: 1.0,
         };
         stage.lay_out()
     }

@@ -33,11 +33,11 @@
 -->
 <style>
   body { margin: 0; overflow: hidden; background: #111; }
-  canvas { position: absolute; inset: 0; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
 </style>
 <canvas id="film" width="1920" height="1080"></canvas>
 <script>
-  const { PI, sin, cos, exp, floor, sqrt, hypot, min, max, abs } = Math, TAU = 2 * PI, W = 1920, H = 1080;
+  const { PI, sin, cos, exp, floor, sqrt, hypot, min, max, abs } = Math, TAU = 2 * PI, W = 1920 * stage.scale, H = 1080 * stage.scale;   // smaller in a draft
   const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, p) => Array.isArray(a) ? a.map((x, i) => mix(x, b[i], p)) : a + (b - a) * p;
   const soft = (p) => (p = clamp(p)) * p * (3 - 2 * p), slow = (p) => (p = clamp(p)) * p * p * (p * (6 * p - 15) + 10);
   const FACE = '"DIN Alternate"';
@@ -109,7 +109,7 @@ const free = (i, side) => { const [p, q] = box(JOBS[i], side); return p > -2.98 
 
   // ---------------------------------------------------------------- the light
 
-  const canvas = document.querySelector("#film"), gl = canvas.getContext("webgl2", { alpha: false, antialias: false, preserveDrawingBuffer: true });
+  const canvas = document.querySelector("#film"), gl = Object.assign(canvas, { width: W, height: H }).getContext("webgl2", { alpha: false, antialias: false, preserveDrawingBuffer: true });
   if (!gl.getExtension("EXT_color_buffer_float")) throw new Error("this graphics card keeps no fractions"); gl.getExtension("OES_texture_float_linear"); const fine = gl.getExtension("EXT_texture_filter_anisotropic");
 
   const COMMON = `#version 300 es
@@ -282,12 +282,12 @@ const free = (i, side) => { const [p, q] = box(JOBS[i], side); return p > -2.98 
         vec3 base = id == GROUND ? vec3(.05, .56, .53) : id == LEAD ? vec3(.20, .21, .23) : ${unrolled ? "vec3(.03, .60, .57)" : "TURQUOISE"};
         if (id == GROUND) { float far = smoothstep(6., 26., length(at - vec2(0, 1))); if (depth == 0) { got += left * (far > .995 ? WALLS : mix(falls(p, n) * base * .55, WALLS, far)); } else got += left * mix(vec3(.03, .42, .40), room(vec3(d.x, .02, d.z)), smoothstep(5., 11., length(at - vec2(0, 1)))); break; }
         // baked enamel: colour under a clear, very slightly rippled skin
-        if (id == ENAMEL) { n = normalize(n + .003 * (vec3(noise(at * 2.6), 0, noise(at * 2.6 + 7.)) - .5) + .003 * vec3(c1, 0, c2)); float f = .045 + .955 * pow(1. - max(dot(-d, n), 0.), 5.); if (chance() < .5 && depth < 3) { left *= f * 2.; o = p + n * .003; d = reflect(d, n); continue; } if (at.y > 80.) base = mix(base, vec3(.80, .80, .76), textureLod(letters, vec2((at.x - ${PLATE.x0}) / ${(PLATE.x1 - PLATE.x0).toFixed(2)}, (at.y - 87.) / 4.5), log2(max(t * half_ / 540. * ${PLATE.dpi}., 1.))).r); got += left * 2. * falls(p, n) * base * .5 * (1. - f); break; }
+        if (id == ENAMEL) { n = normalize(n + .003 * (vec3(noise(at * 2.6), 0, noise(at * 2.6 + 7.)) - .5) + .003 * vec3(c1, 0, c2)); float f = .045 + .955 * pow(1. - max(dot(-d, n), 0.), 5.); if (chance() < .5 && depth < 3) { left *= f * 2.; o = p + n * .003; d = reflect(d, n); continue; } if (at.y > 80.) base = mix(base, vec3(.80, .80, .76), textureLod(letters, vec2((at.x - ${PLATE.x0}) / ${(PLATE.x1 - PLATE.x0).toFixed(2)}, (at.y - 87.) / 4.5), log2(max(t * half_ / ${H / 2}. * ${PLATE.dpi}., 1.))).r); got += left * 2. * falls(p, n) * base * .5 * (1. - f); break; }
         got += left * falls(p, n) * base * .5; break;
       }
       vec3 tint = vec3(.56, .57, .58); float dull = .12, ink = 0.; vec3 wide = vec3(.02);
       if (id == BRASS) {
-        vec2 uv = vec2((at.x + ${LONG}) / ${(2 * LONG).toFixed(1)}, at.y / TAU); float lod = log2(max(t * half_ / 540. * ${DPI}., 1.)) - .7;
+        vec2 uv = vec2((at.x + ${LONG}) / ${(2 * LONG).toFixed(1)}, at.y / TAU); float lod = log2(max(t * half_ / ${H / 2}. * ${DPI}., 1.)) - .7;
 #ifdef UNROLLED
         ink = textureLod(sheet, uv, lod).r; vec2 px = vec2(1. / ${(2 * LONG).toFixed(1)}, 1. / TAU) * .006; vec2 g = vec2(textureLod(sheet, uv + vec2(px.x, 0), lod).r, textureLod(sheet, uv + vec2(0, px.y), lod).r) - ink;
         if (abs(at.y - typed.z) < .1 && at.x > typed.x - .02 && at.x < typed.y + .02) { if (at.x > typed.w) ink = 0., g = vec2(0); if (abs(at.x - typed.w - .03) < .011 && abs(at.y - typed.z) < .085 && typed.w > -9. && typed.w < typed.y + 1.) ink = 1.; }
@@ -302,7 +302,7 @@ const free = (i, side) => { const [p, q] = box(JOBS[i], side); return p > -2.98 
         tint = mix(vec3(1., .635, .21), vec3(.93, .50, .13), hand * .75) * (1. + .30 * (noise(vec2(at.x * 58., at.y * .5)) - .5) + .34 * marks * fade); dull = .30; wide = tint;
         vec2 cell = floor(at * 26.), in_ = fract(at * 26.) - .5 - .6 * (vec2(hash(cell), hash(cell + 5.)) - .5); if (hash(cell + 9.) > .955) { float speck = smoothstep(.085, .05, length(in_ * vec2(1, 1. + hash(cell + 2.)))) * .7 * (1. - ink); got += left * speck * vec3(.62, .60, .55) * .8; left *= 1. - speck; }
       } else if (id == STEEL) {
-        vec2 uv = (at - vec2(${PLATE.x0}, ${PLATE.z1} - 3.)) / vec2(${(PLATE.x1 - PLATE.x0).toFixed(2)}, 4.5); if (n.y > .5) ink = textureLod(letters, vec2(uv.x, uv.y), log2(max(t * half_ / 540. * ${PLATE.dpi}., 1.))).r;
+        vec2 uv = (at - vec2(${PLATE.x0}, ${PLATE.z1} - 3.)) / vec2(${(PLATE.x1 - PLATE.x0).toFixed(2)}, 4.5); if (n.y > .5) ink = textureLod(letters, vec2(uv.x, uv.y), log2(max(t * half_ / ${H / 2}. * ${PLATE.dpi}., 1.))).r;
         float marks = noise(vec2(at.x * 260., at.y * 5.)) - .5 + .7 * (noise(vec2(at.x * 90., at.y * 2.)) - .5); if (n.y > .5) n = normalize(n + vec3(marks * .10 + c1 * .045, 0, c2 * .022)); else n = normalize(n + .06 * vec3(c1, c2, c3));
         tint = vec3(.60, .61, .62) * (.92 + .1 * noise(at * 3.)); dull = .22; wide = tint;
       } else if (id == PINS) { tint = mix(vec3(.42, .42, .43), vec3(.88, .88, .87), smoothstep(${PIN} - .034, ${PIN} - .01, at.x)); n = normalize(n + .05 * vec3(c1, c2, c3)); dull = .25; wide = tint;
@@ -347,14 +347,14 @@ const free = (i, side) => { const [p, q] = box(JOBS[i], side); return p > -2.98 
   gl.bindFramebuffer(gl.FRAMEBUFFER, copy); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sides[1], 0);
   const glow = board(3, W / 4, H / 4, true), into = (b) => { gl.bindFramebuffer(gl.FRAMEBUFFER, b?.f ?? null); gl.viewport(0, 0, b?.w ?? W, b?.h ?? H); };
   gl.bindVertexArray(gl.createVertexArray()); gl.disable(gl.DITHER);
-  const words = document.createElement("canvas"); words.width = W; words.height = H; const ink = words.getContext("2d"); texture(4, () => { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, words); smooth(gl.LINEAR); });
+  const words = document.createElement("canvas"); words.width = 1920; words.height = 1080; const ink = words.getContext("2d"); texture(4, () => { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, words); smooth(gl.LINEAR); });
   const tracers = {}, tracer = (kind) => tracers[kind] ??= build(TRACE(kind === "sheet"));
-  const small = build(`${COMMON} uniform sampler2D from; out vec4 c; void main() { vec4 s = vec4(0); for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) s += texture(from, (gl_FragCoord.xy + vec2(x, y) * .5 - .25) / vec2(480, 270)); c = vec4(max(s.rgb / s.a, 0.), 1); }`);
+  const small = build(`${COMMON} uniform sampler2D from; out vec4 c; void main() { vec4 s = vec4(0); for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) s += texture(from, (gl_FragCoord.xy + vec2(x, y) * .5 - .25) / vec2(${W / 4}, ${H / 4})); c = vec4(max(s.rgb / s.a, 0.), 1); }`);
   const develop = build(`${COMMON} uniform sampler2D from, glow, words; uniform float seed, light; out vec4 c;
     float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
     void main() {
-      vec2 at = gl_FragCoord.xy / vec2(1920, 1080); vec4 s = texelFetch(from, ivec2(gl_FragCoord.xy), 0); vec3 v = s.rgb / s.a;
+      vec2 at = gl_FragCoord.xy / vec2(${W}, ${H}); vec4 s = texelFetch(from, ivec2(gl_FragCoord.xy), 0); vec3 v = s.rgb / s.a;
       vec3 g = textureLod(glow, at, 1.5).rgb * .4 + textureLod(glow, at, 3.).rgb * .35 + textureLod(glow, at, 4.6).rgb * .25; v = mix(v, g, vec3(.075, .06, .055));
       v *= light * (1. - .22 * dot(at - .5, at - .5) * 2.);
       v = v * (v * 1.12 + .035) / (v * (v * .98 + .62) + .13); v = clamp(v, 0., 1.);
@@ -414,7 +414,7 @@ const free = (i, side) => { const [p, q] = box(JOBS[i], side); return p > -2.98 
     [CUT[4], 99, 90, 128, [["Monday, by itself.", 72]], DARK],
   ];
   function say(t) {
-    ink.clearRect(0, 0, W, H); const on = SAYS.filter(([a, b]) => t >= a && t < b);
+    ink.clearRect(0, 0, 1920, 1080); const on = SAYS.filter(([a, b]) => t >= a && t < b);
     if (on.length) stage.says(on.flatMap((s) => s[4].map((r) => r[0])).join(" "), () => { for (const [, , x, y, rows, colour] of on) { let at = y; for (const [text, size] of rows) { ink.font = `${size}px ${FACE}`; ink.fillStyle = colour; if (at > y) at += size * .35; ink.fillText(text, x, at); at += size * .85; } } });
   }
 

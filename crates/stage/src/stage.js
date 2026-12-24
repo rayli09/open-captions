@@ -1,7 +1,8 @@
 // The stage's side of the page. Loaded before anything the page brings.
 (() => {
   if (location.pathname === "/__film") return;
-  const clip = __CLIP__;
+  // kinora says no scale: it draws everything whole.
+  const clip = { scale: 1, ...__CLIP__ };
   const AHEAD = 8;
   const callbacks = [];
   const animations = new Set();
@@ -283,12 +284,49 @@
     return [m.a, m.b, m.c, m.d, m.e, m.f];
   }
 
+  // In a draft our canvases have fewer points, but the page goes on as if they were whole: it
+  // reads the size it gave them, and what it draws from them comes out as large as ever.
+  // Only what is a picture shrinks, on the page or as large as the film: other canvases hold
+  // stuff that the page may read point by point.
+  const small = new Map();
+  function shrink(canvas) {
+    if (clip.scale === 1 || small.has(canvas)) return;
+    if (!canvas.isConnected && (canvas.width !== clip.width || canvas.height !== clip.height)) return;
+    const full = { width: canvas.width, height: canvas.height };
+    small.set(canvas, full);
+    for (const side of ["width", "height"]) {
+      const { set } = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(canvas), side);
+      const change = (size) => { full[side] = size; set.call(canvas, Math.ceil(size * clip.scale)); };
+      change(full[side]);
+      Object.defineProperty(canvas, side, { get: () => full[side], set: change });
+    }
+    if (canvas.style) {
+      const style = document.createElement("style"), n = canvas.dataset.whole = small.size;
+      style.textContent = `:where(canvas[data-whole="${n}"]) { width: ${full.width}px }`;
+      document.head.prepend(style);
+    }
+  }
+  if (clip.scale !== 1) for (const { prototype } of [CanvasRenderingContext2D, OffscreenCanvasRenderingContext2D]) {
+    const { drawImage } = prototype;
+    prototype.drawImage = function (from, ...places) {
+      const full = small.get(from);
+      if (full && places.length === 2) places.push(full.width, full.height);
+      if (full && places.length === 8) places.splice(0, 4, ...places.slice(0, 4).map((n) => n * clip.scale));
+      return drawImage.call(this, from, ...places);
+    };
+  }
+
   function card(canvas) {
+    shrink(canvas);
     // One triangle over everything has no edges to smooth, and that would take four times the memory.
     const gl = canvas.getContext("webgl2", { preserveDrawingBuffer: true, antialias: false });
     if (!gl) throw new Error("no WebGL 2 here: does this canvas already have another context?");
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    if (small.has(canvas) && !Object.hasOwn(gl, "readPixels")) gl.readPixels = (x, y, ...rest) => {
+      const at = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) ? 1 : clip.scale;
+      return Object.getPrototypeOf(gl).readPixels.call(gl, Math.floor(x * at), Math.floor(y * at), ...rest);
+    };
     return gl;
   }
 
@@ -364,7 +402,7 @@ ${tail}`);
         if (uniforms[name]) uniforms[name](value);
         else if (!new RegExp(`\\b${name}\\b`).test(head + code)) throw new Error(`shader: no uniform "${name}"`);
       }
-      gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+      gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       draw();
     };
   }
@@ -393,8 +431,14 @@ ${tail}`);
     };
   }
 
+  // The page's code hears where a point lies in whole pixels, whatever is drawn.
+  const POINT = `
+      #define stage_point vec4(gl_FragCoord.xy / ${clip.scale.toFixed(2)}, gl_FragCoord.zw)`;
+  const placed = (canvas, code) => small.has(canvas) ? code.replace(/\bgl_FragCoord\b/g, "stage_point") : code;
+
   function shader(canvas, code) {
-    return program(card(canvas), { writes: ["colour"], code });
+    const gl = card(canvas);
+    return program(gl, { writes: ["colour"], head: POINT, code: placed(canvas, code) });
   }
 
   // Few rays leave speckles. What falls on a surface is averaged with its neighbours, and
@@ -402,7 +446,8 @@ ${tail}`);
   // et al., Spatiotemporal Variance-Guided Filtering, 2017, but within one frame, since any
   // Chrome may start at any frame.
   function rays(canvas, code, { few = 4, many = 16 } = {}) {
-    const gl = card(canvas), { width, height } = canvas;
+    const gl = card(canvas), { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
+    code = placed(canvas, code);
     if (!gl.getExtension("EXT_color_buffer_float")) throw new Error("rays: this graphics card keeps no fractions");
     const plane = () => {
       const texture = gl.createTexture();
@@ -421,7 +466,7 @@ ${tail}`);
     const [a, b] = [0, 0].map(() => [plane(), plane(), plane()]), where = plane();
     const first = target([...a, where]), turns = [target(a), target(b)];
 
-    const head = `
+    const head = `${POINT}
       vec3 light, paint, glow, facing; float far, hint; int stage_ray;
       uniform int stage_frame; uint stage_state;
       float chance() {
@@ -498,7 +543,7 @@ ${tail}`);
       }` });
 
     return (values = {}) => {
-      if (canvas.width !== width || canvas.height !== height) throw new Error("rays: the canvas changed its size");
+      if (gl.drawingBufferWidth !== width || gl.drawingBufferHeight !== height) throw new Error("rays: the canvas changed its size");
       gl.bindFramebuffer(gl.FRAMEBUFFER, first.frame);
       trace({ ...values, stage_frame: shown });
       let [from, to] = turns;

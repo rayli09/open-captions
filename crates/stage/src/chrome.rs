@@ -119,7 +119,7 @@ fn playwright() -> Option<PathBuf> {
 
 impl Chrome {
     /// For a stage: pages see its server and nothing else.
-    pub fn open(width: u32, height: u32, serve: Serve, take: Take) -> Result<Self, String> {
+    pub fn open((width, height): (u32, u32), scale: f64, serve: Serve, take: Take) -> Result<Self, String> {
         let server = Server::taking(serve, take, once::MOST)?;
         let flags = [
             format!("--window-size={width},{height}"),
@@ -139,7 +139,7 @@ impl Chrome {
         chrome.call("Network.setExtraHTTPHeaders", json!({"headers": key}))?;
         chrome.call(
             "Emulation.setDeviceMetricsOverride",
-            json!({"width": width, "height": height, "deviceScaleFactor": 1, "mobile": false}),
+            json!({"width": width, "height": height, "deviceScaleFactor": scale, "mobile": false}),
         )?;
         Ok(chrome)
     }
@@ -608,7 +608,7 @@ mod tests {
 
     #[test]
     fn a_reset_card_is_a_lost_page() {
-        let mut chrome = Chrome::open(64, 64, Box::new(|_| None), Box::new(|_, _| Err(String::new()))).unwrap();
+        let mut chrome = Chrome::open((64, 64), 1.0, Box::new(|_| None), Box::new(|_, _| Err(String::new()))).unwrap();
         chrome.answers = false;
         assert_eq!(chrome.lost(), None);
         chrome.forget_resets();
