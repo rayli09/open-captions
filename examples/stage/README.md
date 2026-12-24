@@ -160,6 +160,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [you-slept-through-it](you-slept-through-it.html) | A launch film for an on-call agent: a bedside table at night, a phone on its stand, a glass of water, spectacles and the edge of a quilt that breathes; "If the site breaks tonight, Eiderdown gets up. You don't."; from 02:14 to 02:26 the phone says that the checkout is down, why, that it is mended, and that somebody has bought an umbrella, and each message throws a net of light through the water in its own colour; the snoring stops once; then the sun comes through the same glass, and you slept through the alarm too; glass, water and light are traced; needs no footage; the page makes its own sound |
 | [tuned-to-lena](tuned-to-lena.html) | A launch film for a radio that gets only the family: on the lit glass stand Lena, Tom, the twins, Aunt Bea and the dentist, set out by their kilometres from Grandma's armchair; she turns the knob through hiss and whistles ("I lost the tooth. It's in the soup."), and late in the evening, where no name stands, somebody breathes, and the name comes up: Ida, 3 days; the words are light behind the speaker cloth, smeared and doubled until she is on the station; the page makes its own sound, without a voice; needs no footage; no film made of this version, sound measured only in an older draft |
 | [drew-this](drew-this.html) | A trailer for a whole reel of finished work: title cards that look like a page nobody has styled, "A web page drew this.", and each click on the blue link is a cut to the next shot, faster and faster; needs the videos of thirteen of these pages, cut with `drew-this.cut.json` |
+| [pictures-that-rhyme](pictures-that-rhyme.html) | A launch loop for a search that finds pictures by their shape: three small windows on a nearly white page, twelve pictures that have nothing to do with each other (yellow paint, the sea, a fern in blueprint, a petal, an engraved section of the ground, the moon, an X-ray of a fish, a cloud in newsprint, a record, sand, ice, a stamp), changed together twice a second; a fine line is drawn through all three, and every picture has its own edge there; the pictures go, "Lookalike" stands on the line, "finds pictures that rhyme" under it, the line runs out and the film begins again; the page makes its own sound; needs no footage and a graphics card |
 
 ## Tricks to lift out
 
@@ -395,6 +396,8 @@ Small pieces that work in any design.
 - Tuning a radio: a whistle for each station that sinks to nothing as one reaches it and rises on the other
   side, over hiss and crackle, all sampled from the pointer: `tuned-to-lena`, `stage.score`, `curve` and
   `world_`.
+- Unrest in three small places on a ground that never changes: twelve hard cuts in four seconds without one
+  flash of the whole frame: `pictures-that-rhyme`, `CUTS`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -654,6 +657,8 @@ Small pieces that work in any design.
 - Words that are only as legible as the reception: one number, how far the pointer is from the station, doubles,
   smears, tears and cuts any picture of words, while hiss, whistle and tuning eye follow from the same place of
   the pointer: `tuned-to-lena`, `tuned` and `heard`.
+- A name on the line and a smaller one under it, every letter turned to the curve: `pictures-that-rhyme`,
+  `curved`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -1176,6 +1181,16 @@ Small pieces that work in any design.
 - The lit dial of an old radio: print, pointer and painted board one behind another, met by one straight ray,
   with shadows from the bulbs and a glass that is brighter at its edge: `tuned-to-lena`, `glass`, `dialled` and
   `lamps`.
+- Twelve stuffs that look scanned or photographed at 356 pixels, each with its edge on one curve:
+  `pictures-that-rhyme`, `STUFF`. Lift one alone: a cloud in halftone over a flat second ink, an X-ray of a fish
+  on its spine, a cyanotype fern, a petal, grooves of a record, an engraved stamp with its postmark, ice lit
+  from behind, the moon seen along the ground.
+- A camera for each picture: its own blur above and below the line, its own film. One lamp and one grain for all
+  is what gives a set of drawn pictures away: `pictures-that-rhyme`, `lens`.
+- One shader for all of them, each picture taken once and kept, so the film costs next to nothing after the
+  first frame: `pictures-that-rhyme`, `picture`.
+- Edges cut by hand and a pen on dry paper: half a pixel of straying is enough to take the machine out of a flat
+  page: `pictures-that-rhyme`, `SHAPES` and `hairline`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
