@@ -155,6 +155,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [how-hard-to-hold](how-hard-to-hold.html) | A launch film for a skin for robot hands: a white hand takes a brick, an egg, a raspberry and a soap bubble at the same spot of a green set, and the force beside them falls from 25 N to 0.001 N; the bubble goes, 0 N, and a pink and yellow moth sits down on the open finger by itself, still 0 N; every force is worked out from weight and friction, the bubble's from the true shape of its film, and the page stops if a figure is not what the sums give; the page makes its own sound; needs no footage |
 | [everything-but-the-bird](everything-but-the-bird.html) | A launch film for headphones with a dial for the street: the street lies there as a green carpet in which every thread is as long as its place is loud, the drill a forest of needles, the tram a cliff with windows, the neighbour's opinion a volcano; the dial clicks, and one source after the other sinks into the pile with its name and its decibels, the neighbour comes up once more, and then only a robin stands there, 44, which was behind the tram the whole time; its song runs through the wool in rings, a second one answers from far off; "Bird not included."; needs no footage; the page makes its own sound |
 | [nobody-came](nobody-came.html) | A launch film for a calendar that cancels meetings nobody comes to: six note-taking machines, a pen, a felt speaker, a white bell, a telephone, a tape recorder and a microphone on a mug, hold the Tuesday sync at a red lacquer table, take notes, are on mute and send round a summary of the summaries, until the smallest asks "Is anybody here?"; six times "No.", and six people get 45 minutes back, every Tuesday; the lamps go out because nothing moved, and through the window are six mugs on a mossy wall in the sun, a football, and the shadows of people one never sees, one of whom jumps; an example of captions for several speakers; needs no footage; the page makes its own sound |
+| [somebody-should](somebody-should.html) | A launch film for a thing with which people who cannot program make a small app: the name is written by its own rolling o, through which one goes in; eight questions a word at a time over things from very near, whose last word drips, runs over, hops, ripens or is forgotten; a planet that is a pea on the kitchen floor; two dozen round things with the name of the tool somebody made for each; "Somebody should fix that." until somebody did; every picture drawn from heights with one light; the page makes its own sound; needs no footage; no film made yet, sound not measured |
 
 ## Tricks to lift out
 
@@ -381,6 +382,10 @@ Small pieces that work in any design.
   far away: `everything-but-the-bird`, `SONG`, `sung` and the end of `land`.
 - One row for each line of a play, who, when, words in syllables, melody, gives the caption, the jump of the
   light and the note at the same moment: `nobody-came`, `SAYS`, `level` and `speak`.
+- Questions as a table of words, pictures and frames on a grid of nines, in which a word and a picture never
+  change together: `somebody-should`, `ASKED` and `plan`.
+- A way in through a letter, with edges that bend and blur, and the first word already standing there:
+  `somebody-should`, `ring` and the paper in `FILM`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -627,6 +632,13 @@ Small pieces that work in any design.
 - Words that glide with a slow camera: Chrome sets level type on whole pixels from top to bottom, whatever
   number one gives; a turn of a thousandth, less than a pixel of slant, sets it between them: `nobody-came`,
   `drift`.
+- Last words that do what they mean: `somebody-should`, `drips`, `runsOver` (along the same line as the milk),
+  `passed`, `twoHalves`, `madeOut`, `ripens`, `forgotten`, `tornPast`.
+- One word turning into another, or getting fat, by distance to its edge: `somebody-should`, `field` and
+  `poured`.
+- A name whose own letter is the pen, each letter being two small things before it is a letter:
+  `somebody-should`, `named`, `FIRST` and `ICONS`.
+- An o pulled open into brackets round a line: `somebody-should`, `brackets` and `label`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -1124,6 +1136,12 @@ Small pieces that work in any design.
 - Trees with light in them from flat cards: each spray knows from the start how much of the crown the sun has to
   cross to reach it, and shines through from behind; no shadow map is needed for the far ones: `nobody-came`,
   `crown` and `leaf`.
+- Things as from a macro lens without following a ray: a function says how high a point stands and what it is
+  made of, and slope, shadow, hollows, mirrored window and blur by height come from that, the same for all:
+  `somebody-should`, `picture`, `LAMP` and `LENS`; three dozen subjects to copy in `PICTURES`.
+- Bubbles with a thin skin and a window in each: `somebody-should`, `bubbles`.
+- One tone curve, one grain, one glow over pictures, paper and words, so that drawings of all kinds look like
+  one roll of film: `somebody-should`, `FILM`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
