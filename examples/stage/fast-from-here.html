@@ -101,10 +101,10 @@
 
   const SIGNS = [["Engineering wants", "the AI model that is"], ["Finance wants", "the AI model that is"]], PER = 256;
   const signs = new OffscreenCanvas(8 * PER, 4 * PER), brush = signs.getContext("2d");
-  // Both are always on the walls; `seen` says when one can read them.
+  // Both are always on the walls; `seen` says when one can read them. From above only a torn white line is left of them, so there they are away.
   function paint(t) {
     const seen = [t < GO + 1.2 || t > LAMPS[0] && t < ABOVE, t > THERE - 1 && t < BACK + 1.2 || t > LAMPS[1] && t < ABOVE]; brush.fillStyle = "#000"; brush.fillRect(0, 0, 8 * PER, 4 * PER); brush.fillStyle = "#fff"; brush.font = `500 ${.5 * PER}px Futura`;
-    SIGNS.forEach((rows, n) => rows.forEach((row, i) => { const draw = () => brush.fillText(row, 0, (n * 2 + .62 + i * .62) * PER); if (seen[n]) stage.says(row, draw); else draw(); }));
+    if (t < ABOVE) SIGNS.forEach((rows, n) => rows.forEach((row, i) => { const draw = () => brush.fillText(row, 0, (n * 2 + .62 + i * .62) * PER); if (seen[n]) stage.says(row, draw); else draw(); }));
   }
   const slide = new OffscreenCanvas(1920, 1080), pane = slide.getContext("2d");
   function show(rows) { pane.fillStyle = "#000"; pane.fillRect(0, 0, 1920, 1080); pane.fillStyle = "#fff"; for (const [text, x, y, size, side = "left"] of rows) { pane.font = `500 ${size}px Futura`; pane.textAlign = side; stage.says(text, () => pane.fillText(text, x, y)); } }
@@ -232,7 +232,7 @@
   function lens(c) { const a = c.turn * rad, e = c.climb * rad, back = [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)], ahead = back.map((x) => -x), right = [Math.cos(a), 0, -Math.sin(a)], up = cross(right, ahead); return { eye: back.map((x, i) => c.to[i] + x * c.off), right, up, ahead, tan: c.see / 2 / c.off }; }
 
   // Each group stands in one field of the paving.
-  const LEGAL = [["Legal has seen it from above", 1104, 585, 58], ["and asks what it is.", 1104, 660, 58]], REPLY = [["Elsewhere sent that", 1104, 765, 58], ["to a small model.", 1104, 828, 58], ["0.3 s, $0.0001", 1104, 891, 58]];
+  const LEGAL = [["Legal has seen it from above", 1104, 597, 58], ["and asks what it is.", 1104, 660, 58]], REPLY = [["Elsewhere sent that", 1104, 765, 58], ["to a small model.", 1104, 828, 58], ["0.3 s, $0.0001", 1104, 891, 58]];
   const SLIDE = [
     [["Elsewhere", 120, 860, 92], ["sends each question to the cheapest", 120, 940, 56], ["model that is fast enough.", 120, 1010, 56]],
     [["For example", 120, 880, 44], ["“Translate this menu.”", 120, 950, 48], ["small model", 960, 950, 48], ["0.4 s", 1478, 950, 48, "right"], ["$0.0002", 1580, 950, 48], ["“Find the hole in this proof.”", 120, 1016, 48], ["large model", 960, 1016, 48], ["38 s", 1478, 1016, 48, "right"], ["$0.31", 1580, 1016, 48]],
