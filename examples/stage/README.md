@@ -154,6 +154,7 @@ the clip it was made for. The footage is not in this repository; a page that
 | [kept-like-flowers](kept-like-flowers.html) | A launch film, upright, for a tool that keeps what one finds on the web, as a herbarium: a recipe grows a flower with a step on every petal, is picked with its links as roots, pressed, strapped down and labelled "Looking for: a dentist"; a sentence is a long grass, a chair too dear has gone to seed, a map is a leaf; years later a poppy of four sunsets falls out of the album onto a page that says "Not found."; the plants are painted once and lit in one pass; the page makes its own sound; needs no footage |
 | [how-hard-to-hold](how-hard-to-hold.html) | A launch film for a skin for robot hands: a white hand takes a brick, an egg, a raspberry and a soap bubble at the same spot of a green set, and the force beside them falls from 25 N to 0.001 N; the bubble goes, 0 N, and a pink and yellow moth sits down on the open finger by itself, still 0 N; every force is worked out from weight and friction, the bubble's from the true shape of its film, and the page stops if a figure is not what the sums give; the page makes its own sound; needs no footage |
 | [everything-but-the-bird](everything-but-the-bird.html) | A launch film for headphones with a dial for the street: the street lies there as a green carpet in which every thread is as long as its place is loud, the drill a forest of needles, the tram a cliff with windows, the neighbour's opinion a volcano; the dial clicks, and one source after the other sinks into the pile with its name and its decibels, the neighbour comes up once more, and then only a robin stands there, 44, which was behind the tram the whole time; its song runs through the wool in rings, a second one answers from far off; "Bird not included."; needs no footage; the page makes its own sound |
+| [nobody-came](nobody-came.html) | A launch film for a calendar that cancels meetings nobody comes to: six note-taking machines, a pen, a felt speaker, a white bell, a telephone, a tape recorder and a microphone on a mug, hold the Tuesday sync at a red lacquer table, take notes, are on mute and send round a summary of the summaries, until the smallest asks "Is anybody here?"; six times "No.", and six people get 45 minutes back, every Tuesday; the lamps go out because nothing moved, and through the window are six mugs on a mossy wall in the sun, a football, and the shadows of people one never sees, one of whom jumps; an example of captions for several speakers; needs no footage; the page makes its own sound |
 
 ## Tricks to lift out
 
@@ -378,6 +379,8 @@ Small pieces that work in any design.
   `everything-but-the-bird`, `SOURCES`, `level`, `label`, and `street` in `stage.score`.
 - A song that travels: the list of notes one hears runs outwards over the ground as rings, each as late as it is
   far away: `everything-but-the-bird`, `SONG`, `sung` and the end of `land`.
+- One row for each line of a play, who, when, words in syllables, melody, gives the caption, the jump of the
+  light and the note at the same moment: `nobody-came`, `SAYS`, `level` and `speak`.
 
 **Camera**
 - One camera over words at real depths. Say where a word is on screen when heard
@@ -617,6 +620,13 @@ Small pieces that work in any design.
 - A word inside a thing and not on it: petals and leaves are drawn in their own terms, along and across, so
   words, pictures and creases bend with them, and a stalk writes a whole sentence before it comes into ear:
   `kept-like-flowers`, `petal`, `words`, `grass`.
+- Six speakers nobody can mix up: each has a colour that is its light and its words, its own cut of one
+  typeface, its own instrument, and a pole that stands on it and holds its words like a flag, found through the
+  camera in every shot: `nobody-came`, `CROWD`, `SAYS`, `poleOf` and `say`; on mute there are bars for words and
+  no voice.
+- Words that glide with a slow camera: Chrome sets level type on whole pixels from top to bottom, whatever
+  number one gives; a turn of a thousandth, less than a pixel of slant, sets it between them: `nobody-came`,
+  `drift`.
 
 **Footage**
 - Lay moments of a still camera over each other to see behind people, and hatch what none of
@@ -1105,6 +1115,15 @@ Small pieces that work in any design.
 - A small bird in one formula: egg shapes that melt into each other, plumage by place, a throat and a beak that
   open with each note, and a head that does not turn but has turned: `everything-but-the-bird`, `robinAt`,
   `feathers` and `glance`.
+- A lacquered table that is a true mirror with thin focus: the room is drawn once more upside down before each
+  of the 64 pictures of a frame, and the captions are in it, as panes in the air as far off as the speaker:
+  `nobody-came`, `picture` and `sign`.
+- People who are only shadows: nobody is drawn, each is a flat figure between the sun and the place, asked for
+  each point of stone, cloth and cup, so one figure lies on all of them and jumps on all of them at once; it
+  takes most of the sky's light too, or it stays too pale on mottled stone: `nobody-came`, `folk`.
+- Trees with light in them from flat cards: each spray knows from the start how much of the crown the sun has to
+  cross to reach it, and shines through from behind; no shadow map is needed for the far ones: `nobody-came`,
+  `crown` and `leaf`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
