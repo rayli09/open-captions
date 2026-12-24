@@ -47,20 +47,20 @@
   // A garden snail does about a millimetre a second. So a bar of 40 cm takes 400 s, one per cent of it is 4 mm and 4 s, and the figure hops
   // on when a feeler touches it: at 2.6, 6.6, 10.6 and 14.6 s. At 10.6 s it is 62 %; 152 s are left, so the clock says 14:09:28 and the page is ready at 14:12.
   const SPEED = .1, BAR = 40, HOP = 2.6;                             // cm a second, cm, s
-  const SHELL = 3.7, NEAR = 5.1, BELOW = 7.6, TOUCH = 9.5, VISIT = 12.2, OTHER = 15.6, DONE = 17.0, NAME = 18.6, ARRIVE = 21.8, THERE = 23.0, ZIP = .2;
+  const SHELL = 3.7, NEAR = 5.1, BELOW = 7.6, TOUCH = 9.7, VISIT = 12.2, OTHER = 15.9, DONE = 17.0, NAME = 18.6, ARRIVE = 21.8, THERE = 23.0, ZIP = .2;
   const reached = (t) => t < ARRIVE ? 24 + SPEED * (t - HOP) : BAR + SPEED * (min(t, THERE + .4) - THERE);   // cm of the bar done
   const place = (t) => reached(t) - 2.9, percent = (t) => t < ARRIVE ? floor(reached(t) / BAR * 100 + 1e-6) : 100;
   const since = (t) => t < ARRIVE ? ((t - HOP + 2) % 4 + 4) % 4 - 2 : t - THERE;      // s before or after the nearest touch
   const SAYS = [
     { at: -1, till: SHELL, x: 122, y: 874, size: 46, rows: ["Forthwith, a faster web host, presents"] },   // there from the first frame: who speaks, and what they sell
     { at: .9, till: SHELL, x: 120, y: 956, rows: ["The average page."] },
-    { at: 2.0, till: SHELL, x: 120, y: 1030, rows: ["In its natural habitat."] },
+    { at: 1.7, till: SHELL, x: 120, y: 1030, rows: ["In its natural habitat."] },
     { at: NEAR + .15, till: BELOW, x: 120, y: 180, rows: ["This page: 40 cm."] },
     { at: NEAR + .95, till: BELOW, x: 120, y: 258, rows: ["Ready at 14:12."] },
-    { at: BELOW + .15, till: TOUCH, x: 120, y: 122, rows: ["It is doing all it can."] },
+    { at: BELOW, till: TOUCH, x: 120, y: 122, rows: ["It is doing all it can."] },
     { at: VISIT + .9, till: OTHER, x: 120, y: 180, rows: ["A visitor."] },
     { at: VISIT + 2.3, till: OTHER, x: 120, y: 258, rows: ["They never stay long."] },
-    { at: OTHER + .3, till: NAME, x: 120, y: 980, rows: ["The same page, on Forthwith."] },
+    { at: OTHER + .15, till: NAME, x: 120, y: 980, rows: ["The same page, on Forthwith."] },
     { at: NAME + .4, till: ARRIVE, x: 116, y: 210, size: 132, rows: ["Forthwith"] },
     { at: NAME + .9, till: ARRIVE, x: 120, y: 300, size: 54, rows: ["Web hosting. 40 cm in 0.2 s."] },
     { at: THERE + .5, till: 99, x: 1330, y: 180, rows: ["14:12.", "As promised."] },
@@ -236,7 +236,7 @@
     return () => { gl.bindVertexArray(a); gl.drawElements(gl.TRIANGLES, T.length, gl.UNSIGNED_INT, 0); };
   }
 
-  // Skin: a block of cells that repeats, kept as slopes, so that they stay smooth however near one goes. 48 cells to the block.
+  // Skin: a block of cells that repeats, kept as slopes, so that they stay smooth however near one goes. 8 cells to a side, 80 steps.
   function cells(unit_) {
     const n = 80, C = 8, s = [], r = (() => { let a = 7; return () => (a = a * 16807 % 2147483647) / 2147483647; })();
     for (let i = 0; i < C ** 3; i++) s.push([r(), r(), r()]);
@@ -525,12 +525,12 @@
   const LEDGE = .84;                                                                     // how far in front of what is done the figure stands, in cm
   // How the animal holds itself: breath, neck, and the four feelers. Before each touch the near one is let down to the figure, meets it, and is drawn in.
   function pose(t) {
-    const w = (f, p) => sin(t * f + p), d = since(t), want = d < 0 ? soft(1 + d / 1.3) : exp(-d / .9), shy = d < 0 ? 0 : (1 - exp(-d / .06)) * exp(-((max(d - .25, 0) / .6) ** 2)), turn = t > DONE && t < ARRIVE ? soft((t - DONE - 1.0) / 2.2) : t > THERE ? .75 * soft((t - THERE - 1.0) / 1.7) : 0, calm = t > DONE && t < ARRIVE ? 0 : 1;
+    const w = (f, p) => sin(t * f + p), d = since(t), want = d < 0 ? soft(1 + d / 1.3) : exp(-d / .9) * (1 - step(1.2, 2, d)), shy = d < 0 ? 0 : (1 - exp(-d / .06)) * exp(-((max(d - .25, 0) / .6) ** 2)), turn = t > DONE && t < ARRIVE ? soft((t - DONE - 1.0) / 2.2) : t > THERE ? .75 * soft((t - THERE - 1.0) / 1.7) : 0, calm = t > DONE && t < ARRIVE ? 0 : 1;
     const p = { neck: [.10 * w(.5, .4) * (1 - want * calm) + turn * .95, .06 * w(.7, 1) + .12 * turn, .08 * w(.9, 0), .06 * w(.9, 1.4)], keep: [1 - .02 * (1 + w(1.1, 0)), 1 - .05 * (1 + w(.9, 2)) - .12 * shy, .92 + .08 * w(2.3, 0), .92 + .08 * w(2, 1)],
       veer: [[.05 * w(.8, 1), .06 * w(.6, 0) + .10 * want * calm, -.30 + .05 * w(.7, 0) - .62 * want * calm], [.1 * w(.7, 2), .1 * w(.9, 1), .06 + .1 * w(.6, 3)], [0, .3 * w(1.7, 0), .2 * w(2.1, 1)], [0, .3 * w(1.9, 2), .2 * w(1.6, 0)]] };
-    if (want * calm > .01) {                                                                 // just long enough to reach it
-      const x = (t < ARRIVE ? 60 + Math.round((t - d - HOP) / 4) - (d < 0 ? 0 : 0) : 100) / 100 * BAR; let lo = .5, hi = 1.35; const goal = (t < ARRIVE ? x - .4 : x) + LEDGE + EDGE - place(t - d);
-      for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; p.keep[0] = m; tip(p, 0, .07)[0] < goal ? lo = m : hi = m; } p.keep[0] = mix(1, lo, want) - .40 * shy * lo;
+    if (want * calm > 0) {                                                                 // just long enough to reach it
+      const x = (t < ARRIVE ? 60 + Math.round((t - d - HOP) / 4) : 100) / 100 * BAR; let lo = .5, hi = 1.35; const rest = p.keep[0]; const goal = (t < ARRIVE ? x - .4 : x) + LEDGE + EDGE - place(t - d);
+      for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; p.keep[0] = m; tip(p, 0, .07)[0] < goal ? lo = m : hi = m; } p.keep[0] = mix(rest, lo, want) - .40 * shy * lo;
     }
     return p;
   }
