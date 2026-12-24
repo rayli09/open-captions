@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: series, reveal | Look: paper, real | Needs: nothing
+  One front page through one night, and the headline shrinks as the truth gets nearer. At six o'clock MOON
+  GONE fills the page. At eight it is stolen, at ten the baker denies it, at midnight it may only be late,
+  and in the morning the news is turnips. What happened stands below the fold, in the smallest type of all:
+  a correction. Meanwhile the picture on the same page has shown the moon coming out from behind a cloud all along.
+  Suits any story told by its versions: a rumour, a mistake put right, a product's changing promise, an estimate.
+  Why it works: size is the argument. Nobody has to say that a paper shouts first and whispers later, one
+  sees it, and at the end all five lie side by side.
+
+  Change first: `EDITIONS` (hours, headlines, small lines, how much of the picture's secret shows) and `SORRY`,
+  then `PAPER`, `STORIES` and `ADS`, which fill the columns by themselves. A headline is set to the width of the page,
+  so fewer letters are larger letters: write each one longer than the last. `AT` holds the times, on a beat of
+  half a second; `PILE` says where the papers come to lie, `VIEW` is the camera.
+
+  How it works. `plan` lays a page out once, as a list of letters, rules and pictures. `print` puts the list in ink;
+  `forme` puts the same list in metal, backwards and as heights, so type and paper always agree. One shader
+  sees both: it walks along each line of sight through the heights, bends the sheet along a line of 33 points
+  (`leaf` turns it over, `fold` folds it), and lays folded papers down as thin boxes. One lamp with true soft
+  shadows, a real lens, and at the end only the moon through a window. Each frame looks from five places in the lens, others
+  in each part of the exposure, so render it with motion blur: --shutter 180 --samples 12. Stills need that too, or they are grainy.
+
+  Sound, made by the page: lead knocks on lead at the moment each letter arrives, lower for a larger one; roller, paper, a
+  church bell and a walking bass, which stops when the lamp goes out.
+  Town, paper, people and news are invented. No footage. Fonts, all with macOS: Superclarendon,
+  Bodoni 72, Big Caslon, Times New Roman. 1920x1080, 24 a second. The clip gives only the length:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 1176 silent.mp4
+  After "Farewell, Etaoin Shrdlu" (David Loeb Weiss, 1978), the last night of hot metal at The New York
+  Times: the page of lead in its steel frame on the stone, blue and copper picture plates, a glint that slides over the
+  type (12:54 and 15:48). There a mould is made and curved plates print on a rotary press; here one
+  sheet is pressed straight onto the type. The story and the film are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #0b0c0d; }
+  #film { position: absolute; inset: 0; }
+</style>
+<body><canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

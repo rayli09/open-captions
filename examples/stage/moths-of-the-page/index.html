@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story, explainer | Told by: acting, reveal | Look: real, type | Needs: nothing
+  At night the punctuation gets up and flies out of the book, to the lamp. A field guide shows each kind, large:
+  the comma, the shy semicolon, the exclamation mark and its swarm, the full stop, which does not fly. In the
+  morning they come home, and one comma sits down in the wrong place: "no more soup" is now "no, more soup".
+  Suits a guide to small things people overlook, a glossary, a list of kinds, a joke that hangs on one sign.
+  Why it works: a moth with its wings shut over its back, seen from above, is only its body, and the body is the
+  mark. So a printed comma opens and is a moth, and closes and is a comma, with nothing swapped.
+
+  Change first: `PAGE` and `MORNING` (the same marks in both, one of them moved), then `PLATES`: name, Latin, note, numbered parts.
+  Each note uses its own mark. `AT` holds the times, `PLACES` where the words stand, `PLAY` what each moth does,
+  which should be what its mark does: the question mark leaves upward, the quotation marks copy each other.
+  A new kind is an entry in `KINDS`: two outlines, a head, fur, and `colour`, asked with how far from the root and how far back.
+
+  How it works. `wing` covers an outline with rows of scales from the edge inwards, like tiles, and every scale is the
+  mark itself; the first plate begins close enough to see it. `body` rounds the letter off by its distance from
+  the edge and grows fur along the slope. `sheet` bends both as thin sheets in WebGL, with one lamp.
+  `flight` takes places and times and works out heading and wingbeat from the speed. Render with
+  --shutter 180 --samples 12: the twelve pictures also look from twelve places in the lens, so moths near it go soft.
+
+  Sound, made by the page, a waltz in which each plate does as its mark: stops for breath, rises and is left there,
+  says its phrase twice from two sides, says one note three times, fainter.
+  Names, notes and people are invented. No footage. Font: Baskerville, with macOS. 1920x1080, 24 a second.
+  The clip gives only the length:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 1296 silent.mp4
+  After Ernst Haeckel, "Kunstformen der Natur" (1904), plate 58, Tineida: pale moths shining on black, laid out in
+  symmetry, every scale drawn. His are true species, engraved, in greys and ochre; these have the light and the
+  movement of a film, and faces.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #08080a; }
+  #film { position: absolute; inset: 0; }
+  #notes { position: absolute; inset: 0; font-family: Baskerville; color: #eadfc6; }
+  #notes > div { position: absolute; }
+  .name { font: 600 68px/1 Baskerville; letter-spacing: .01em; white-space: nowrap; }
+  .latin { font: italic 38px/1 Baskerville; color: #c2b492; white-space: nowrap; }
+  .note { font: 43px/1.28 Baskerville; width: 560px; }
+  .key { font: italic 35px/1.2 Baskerville; color: #d8ccae; white-space: nowrap; }
+  .no { font: 600 30px/1 Baskerville; transform: translate(-50%, -50%); }
+  .fig { font: 600 27px/1 Baskerville; letter-spacing: .14em; color: #c2b492; }
+  svg { position: absolute; inset: 0; } line { stroke: #d9cdb0; stroke-width: 1.5; }
+</style>
+<body><canvas id="film" width="1920" height="1080"></canvas><svg width="1920" height="1080"></svg><div id="notes"></div>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: explainer | Told by: change | Look: chart, drawn | Needs: nothing
+  A film about a film, taught like a lesson in complex analysis: the picture that holds itself
+  is cut, unrolled into tiles, tilted and rolled back up, and its sentence becomes one spiral
+  without an end. Suits an idea that feeds on itself, or any one step you want people to follow.
+  Why it works: nothing is faked with a cross-fade. One formula moves every point, so the eye can
+  follow a chair or a letter from the picture to the tiles and back.
+  Change first: `film`, the drawing. It must hold a small copy of itself: whatever lies in the
+  middle, 1/16 as wide, is left open and shows the whole drawing again. Then `LINES` and `AT`.
+  Craft: all moves are one shader. A place on screen becomes a place `z` on the plane of tiles,
+  through ln(1 + s w) / s, which is a logarithm at s = 1 and does nothing at s = 0. In between it
+  is the unrolling. `c` tilts the tiles until a corner lies straight above another one.
+  The drawing is made twice, the second time four times larger for its middle, so that ink lines
+  stay thin at every depth. Text is written as a pen would: outline first, then ink.
+  Fonts: KaTeX Main and KaTeX Math, in `assets`; Copperplate, Futura and Charter come with macOS. 1920x1080 at 60 a second, no shutter.
+  The clip only gives the length:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -t 36.2 plane.mp4
+  After "How (and why) to take a logarithm of an image" by 3Blue1Brown, which explains how
+  M. C. Escher bent his Print Gallery, and the paper on it by B. de Smit and H. Lenstra.
+-->
+<style>
+  @font-face { font-family: Main; src: url(assets/fonts/KaTeX_Main-Regular.woff2); }
+  @font-face { font-family: Maths; src: url(assets/fonts/KaTeX_Math-Italic.woff2); }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="plane" width="1920" height="1080"></canvas>
+<canvas id="chalk" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>

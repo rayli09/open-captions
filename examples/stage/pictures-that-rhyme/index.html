@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, loop | Told by: series, change | Look: real, drawn | Needs: nothing
+  Three small pictures at a time on a nearly white page: yellow paint, the sea, a fern printed in blue. They change
+  together twice a second, twelve in all, and have nothing to do with each other, until a thin line is drawn through
+  them and it turns out that every one has its own edge there. The pictures go, the line stays, a name stands on it
+  for three seconds, the line runs out, and the film is where it began, so it can go round for ever.
+  Lookalike is a made-up search that finds pictures by their shape.
+  Suits the launch of something small and quick, a title, a loop above a page. No speech, five words, and none before
+  4.7 s: until then the pictures and the line say it.
+  Why it works: all the unrest is in three small places on a ground that never changes, so it is lively and calm at
+  once; and the line answers the question what these pictures have in common at the moment one starts to ask it.
+  Change first: SETS and CUTS (the frame of each change, and which three), NAME and TELLS. To add a picture, add an
+  entry to STUFF: it is told how far along the line (s) and how deep under it (d) each point lies, and gives a colour
+  (base), a height (high) and how wet it is (gloss). Photographs cut to the line work as well: return them from picture().
+  A name on the line wants letters that do not hang below it: no g, j, p, q or y.
+  Craft: `pile` lays the stuff, `lamp` lights it from low down, `lens` shoots it, once for each picture. What makes them
+  look found: each is another kind of picture (enamel, a long exposure, a blueprint, a petal, an engraving, a view from
+  orbit, an X-ray, newsprint, a gramophone record, sand, ice, a stamp), each has a camera of its own, with its own softness
+  and film, only five have any relief under a lamp, and in every set one is nearly empty. `SHAPES` cuts the windows by
+  hand, half a pixel off here and there, `hairline` is a pen on rough paper, and `curved` turns every letter to the line.
+  Only the line moves; everything else comes and goes in one frame.
+  Sound (`stage.score`): the same three notes for every set, each time from another note, a bow under the pen, one chord for the name.
+  Fonts: Iowan Old Style, and Helvetica Neue in the postmark (both come with macOS). 1920x1080, 11 s at 30 a second. Needs no footage and a graphics card.
+    oc stage shot --size 1920x1080 --length 11
+  After Anthropic's film for Claude Haiku 5.5: the three windows, the arc, the pauses and the loop are learned from it.
+  The pictures, the outline of the windows, the name, the sound and the reason for the line are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #f9f8f5; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="page" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

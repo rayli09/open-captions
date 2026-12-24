@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: series | Look: drawn, type | Needs: nothing
+  Three times the same two words, and a fourth time not. "it's fine." is said lightly; then it is said again and the
+  brush comes down on "fine" so hard that it spits; then with nothing left in it, until the line is gone before the
+  word is. Then, small and wet and quite calm: "it's not." The words never tell; the pressure does.
+  Suits a line whose sound says something else than its words: an argument, an apology, an answer to "how are you".
+  Change first: `SAID`: the words, where they stand, when, and for each phrase `voice` (how hard the brush is pressed on
+  the way through it) and `dry` (how little ink is left). A new word needs its letters in `HAND`; each begins where the
+  one before it ends, so a phrase is one line and the brush is lifted only for dots, crosses and the apostrophe.
+  Take the pressure from a real voice if you have one: loudness from the recording, word by word, is `voice`.
+  How it is made: a phrase is a list of points, each with a time, a width and a direction (`STROKES`); the hairs follow
+  the hand a little late. The foot of the brush is pressed down along it, thousands of times, and every hair leaves its
+  own track (`foot`, `STAMPS`); the picture keeps how much ink there is and when it came (`inked`). So the paper knows
+  what is wet still: wet ink stands on it and shows the window, dry ink has crept into it (`paper`). The ink is drawn
+  twice, the whole sheet and, finely, what the camera looks at. The brush is 1,300 bent hairs (`hair`, `held`), and the
+  sound is one note to a phrase, as loud, bright and rough as the line is thick (`stage.score`).
+  White paper is hard on the eyes when something dark goes to and fro on it: hence the pale shadow, the calm camera and
+  the two cuts. Moves between the phrases came to five flashes a second.
+  Not true to life: a brush this size would need more ink than one dip, and nobody's hand is seen.
+  Layers: the page alone, no footage, no font: the hand is drawn here. 1920x1080, 24 a second. The clip only gives the
+  length; the page makes the sound. 16 passes a frame: no --shutter.
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 876 silent.mp4
+  After Mark Kidel's film "The Juilliard Experiment" (2016), https://en.wikipedia.org/wiki/The_Juilliard_Experiment :
+  the painter Fabienne Verdier is taught to breathe by the soprano Edith Wiens and draws while others sing. Hers are
+  huge brushes and lines without words; this is handwriting.
+-->
+
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

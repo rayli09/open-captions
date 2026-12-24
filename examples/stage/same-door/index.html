@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series, sides | Look: real | Needs: nothing
+  A launch film for Ajar, a small library of easing curves for interfaces, told by one door. "Eight ways to close a door." The same door, the same frame,
+  the same distance, the same 1.2 seconds, and each time we know who it was: linear, "Nobody closes a door like that"; easeOut, "Somebody who lives here";
+  easeIn, "Somebody who used to"; a spring with two soups; one with one more thing to say; a child on tiptoe; a sleeping baby. The last one stops a hand's
+  breadth before it is shut: "Somebody who knows you." And from the dark, where we have been all the time: "Bit more."
+  Suits motion libraries, anything with a handful of settings that only differ in feeling: voices, typefaces, haptics, filters, seasonings.
+  Why it works: nothing changes but the curve, so whatever we feel about the eight people must come from the curve. That is the claim, and one can check it.
+  The product is named and in use from the first frame. And the last curve is the only one that does not finish, which is what the library is called.
+  Change first: `ease` (the library itself: eight functions of p, nothing else in it), `SHOTS` (which curve, when, what is said; the times are plain seconds, so a longer shot moves all after it, `MORE` and `WIDER` too), `GLOW` and `ROOMS` (the light
+  and the life behind the door). For another thing than a door: `shutness` is the one number, 0 open and 1 shut; angle, light, shadow and sound all ask it.
+
+  Craft: the light on the floor writes the curve. Each row of the floor looks at the door once, when its own moment comes, and keeps what it saw (`floorLight`, `told`):
+  the row at the sill at the beginning, the row at our feet at the end. So the light lies there as the curve over time when the door has long been shut, and there is
+  no graph in the picture; twelve boards are twelve twelfths of the time. A row keeps the colour too, so the party leaves its lamps. In the last shot the
+  memory fades and only the real light stays. An overshoot falls on the other side of the line, since the door is then on our side of the frame.
+  Truth: every door turns by exactly the curve that is named, all in `D`, 1.2 s, but for easeInOut, which takes 3.6 s and says so. The page stops if a curve does not start at 0
+  and end at 1, or at .9 for `ajar`. One liberty: the edge of the light goes with the same number as the angle; a real beam would bend a straight line by some per cent.
+  A spring is never quite still: at 1.2 s it is put to rest, less than a hundredth from shut.
+  Everything is worked out point by point, with no rays thrown by chance: a wall, a floor and one box turned about its hinge (`shoot`), brass and coat as distances
+  (`brass`, `coat`), the lit floor as eight patches that shine back on wall and door (`bounce`). Gloss paint is a window mirrored in slopes of a tenth
+  of a millimetre (`leafHigh`, `seen`). The other rooms are flat paintings, out of focus (`ROOMS`); people are only shadows (`shadow`, `figure`).
+  Drawn in six strips, so that the graphics card is never held for long.
+  Sound (`stage.score`): the room behind goes through one filter that is driven by `shutness`, so it goes dull exactly as the light goes. Each closing has its own body: a motor, a latch, a
+  slam with what rattles after it, a swing door that passes its frame four times, six creaks, next to nothing for the baby. The house's tune comes back behind the last door.
+  What `check` says: every line has a contrast of about 7 or more, its weakest part over 5; at most two flashes in a second, as the swing door passes.
+  Fonts: Gill Sans, which comes with macOS. 1080x1080, 29 s at 30 a second. Needs no footage. Render with --shutter 180 --samples 5.
+    oc stage shot --size 1080x1080 --length 29
+  After a film for a motion library by dwhitedesign (2026), in which one body does everything the library can. The door, the light, the words and the sounds are this page's own.
+  Ajar is an invented product.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #0a1a17; }
+  canvas { position: absolute; inset: 0; width: 1080px; height: 1080px; }
+</style>
+<canvas id="film" width="1080" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

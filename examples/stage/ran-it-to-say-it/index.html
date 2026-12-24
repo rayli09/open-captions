@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: journey, reveal | Look: real, light | Needs: nothing
+  A launch film for Errand, a running app that does not exist. Half past ten at night, a wet street, somebody runs. "Errand. For runs with a point." "No route set."
+  He goes up a dead end and back, once all the way round the old town, up a street he has just come down, and the app has a dry
+  word for each. The camera rises the whole time, and from three kilometres up the run is handwriting: sory. The line grows as broad as a pen, the town goes darker, everything else leaves the screen: "Oh." Ines, who
+  lives there somewhere, answers: "Two r's." So he goes out again, puts a mark under the line as one corrects by hand, and runs the
+  other r above it. That makes 13.0 km. Then a second light sets out from the other side of town, straight to where he stands. "Both runs paused."
+  Suits a product that draws where one has been: runs, rides, walks, deliveries. It wants one short word, somebody it is for,
+  and a mistake in it that can be put right on foot.
+  Why it works: every strange turn is seen twice, first as nonsense and then as a stroke of a pen. The app is as slow to see it as we are.
+  The product says its name and its use in the first second, so the joke may take its time.
+  And a spelling mistake is what makes the apology good, because the second r is run by somebody who has already been read.
+  Change first: the times and `PACE`, `START` and `DOG`, all in one line at the top; `SAYS`, what the app remarks; `LEGS`, the word as streets
+  in letter heights, one of which is `X` metres across and `Y` up; `EXTRA`, the mark and the letter added after the answer; `WAY` (metres run at each second) and `VIEW` (where
+  the camera is). `INK` is the one colour that belongs to nobody else.
+
+  Craft: the town is built round the word and hides it. `plan` lays the letters down as avenues that go on past where the letter ends; then a
+  river, quays, a ring of trees, quarters that each have their own direction, lanes in the old town; then `town` sets out 65,000 houses, 25,000 lamps,
+  trees and parked cars. The s follows the river, the o is the ring, the r an avenue and a crescent, the y a fork; between those two the crescent is stretched, so that there is room for what is missing.
+  True: distance, pace and clock are worked out from the length of the line in metres (`minutes`), the two minutes with the dog and the wait
+  for an answer included, and "11 minutes ago" is the ring at that pace (`LOOP`).
+  One move from 15 m across to 2,800, without a cut (cars and trees get plainer models once they are small): `glide` goes through the places in `VIEW` and never overshoots.
+  Light: each lamp is poured once into a map of the ground (`survey`), and the smaller copies of that map light walls, trees, haze and cloud.
+  So a far lamp is its own average and cannot flicker; `sparks` never lets one get smaller than a pixel, only fainter. Close by a finer map
+  has the shadows of cars and leaves, and the runner's own is worked out from his fourteen limbs (`past`), one for each lamp.
+  Wet tar and water hold lamps upside down. The line lies on the ground and shows through where a house is in front of it, more so with height.
+  Each frame is twelve exposures at twelve moments and places on the lens (`shoot`): edges, motion and depth at once, so no --shutter is needed;
+  twice as many while the climb is fast. The line and the points are the app's and are drawn at one moment, always sharp.
+  The word: `whole` runs from 0 to 1 as he finishes; by it the line gets nearly three times as wide and a glow (`strip`, `round`; the brighter of two is kept, so a street run twice
+  glows once), and `dim` closes the lens by more than a stop. The camera stands dead still then (`sway`).
+  The wet street: cars almost black, seen by what they mirror; tar darker where it is wet, with a lamp and a little sky in it; paint read four times and cut sharp (`paintAt`).
+  Sound (`stage.score`): his feet, at the pace at which he is drawn, lost with height; wind; one wooden note for whatever the app says; a held note for each
+  letter, which are a chord only when the word is whole; two notes the same for two r's; then other feet, a little quicker, which stop where they meet.
+  What `check` says: the words lie on a town that moves, so for a moment a lamp or a lit wall is behind a letter;
+  the shade under them (`words`) keeps them clear. Faint at 13.6, 15.2 and 19.8 s: there they are just going or coming, to leave the word alone. A town at night rushing by flashes: that is why the climb is even, the camera slower than the
+  runner, and the picture darkest just above the roofs (`open`).
+  Font: Avenir Next Condensed, which comes with macOS. 1080x1920, 24 s at 30 a second. Needs no footage and a graphics card (WebGL2).
+    oc stage shot --size 1080x1920 --length 24
+  After the film for the ski app Slopes in motionflare.ai's showcase: that the line of a sports app may lie in the real place. The town, the word,
+  the climb and the answer are this page's own. People do write with their runs; the mistake is ours. Town, app, runner and Ines are invented.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1080" height="1920"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

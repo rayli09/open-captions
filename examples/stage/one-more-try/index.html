@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: acting, reveal | Look: drawn, screen | Needs: nothing
+  A side-scrolling game that is the story: somebody cannot jump across a hole. Every try that
+  fails falls to the bottom and lies there as a row of floor with its reason on it, too soon,
+  too late, almost, and the next one lands on top. After twenty-two there is no hole, and he
+  walks over. Then the camera steps back, and all the ground he ran on from the first second
+  turns out to be made the same way.
+  Suits anything that took many attempts: a launch after years of work, a lesson, a thank you
+  to a team. No voice; it can be read with the sound off.
+  Why it works: the failures are not counted, they are stacked, and one stands on them. The
+  hole gets shallower, so each fall and its whistle are shorter than the last. One hot
+  colour, for him and for what has just happened; whatever is over cools down.
+  Change first: `TRIES`, one line for each, bottom row first, with the beat it lands on and how
+  he gets it wrong; `PAST`, the holes before this one, which should be true for whoever it is
+  about; `SKY`; `THIS` and `NEXT`. Rows and depth follow from the list. Up to 13 letters fit.
+  Craft: it is a real, small game. `play` runs every try once, from its few settings, with
+  gravity, a run-up and walls, and keeps each frame; the picture, the camera and the sound
+  read from that. So "too soon" does jump too soon, and a step is heard when a foot comes down.
+  A try is moved in time as a whole, so that it lands on its beat. Everything is painted
+  into one sheet of 320 by 180 numbers for 26 colours; shades between them are a chequer of
+  thresholds (`grid`), also the light of the hot rows on the walls. Pixels stay whole: the
+  camera steps back from 6 to 5, 4, 3 and 2 pixels a dot, on the beat, and never glides.
+  Words are bricks: a short one is set in letters two or three times as wide (`brick`).
+  Layers: none, one canvas. No font either, the letters are bytes in `FONT`. 1920x1080 at 60
+  frames a second, --shutter 0, since a game has no motion blur. The clip gives the length, and
+  the page makes the sound (`stage.score`):
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -f lavfi -i anullsrc -t 57.6 silent.mp4
+  After the launch trailer of Celeste (Maddy Makes Games, 2018): its 320 by 180 dots, its
+  burst of eight balls, far hills in few quiet tones and hair that trails behind. The game, the
+  figure, the colours, the tune and the idea are this page's own.
+-->
+<style>
+  html, body { margin: 0; background: #0b1721; overflow: hidden; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; image-rendering: pixelated; }
+</style>
+<canvas id="screen"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

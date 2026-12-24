@@ -1,13 +1,18 @@
-//! The finished pages, to search and to start from. A page's second comment line
-//! holds its labels, its line in the README its idea.
+//! The finished pages, to search and to start from, each a folder: `index.html` with its
+//! notes, `js`, `assets`. The notes open with its labels, and its line in the README is its idea.
 
 use std::collections::BTreeMap;
 
-const PAGES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/pages.rs"));
+use open_captions_stage::Stage;
+
+type Files = &'static [(&'static str, &'static [u8])];
+const PAGES: &[(&str, Files)] = include!(concat!(env!("OUT_DIR"), "/pages.rs"));
 const INDEX: &str = include_str!("../../../examples/stage/README.md");
 const SHOWN: usize = 10;
 /// Words of a question that say nothing about a page.
-const EMPTY: [&str; 12] = ["a", "an", "the", "for", "of", "with", "and", "no", "in", "to", "how", "on"];
+const EMPTY: [&str; 12] = [
+    "a", "an", "the", "for", "of", "with", "and", "no", "in", "to", "how", "on",
+];
 
 /// What a label may say, and what it means.
 const LABELS: [(&str, &[(&str, &str)]); 4] = [
@@ -65,17 +70,25 @@ const LABELS: [(&str, &[(&str, &str)]); 4] = [
     ),
 ];
 
+fn index(name: &str, files: Files) -> Result<&'static str, String> {
+    let (_, page) = files
+        .iter()
+        .find(|(file, _)| *file == "index.html")
+        .ok_or(format!("{name} has no index.html"))?;
+    std::str::from_utf8(page).map_err(|e| format!("{name}: {e}"))
+}
+
 struct Page {
     name: &'static str,
     idea: &'static str,
     labels: Vec<Vec<&'static str>>,
     notes: &'static str,
-    code: &'static str,
+    files: Files,
 }
 
 impl Page {
-    fn read(&(name, code): &(&'static str, &'static str)) -> Result<Page, String> {
-        let notes = code
+    fn read(name: &'static str, files: Files) -> Result<Page, String> {
+        let notes = index(name, files)?
             .split_once("<!--\n")
             .and_then(|(_, rest)| rest.split_once("-->"))
             .map(|(notes, _)| notes)
@@ -101,7 +114,7 @@ impl Page {
             }
             labels.push(said);
         }
-        let row = format!("| [{name}]({name}.html) | ");
+        let row = format!("| [{name}]({name}) | ");
         let idea = INDEX
             .lines()
             .find_map(|line| line.strip_prefix(&row)?.strip_suffix(" |"))
@@ -111,12 +124,12 @@ impl Page {
             idea,
             labels,
             notes,
-            code,
+            files,
         })
     }
 
     fn sound(&self) -> &'static str {
-        if self.code.contains("stage.score") {
+        if self.files.iter().any(|(file, _)| *file == "js/sound.js") {
             ", has its own sound"
         } else {
             ""
@@ -150,7 +163,10 @@ fn same(a: &str, b: &str) -> bool {
 }
 
 fn pages() -> Result<Vec<Page>, String> {
-    PAGES.iter().map(Page::read).collect()
+    PAGES
+        .iter()
+        .map(|(name, files)| Page::read(name, files))
+        .collect()
 }
 
 /// The small pieces under the README's last heading, each with where it is from.
@@ -198,15 +214,28 @@ fn rank<T>(all: Vec<T>, asked: &[String], weight: impl Fn(&T, &str) -> f64) -> V
     found.into_iter().map(|(_, one)| one).collect()
 }
 
-/// The page itself, for `stage --example`.
-pub fn page(name: &str) -> Result<&'static str, String> {
-    PAGES
-        .iter()
-        .find(|(known, _)| *known == name)
-        .map(|(_, code)| *code)
-        .ok_or(format!(
+/// A copy of a page and all its files, for `stage --example`.
+pub struct Example(&'static str, Files);
+
+impl Example {
+    pub fn named(name: &str) -> Result<Self, String> {
+        let known = PAGES.iter().find(|(known, _)| *known == name);
+        let (name, files) = known.ok_or(format!(
             "no example is called {name}: `oc examples WORDS` finds one"
-        ))
+        ))?;
+        Ok(Self(name, files))
+    }
+
+    pub fn give(&self, stage: &Stage) -> Result<(), String> {
+        for (file, bytes) in self.1.iter().filter(|(file, _)| *file != "index.html") {
+            let path = stage.dir.join(file);
+            let write =
+                |dir| std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&path, bytes));
+            write(path.parent().unwrap_or(&stage.dir))
+                .map_err(|e| format!("writing {}: {e}", path.display()))?;
+        }
+        stage.give_page(index(self.0, self.1)?)
+    }
 }
 
 pub fn show(asked: &[String]) -> Result<(), String> {
@@ -217,15 +246,23 @@ pub fn show(asked: &[String]) -> Result<(), String> {
     }
     if let [name] = asked {
         if let Some(page) = pages.iter().find(|page| page.name == name) {
-            println!("{}\n{}", page.name, page.notes.trim_end());
+            println!("{}\n{}\n", page.name, page.notes.trim_end());
+            for (file, bytes) in page.files {
+                println!("  {file}, {} KB", bytes.len().div_ceil(1000));
+            }
             println!(
                 "\n  To start from it: oc stage DIR --size WxH --length SECONDS --example {name}"
             );
             return Ok(());
         }
     }
-    let asked = asked.join(" ").to_lowercase().replace("no footage", "nothing");
-    let asked: Vec<String> = words(&asked).filter(|word| !EMPTY.contains(&word.as_str())).collect();
+    let asked = asked
+        .join(" ")
+        .to_lowercase()
+        .replace("no footage", "nothing");
+    let asked: Vec<String> = words(&asked)
+        .filter(|word| !EMPTY.contains(&word.as_str()))
+        .collect();
     let total = pages.len();
     let found = rank(pages, &asked, Page::weight);
     let tricks = rank(tricks(), &asked, |trick, word| {
@@ -255,7 +292,9 @@ pub fn show(asked: &[String]) -> Result<(), String> {
         }
         println!();
     }
-    println!("`oc examples NAME` prints a page's notes: why it works, what to change, how it is made.");
+    println!(
+        "`oc examples NAME` prints a page's notes: why it works, what to change, how it is made."
+    );
     Ok(())
 }
 
@@ -308,7 +347,7 @@ mod tests {
     fn every_page_says_what_it_is() {
         let faults: Vec<_> = PAGES
             .iter()
-            .filter_map(|page| Page::read(page).err())
+            .filter_map(|(name, files)| Page::read(name, files).err())
             .collect();
         assert!(faults.is_empty(), "{}", faults.join("\n"));
         let listed = INDEX.lines().filter(|line| line.starts_with("| [")).count();
@@ -317,6 +356,28 @@ mod tests {
             PAGES.len(),
             "the README lists a page that is not there, or one twice"
         );
+    }
+
+    #[test]
+    fn what_was_not_made_here_says_where_it_is_from() {
+        for (name, files) in PAGES {
+            let credits = files
+                .iter()
+                .find(|(file, _)| *file == "assets/credits.json");
+            let credits: Vec<BTreeMap<String, String>> = credits
+                .map(|(_, all)| serde_json::from_slice(all).unwrap())
+                .unwrap_or_default();
+            let assets = files
+                .iter()
+                .filter_map(|(file, _)| file.strip_prefix("assets/"));
+            for file in assets.filter(|file| *file != "credits.json") {
+                let about = credits.iter().find(|about| about["file"] == file);
+                let about = about.unwrap_or_else(|| panic!("{name}: credits.json lacks {file}"));
+                for key in ["title", "by", "from", "licence"] {
+                    assert!(!about[key].is_empty(), "{name}: {file} has no {key}");
+                }
+            }
+        }
     }
 
     #[test]

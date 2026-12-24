@@ -1,0 +1,24 @@
+// ================================================================ what one hears
+
+// A tick for each letter that changes, higher the further right it stands; a dry thud for each that gives up.
+stage.score(async (audio) => {
+  const at = (f) => f / FPS, bus = audio.createGain(), press = audio.createDynamicsCompressor(); press.threshold.value = -20; press.ratio.value = 5; press.attack.value = .003; press.release.value = .09; bus.gain.value = 1.05; const out = audio.createGain(); out.gain.value = .79; bus.connect(press).connect(out).connect(audio.destination);
+  const rate = audio.sampleRate, hiss = audio.createBuffer(1, rate * 2, rate), d = hiss.getChannelData(0), r = dice(77); for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1;
+  const env = (when, level, up, down) => { const g = audio.createGain(); g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(level, when + up); g.gain.setTargetAtTime(0, when + up, down); return g; }, side = (x) => { const p = audio.createStereoPanner(); p.pan.value = clamp((x - .5) * 1.1, -.7, .7); return p; };
+  const tone = (when, from, to, long, level, { type = "sine", up = .001, x = .5 } = {}) => { const o = audio.createOscillator(), g = env(when, level, up, long / 4); o.type = type; o.frequency.setValueAtTime(from, when); o.frequency.exponentialRampToValueAtTime(to, when + long); o.connect(g).connect(side(x)).connect(bus); o.start(when); o.stop(when + long * 2.2 + .05); };
+  const noise = (when, long, level, hz, { q = 1, type = "bandpass", up = .001, x = .5, to = hz, hold = 0 } = {}) => { const n = audio.createBufferSource(), f = audio.createBiquadFilter(), g = env(when, level, up, long / 4); n.buffer = hiss; n.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(hz, when); f.frequency.exponentialRampToValueAtTime(to, when + Math.max(long, up)); n.connect(f).connect(g).connect(side(x)).connect(bus); n.start(when, r()); n.stop(when + up + long * 2.2 + .05); };
+  const NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
+  HITS.forEach(({ f, x, kind }, i) => { const t = at(f); if (kind === "tick") { const hz = NOTES[Math.round(clamp(x) * 9)]; tone(t, hz * 1.5, hz, .035, .3, { type: "triangle", x }); noise(t, .012, .38, 2600 + 2600 * x, { q: 1.4, x }); } else { tone(t, 210, 62, .1, .62, { x: .3 + x * .4 }); noise(t, .03, .42, 900, { q: .8, x }); noise(t + 2 / FPS, .012, .16, 3200, { x }); } });
+  // The cuts: something heavy, and a piece of torn signal.
+  const LOW = { bang: 55, two: 49, fonts: 65.4, blues: 58.3, logos: 49, demand: 43.7 }; for (const [k, hz] of Object.entries(LOW)) { const t = at(AT[k]); tone(t, hz * 4, hz, .3, .75); noise(t, .1, .38, 1500, { q: .6, to: 500 }); for (let i = 0; i < 4; i++) noise(t + i / FPS, .02, .2, 900 + r() * 4200, { q: 3 }); const s = audio.createOscillator(), g = env(t, .1, .004, k === "bang" || k === "demand" ? .5 : .22), f = audio.createBiquadFilter(); s.type = "sawtooth"; s.frequency.value = hz * 2; f.type = "lowpass"; f.frequency.setValueAtTime(1400, t); f.frequency.exponentialRampToValueAtTime(160, t + .5); s.connect(f).connect(g).connect(bus); s.start(t); s.stop(t + 1.8); }
+  noise(at(AT.glass), .16, .3, 5200, { q: .7, to: 7800 }); for (let i = 0; i < 9; i++) tone(at(AT.glass) + i * .017, 2100 + r() * 3200, 2000 + r() * 2500, .09, .07, { x: r() });
+  // The tube hums while it is on. Then it is off.
+  for (const [hz, level] of [[100, .028], [200, .012], [7900, .0016]]) { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = hz; g.gain.value = 0; g.gain.setValueAtTime(0, at(AT.bang)); g.gain.linearRampToValueAtTime(level, at(AT.bang) + .02); g.gain.setValueAtTime(level, at(AT.dive)); g.gain.linearRampToValueAtTime(0, at(AT.page)); o.connect(g).connect(bus); o.start(0); o.stop(at(AT.page) + .1); }
+  noise(at(AT.dive), .03, .5, 300, { up: at(AT.page - AT.dive) - .01, q: .8, to: 3400 }); tone(at(AT.dive), 70, 260, at(AT.page - AT.dive), .3, { up: .25 }); tone(at(AT.page), 120, 55, .22, .4);
+  // Then the room, hardly there.
+  { const n = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(); n.buffer = hiss; n.loop = true; f.type = "lowpass"; f.frequency.value = 420; g.gain.value = .006; n.connect(f).connect(g).connect(bus); n.start(0); }
+  // The page: 43 columns of files, one soft tap each.
+  for (let k = 0; k < 43; k++) tone(at(AT.page + 34 + k * .8), 392 * 2 ** (k / 43), 392 * 2 ** (k / 43), .05, .06, { x: .15 + k / 61 }); tone(at(AT.page + 72), 784, 784, .5, .09); tone(at(AT.page + 72), 1175, 1175, .5, .05);
+  noise(at(AT.end), .12, .12, 700, { up: .2, q: .5, to: 2600 }); tone(at(AT.end + 5), 698 * 1.5, 698, .035, .1, { type: "triangle", x: .3 });
+  for (const [hz, level] of [[196, .12], [294, .08], [392, .07], [587, .04]]) tone(at(AT.end + 52), hz, hz, 1.7, level, { up: .012 });
+});

@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: series, reveal | Look: real, type | Needs: nothing
+  A whole life as one day on a departures board. SCHOOL, "hold my hand". THE SEA, "window seat". THE CITY, "one way".
+  YOU, "change here". Then SCHOOL AGAIN, and the same words mean the other hand. HOME stands on the last line from the
+  beginning, always later, always DELAYED, and climbs as the others leave. At the end every leaf goes black but one,
+  and that one is a lit window.
+  Suits a story in short lines with an order: a life, a year, a tour, a list of plans of which one is always put off.
+  Why it works: a timetable never says what it feels. Four plain fields leave the feeling to the reader.
+
+  Change first: `TRAINS` (time, destination of up to 16 letters, platform, remark of up to 14), `HOME`, then `AT`: `leave` is
+  when each one goes and the board moves up. Echo a remark: a line that comes back changed carries more than a new one.
+  `VIEW` is the camera, on the letters that matter while they turn; `LIGHT` is the day that goes across the board.
+
+  How it works. `screens` says what the whole board shows and when. Every wheel then turns through all the letters between, in
+  the order of `DRUM`, as a real one must, so a long way in the alphabet takes longer. The window is the last leaf on every
+  drum: it goes by, lit, in each change, long before it stays. The shader finds the plate, the recess and the leaves, and the
+  leaves that are falling as turned sheets with a letter on each side. Render with --shutter 180 --samples 12: a leaf
+  falls in a thirtieth of a second, and blur is what makes that look like falling.
+
+  Sound, made by the page: one tap for each leaf that lands, written straight into a buffer (`CLACKS`), since there are
+  thousands; tunes that come back with their places, and one with a note missing until the last leaf has fallen.
+  The station and its trains are invented. No footage. Font: Avenir Next Condensed, with macOS. 1920x1080, 24 a second.
+  The clip gives only the length:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 1248 silent.mp4
+  After the split-flap board of Frankfurt Airport as filmed by Aileron Aviation Films ("The wonderful split-flap Departure
+  Board at Frankfurt Airport", 0:14 and 0:42): satin black, empty leaves a shade lighter than the plate, a hairline at every
+  hinge, a second language in italics, round green lamps, seen from below at an angle. That one is
+  a wall of many panels under steady light; this is a single one, with the sun on it.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #050505; }
+  #film { position: absolute; inset: 0; }
+</style>
+<body><canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

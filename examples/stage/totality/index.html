@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: change | Look: screen, light | Needs: nothing
+  A launch film for a dark mode, given out as an eclipse. A garden planner lies under a tree at noon, and today's list says: "Today at
+  14:06 it gets dark in here." Somebody tries to tick it off early and may not. The spots of sun on the page all turn into crescents, the
+  colour goes, the hens on the plan walk home, and at 14:06 the task is done: the moon stands in its round box, with a corona. It stays there.
+  Suits one small feature of a product with a screen, told with a straight face: a dark mode, a quiet mode, a new setting.
+  Why it works: the page announces its own event, so nobody has to explain it, and the box one ticks is the sun one watches. The
+  film is one drawing from the first frame to the last; only the light on it changes. And while one looks at the moon, five hens tell a
+  second story, which gets the last word.
+  Change first: `page` (all that is written and drawn), `CLOCK` (minutes until the dark, at each second), `DAY` and `LIT` (the two sets of
+  colours), `WAY` (the hens); then `canopy`, how many gaps the tree has and how large.
+  Craft: no spot is drawn as a crescent. `sun` fills the uncovered part of the disc with 288 small suns, and `DAPPLE` sends a ray from each
+  through gaps at two heights and one twig: round spots, crescents, and shadows that end sharp one way and soft the other come by
+  themselves. The light is the uncovered area with the rim of the sun darker (`limb`), and `opened` is an eye that widens after it, so
+  little seems to happen until four fifths are gone, and then all of it. The dark mode is no inversion: `SHOW` adds light on paint
+  (`DAY`) to a page that shines by itself (`LIT`) and does so all day, two thousand times too faint to notice, like the stars. The corona falls
+  off as Baumbach measured (1937); its streamers are drawn. The camera looks straight down, cuts between three distances, and moves only in the dark.
+  True: a gap in the leaves is a pinhole and throws a picture of the sun; the sun stands behind the reader, so the pictures are upside down against
+  the box. The moon comes from the lower right, as after noon in the north. It gets some degrees colder, the wind drops, hens go to roost
+  and crickets begin (W. M. Wheeler and others, "Observations on the behavior of animals during the total solar eclipse of August 31,
+  1932", 1935). The horizon stays light all round: here the edges of the page. Evening primrose opens at dusk. Seven heads of clover in the
+  lawn stand as the Plough does. No date is given, because the moon has never agreed to anything.
+  Sound (`stage.score`): as many birds as there is light, hens, leaves; then nothing for a second, two low notes, a note for each flower, crickets.
+  `check`: dark ink on a white page has to become light ink on a dark one, and between 13.3 and 14 s the two are equal, so there nobody can read.
+  Font: Seravek, which comes with macOS. 1920x1080, 25 s at 30 a second, no motion blur. Needs no footage; the page makes the sound.
+    oc stage shot --size 1920x1080 --length 25
+  After Wispr's film for its dark mode (2026), in which one switch gets a story of its own. That a small feature may be an event is from
+  there; the eclipse, the garden, the light and the words are this page's own. Half Hardy is an invented product.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #0a161d; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

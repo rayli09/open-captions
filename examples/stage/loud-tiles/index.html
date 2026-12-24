@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions | Told by: acting | Look: type | Needs: video
+  The frame is a set of tiles, and every word needs room. A new word shoves its way
+  in; the words and the footage already there are squeezed, and the letters change
+  width, not just size, to fit. The cursor is the thread: it types, blinks in the
+  silence, becomes a playhead, and what it uncovers is video.
+  Suits: a fast line with short, stressed words. A calm voice makes it silly.
+  Why it works: the voice makes the cuts, and the pauses are left alone.
+  Change first: `beats` (times and rectangles), then the colour pairs in the CSS.
+  Craft: letters are measured by their ink, not by the font's box, so the margin round
+  every word is the same to the pixel. Tiles have weight: they arrive a little too far,
+  press a thin shade on to their neighbour and give way. One grade over the footage, one
+  sheet of paper under it all.
+  Needs only the "plate" layer. Font: SF Pro (comes from Apple; not open) for its
+  width axis, 30 to 150. Roboto Flex is an open font that can do the same.
+  Rendered without a shutter: blur turns flat colour to mud, hard steps keep the hit.
+-->
+<style>
+  /* The blue and the pink are in the painting behind them. */
+  :root { --blue: #1a3cff; --pink: #ff9f8b; --paper: #fff4ee; --ink: #08070b; }
+  body { margin: 0; overflow: hidden; background: var(--paper); }
+  .tile { position: absolute; overflow: hidden; display: grid; place-content: center;
+          background: var(--ground); color: var(--letters); }
+  /* --press goes from 1 to 0 as a tile lands: the shade it throws on the ones below. */
+  .tile { box-shadow: 0 0 2px rgb(8 7 11 / calc(.3 + .3 * var(--press))), 0 0 calc(9px + 34px * var(--press)) rgb(8 7 11 / calc(.16 + .34 * var(--press))); }
+  .tile::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 1.5px rgb(255 255 255 / .2), inset 1.5px 0 rgb(255 255 255 / .1), inset 0 -1.5px rgb(8 7 11 / .16), inset -1.5px 0 rgb(8 7 11 / .1); }
+  /* Not on what has no ground of its own, nor where one word runs on over two tiles. */
+  #video, #wall, #caret, #cur, #sor, #for, #ing { box-shadow: none; }
+  :is(#film, #video, #wall, #caret, #blue, #cur, #sor, #for, #edit, #ing)::after { content: none; }
+  .tile canvas { position: absolute; transform-origin: 0 0; filter: url(#grade); }
+  #paper { position: absolute; inset: 0; }
+  .tile span { font-family: "SF Pro"; white-space: nowrap; line-height: 1; letter-spacing: -.012em; }
+
+  #and, #why, #make { --ground: var(--pink); --letters: var(--ink); }
+  #thought, #dont { --ground: var(--blue); --letters: var(--paper); }
+  #we, #us { --ground: var(--ink); --letters: var(--pink); }
+  #cur, #sor { --letters: var(--pink); }
+  #for { --letters: var(--paper); }
+  #edit, #ing { --ground: var(--pink); --letters: var(--ink); }
+  #blue { background: var(--blue); }
+  #caret { background: var(--paper); }
+  /* The footage inside letters, on any colour: multiply by white letters on black,
+     then screen with black letters on the colour. */
+  #video { --ground: #000; --letters: #fff; mix-blend-mode: multiply; }
+  #wall { --ground: var(--blue); --letters: #000; mix-blend-mode: screen; }
+</style>
+
+<!-- The footage in the colours of the tiles: its black is their ink, its white their paper. -->
+<svg width="0" height="0" style="position: absolute"><filter id="grade" color-interpolation-filters="sRGB">
+  <feColorMatrix type="saturate" values=".86"/>
+  <feComponentTransfer><feFuncR type="table" tableValues=".031 .225 .53 .81 1"/><feFuncG type="table" tableValues=".027 .205 .5 .775 .957"/><feFuncB type="table" tableValues=".043 .21 .485 .75 .933"/></feComponentTransfer>
+</filter></svg>
+
+<!-- Later ones lie on top. -->
+<!-- data-view: the part of the footage that must fill the tile. -->
+<div class="tile" id="film" data-view="0,0,1920,1080"><canvas data-layer="plate"></canvas></div>
+<div class="tile" id="kyle" data-view="365,270,540,540"><canvas data-layer="plate"></canvas></div>
+<div class="tile" id="adish" data-view="965,270,540,540"><canvas data-layer="plate"></canvas></div>
+<div class="tile" id="video"><span>VIDEO</span></div>
+<div class="tile" id="wall" aria-hidden="true"><span>VIDEO</span></div>
+<div class="tile" id="blue"></div>
+<div class="tile" id="and" data-turn><span>AND</span></div>
+<div class="tile" id="we" data-turn><span>WE</span></div>
+<div class="tile" id="thought"><span>THOUGHT</span></div>
+<div class="tile" id="why"><span>WHY</span></div>
+<div class="tile" id="dont"><span>DON’T</span></div>
+<div class="tile" id="us"><span>WE</span></div>
+<div class="tile" id="make"><span>MAKE</span></div>
+<div class="tile" id="cur"><span>CUR</span></div>
+<div class="tile" id="sor"><span>SOR</span></div>
+<div class="tile" id="for"><span>FOR</span></div>
+<div class="tile" id="edit"><span>EDIT</span></div>
+<div class="tile" id="ing"><span>ING?</span></div>
+<div class="tile" id="caret"></div>
+<canvas id="paper" width="1920" height="1080"></canvas>
+
+<script src="js/film.js"></script>

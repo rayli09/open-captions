@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: journey, reveal | Look: paper, type | Needs: nothing
+  A launch film for Amends, which insures the work of AI agents and does not exist. The whole film is one engraved
+  certificate that says, politely: "Please read the small print." So we do. The wavy lines are text: all that agents get
+  wrong. The hairline under one of those lines is text as well: "The exceptions are in this full stop." And in the full stop,
+  where one expects the trick, it says: "If it goes wrong, we pay." Then all the way back, and a stamp: READ, THANK YOU.
+  Suits a promise people have learned to distrust: terms, privacy, prices, guarantees. Put the promise where the catch would be.
+  Why it works: everybody knows what small print is for, so the film never has to say it. Each stop is smaller and sounds a
+  little worse than the last, and it is always the paper that tells one where to look next. The way home passes every line
+  again in three seconds, and the sheet is the same as at the start; only we are not.
+  Change first: `LARGE`, `KEY1` to `KEY3`, `NEAR` and `SMALL` (what one reads around the first stop), `SMALLER`; `AT` holds the
+  times, `Z` and `PLACES` the four views. If KEY1 changes, choose a word in it without letters that hang down (`ONE`): the second
+  small print runs under that word.
+
+  Craft: it is one drawing, 1 to more than 80,000 (`Z`, and a slow creep on top), and nothing is swapped on the way. The camera is worked out in double numbers,
+  and every word is placed on the screen by itself (`words`), so letters are as sharp at the bottom as at the top. A move in
+  keeps one point of the sheet still on the screen (`still`, `camera`). Far off, a line of text is a plain line with as much ink in
+  it as its letters hold (`MASS`, `hairline`), and turns into letters while they are 4 to 7 pixels high (`near`). The paper has a
+  tooth and threads of every size, and one sees those that suit the distance (`tooth`, `cotton`), counted from the full
+  stop, or the graphics card would run out of digits. Whatever moves is smeared along its own true path (`smear`),
+  so render without --shutter; what rushes past is also printed paler, which took the flashes from 7 a second to 3.
+  The rosette is 54 closed curves, each a little larger and further round than the last (`cords`). Ink is a relief under one low lamp
+  with cast shadows (`height`, `lamp`); a loupe gets its focus a moment after it stops (`lens`). The stamp is a block of wood in the same light.
+  The page makes the sound: the ring of the loupe clicks once for every doubling, so the dive runs up a scale and the way home down it.
+  What `check` says: words in flight are faint, on purpose, they are read where the camera rests; the red number and the stamp are
+  below 4.5 to 1, being large, and ornament.
+  Font: Cochin, which comes with macOS and was drawn after engraved letters. 1920x1080, 25.6 s at 30 a second. Needs no footage.
+    oc stage shot --size 1920x1080 --length 25.6
+  After Harbor AI's launch film (2026): a dull trade told with a straight face, in very short lines. The certificate, the small
+  print inside the small print, and the words are this page's own. Company, number and clauses are invented.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #0b100e; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

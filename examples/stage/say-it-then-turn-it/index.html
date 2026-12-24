@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: change, journey | Look: screen, drawn | Needs: nothing
+  The launch film for Mantelpiece, which does not exist: you say what you want, it makes the thing, and then it gives you dials for that very thing.
+  One button on bare paper is pressed and becomes the box one says it in. While "Dark" is typed the paper turns to night, and a chart of the sky over
+  Whitby on 23 January 1991 puts itself together behind the words: the net, the stars, the lines. One asks for three things to turn and turns them: the
+  hour, the size of the names, night or paper. Then a tide clock in six paints, a folded sheet for a seed fair, a slide whose bars fall to beans, four
+  ways out, and thirty-six finished works on a wall. The camera goes back once more, and the wall stands on a mantelpiece, and that is the mark.
+  Suits any tool that makes things: a design tool, an editor, a site builder, anything where the best argument is what comes out of it.
+  Why it works: nothing is claimed. Each work is good enough to be wanted and stands long enough to be looked at, each dial is answered by the whole
+  picture in the same frame, and each waiting word does what it says. Light and dark take turns, and what is large next was small a moment ago.
+  Change first: `T`, every time in the film (camera, hand and sound are reckoned from it), and `VIEWS`, where the camera rests and how wide it sees;
+  `SAYS`, what is typed; `SAIDS`, what was said in each window; `PLACES`, the wall, and `WORKS`, its thirty-two small works, each one a function that
+  fills 1120 by 844 points.
+
+  Craft: one canvas and one sheet of points, drawn anew for every frame, so that everything stays sharp from 320 points across the picture to more than
+  four hundred thousand. Lines are one pixel from afar and grow slowly as one comes near (`thin`); edges lie on whole pixels only where the camera stands
+  (`look`, `Q`), and type is laid out once at 50 pixels and then enlarged with a lean one cannot see, so that no letter jumps in a zoom (`text`).
+  Camera (`fly`): out, along and in on one path, after Van Wijk and Nuij; between two rests it is never cut, and in a rest it stands still. Only before
+  the whole wall does it go on drawing back. Rows of the wall that nobody works in slide past.
+  One sheet all the way: button, box, slip and tile are one outline (`firstAct`); so are the small box, the bare paper and the panel of dials
+  (`popover`), and the words on that paper shrink with it, each to its place under its dial.
+  The sky (`sky`): 289 stars with place and brightness written down from memory (J2000), each figure checked against its neighbours; a map that keeps
+  angles, so that turning the hour turns it whole (`spot`); Moon, Mars and Jupiter from their orbits (`wanderers`), the Milky Way from its own circle on the
+  sky (`milk`). Paper is not the night turned over: heavier lines, stars with points, larger the brighter, and names that break the lines behind them.
+  The plates (`STEPS`): every seed is a relief, its height worked out once for each point; one low lamp reads the heights, then four stones print it,
+  yellow, red and blue almost flat, as tints, and black with the crayon in it, each a little out of register. The headline is set again at every size (`heading`).
+  The wall: every window drawn once as a picture and its halves (`SMALL`, `halves`); near by, the real one is drawn instead. In nine of them something
+  goes on moving over the still picture (`MOVES`): a metronome, second hands, a wave, a needle, a walker.
+  The hand (`HAND`) goes in bows, slows down, rests before it presses, and becomes a finger just before it is there.
+  Fine noise over all of it, a step or two of 255 (`noise`), so that slopes and shadows show no steps.
+  Sound (`stage.score`): clicks, keys, one tick for every ten minutes of the hour dial, the harbour as rough as its dial says, a bean for a bean, the
+  metronome on the wall, the camera's own wind; a knock when the wall is put on the shelf, one chord with the name.
+  Fonts: Avenir Next, Hoefler Text, Bodoni 72, Didot, Futura, Gill Sans, Baskerville, Rockwell, Helvetica Neue, Menlo and Apple Symbols, all with
+  macOS. 1920x1080, 65 s at 30 a second. Needs no footage, and a graphics card for the two plates: they are printed step by step from 6 s on, or all at
+  once in the first later frame that is asked for.
+    oc stage shot --size 1920x1080 --length 65
+  Invented: the product, Ada, Skerrow and its tides, Little Barrow, the seed swap and its figures (they do add up to 3,412). The stars stand where memory put them:
+  right as far as they were checked against each other, but not taken from a catalogue. Reckoned: the turning of that sky, Moon and planets, the length of
+  Whitby's days, the moons of 2026. Also right: the elements, the flags, the mate in one, and the sudoku has one answer.
+  After Anthropic's film for Claude Design (2026). Learned from it: the button that becomes the box, the ground that turns dark while one types, the word one
+  waits by, controls from very near, the wall between the acts, the open menu with the work changing under it, and a long rest at the end.
+  Ours: one camera without a cut, waiting words that each do a part of the work, all that is made, dials that are turned and not pushed, and the wall
+  that turns out to be the mark.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #f2ede2; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

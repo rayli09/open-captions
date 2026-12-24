@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, loop | Told by: journey | Look: light, real | Needs: nothing
+  A launch film for free computing time for small research, which is one loop without a seam.
+  A humpback made of points of light swims for ever. Every point is somebody's note: a tail, a
+  photograph, a call. "Small Hours. Free computing" stands small at the top from the first frame,
+  so "For people who count whales", who listen to glaciers, is understood at once.
+  One goes in until her eye looks back, and until a point has a date: "14 March, 06:20. One tail,
+  from the ferry." Orange points were "heard, not seen". Back again: "60,000 sightings. One
+  whale." Then from above, beside the offer, there is a small one, all orange. "Two whales. Count
+  again." And the film does, from the same side as before, and gets one again.
+  Suits a grant, a fellowship, an open archive, a citizens' science project; anything that is made
+  of many small careful contributions.
+  Why it works: the end does not cheat for the loop. The calf is there in every frame, on the far
+  side of her mother, as calves swim; from where the film starts one sees no more of her than the tip of an arm, for a second, below the belly. She was only
+  heard: her voice is in the sound of the first round already, and orange was explained. So who
+  sees the film twice, sees another film.
+  Change first (all of it at the top of the script): `WORDS` and `CARDS` with their seconds;
+  `VIEWS`, the camera as a list of places; `BLINK`; then `CALLS`, the two voices. A round has to
+  hold whole beats of both tails (`BEATS`, `CALF_BEATS`), and `ROUND` whole boxes of snow.
+  Craft: her body is one table of heights and widths (`SHAPE`) with knobs, grooves, lips, a brow
+  (`skin`), an `arm` and a `fluke`, all in one unit, her length. `scatter` lays the points on the
+  same grids, evenly, in an order in which any first part is even too; so a point can sleep when
+  little light falls on it and wake when more does, and the light is drawn by how many are awake.
+  Points and skin go through one skeleton (`pose`, `place`), a wave that grows towards the tail;
+  the arms trail. Behind the points is her dark skin, hardly lit, so nothing shines through her and
+  the eye is there when one comes near; there the lens holds on to it (`hold` in `view`). Light on
+  her back is bent by waves as a lens would (`web`), only near the surface. What the fluke sheds
+  rolls up where it turned round (`WAKE`). The film says 60,000 and draws exactly as many, mother,
+  calf and wake together, or it stops. Snow in the sea is not counted.
+  The loop: everything is a whole number of something in a round, waves, boxes of snow, breaths of
+  the chord, camera too; the sound is written into a ring, echoes and all (`stage.score`).
+  Thousands of bright points that run across the picture are flashes. So while the lens hurries
+  they go dim and out of focus (`rush`), and light and focus come back for her eye.
+  Sound: nothing is recorded. Both calls are made here, overtones on a gliding pitch.
+  True of humpbacks: arms about a third of the body, knobs with a hair in each, grooves from chin to
+  navel, white under arms and flukes, a tail that beats up and down, a calf that swims close beside
+  its mother. Invented: every number, date and sighting, the ferry, the hours, and Small Hours.
+  `check`: the words of one line fade over a third of a second and are faint then. No words from 7.7
+  to 9.75 s, on purpose: she looks at us. Without the shutter it counts more flashes than the film
+  has: count them in the finished video.
+  Needs: no footage. 1080x1080, 22 s, 30 a second, shutter 180, 8 samples:
+    oc stage DIR --size 1080x1080 --length 22
+  Font: Optima, which every Mac has. An mp4 may start its sound some hundredths late in some
+  players: for a loop without a gap play the wav beside it.
+  After a programme announced with one turning thing made of dots beside two quiet lines. Learned:
+  one object, one place for the words, no cut. The animal, the count, the calf are our own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #02060d; }
+  canvas { position: absolute; width: 100%; height: 100%; }
+</style>
+<canvas id="film" width="1080" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

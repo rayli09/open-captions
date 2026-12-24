@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: journey, reveal | Look: real | Needs: nothing
+  A launch film for a server that heats. It begins with all the gravity of a machine reveal: a black slab, one line
+  of cold light, dry numbers. Then we walk round it, morning comes, and it stands in a greenhouse in the snow with
+  three tomato plants at its warm back. The words stay as solemn as they were; only now they count tomatoes.
+  Suits a machine with a good side effect, a product with a side nobody shows, or any claim that is only half the
+  story until somebody walks round it.
+  Why it works: there is no cut, so nobody can say where the grand film ended and the garden began. The same type,
+  the same place, the same low stroke carry both halves. "In" is answered by "out" with nothing lost, which is the
+  whole argument. And the name, which sounded like money, turns out to be on the plant label.
+  Change first: `SAYS` (the lines), `WALK` (where one stands, looks and focuses, one row a stop), `DAWN` and `WAKE`
+  (when it gets light, when it thinks), `PLANTS` (each truss: height, side, how many, how ripe).
+  Craft: one shader follows light by chance (`stage.rays`). The machine, the pots and the house are met exactly; the
+  plants are some 1,600 leaflets, stalks and fruits, made anew for each frame in `grow`, because the fans blow on
+  them, and sorted into boxes in boxes that lie in a texture, so a ray asks only what is near it (`build`, `meet`).
+  A leaflet is a sheet bent like y = k x2 + m z2, which a line meets by a school formula, cut out by a drawn outline
+  (`leaf`). A tomato is not a ball: it has broad shoulders, shallow ribs and a hollow where the stalk goes in, so a ray
+  feels its way to the skin in small steps (`tomato`, `fruit`). Light goes a little way into it, red farther than the
+  rest, and right through leaves and label (`through` in `seen`); each fruit has its own size, tilt and ripeness, which
+  begins at the tip and leaves the shoulders for last. Of the bright house its skin shows only the hole in the snow, a
+  liberty, or it would look like glass. Hairs are a thin coat of air in which some rays get stuck (`stalk`). `pane` is the
+  steamed glass: it blurs the garden, but not where a drop has run (`runs`) or sits as a small lens. Snow lies on the
+  roof except where the warm air goes up (`roof`). Behind the punched front the lamps lie 35 mm deeper, so they
+  slide behind the holes as one walks by (`holes`, `machine`). Before 7 s the plants are left out: at that moment the
+  machine hides all of them, so nobody sees them arrive (`HIDDEN`). Each picture is drawn in strips, or a busy
+  graphics card gives up.
+  True: practically all the power a computer takes ends as heat, so 12 kW in is 12 kW out. This house has about 107 m2
+  of single glass at some 5.7 W per m2 and degree, so 12 kW keeps it about 20 degrees warmer than the snow outside. Air
+  warmed by 15 degrees must then leave at 0.66 m3 a second, 0.8 m a second through this back: enough to move a leaf.
+  Twenty-three tomatoes hang there, four of them green; the page stops if that is not so. A trillion parameters, a byte
+  each, fit in the memory of eight large accelerators. Moneymaker is a real tomato, an old English greenhouse variety,
+  probably raised by F. Stonor near Southampton in 1913 (genebank CGN, Wageningen, accession CGN14330).
+  Invented: the server, its name as a product, its lamps, its looks. A real one would be louder.
+  Where `check` gives a low contrast, the word is just fading in. The stretch from 9 to 12.5 s has no words and is meant:
+  it is the walk.
+  Sound, made here: a low stroke for each line, fans that come nearer, drops off the glass.
+  Layers: the page alone, no footage. Fonts: Futura and Bradley Hand, which come with macOS. 1920x1080, 26 s, 30 a
+  second; the shutter is inside the shader (`eye2`), so render without one.
+  After "CS-4" by Cerebras: a black box that is given time, an edge of light and a room of its own. The greenhouse,
+  the walk, the tomatoes, the words and the machine are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

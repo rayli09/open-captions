@@ -2,7 +2,9 @@
 //! keeps Swift's async runtime, which the speech bridge in `crates/stage` needs. A
 //! library cannot pass that on by itself.
 
-use std::path::Path;
+use std::collections::HashMap;
+use std::fmt::Write;
+use std::path::{Path, PathBuf};
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
@@ -11,23 +13,46 @@ fn main() {
     }
 
     let home = std::env::var("CARGO_MANIFEST_DIR").unwrap();
-    let dir = Path::new(&home).join("../../examples/stage");
+    let dir = Path::new(&home)
+        .join("../../examples/stage")
+        .canonicalize()
+        .unwrap();
     println!("cargo:rerun-if-changed={}", dir.display());
-    let mut pages: Vec<_> = std::fs::read_dir(dir)
+    // The same font lies beside several pages, and goes in once.
+    let mut known: HashMap<Vec<u8>, usize> = HashMap::new();
+    let (mut kept, mut rows) = (String::new(), String::new());
+    for page in inside(&dir).into_iter().filter(|path| path.is_dir()) {
+        writeln!(rows, "({:?}, &[", page.file_name().unwrap()).unwrap();
+        let mut left = vec![page.clone()];
+        while let Some(path) = left.pop() {
+            if path.is_dir() {
+                left.extend(inside(&path));
+                continue;
+            }
+            let next = known.len();
+            let n = *known.entry(std::fs::read(&path).unwrap()).or_insert(next);
+            if n == next {
+                writeln!(kept, "const F{n}: &[u8] = include_bytes!({path:?});").unwrap();
+            }
+            writeln!(rows, "({:?}, F{n}),", path.strip_prefix(&page).unwrap()).unwrap();
+        }
+        rows += "]),\n";
+    }
+    let out = std::env::var("OUT_DIR").unwrap();
+    std::fs::write(
+        Path::new(&out).join("pages.rs"),
+        format!("{{\n{kept}&[{rows}]\n}}"),
+    )
+    .unwrap();
+}
+
+/// What a folder holds, by name, without what the system hides in it.
+fn inside(dir: &Path) -> Vec<PathBuf> {
+    let mut all: Vec<_> = std::fs::read_dir(dir)
         .unwrap()
         .map(|entry| entry.unwrap().path())
-        .filter(|path| path.extension().is_some_and(|end| end == "html"))
+        .filter(|path| !path.file_name().unwrap().to_string_lossy().starts_with('.'))
         .collect();
-    pages.sort();
-    let rows: String = pages
-        .iter()
-        .map(|path| {
-            format!(
-                "({:?}, include_str!({path:?})),\n",
-                path.file_stem().unwrap()
-            )
-        })
-        .collect();
-    let out = std::env::var("OUT_DIR").unwrap();
-    std::fs::write(Path::new(&out).join("pages.rs"), format!("&[{rows}]")).unwrap();
+    all.sort();
+    all
 }

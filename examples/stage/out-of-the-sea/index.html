@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story | Told by: reveal | Look: light, solid | Needs: video
+  A plain subtitle says its line on top of the picture; then the answer rises out of
+  the sea, stands behind the horizon and lights the water. For any line that turns
+  on "but": the ordinary thing looks ordinary, the promise belongs to the place.
+  It works because the letters obey the picture: the horizon hides their feet, their
+  light reaches clouds and water, and the reflection breaks up on the waves.
+  Craft: they are old limewashed concrete, cast in boards, stained by rain and rust, black
+  with weed at the foot, and come up streaming wet. The gap in the clouds lights their right
+  edges. Foam gathers where they stand, mist lies along the horizon, and the grain is the still's.
+  Change first: the words and times below, then HORIZON, where sea meets sky.
+  The clip is one still photo; the shader moves its water and clouds.
+  Font: Inter Display (OFL). 1280x720, 30 fps, shutter 180, samples 16. To make it:
+    ffmpeg -loop 1 -i docs/assets/showcase-bg.jpg -t 6 -r 30 -pix_fmt yuv420p \
+      -vf crop=1620:911:0:1060,scale=1280:720 sea.mp4
+    oc stage sea.mp4 shot --example out-of-the-sea
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; }
+  #plain { position: absolute; left: 50%; bottom: 58px; translate: -50%; padding: 7px 16px 9px; white-space: nowrap;
+    font: 500 31px "Inter Display"; color: #fff; background: rgb(0 0 0 / .72); }
+</style>
+<canvas id="sea" width="1280" height="720"></canvas>
+<div id="plain">Most captions sit on top of a video.</div>
+<script src="js/film.js"></script>

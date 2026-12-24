@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: sides, acting | Look: real, type | Needs: nothing
+  A launch film for Easier Said, a dictation tool that does not exist. Somebody speaks an e-mail, and it stands above the picture as text: "Hi Marta. I am
+  typing this as fast as I can." Below, since nobody types any more, the keys of the keyboard lie by a pool at noon. Shift has gone up a deckchair, S turns
+  over to do its other side, Z sleeps on the space bar, "It is very quiet here", says the text, and Caps Lock jumps in. The whole team is on it: on a towel.
+  Tab makes room, Q comes and so does U, the arrows play ball, each the one way it can. Only Return has to come in: one stroke sends the mail, signed
+  "Sent from my desk.", and it is back on its back.
+  Suits a tool that takes work off somebody or something: dictation, automation, a robot, a rota. It wants a staff one knows by name.
+  Why it works: words and picture say opposite things with the same straight face, and nothing explains the jokes. The proof is in passing: "Tuesday, no,
+  Wednesday" is heard as said, and put right by itself. The keys have no faces and no arms; who they are is only how they lie, when they move and what they are.
+  Change first: `SAYS`, what is spoken and when; the times above everything; `keysAt`, who lies where and does what; `shot`, where the camera stands;
+  `COLOURS`. For another place: `floorAt` (the pool), `mats.deck` (the stone), `heaven` (what is far off).
+
+  Craft: a frame is 64 plain pictures laid over each other (`render`), each from another point of the lens, under another point of the sun and of the sky, at another
+  moment of the shutter, so focus, soft shadows and motion blur are only the average (after `snail-on-the-loading-bar`). A key is made once for each width (`cap`),
+  hollow and with its stem, because half of them lie on their backs; however it is turned, `lowest` puts it on the ground. The water has no geometry:
+  one formula gives its height and slope (`water`), with rings from the splash and a skin that climbs up whatever floats; a ray bent by that
+  slope finds the tiles, the step and the deep (`floorAt`). The net of light on the floor is the same surface as a million corners sent down (`cast`): where a mesh
+  has shrunk it is brighter by as much, and what a key keeps from the sun is missing, so the shadow of the space bar gets its bright rim by itself.
+  The paper umbrella is not in the shadow map: every point asks what it would see looking up at the sun (`hatted`), and gets coloured light through paper, ribs and
+  printed flowers. The towel is 35,000 real loops, each dyed by where it stands (`tuft`, `mats.terry`). The splash is a skin and 1,100 drops thrown by
+  one formula (`crownAt`, `PUT`), and shows the finished picture behind it, bent (`mats.wet`). Gravity is 62 cm a second, a second: small things look big in slow air.
+  Sound (`stage.score`): cicadas, water, plastic, a plucked string that plays a wrong note on Tuesday and the right one on Wednesday; all of it falls
+  silent before the jump.
+  Fonts: Futura for the words, Avenir Next on the keys; both come with macOS. 1080x1080, 22 s at 30 a second. Needs no footage; the page makes the sound.
+    oc stage shot --size 1080x1080 --length 22
+  True sizes: a key is 1.8 cm wide and stands every 1.905 cm, the pool's tiles are 2 cm, the umbrella is the kind that comes in a drink, its foot an olive.
+  Not true: how slowly the water moves, and that keys float well.
+  `check` still finds words faint while they are only half heard (2.3 to 3.8; once heard 4.4 to 9.5), and the text "brief" because it grows as fast as one speaks.
+  After Granola's film for voice typing (2026), which says one thing in a sentence of keys and stops. Pool, sun, keys, words and turn are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #7fd0d4; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1080" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series, counting | Look: real | Needs: nothing
+  A launch film for Gingerly, a skin for robot hands that does not exist. "It feels how hard to hold." A white hand takes four things, one after the
+  other, at the same spot of the picture, and the figure beside them falls while it grows longer: a brick, 25 N; an egg, 0.9 N; a raspberry, 0.05 N;
+  a soap bubble, 0.001 N, which hangs between two wet fingertips that draw it out a little. It is held as long as a breath. It drains, its top goes clear, it is gone: 0 N. The hand does not close and does not
+  leave. It lies open, and a small pink and yellow moth comes and sits down on it. The dots under it light up, the figure does not move: felt, not held. "It came by itself."
+  Suits a product whose whole worth is one quantity that it gets right: a sensor, a brake, a scale, a dose, anything with "just enough" in it.
+  Why it works: the figures are the plot. Nobody has to be told what a newton is; brick, egg and berry teach it in eleven seconds, so that 0.001 makes one
+  hold one's breath. Then nought is reached twice: once as a loss, once as a gift, and nothing in the figure tells them apart.
+  Change first: `FORCE`, the sums, and `SHOWN`, how they are written; `SHOTS`, one entry for each thing, with its moment, its hand, its camera; `HELD`, how far the bubble is drawn out; `say`, the words.
+  For another thing to hold: a shape in `make`, a stuff in `mats`, and what the skin is pressed flat against in `outside`.
+
+  Craft: nothing is blurred or shaded by trick. A frame is 72 plain pictures laid over each other (`render`), each from another point of the lens, with the
+  lamp at another point of the window, the sky at another point of the room, at another moment of the shutter; focus, soft shadows, dark hollows and motion
+  blur are only the average. The engine is that of `snail-on-the-loading-bar`; the shadow maps again say how deep light has come through silicone and juice.
+  A finger is told only which spot to touch (`finger`): its skin is laid there with the point that sticks out furthest, and the elbow follows. The skin gives in
+  the vertex shader (`press`): a point that would be inside the thing is put back on its surface, and what gives way in front comes out at the sides.
+  The sensors are dots in the skin that light up round the spot it feels. Fur, down, hairs of the berry and the combs of the feelers are all one ribbon
+  (`hair`) that turns to whoever looks, camera or lamp, so that they throw shadows too; fingertips push the berry's hairs aside. The bubble's colours are a
+  table (`soapTable`): how much of each wave of light a film of a given thickness sends back, added up as the eye does. It is thicker below, stirred, thinner every
+  second (`drained`); a film much thinner than a wave of light mirrors nothing, so its top goes clear before it bursts, as real ones do. The window stands in it
+  twice, upright in the near wall and upside down in the far one, without being drawn twice.
+  Things are made when a shot first wants them, so a browser that draws only the bubble never lays a brick.
+  Sound (`stage.score`): air for every move, one struck note for every figure at rest, each higher and softer, over a held chord that thins out and stops with the bubble.
+  Font: Seravek, which comes with macOS. 1920x1080, 26 s at 30 a second. Needs no footage; the page makes the sound.
+    oc stage shot --size 1920x1080 --length 26
+  The sums (worked out in the page, which stops if a figure on screen is not what they give): a thing is held by friction from both sides, so each side must press
+  with m g / (2 mu), here half as much again to be safe. Brick, 215 x 102.5 x 65 mm with a frog, 2.7 kg, mu .8: 24.8 N, which on the left two fingers share. Egg, 60 g,
+  mu .5: 0.88 N; it slips while the grip stands at 0.58, because 0.59 is needed. Raspberry, 4 g, mu .6: 0.049 N. These three are a push. The bubble is a pull: wet
+  fingers cannot press it, it hangs on to them. A round one that only touches them pulls with nothing; drawn out it does. `stretched` finds the film that spans two wet
+  rings 7 mm wide, 61 mm apart, with the air of a 50 mm bubble in it and the same pressure all over; the page draws that very curve, and it pulls with 0.69 mN
+  (two surfaces of .025 N/m). The figure follows the pull and turns to 0.001 when it has passed half a thousandth. The bubble's own weight, some 0.05 mN, is left out.
+  The figure is how hard the hand holds, never what a thing weighs: the brick weighs 26 N. The moth, by a guess from its size, weighs a thousandth of a newton or more,
+  and the skin feels it, but nobody holds it: 0 N.
+  Masses, frictions and the soap's surface tension are usual round values, from general knowledge and not looked up. So is this: a dry finger bursts a bubble and a wet one
+  does not. The moth is a rosy maple moth, Dryocampa rubicunda; its eyes are drawn too large. A real one mostly flies at night. Invented: the product, its hand.
+  `oc check`, on the page before its last mends: up to three changes a second while the moth's wings beat, in one part of the picture; and one figure on screen that runs
+  through several numbers, as it is meant to. Not yet done: the page has been looked at in stills only, not as a whole film, and how loud its sound is has not been measured.
+  After Waddle Labs' film (2026), where a machine is judged only by what its hands do. The idea, things, hand, words, light and turn are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #1c4b30; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

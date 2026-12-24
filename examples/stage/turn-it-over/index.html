@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: change, reveal | Look: real | Needs: nothing
+  Iron filings on a red card. Two magnets under it are cut out as words, ME and YOU, and the filings show
+  what cannot be seen: the one pushes the other away. Then ME is turned over. Upside down it is WE; its
+  other pole is up now, the lines join, and it draws the YOU in until only WE is left, made of both.
+  Suits anything about two sides, a team, a merger, a quarrel, a change of mind; and any word that turns
+  into another when it is flipped top to bottom (ME, WE; MOM, WOW; letters like B C D E H I K O X stay).
+  Change first: `ONE_WORD`, `OTHER`, `SAYS`, `AT`. In a font whose M spreads its legs, M over is a W.
+  How it is made: `field` adds up the pull of 150 poles in each word for every place on the card, and
+  `lines` smears a noise along it, which gives the threads iron gathers in. The filings, 240,000 of them,
+  only follow: dust (120,000) turns into the field and creeps to the nearest thread, the rest stand on
+  each other as spikes on the letters. A filing's place comes from the field at that moment and from
+  nowhere else, so any frame can be drawn alone. `magnets` moves the words; turning one over is a
+  cosine, on its place and on its strength. 14 passes a frame give blur, focus and soft shadow at once:
+  render without --shutter.
+  True: like poles push and unlike ones pull, and the lines between them look so. Not true: a magnet has
+  both poles, here each word shows only the upper one; real words would not slide so far.
+  Layers: the page alone, no footage. Font: Futura, in macOS. 1920x1080, 24 a second. The clip only
+  gives the length; the page makes the sound:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 624 silent.mp4
+  After the iron filings in Adaptalux's macro film (2019): dark tufts that stand up over a magnet, seen low
+  and close under one lamp. There they stand on a white plate; the card, the words and the turn are ours.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

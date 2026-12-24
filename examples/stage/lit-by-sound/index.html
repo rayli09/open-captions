@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: voice | Look: light, real | Needs: nothing
+  Captions for people who do not hear the sound, as the only lamps in the room. A kitchen at night
+  is dark, and each noise lights the place it comes from for as long as it lasts: the fridge is
+  amber, the tap is blue, the piano shines through the wall, a late train throws the window
+  across the floor, and Mum's words stand in the doorway. Then the fridge stops, and it is black: what
+  others notice as silence, everyone sees. At the end it rains on everything, and one sees the whole room.
+  Suits a film or a scene in which sound tells the story, captions meant as access and not as an
+  afterthought, and anything about hearing, silence or listening.
+  Why it works: nobody has to be told where a sound comes from, how near, how long, how loud
+  or what it is like, because light says all of that at once. A thing is named once in brackets, and
+  after that its own sound is enough: mmmm, tk. A voice next door is dim, one in the hall fills
+  the door, your own whisper is thin and close. Wrong notes are red.
+  Change first: the times at the top (`DRIPS`, `TAKES`, `TRAIN`, `RAIN`), `NAMES` (what each sound is called, where, how long),
+  then `BOXES` (the room, in metres) and `LIGHTS` (a patch that shines for each sound). `worth` says how
+  bright each patch is now, `write` draws the words, `stage.score` makes the sound from the same times.
+  Craft: the room is ray traced, but only once, and lived in (`stuff`): paint chipped down to an older coat, tiles by the hand, water in the
+  wood. Every mark is dark until a sound finds it. The camera stands still, so the light of each sound is
+  worked out by itself (`light`, 28 rays a point, three times round the room, then cleaned) and kept as a picture. A
+  frame is then only a sum: this much of the fridge, that much of the tap. So real light, with soft
+  shadows and colour thrown back by the walls, costs as little as a photograph. The words are looked at
+  afresh in every frame: they stand at real depths, go behind the glazing bars, and are mirrored in the
+  tiles, the tap and the water. The train is eleven patches one after the other.
+  To make it from nothing: give your room a list of boxes, one patch of light where each sound is, one
+  picture for each patch, and turn each up and down with its sound. Nothing else may give light.
+  Not a stand-in for plain captions: offer those as well, for anybody who wants all words in one place.
+  Layers: the page alone, no footage. Font: Gill Sans, which comes with macOS. 1920x1080, 30 a second, no
+  motion blur. The first picture of each browser takes some seconds, as it works out the light.
+  The clip gives the three spoken lines, and any voices will do:
+    say -v Moira -r 150 -o a.aiff "Are you still up?"; say -v Whisper -r 150 -o b.aiff "Just thirsty."
+    say -v Moira -r 135 -o c.aiff "Good night, then."
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=30 -i a.aiff -i b.aiff -i c.aiff -filter_complex "[1]adelay=17200:all=1[a];
+      [2]adelay=20200:all=1[b];[3]adelay=39000:all=1[c];[a][b][c]amix=3:normalize=0,apad" -t 45 v.mp4
+  After "Closer Captions" by Christine Sun Kim (Pop-Up Magazine, 2020), who is deaf and writes captions that
+  say what a sound is like, and the rain scene of "Notes on Blindness" (2016), where rain gives a dark
+  kitchen its shape. The brackets and the idea of rain come from there; the room, the light and the
+  words are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

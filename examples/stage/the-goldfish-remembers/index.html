@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series, sides | Look: real | Needs: nothing
+  A launch film for Anyway, a memory for AI assistants that does not exist. A goldfish swims round its bowl, and each time it
+  comes to the plaster castle it thinks: "Oh, a castle." An assistant says its hello three days running, in the same place on
+  the screen, and Nora, who has told it everything, answers "Still Nora." A switch goes over. The fish comes round again,
+  stops, and knows the castle, and on which side you like it; then it turns to you and asks how the driving test was.
+  Suits a product that cures a repetition everybody puts up with: forgetting, asking twice, starting again. It wants one thing that
+  goes round, and one line that can be said three times.
+  Why it works: the joke is the pain. By the third castle one waits for it, and then it is not the fish that says it. What
+  the fish knows afterwards was all said on the screen, so whoever paid attention is remembered too. And the name is the first
+  word of the last question: the rest of the sentence goes, the word stays.
+  Change first: `SAYS` (the thoughts) and `DAYS`, `KEPT` (what is said on the screen and what stays of it); then `SHOTS`, and `pose`,
+  which says at any moment where the fish is, how it is bent and how wide its mouth is open.
+
+  Craft: everything is counted in bowls, 1 from the middle to the glass. A ray goes through air, glass and water by one short rule
+  (`next`: which surface comes next; `cross_`: bent, or thrown back if the angle is too flat), so the window upside down, the fish twice,
+  the mirror under the water and the dark line round the glass are not drawn, they happen. The water climbs up the glass a little (`ripple`).
+  The bright net on the sill is made the same way backwards (`sow`): half a million grains of sun go through the bowl and are added up where they
+  land, each as large as it has been spread, so nothing looks like dots; the fish stands in their way, and its shadow swims there.
+  The fish (`fish`): `along` straightens it, from nose to tail, so body, scales and fins are described once for a straight fish and bend with
+  it; the wave (`sway`) starts at the head and grows. Its fins are skins that a ray goes through (`fin`), its scales lie like slates (`slates`).
+  The room is soft and the bowl is sharp without a lens: `room` is told how far out of focus it is. Six looks a frame, each with the fish a little
+  further on, are the shutter; no --shutter is needed. Then glow, tone and grain (`develop`). The screen gets none of that: it is flat.
+  Sound (`stage.score`): the four notes of "Oh, a castle" on a small comb, which stop where nothing is settled. The assistant's hello has the same
+  four. Once there is a memory the tune goes on, and comes home on the name.
+  Font: Iowan Old Style, which comes with macOS. 1920x1080, 26 s at 30 a second. Needs no footage; the page makes the sound.
+    oc stage shot --size 1920x1080 --length 26
+  True: that goldfish forget after three seconds is a myth. Goldfish that got food for pressing a lever learnt at which hour of the
+  day it works (Gee, Stephenson and Wright, Temporal discrimination learning of operant feeding in goldfish, Journal of the
+  Experimental Analysis of Behavior 62, 1994). Invented: the product, the page of the assistant, and Nora.
+  The last remembered line stands for 1.1 s only: it is one of three that appear like a list being kept, and it comes back as a whole sentence at 16.5 s.
+  After turbopuffer's film with a cow on a rope: one picture carried through with patience, and small plain words in it. The fish, the
+  bowl, the talk, the turn at the end and everything that is drawn are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

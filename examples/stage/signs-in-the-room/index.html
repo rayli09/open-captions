@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions | Told by: voice | Look: light | Needs: cutout
+  Signs in the room: every word is a thing that was there when it was filmed, and the
+  voice turns its light on. A neon on the wall, a door with a lamp behind it, then the
+  windows as a cinema board. Suits a story told in a real place, best a dim one.
+  It works because the light touches the room: wall, desk and hair answer to it.
+  Change first: `wide` and `close`, which draw the signs in pixels of the frame at the
+  time named beside them (`ride` carries them from there), and the moments in `lamp`.
+  Drawings are masks, one per colour channel; the shader mixes them in as light.
+  Craft: signs are made by somebody. The neon is bent glass with blacked-out ends, held by
+  clips; the door is frosted, wiped by hand and lit by one bulb; the window letters
+  hang on rails, none quite straight, over lamps that are not even. All of it is as soft as
+  the clip, and shines on the desk and in the picture's glass.
+  Needs the "subject" cut-out and `track`. Font: Bebas Neue (OFL); the neon is drawn.
+  Rendered without motion blur: nothing moves here but the camera.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+</style>
+<canvas id="screen" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>

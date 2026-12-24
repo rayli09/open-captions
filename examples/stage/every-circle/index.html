@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: trailer, launch | Told by: series, change | Look: real, drawn | Needs: nothing
+  An eye turns into a jet engine, a church window, a dome, a sunflower: sixteen round things
+  that all have the same black pupil in the same place. A small line of type sits still under
+  them. Then every circle turns out to stand in the pupil of a larger one, four words fill the
+  frame as windows on to that, and after a held breath all of it, as tiles, makes the eye again.
+  Suits a trailer, a manifesto or a music edit: few words and no speech. With a voice, work
+  out the frames in `LINES` and `LOUD` from `stage.cue`.
+  Why it works: the pupil never moves, so the eye has nowhere to go and a cut every sixth
+  of a second still reads. The type is as calm as the pictures are not.
+  Change first: `LINES`, `LOUD` and `CUTS`. To add a circle, add its name to `WORLDS` and a
+  branch to `make`: at `p` (1 is half the height of the frame) it gives light and a height;
+  `glow` is how much it shines by itself. Photos cut round the same pupil work as well: draw
+  them on `sheet`. For a speaker, put the `subject` layer over it: each circle is a halo.
+  Craft: a new circle closes in from outside, over six frames, and stops at the pupil; only
+  what is outside the pupil swells or turns. All cuts fall on a sixteenth note, 4 frames, and
+  on 2 where it runs fastest. A hit is one white frame and three that fade. Drawing all
+  sixteen once, on one big sheet, is what makes the zoom and the tiles cheap.
+  Safe to watch: twelve cuts a second, but never more than three flashes, which is what can
+  harm people with photosensitive epilepsy. The order does it, not the speed: dark circles stand
+  next to dark ones and bright next to bright, so the light rises and falls only a few times. Any
+  new order, in `CUTS`, `ZOOM` or `LOUD`, has to be measured again.
+  Fonts: Hoefler Text, Impact (both come with macOS). 1920x1080, 24 fps, shutter 180, samples 12.
+  The clip only gives the length and the music, 90 beats a minute with hits at 1.33 s, 11.33 s
+  and 14.33 s:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -i music.wav -t 18 circle.mp4
+  Words: Emerson, "Circles" (1841). After an edit by @tkisrage, made with Claude.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>

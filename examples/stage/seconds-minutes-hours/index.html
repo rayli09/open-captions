@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: explainer | Told by: counting, journey | Look: chart | Needs: nothing
+  A story told by one chart that never leaves the screen. How long a job can a computer be given
+  before it fails half the time? The answer goes from three seconds to seventeen hours, and the
+  chart has to stretch until its beginning cannot be seen any more. Then the ruler itself bends,
+  from equal steps to equal doublings, in plain sight, and the lost years stand up as a line.
+  For numbers that grow by factors, and for anyone who should see what a scale does to a story.
+
+  The idea: the frame is the chart. Its ground is painted in the units, seconds, minutes, hours,
+  and each unit's name is stretched to fill its band, so the lettering shows what the scale does.
+
+  To feed it other numbers change `DATA`, `UNITS`, `STEPS` and `STORY`, all at the top: the dots
+  and what they are, the units with their colours, where lines may be drawn, and what is said and
+  seen when. Four rows of times say how much of the chart is in the frame: `TOP` and `FLOOR` in the
+  unit of the data, `UNTIL` in years, and `BEND`, 1 for an even ruler, 0 for one of doublings; in
+  between it is (v^bend - 1) / bend, which goes from one to the other without a jump. When a dot
+  is too high for the frame it leaves it, and only then does the chart stretch.
+
+  The numbers: METR, Time Horizon 1.1, https://metr.org/time-horizons/ (CC BY 4.0), as it stood
+  on 22 December 2026; METR stopped updating that page on 8 September 2026. For each model: the
+  length of software job, by the time it takes a human expert, at which it is expected to succeed
+  half the time, with the ends of the 95% interval, and the length for eight times in ten. Shown are
+  the models METR marks as the best of their day, all 18 of them, and no others. The jobs are clear, self-contained and
+  can be marked by a machine; this is not how long a model works, nor how much of a person's
+  day it can do. METR calls anything above 16 hours unreliable: that dot stays hollow.
+  The straight line is worked out here, least squares through the logarithms without the hollow
+  dot: one doubling in 187.8 days, which is METR's own figure too. "Nine months" is how long
+  before the last dot (3 h 6 min at eight in ten) the line for half the time was at that height: 8.6 months; for
+  the eight dots before it, from o1 on, it is 5 to 11.
+
+  Sound, from the same numbers: every dot is a note, and one doubling is always three semitones.
+  Layers: the page alone, no footage. Font: Gill Sans, which comes with macOS. 1920x1080 at 60 a
+  second, no motion blur. The clip gives only the length:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -frames:v 3840 silent.mp4
+  After "Coronavirus trajectory tracker explained" by the Financial Times (John Burn-Murdoch, 2020):
+  a flat warm ground, one thick line with dots, bold names beside them, and the lesson about the
+  two rulers. There they are two small charts side by side; the bands, the stretched names, the
+  bending ruler and the sound are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #ffd23f; font: 700 84px/92px "Gill Sans"; color: #1b1512; }
+  canvas { position: absolute; inset: 0; }
+  p { position: absolute; left: 330px; top: 84px; margin: 0; white-space: pre; letter-spacing: -.012em; visibility: hidden; }
+  p.floor { top: 640px; }
+  p.under { left: 1100px; top: 636px; font-size: 68px; line-height: 72px; }
+  p.high { top: 606px; }
+  p.under small { font-size: 34px; line-height: 40px; margin-top: 10px; }
+  p small { display: block; font: 600 38px/50px "Gill Sans"; letter-spacing: 0; margin-top: 16px; }
+</style>
+<canvas id="chart" width="1920" height="1080"></canvas>
+<div id="says"></div>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

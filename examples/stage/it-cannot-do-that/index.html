@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series, acting | Look: real, screen | Needs: nothing
+  A launch film for Merely, a writing machine that does not exist. Keynote words ask it for one feature after another, over close-ups of the place where that
+  feature would be: "Mail?" along a side with no sockets, "Notifications?" at a corner with no lamp. Each time the page is wiped and it answers in the same words:
+  "It cannot do that." To "Dark mode?" it says "It is dark at night.", and shuts. In between somebody is writing on it, on a ferry, and does not listen to any
+  of this; a gull comes to read along. Then the page is there whole, and the writer has a question too: "Can you make it any good?" "It cannot do that. You did."
+  Suits a tool that is proud of being small: an editor, a camera with one button, a phone for calls, anything that leaves something out on purpose.
+  Why it works: a refusal said four times becomes a promise, and the fifth time it is a compliment. The things it cannot do are what the page is about (nobody can
+  reach her, she does not know the name of the island, the gull had no notes), so the text answers the advertisement without knowing it.
+  Change first: `LINES`, the page and when it is typed; `SHOWN`, what the machine says and when; `ASKED`, the questions; `shot`, where the camera stands;
+  `PLUM`, `YELLOW`, `IVORY`, `RED`. For another place: `back` (sea, sky and island), the last branch of `shade` (the painted locker), `rest` (rail and crumbs).
+
+  Craft: electronic ink is `panel` and `INK`, and can be laid on any drawing. `panel` puts three pictures into one sheet, red what is there now, green what was there
+  before, blue what has not quite gone; `INK` makes particles of it. A change is one band that goes across, black and then white, and every particle is a little
+  early or late (`BAND` is how long it takes); typed letters come singly and darken in a quarter of a second, with no wipe; the ghost of the last page stays, faintly, under
+  the next. The page has no light of its own: it takes the sun, the shadow of the rail and the gull like the metal does, and when the lid comes down it goes dark.
+  A frame is 64 plain pictures laid over each other (`render`, after `the-keys-have-the-day-off`), each from another point of the lens, of the sun, of the sky and of the
+  shutter, so focus, soft shadows and hollows are only the average. The machine is one net with exact normals (`loft`: rounded oblongs, one over the other), so that its
+  edges have no facets however near one goes. Sand-blasted metal is noise at four sizes in the normal, never in the colour; a cut made after the dye is bare. The gull is
+  a flat drawing (`gull`) that falls on the plane of the page undistorted, and goes on from there along the sun over keys and bench. The glints on the sea are painted
+  as large and round as the lens would make them (`bok`), as chance would leave dots. The island is a little bigger in every shot, as the page says.
+  Sound (`stage.score`): engine, water, keys (finger, bottom, shell, spring), the wipe as a breath from left to right; under every question a solemn chord swells and
+  is cut off by the answer. The writer's own question gets no chord. The one that all of them wanted to reach comes with "You did."
+  Fonts: Iowan Old Style for the machine, Helvetica Neue Light for the announcement, DIN Condensed for the stencil; all come with macOS. 1920x1080, 31.8 s at 30 a second.
+  Needs no footage; the page makes the sound.
+    oc stage shot --size 1920x1080 --length 31.8
+  Honest: the picture stays on such a screen without power, so it is still there when the lid opens. Real panels mostly blink as a whole when they are refreshed; the
+  band stands in for that, so that nothing flashes. Not true: a gull that stands just where its shadow falls straight.
+  After Teenage Engineering's film for the OP-1 field (2022): close-ups of one object, very few small words, and nothing in a hurry. Machine, place, words and turn are
+  this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #e3a51c; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

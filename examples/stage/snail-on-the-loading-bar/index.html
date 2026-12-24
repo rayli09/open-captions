@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: reveal, series | Look: real, screen | Needs: nothing
+  A launch film for Forthwith, a web host that does not exist. A loading bar, thick and blue; what one took for its end is a snail, and the
+  blue is its trail. A nature film watches it, dead serious: "Forthwith, a faster web host, presents: The average page." We go along with
+  it, see the waves of its foot from below through the glass, and see a feeler touch "61 %", which hops on to 62. A visitor's pointer hovers,
+  and gives up. Then the same page on Forthwith: it is there before the snail has turned its head to look. At 14:12, as promised, the snail arrives as well.
+  Suits a product that is only faster: a host, a build, a search. It wants one slow thing that can be loved, so that nobody is laughed at.
+  Why it works: the patience is real. The snail does a true millimetre a second and every figure follows from it, so the joke can be checked.
+  Nobody blames the snail; it does all it can, it is on time, and it gets a page about lettuces.
+  Change first: `SAYS` and the times above it; `SPEED` and `BAR`, from which place, per cent and clock are worked out; `draws`, the page that is
+  waited for; `shot`, where the camera stands. For another animal: `body`, `about` and `shell`.
+
+  Craft: nothing here is blurred or shaded by trick. A frame is 64 plain pictures laid over each other (`take`; 128 while the start is out of
+  focus), each from another point of the lens, with the lamp at another point of the window, the sky at another point of the room, and at another moment of the shutter: so
+  focus, soft shadows, dark hollows and motion blur are all just the average. Each picture needs two shadow maps, and the depth in them
+  says how far the light has come through the flesh (`behind`): that is the glow at thin edges and in the feelers.
+  The snail is a distance (`body`), made into a net once (`skin`), and bent on the card (`bend`): the neck along a circle, each feeler along its
+  own curve, shortening while its tip keeps its form. The page bends one point in the same way (`tip`) and tries lengths until the
+  tip meets the figure at the very moment it hops (`pose`). The shell (`shell`) is one tube that winds and grows, so growth lines, bands, two
+  winters and the worn tip follow from where they are on it. Skin is cells kept as slopes (`cells`), so they stay round however near one goes.
+  The wet top of the bar shows the snail again (`twin`); the glass is entered, crossed and left (`mats.glass`). The figures are Optima, blown up
+  from a picture of them (`solid`). The lettuce is modelled too (`lettuce`), photographed when the page opens, and laid into the shop's page.
+  Sound (`stage.score`): a small clarinet, a plucked bass, glass for each touch; it falls silent before the third touch.
+  Fonts: Optima and Charter, which come with macOS. 1920x1080, 26 s at 30 a second. Needs no footage; the page makes the sound.
+    oc stage shot --size 1920x1080 --length 26
+  True, from general knowledge and not looked up: a garden snail goes about a millimetre a second; the waves of its foot run forwards; the upper
+  feelers carry the eyes and the lower ones feel. Counted: 40 cm at that speed are 400 s; at 10.6 s of the film 62 % are done and 152 s are left, so it is
+  14:09:28. How fast the waves run is a guess. Invented: the product, its 0.2 s, the greengrocer and his prices.
+  `oc check` finds words too faint only in the first frames of a fade.
+  After Ramp's film (2026) in which one absurd animal is filmed without a wink. Snail, bar, words, light and turn are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #e9e8f2; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

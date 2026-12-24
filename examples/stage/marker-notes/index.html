@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, explainer | Told by: voice, acting | Look: drawn | Needs: cutout
+  Marker notes: someone draws on the picture with a paint pen while he talks.
+  Suits talk about how something works: a process, a plan, a bug, a list of parts.
+  It works because every drawing does a job: "we" points at both men, the counter lands
+  on the hand he holds up, the truck makes it count, and its road underlines the end.
+  Change first: `write` and `draw` (words, places, times), then --dim and the two inks.
+  No fonts. Letters are centre lines in ALPHABET (SVG path data, 100 high); `pull` drags
+  a slanted nib of bristles along them. Copy those two and draw anything.
+  Craft: the strokes are not drawn in colour but as paint: which pot, how thick, how
+  wet. A shader then puts a lamp beside the glass, so every bristle leaves a ridge that
+  catches it. The brush runs dry on long strokes, pools where it lands, spits where it
+  stops, and shines until it has dried.
+  Needs the "subject" cut-out. Rendered with shutter 90, 16 samples.
+-->
+<style>
+  body { margin: 0; background: #000; overflow: hidden; }
+  body > * { position: absolute; inset: 0; }
+  /* The room goes dark, the men do not: white ink reads everywhere. */
+  #room { filter: brightness(var(--dim)) saturate(.8); --dim: .3; }
+  #lit { opacity: .8; }
+  /* The counter's glass is smoked, so its digits read over the mural. */
+  body > #pane { inset: 84px 111px auto auto; width: 342px; height: 170px; opacity: 0;
+    background: linear-gradient(168deg, rgb(38 44 56 / .74), rgb(9 12 20 / .74) 34%, rgb(6 8 14 / .78)); }
+</style>
+<canvas data-layer="plate" id="room"></canvas>
+<canvas id="lit" width="1920" height="1080"></canvas>
+<div id="pane"></div>
+<canvas id="ink" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>

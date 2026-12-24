@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, title | Told by: change, series | Look: type | Needs: nothing
+  One line, printed as seven posters that turn into each other: "a picture is a grid of
+  numbers until it looks back". Two hills and a sun are cut into squares, the squares turn
+  over and are figures, red and blue shut over them, and where the two cross an eye opens.
+  Its pupil is the sun of the first poster, so the end meets the start.
+  Suits a launch, a talk or a title about one idea: a short line and no speech.
+  Why it works: one shape always gets across. The next poster is made out of the last one,
+  so seven pictures read as one thought. A move ends on its beat, never after it, and then
+  nothing stirs: at every rest you could print the frame and hang it up.
+  Change first: the score, in beats; the words in `scene`; `HILLS` and the sun, which the
+  squares and figures are counted from; `RED` and `BLUE`, which have to turn dark together.
+  Craft: every colour lies on one of two plates, and only at the end are they multiplied. A
+  word on its own colour is gone, on the other it is dark, so type can cross anything and
+  still be read. A dark word is both plates at once: they come from two sides, and it turns
+  dark as they meet (`register`). The eye is no drawing but two discs over each other, and
+  one number, `high`, opens, shuts and blinks it. The figures are true, 0 for sky, 6 for
+  hill and 9 for sun, and the higher, the heavier, so the hills still show in them.
+  Everything stands on 16 columns and 9 rows of 120 pixels, the feet of the words as well.
+  Layers: one canvas, no footage. Font: Helvetica Neue, which comes with macOS. 1920x1080
+  at 60 frames a second and no motion blur: render with --shutter 0.
+  The clip only gives the length. The page makes the sound itself (`stage.score`):
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -frames:v 1476 silent.mp4
+  After FEVR's film of Mike Joyce's Swissted posters: flat colours, small type on the lines
+  of the pattern, and a shape that is handed on. It has many bands and as many colours; the
+  line, the pictures, the two plates and the large type are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #f2eee5; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="sheet" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

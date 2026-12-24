@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series, journey | Look: paper, drawn | Needs: nothing
+  A launch film for Flap, private e-mail. An ordinary e-mail is a postcard, so here is one, to a doctor, about the thing on somebody's foot.
+  At every station it has been read, and somebody has been helpful: "Mine did that. Try vinegar." Customs stamps it NOTHING TO DECLARE?, the
+  night porter takes out an m and gives seven out of ten, an advertiser pastes in socks, one person only draws the foot, and all of them wish it well.
+  When it lies on the mat there is hardly room for the address. Then the same words in an envelope, over the same four places, and all
+  anybody can do is stamp the time. The doctor answers, in an envelope too. "We can't read it either."
+  Suits anything that is kept from being read, seen or touched on its way: mail, files, votes, money. It wants a thing that travels, a
+  few people who mean well, and a second journey on which nothing happens.
+  Why it works: nobody is a villain. The harm is that everyone is so kind, and one can count it on one card. Nothing is ever taken
+  away, so the last look at the card is the whole story at once; and the second journey is the first one with only the stamps left in, at the
+  same places, four times faster. The envelope is honest, it still says who and when, and the film says so. The last line has two
+  meanings: Flap holds no key, and that is a doctor's handwriting.
+  Change first: `own` and `others` (what is written, where, by whom), `words` (the film's own lines), `voucher`, `customs`, `HOPS` (the times on the
+  stamps), then `AT`, which holds every time for picture and sound. A place is a branch in `ground`, a line in `PLACES` for its light, and a branch in `scene`.
+  Craft: four alphabets, `SENDER`, `SORTER`, `PORTER` and `DEPOT`, each letter a few points on the way of the pen. `spell` joins them, or lifts the pen,
+  crosses the t when the word is done, and makes no two alike; `timed` slows the pen in bends; `trace` keeps for each dot of the card how far
+  it is from the line, how hard the pen was pressed, which pen, and when, so that the shader writes at any moment without a state between
+  frames, and `written` makes ink that pools, a ballpoint that dents the card and shines, pencil on the tooth of the paper, felt. The doctor is `scrawl`: chance, and
+  a few tall letters. `rubber` leaves out ink as a rubber stamp does. `pose`, and the plane it gives, does every slide, turn and fall, with the true shadow. `hinge` is the
+  flap, folded as the eye sees it. `tint` is the blue lining that keeps an envelope from being read against a lamp.
+  The film's lines are painted on the table, printed on the belt and woven into the mat (`words`, a picture the shader lays on).
+  True: a mail passes from server to server, each writes a line "Received", with the time, at its top (RFC 5321, section 4.4), hence the
+  stamps. Most mail is now encrypted on the road between two servers, but it is opened at each: RFC 3207, section 6, says itself that this is not from end to
+  end. So the claim is "can read it", and not "does". Mail that is encrypted from end to end still shows sender, receiver and time. A real product would also
+  have to say what it does with the subject and the size.
+  Sound (`stage.score`): plucked strings and one tune, with a voice more at every station until the card lands and it stops; pens scratch stroke by stroke
+  from the same strokes as the picture; belt, clock, rain, a letterbox. The foot hums twice.
+  What `check` says: the smallest woven words, "Already read.", have a weakest part of 3.9 to 1, as the tufts of the mat show through; they are 76 px and stay 1.3 s. The first two frames of the belt are too quick to
+  measure. The hands, stamps and the voucher are drawn by the shader, so it cannot read them: look at them with `see`; the smallest that matters is 41 px.
+  Layers: the page alone, no footage and no files. Font: Gill Sans, which comes with macOS; the hands need none. One shader pass, about 50 MB of
+  pictures on the graphics card for one frame, 130 MB once a browser has drawn every part (`keep` lets go of nothing). 1920x1080, 29 s, 30 a second; render with --shutter 180 --samples 8:
+    oc stage shot --size 1920x1080 --length 29
+  After Titouan Gillet's film for Zaro (2026): chapters that add up to one thing, each with its own ground, and one short line to each. The postcard, the
+  hands, the places, words, look and tune are this page's own. Flap is an invented product, and so are Dr. Oakes and the foot.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: counting, reveal | Look: real, drawn | Needs: nothing
+  A launch film for picture search in your own words: Vaguely, a product that does not exist. Four hundred front doors, all different. Somebody
+  describes the one they mean, as people do: "the blue door", and 339 doors turn round and are wall; "we lived there one summer"; "with the dent
+  from the bike"; "and the cat flap somebody painted over". 400, 61, 9, 2, 1. The last one opens a hand's width. A cat comes out, since the flap is shut
+  for good, and in the hall behind him stands the bike. What is typed next is no search any more: "hello, you".
+  Suits anything that finds one among many by what is said about it: photo libraries, archives, shops, maps, flats, lost property.
+  Why it works: the product is in use from the first frame, and it is honest. Each door is a row in one table, each remark a filter over that table,
+  and the plate counts the doors that still face us; the page stops if a figure is not so. One can check it by eye: of the 61 blue ones, nine have
+  summer flowers, two of these a dent, one of these no way in for a cat. And the last remark is a thing no label would ever say, so the search ends in
+  a memory and not in a result.
+  Change first: `REMARKS` (what is said, when, and what it asks), `LEFT` (how many must remain) and `DOORS` (the table: kind, paint, month, dent, flap,
+  frame, number, what stands on the step). For things that are not doors: `door`, which draws one row. Then `hung`, where those that remain hang.
+
+  Craft: a door is painted once, by a grammar in centimetres (`door`: eleven kinds, six frames, three tops), as colour, height and gloss, at each size it will be
+  seen in (`paint`, two sheets). A frame only puts these sprites together with their heights (`tile`, `foot`) and then lights all of it at once (`light`): one low sun, shadows found by
+  walking towards it over the heights, hollows from the blurred heights, a street that paint and brass mirror (`street`). So a door that swings round throws
+  its shadow on its neighbours without anybody having drawn it, and 400 doors cost no more than one.
+  Paint has coats (in `door`): chips where hands, letters and shoes go, a ring of the older colour, runs under the flap that was painted over.
+  Doors leave as doors do: round, up and over, or behind a blind (`way`), in waves from the bell, on sixteenth notes (`tick`, `BEAT`); the same moments are heard.
+  The month is seen: snow and wreaths, daffodils, flowers, leaves. "One summer" keeps June to August. One red door has its wreath up in July; it is not blue.
+  The cat is soft shapes run together (`headD`, `bodyD`, `tailD`), worked out in depth in a picture of his own, twice as fine as the film (`skin`). On them stand 96,000 hairs: `roots`
+  finds once a frame where each one grows, how it lies, its colour from the pattern (`bodyCoat`: bars that go round him) and how much sun gets there, and `hair` draws it. That breaks up his
+  outline, and that is most of what makes him an animal; the rest is lids that close over a ball (`lids`), a body turned away from the head, and that he does little (`catAt`). `light` asks the
+  same shapes for his shadow. The hall is a small room in depth (`hall`): sun on the first tiles, a lamp out of sight, and the bike in half shadow, a little out of focus.
+  For the last shot the door is painted once more, larger, and there `climber` sets roses in bud, half open and open among leaves with teeth. The dent is a hollow and nothing else: sun and
+  street show it. The branch on the wall beside him comes in with the last move (`branch`), so that the picture has a right half.
+  The sun goes down while one remembers (`dusk`). Sound (`stage.score`): a latch and a thud for each of the 399, a bell a step lower for every remark, one lock,
+  and a tune of our own on a piano in the hall, muffled until the door is open.
+  What `check` says: every line has a contrast of 5 or more, its weakest part (a single letter as it is typed, under a leaf shadow) 3.9; at most two flashes in a second, as the doors close ranks after a wave.
+  Fonts: Seravek and Superclarendon, which come with macOS. 1920x1080, 27.2 s at 30 a second. Needs no footage. Render with --shutter 180 --samples 8: the shadows
+  are thrown a little differently for every sample, and their edges get soft only that way.
+    oc stage shot --size 1920x1080 --length 27.2
+  After Parallel's film for its image search (2026): a question, hundreds of pictures, the right one. The wall, the doors, the words, the light and the tune are this
+  page's own, and here nothing is typed that a machine would like to hear.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #8d8172; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

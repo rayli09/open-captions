@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series, counting | Look: screen, drawn | Needs: nothing
+  A launch film for software that translates software. One small dialog asks whether to delete the photo of a dachshund, in
+  fourteen languages, eastwards round the earth, all in the same minute. The box takes the room each language needs, and the
+  dog is as long as the sentence. Somebody presses Keep every time. After the fourteenth the box says something itself:
+  "Amma getur notað þetta núna." Grandma can use this now. And then: "She kept the dog."
+  Suits a launch for anything that has to fit many people: translation, layout, type, access, sizes. No voice.
+  Why it works: a sausage dog is the one animal that shows how long a word is, so nobody has to be told what the tool does.
+  The question never changes, so by Japanese one reads it without knowing the language. What the tool did stands below as a dry fact
+  (the button let out by 67 px, the box taken in by some 700, one or two more or less on another Mac), and those numbers are measured on the page while it draws.
+  The one line that will not fit is not made smaller. It is said in other words.
+  Change first: `STOPS` (when, where, what the dialog says, what the note says), `NAME` and `DOES`, then `REPLY`, `SAYS`, `KEPT`; the
+  tune in `TUNE` has one line for each stop. Every size follows from the words.
+  The words. Nobody who grew up with them has read them yet, so let a native speaker look before you use any. In brackets the two buttons.
+    English     Delete this photo? [Delete, Keep]
+    German      Dieses Foto wirklich löschen?  Really delete this photo? [Löschen, Behalten]
+    Finnish     Haluatko varmasti poistaa tämän valokuvan?  Are you sure you want to delete this photograph? The long one, on purpose.
+                Poistetaanko tämä valokuva?  Shall this photograph be deleted? [Poista, Säilytä]
+    Turkish     Bu fotoğraf silinsin mi?  Shall this photo be deleted? [Sil: delete. Kalsın: let it stay]
+    Ukrainian   Видалити це фото?  Delete this photo? [Видалити, Залишити: leave it]
+    Arabic      هل تريد حذف هذه الصورة؟  Do you want to delete this picture? [حذف: deletion. احتفاظ: keeping]
+    Hebrew      למחוק את התמונה הזאת?  Delete this picture? [למחוק: to delete. להשאיר: to leave it]
+    Thai        ต้องการลบรูปนี้ไหม  Want to delete this picture? Thai needs no question mark. [ลบ: delete. เก็บไว้: keep it]
+    Vietnamese  Bạn có muốn xóa ảnh này không?  Do you want to delete this photo? [Xóa: delete. Giữ lại: keep]
+    Chinese     删除这张照片？  Delete this photo? [删除, 保留] The question mark is full width and stands at the left of its square.
+    Korean      이 사진을 삭제할까요?  Shall I delete this photo? Polite. [삭제: deletion. 유지: keep]
+    Japanese    この写真を削除しますか？  Delete this photo? Polite. [削除: deletion. 残す: keep] Here the mark stands in the middle.
+    Portuguese  Quer mesmo apagar esta foto?  Do you really want to delete this photo? As in Brazil. [Apagar, Manter: keep]
+    Icelandic   Eyða þessari mynd?  Delete this picture? [Eyða, Geyma: keep]   Amma getur notað þetta núna.  Grandma can use this now.
+  Least sure, and all of them buttons: the Arabic احتفاظ (or إبقاء) and the Icelandic Geyma (or Halda); less so the Korean 유지 (그대로 두기,
+  "leave as it is", is softer). Then the Thai question, which a very polite program would ask with a longer word.
+  True as well: it is 20:00 in Greenwich on 21 June 2027. The clocks come from the browser's time zones, sun and moon are worked out for each
+  city (`SUN`, `MOON`, `stands`), so the evening, the night and the morning come by themselves, the moon is two and a half days past full, and
+  in Reykjavík it is still light. The places go strictly east. The sky is unrolled: left is east, except in São Paulo.
+  In Arabic and Hebrew the dialog is mirrored, the photograph is not, as is the custom; the dog turned round of his own accord.
+  Craft: `flow` turns any line into any other, whatever the script: both are kept as distances to their edges, and the distances are
+  mixed in a wave from the side where one begins to read. `follow` is a spring without memory: each change adds its answer to all before. The
+  button gives a tenth of a second after its label, so it has to let its belt out. `dog` is drawn hair by hair, and his head is a small
+  solid that can look anywhere. Radii fit: the box has 48, what lies 16 inside it 32, what lies 28 inside it 20.
+  `LIGHT` has one flat colour for each height of the sun, others in the evening than in the morning.
+  `check` finds the Vietnamese line too brief to read. So it is: it comes ninth, and by then one knows what it says.
+  It finds words faint only while they flow into one another. At most 2 flashes a second.
+  Fonts, all of macOS: Avenir Next, Geeza Pro, Arial Hebrew, Thonburi, PingFang SC, Apple SD Gothic Neo, Hiragino Sans.
+  1920x1080, 26 s at 60 a second, no shutter, no graphics card. The page makes the sound: one tune, and everywhere somebody else plays it. No footage:
+    oc stage shot --size 1920x1080 --length 26 --fps 60
+  After Perplexity's film for Personal Computer (2026), whose end changes one word and means more by it. The dialog, the dog, the way
+  round the earth, the words and the sound are this page's own. Otherwise is an invented product.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #0a1024; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

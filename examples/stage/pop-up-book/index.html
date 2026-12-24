@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story, loop | Told by: change, journey | Look: paper, real | Needs: nothing
+  A pop-up book called A FIELD GUIDE. "There is a field." "In it, a house." "Around it, a street." "Around that,
+  a city." Then the leaves go back, one after the other, and the page that lay under all of it says what it said
+  at the start: "There is a field."
+  Suits a story of layers, where something is still there under what came later: a place, a firm, a language, a
+  person. Four spreads are enough; the last one should be the first.
+  Change first: `LINES` and `WORDS`; `SPREADS`, where each sheet is a drawing with how far in front of the fold it
+  is glued and how high it is; `LEAVES`, when each leaf goes over and back; `DAY`, the light for each spread.
+  How it is made: the mechanism is a real one, the parallel fold. What is glued between two leaves stays parallel to
+  both, so all that moves is one angle for each leaf (`leaf`), and `sheets` works out where every piece stands. A
+  leaf that comes down closes one spread and opens the next. The rule that paper sets holds here too: a piece must
+  not be higher than what is left of the page in front of it (3.0 less its distance), or it would look out of
+  the closed book. A piece of paper is three thin sheets, one behind the other, of which the first is printed.
+  At night what is yellow shines (`warm`), and so do the letters of the city (`self`).
+  What makes it paper: the ink does not quite reach the cut and its two plates do not quite meet (`off`), shading is
+  put on in dots with a stiff brush (`dots`), the cut edge turns over and shows card (`near`, `lean`), and the lamp
+  finds the tooth of the sheet (`tooth`). Where little sky gets in it is dark (`open_`): each of the 16 passes asks
+  another part of the sky with a shadow picture of its own. White stays under full, or all of this burns out.
+  Not true to life: no hand turns the leaves, and the book stands open at 90 degrees by itself.
+  Layers: the page alone, no footage. Font: Futura, in macOS. 1920x1080, 24 a second. The clip only gives the length;
+  the page makes the sound. 16 passes a frame give blur, focus and soft shadow: no --shutter.
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 720 silent.mp4
+  After "Popville", a pop-up book by Anouck Boisrobert and Louis Rigaud, text by Joy Sorman (Hélium, 2009), in which
+  one house becomes a town as the pages turn. Theirs opens flat, builds on the same spot through holes in the pages
+  and has no words in the pictures; ours stands, its letters are the buildings, and it goes back.
+-->
+
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

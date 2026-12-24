@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: explainer | Told by: voice, journey | Look: screen, light | Needs: nothing
+  Three lines of code read aloud, and one number followed through them. The code is cut into a dark
+  metal panel and lit from behind: each word of it comes on as the voice says it in English. Below
+  every line stand 32 lamps, which are the 32 bits that line has just made, and a counter that says
+  what the code takes them for at that moment. A 4 goes in; for one line it is a senseless
+  billion; and it comes out as very nearly a half. For explaining a function, a bug or a trick, whenever
+  what matters is not what the code says but what happens to the value.
+  Why it works: the page never shows code and value apart. Light is the only thing that moves, so
+  the eye is always where the value is, and the last shot turns the lamps off and leaves the code on.
+  Change first: `CODE` (the pieces of each line and the second each one is said), `STEPS` (which
+  bits a row of lamps holds, from when) and `READ` (what the counters say); then `SHOTS`.
+  Nothing here is drawn by hand: bits and figures are worked out from `X` in the page, so try 9.
+  Craft: `panel` lights the board: every lamp is a real source over a grained metal, its filament warming
+  in .05 s and cooling in .16. `lens` then looks at it through a thin lens, 40 rays a pixel, from `fade-by-hand`.
+  A subtraction is worked out from the last bit to the first, and so are the lamps.
+  The code is the "fast inverse square root", known from the source of Quake III Arena (1999) and
+  older than that; here in our own words and in Rust. It is true as it stands: inv_sqrt(4.0) gives 0.49915357, and
+  the exact answer is 0.5. Processors have had an instruction for this since, so it is a story and no advice.
+  Fonts: IBM Plex Mono and Inter (both OFL). 1920x1080, 30 fps, shutter 180, samples 6.
+  Needs no footage. The clip is black and gives the length and the voice, which is the Mac's own
+  (say -v Daniel) as a stand-in; its phrases and times are the words in stage.json.
+  After Bret Victor's "Inventing on Principle" (2012), 18:10 to 22:00, where each line of a program has its
+  value beside it, "so I don't have to imagine it". The panel, the lamps and the code are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

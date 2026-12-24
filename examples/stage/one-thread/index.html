@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: music | Told by: voice | Look: real, type | Needs: nothing
+  A lyric video played on its own letters: thread wound round brass pins on a painted board, in
+  hard sun. The pins of a word stand there before it is sung; the thread is taut on the beat, and
+  then it swings and dies away exactly as long as the note does. Suits a song, a poem, a jingle.
+  Why it works: the word is the string, so nobody has to follow a bouncing ball. A letter gets wider
+  the longer it is held and stands higher the higher it is sung, so a line of words is also its tune.
+  Change first: `SONG`. One syllable is `word=note*beats`; sound, spacing, pins, camera and band all
+  come out of that table. Then `BEAT` and `BAR`, and `BOARDS` for the colours and the sun. Make the
+  silent clip as long as the song: (all beats + the INTRO) * BEAT seconds.
+  What knows the music: `ring` says how strongly a string still moves, for the picture and for the bow.
+  Under each row lie the band's own strings, always in the same order, the low cord at the bottom:
+  they swing when they are played (`BAND`). The clap glints on the heads of the pins. The camera
+  leans along with the verse and closes in on the last note of the chorus. The chorus comes back
+  turned the other way, in another sun, with a second thread on pins of its own: that is the second
+  voice (`&`), and it ends on the home note where the first time it was left open. On the last word
+  the thread lets go.
+  Craft: the letters are 26 ways to walk from pin to pin (`A`), no font. A string that swings spends
+  most of its time at the ends of the swing, so its blur is an arcsine, worked out for each pixel in
+  one go, however fast it swings. Shadows are the same strips laid flat along `sun`. Paint, leaves in
+  the window, focus and grain are in `ground` and `finish`.
+  Sound: `stage.score` plucks a loop of noise as long as one swing of the string, with a bow over it.
+  A page cannot sing: the string has the tune, one note or more for each syllable.
+  Layers: the page alone, no footage and no font. 1920x1080 at 30 a second; render with
+  `--shutter 180 --samples 8`, for the camera alone: the strings bring their own blur.
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=30 -frames:v 1602 silent.mp4
+  Words and tune were written for this page. After the video of "Sign O' The Times" by Prince (1987,
+  Bill Konersman), nothing but words and shapes: there every instrument has a fixed place in the
+  picture, a sounding note is a shape that shrinks as it dies, and the chorus comes back tilted.
+  The board, the thread, the letters and the camera are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

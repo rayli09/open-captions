@@ -1,0 +1,29 @@
+// ---- The sound: a knife on a board, one click, and three notes. Blue is D, yellow is A. The screen pulls both to one dull pitch between them; paint keeps them and adds the F sharp. ----
+stage.score((audio) => {
+  const RATE = audio.sampleRate, all = audio.createDynamicsCompressor(), full = audio.createGain(); all.threshold.value = -20; all.ratio.value = 4; all.attack.value = .001; full.gain.setValueAtTime(1.45, 0); full.gain.setValueAtTime(1.45, AT.end - .6); full.gain.linearRampToValueAtTime(0, AT.end); all.connect(full).connect(audio.destination);
+  let last = 11; const rnd = () => (last = last * 16807 % 2147483647) / 2147483647, buffer = (n, ch, f) => { const b = audio.createBuffer(ch, RATE * n, RATE); for (let c = 0; c < ch; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = f(i / RATE); } return b; };
+  const hiss = buffer(3, 1, () => rnd() * 2 - 1), hall = audio.createConvolver(), wet = audio.createGain(); hall.buffer = buffer(1.5, 2, (t) => (rnd() * 2 - 1) * Math.exp(-t * 4.5) * Math.min(1, t / .01)); wet.gain.value = .14; hall.connect(wet).connect(all);
+  const out = (pan = 0, send = 1) => { const p = audio.createStereoPanner(), s = audio.createGain(); p.pan.value = pan; s.gain.value = send; p.connect(all); p.connect(s).connect(hall); return p; };
+  const rub = (t, long, loud, f, q, how, { pan = 0, send = .5, to = f } = {}) => { const n = audio.createBufferSource(), b = audio.createBiquadFilter(), g = audio.createGain(); n.buffer = hiss; n.loop = true; b.type = "bandpass"; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + long); g.gain.setValueCurveAtTime(Float32Array.from({ length: 64 }, (_, i) => loud * how(i / 63)), t, long); n.connect(b).connect(g).connect(out(pan, send)); n.start(t, rnd() * 2); n.stop(t + long); };
+  const hump = (x) => Math.sin(Math.PI * clamp(x)), fall = (x) => Math.min(1, x * 40) * Math.exp(-x * 6) * (1 - x);
+  const note = (t, f, long, loud, { pan = 0, to = f, dull = 2600, send = 1 } = {}) => { const g = audio.createGain(), l = audio.createBiquadFilter(); l.type = "lowpass"; l.frequency.setValueAtTime(dull, t); l.frequency.setTargetAtTime(dull * .3, t, long * .3); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .008); g.gain.setTargetAtTime(0, t + .01, long / 4); for (const [m, a] of [[1, 1], [2, .32], [3.01, .12], [4.02, .05]]) { const o = audio.createOscillator(), v = audio.createGain(); o.frequency.setValueAtTime(f * m, t); o.frequency.exponentialRampToValueAtTime(to * m, t + .16); v.gain.value = a; o.connect(v).connect(l); o.start(t); o.stop(t + long * 1.6); } l.connect(g).connect(out(pan, send)); };
+  const click = (t, loud = .3, f = 2600) => { rub(t, .018, loud, f, 1.2, fall, { send: .2 }); rub(t + .004, .03, loud * .7, f * .22, 1, fall, { send: .2 }); };
+  const D = 146.83, A3 = 220, F = 369.99;
+  // the screen
+  click(.33); rub(.38, 1.25, .035, 900, .7, hump, { send: .1 }); note(.36, D, 1.6, .16, { pan: -.25 }); note(1.0, A3, 1.3, .13, { pan: .25 }); click(1.66, .22, 1900);
+  note(OVER, D, .55, .30, { to: 172, dull: 420, send: .1 }); note(OVER, A3, .55, .22, { to: 172, dull: 420, send: .1 });
+  // the knife: it touches, scrapes as fast as it goes, and lets go with a smack
+  { const w = AT.wet, a = LAID[0], n = LAID[1] - a; note(w + a - .04, 74, .3, .34, { dull: 300, send: .3 }); click(w + a - .03, .16, 3400); const fast = (x) => 6 * x * (1 - x) / 1.5;
+    rub(w + a, n, .34, 1500, .8, (x) => fast(x) * (.75 + .25 * noise(x * 60, 3)), { to: 1050, pan: .2 }); rub(w + a, n, .20, 4200, 1.4, (x) => fast(x) * (.4 + .9 * noise(x * 34, 9)), { pan: .3 }); rub(w + a, n, .42, 260, 1.1, (x) => fast(x) * (.6 + .6 * noise(x * 26, 6)), { pan: .15 });
+    for (let i = 0; i < 16; i++) rub(w + a + n * (.25 + .7 * rnd()), .035, .10 + .12 * rnd(), 500 + 900 * rnd(), 5, fall, { pan: .25 }); rub(w + LAID[1] + .02, .12, .30, 900, 1.2, fall, { to: 2200 }); rub(w + LAID[1] + .1, .4, .05, 2600, .6, hump, { to: 700 });
+    const g = w + 2.7; note(g, D, 3.2, .22, { pan: -.25 }); note(g + .03, A3, 3.2, .17, { pan: .25 }); note(g + .10, F, 3.4, .19); }
+  // each paint by itself, then what is left
+  note(AT.red, D, 2, .20, { pan: -.2 }); note(AT.red, D / 2, 2, .13, { pan: -.2, dull: 900 }); note(AT.blue, A3, 2, .24, { pan: .2 }); note(AT.green, F, 2.6, .24); note(AT.green + .02, F * 2, 2.2, .06); note(AT.green, D / 2, 2.4, .15, { dull: 700 });
+  for (const [t, f] of [[AT.red, 420], [AT.blue, 520], [AT.green, 620]]) rub(t, .9, .06, f, 1.6, hump, { to: f * 1.4 });
+  // the tool
+  { const w = AT.tool; click(w + .42, .16); rub(w + .45, .9, .03, 1000, .8, hump, { send: .1 }); click(w + 1.36, .12, 1900); note(w + 1.36, 172, .5, .22, { dull: 420, send: .1 }); click(w + CLICK, .34); click(w + CLICK + .07, .16, 1900);
+    rub(w + CLICK + .03, .85, .16, 700, .7, hump, { to: 1700, pan: -.2 }); [[D / 2, 0], [D, .06], [A3, .2], [F, .36], [F * 1.5, .52]].forEach(([f, d], i) => note(w + CLICK + d, f, 2.8, .17 - .018 * i, { pan: i * .15 - .3 })); click(w + 3.52, .14); rub(w + 3.55, .85, .03, 1200, .8, hump, { send: .1 }); note(w + 4.4, F * 2, 1.4, .06); click(w + 4.42, .1, 1900); }
+  // fifteen dabs, a little higher each time; then the one that is only a click
+  TINTS.forEach((u, i) => { const t = AT.chart + CAME(i), pan = (i % 4) * .22 - .2; rub(t, .24, .26, 900 + 50 * i, 1, (x) => hump(x) * (.6 + .6 * noise(x * 14, i)), { pan, to: 1300 + 60 * i }); rub(t + .2, .07, .20, 420 + 30 * i, 2, fall, { pan }); note(t + .02, D * 2 ** ([0, 2, 4, 7, 9][i % 5] / 12 + Math.floor(i / 5)), 1.1, .085, { pan }); });
+  click(AT.chart + LEFT, .4, 1700); note(AT.chart + LEFT, 172, .4, .26, { dull: 380, send: .05 }); { const t = AT.chart + 4.25; note(t, D / 2, 3.4, .17, { dull: 800 }); note(t, D, 3.4, .13, { pan: -.2 }); note(t + .04, A3, 3.4, .10, { pan: .2 }); note(t + .08, F, 3.4, .10); }
+});

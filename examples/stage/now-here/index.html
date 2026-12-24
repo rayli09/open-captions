@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story, title | Told by: reveal, change | Look: real, type | Needs: nothing
+  A letterpress film in half a minute about one missing piece. Two lines of metal type are set
+  backwards, inked and printed: WE ARE NOWHERE. A blue pencil asks for a space; a blank block of
+  metal, lower than the letters, drops in between two of them, and the same type prints WE ARE NOW
+  HERE. The piece that turned the sentence round is the only one that leaves no mark.
+  Suits a line whose sense hangs on one letter, comma or space: a launch, a correction, a motto, a
+  new name. For your own line look for such a place first; without it this is only pretty metal.
+  Why it works: everything one is told can be seen being done. The sheet is peeled off sideways, so
+  the words turn up from their end, and it waits on the way: ARE HERE, WHERE, and only then NOWHERE.
+  The tune does the same as the line: seven notes on end, and after the correction three, a rest, four.
+  Change first: `LINES` and `GAP` (which letter of the second line the space goes in front of), then
+  `SAYS` (the captions) and `AT` (the cuts, on a beat of half a second). The stops of the peel are
+  in `shot`, given as places along the line. For a wrong letter instead of a missing space, swap the
+  piece in `pieces` and draw another sign in `SIGN` (this one, a stroke and #, is a proofreader's "space").
+  How it is made: `atlas` measures how far every point is from the edge of a letter, once, and
+  `bake` lays the pieces out into one map of distances and heights, mirrored for metal, straight for
+  paper. So the face, its sloping sides, the dent in the paper and the squeezed rim of the ink all come
+  from one drawing. `shoot` looks at it through a real lens: window light, true shadows, metal that
+  mirrors the room. Every frame is 12 passes, each at its own moment and place on the lens, added up
+  in float pictures; that is the motion blur, so render without --shutter. `develop` is the film.
+  Not as in life: nobody's hands are shown, the sorts slide in by themselves.
+  Layers: the page alone, no footage. Font: Superclarendon, which comes with macOS. 1920x1080 at 24
+  a second. The clip only gives the length; the page makes the sound (`stage.score`):
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 792 silent.mp4
+  After "Upside Down, Left To Right: A Letterpress Film" by Danny Cooke (2012): macro shots in window
+  light, dark wood behind silver type, red ink on a roller, a sheet lifted. There a printer talks and
+  his hands work; the sentence, the missing space and the drawing are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: explainer | Told by: journey | Look: paper, chart | Needs: files
+  One valley: a flight over a printed map, from the countries that make most chips back to the town where the quartz
+  for their furnaces is dug, through the storm that stopped it, and out again. Learnt from Johnny Harris's explainers
+  ("The most important country you've never heard about, Mapped"): cream paper, a pool of light, letters that lie on the
+  land, red threads for trade. The map, story and drawing here are our own.
+
+  One shader is the whole camera. For every pixel it walks down a ray to real mountains, looks up what the page has printed
+  there, and lights it with one low lamp. Four sheets of elevation lie on each other, each finer than the last, so
+  one move goes from 226 degrees across to a third of one. `print` holds ink on the ground: borders, streams, routes, names.
+  `type` holds the film's words, cut from card just above the hills, so that they throw a shadow and stay readable.
+  Both are drawn in longitude and latitude, and so stay where they are while the camera moves.
+
+  To run it, put these beside the page. All are free to use: public domain, or CC0 where it says so:
+    world-elevation.tif, eastern-us-elevation.tif   NOAA NCEI, ETOPO 2022 (CC0) and coastal models, from the
+                    DEM_global_mosaic service, exportImage in EPSG:4326 as S16: -180,-60,180,85 at 4600x1853 and -100,22,-66,48 at 4096x3132
+    ridge-0..3.tif, valley-0..3.tif   U.S. Geological Survey, 3DEP, exportImage in EPSG:4326: quarters, from the north-west,
+                    of -84.5,34.2,-80,37.4 (S16, 2048x1456 each) and of -82.35,35.72,-81.8,36.1 (F32, 2048x1415 each)
+    spruce-pine-streams.geojson       U.S. Geological Survey, National Hydrography Dataset, layer 6, rivers and creeks with names
+    ne_50m_admin_0_countries, ne_50m_admin_1_states_provinces_lines, ne_50m_rivers_lake_centerlines (.geojson)
+                    Made with Natural Earth, naturalearthdata.com
+    ibtracs.last3years.csv            NOAA NCEI, IBTrACS v04r01: the storm's way and wind, every three hours
+
+  The facts. About 75% of the capacity to make chips is in China, Taiwan, South Korea and Japan (SIA and BCG, 2021). 70 to 90%
+  of the crucibles in which silicon for chips is melted are made of quartz from Spruce Pine (an estimate by Vince Beiser, AP,
+  10 October 2024). 2,194 people: census of 2020. Both companies stopped on 26 September 2024 (The Quartz Corp, 1 October;
+  NBC, 3 October). 24.12 inches of rain in three days, 25 to 27 September (NC State Climate Office). Sibelco
+  announced its restart on 10 October (AP). The routes are arcs, not shipping lanes, and end where chips are made: the
+  quartz passes through makers of crucibles on the way. Heights are drawn larger than they are, the more so the wider the view.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="map" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>

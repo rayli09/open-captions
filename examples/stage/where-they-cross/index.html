@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions | Told by: sides, voice | Look: type | Needs: video
+  Where they cross: captions in two languages at once, neither of them under the other. What is
+  said runs across, its translation runs down, and they cross at the word that both have: a name,
+  a product, a number. English puts that word at one place in the sentence and Chinese at another,
+  so every sentence makes a cross of its own, and the crossing runs through the film.
+  Suits a talk, an interview or a launch for two audiences at once, where names stay as they are
+  and one of the two languages may be written downwards: Chinese, Japanese, Korean.
+  Works because it solves what usually goes wrong: a Latin word in a column of Chinese lies on its
+  side or breaks the line, and here the other sentence carries it. Both are as large and as heavy
+  as each other. Everything waits in grey, so either can be read ahead, and lights as it is said:
+  the row from left to right, the column in the order of its own grammar. Red is only for what they
+  share. The two lines of type are the bars of a window, and the picture is seen between them.
+  THE TRANSLATION IS MINE, by a language model, and no native reader has seen it. It is kept close
+  to what they say, but "um", "so" and "actually" are left out of both. Have it read before use.
+  For a new clip or pair of languages change `CARDS`, which say all of it, and `FONTS`; `WHO` is
+  where the faces are in the footage. A sentence a card, broken where both languages can break. Look
+  for the word they share first. If there is none, let the column end on the word of the row that
+  means its last one, and mark that piece with a 1. Two shared words in the other order (Palo Alto,
+  Cybertruck) take two columns, read from the right as columns are. Sizes and places follow by
+  themselves: each card is as large as its width or its height allows. Ten characters to a column
+  still read well.
+  Craft: the crossing never jumps, it runs from its old place to the new one in 0.4 s, 40% of the way in the
+  first frame. No bar rests on a face: set `view` for that, and look at both ends of a `slide`. A
+  new card comes with a cut in the footage, and hides it. At the end all the crosses are seen at once.
+  The words were put right before the cut: DaVinci is one word, and those after a pause begin
+  where `oc hear` hears them. Cut with `cut.json`. Page 1920x1080. Layer: plate. Fonts, both come with macOS:
+  Baskerville Bold, Songti SC Black. Rendered with: shutter 180, samples 8.
+  After the title cards of Kon Ichikawa's "The Inugami Family" (1976), where huge Mincho type runs
+  down, across and down again, and the character at each corner belongs to both lines.
+-->
+<style>
+  :root { --ground: #0a0a0a; --waits: #83817d; --said: #f4f1ea; --shared: #f0402f; }
+  body { margin: 0; overflow: hidden; background: var(--ground); }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  .card { position: absolute; left: 0; top: 0; transform-origin: 0 0; color: var(--waits); text-shadow: 0 0 22px rgb(255 240 220 / .22); }
+  .card i { display: inline-block; height: calc(var(--cell) * .4); }
+  .card p, .card div { position: absolute; margin: 0; white-space: pre; }
+  .card p { top: 0; font: 700 var(--latin)/var(--cell) var(--across); letter-spacing: -.012em; }
+  .card div { font: 900 var(--han)/var(--cell) var(--down); letter-spacing: calc(var(--cell) - var(--han)); writing-mode: vertical-rl; text-orientation: upright; width: var(--cell); }
+  .said { color: var(--said); }
+  .shared.said, .shared.said .said { color: var(--shared); text-shadow: 0 0 26px rgb(240 64 47 / .4); }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<main></main>
+<canvas id="grain" width="960" height="540" style="mix-blend-mode: overlay; opacity: .2"></canvas>
+<script src="js/film.js"></script>

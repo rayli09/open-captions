@@ -1,0 +1,229 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions | Told by: voice | Look: solid, type | Needs: video
+  Solid letters stand on the speakers' own whiteboard at night; each word is swapped
+  for the next on the voice while the camera creeps in. We dive into the board behind
+  them and come out over it, so the dark place belongs to the footage. For sign-offs,
+  launches and titles: a few short words with a beat each. It works because nothing is
+  painted to look lit. The shader sends 20 light rays per pixel through a real lens to
+  two lamps of real size, so soft shadows, red glow on the floor and blur all come free.
+  Change first: `words`, the colour in `enamel`, then key and rim, the two lamps ("HELL"
+  turns the front one down and the back one up).
+  Craft: enamel on wood that has been dropped, handled and stored: chips at the corners down
+  to primer and timber, dust on the tops, grease that dulls the shine. The board keeps the
+  ghosts of older plans. `film` first takes the noise of too few rays out, then puts back
+  what a camera has: light that spreads, motes in the beam, grain that is new on each frame.
+  Layers: plate. Font: Montserrat Black (OFL). Fits 1920x1080, 30 fps.
+  Rendered with -shutter 180 -samples 8 (two dashes each).
+-->
+<style>
+  body { margin: 0; background: #000; overflow: hidden; }
+  canvas { position: absolute; width: 100%; height: 100%; }
+  #plate { transform-origin: 46% 36%; }
+</style>
+<canvas data-layer="plate" id="plate"></canvas>
+<canvas id="set"></canvas>
+<script id="camera" type="x-shader">#version 300 es
+precision highp float;
+uniform sampler2D word, board, skin;
+uniform vec4 size;               // of the word: width, height, half depth, bevel
+uniform vec3 eye, look;
+uniform vec3 key, rim;           // the colour and power of the two lamps
+uniform float seed, focus, lens, which;
+layout(location = 0) out vec4 colour;
+layout(location = 1) out vec4 guide;    // what is there, for the film to clean up by
+
+const float NONE = 1e9, AIR = .0012;
+const int RAYS = 20;
+
+uint state;
+float random() {
+  state = state * 747796405u + 2891336453u;
+  uint n = ((state >> ((state >> 28) + 4u)) ^ state) * 277803737u;
+  return float((n >> 22) ^ n) / 4294967296.;
+}
+vec3 randomDirection() {
+  float z = random() * 2. - 1., a = random() * 6.2832;
+  return vec3(sqrt(1. - z * z) * vec2(cos(a), sin(a)), z);
+}
+
+// Distance to the letters: the flat distance in the texture, given a depth and a round edge.
+float letters(vec3 p) {
+  vec2 flatWall = vec2(texture(word, vec2(p.x / size.x + .5, p.y / size.y)).r, abs(p.z) - size.z) + size.w;
+  return min(max(flatWall.x, flatWall.y), 0.) + length(max(flatWall, 0.)) - size.w;
+}
+vec2 box(vec3 from, vec3 way, vec3 low, vec3 high) {
+  vec3 a = (low - from) / way, b = (high - from) / way, near = min(a, b), far = max(a, b);
+  return vec2(max(max(near.x, near.y), max(near.z, 0.)), min(far.x, min(far.y, far.z)));
+}
+float hitLetters(vec3 from, vec3 way) {
+  vec2 span = box(from, way, vec3(-.5 * size.x, 0, -size.z), vec3(.5 * size.x, size.y, size.z));
+  for (int i = 0; i < 70 && span.x < span.y; i++) {
+    float gap = letters(from + way * span.x);
+    if (gap < .0015) return span.x;
+    span.x += gap;
+  }
+  return NONE;
+}
+const vec3 woodLow = vec3(-14, 0, -6.6), woodHigh = vec3(14, .34, -6.1);
+
+const vec3 AIM = vec3(0, .7, 0);  // where both lamps point
+struct Lamp { vec3 at, across, up, power; };
+Lamp lamp(int i) {
+  if (i == 0) return Lamp(vec3(-5.4, 1.9, 6.4), vec3(.8, 0, .7), vec3(0, .8, .2), key);
+  return Lamp(vec3(1.6, 4.4, -6.2), vec3(.9, 0, .2), vec3(0, .5, .35), rim);
+}
+
+struct Hit { float far; vec3 at, normal, paint; float blur; };
+// Wear lies in one tile, `skin`: red where paint lets go first, green bumps, blue greasy hands.
+vec2 onSkin(vec3 p, vec3 normal) {
+  vec3 n = abs(normal);
+  return (n.z > n.x && n.z > n.y ? p.xy : n.x > n.y ? p.zy + 1.7 : p.xz + 2.9) * .31 + which * vec2(.37, .23);
+}
+// Enamel on wood, stood out in the weather and carried about: corners go first.
+void enamel(inout Hit hit) {
+  vec3 p = hit.at; vec2 on = onSkin(p, hit.normal); vec3 wear = texture(skin, on).rgb;
+  float corner = min(texture(word, vec2(p.x / size.x + .5, p.y / size.y)).r, abs(p.z) - size.z), foot = smoothstep(.2, .0, p.y);
+  float gone = wear.r + .44 * smoothstep(.42, .62, texture(skin, on * .55 + .6).r) * smoothstep(-.06, .0, corner) + .1 * foot, bare = smoothstep(.735, .75, gone), primer = smoothstep(.7, .715, gone);
+  vec2 e = vec2(.0016, 0); vec2 slope = vec2(texture(skin, on + e.xy).g - texture(skin, on - e.xy).g, texture(skin, on + e.yx).g - texture(skin, on - e.yx).g);
+  vec3 across = abs(hit.normal.y) > .7 ? vec3(1, 0, 0) : normalize(cross(vec3(0, 1, 0), hit.normal));
+  vec3 flat_ = hit.normal;
+  hit.normal = normalize(hit.normal - (across * slope.x + cross(hit.normal, across) * slope.y) * (1.3 + bare));
+  hit.paint = vec3(.8, .055, .035) * (.6 + 1. * wear.g) * mix(.55, 1.12, smoothstep(.36, .62, texture(skin, on * vec2(.6, .25) + .3).r)) * (1. - .55 * foot * wear.b) * (1. - .3 * smoothstep(.4, .8, wear.b));
+  hit.paint = mix(hit.paint, vec3(.56, .52, .46), primer);
+  hit.paint = mix(hit.paint, vec3(.42, .25, .12) * (.5 + .9 * texture(skin, on * vec2(9., .7)).r), bare);
+  float dust = smoothstep(.55, .95, flat_.y) * (.35 + .5 * wear.r); hit.paint = mix(hit.paint, vec3(.36, .34, .31), dust);
+  hit.blur = mix(.05, .2, wear.b); hit.blur = mix(hit.blur, .7, max(primer, dust));
+}
+Hit trace(vec3 from, vec3 way) {
+  Hit hit; hit.far = NONE;
+  float floorAt = way.y < 0. ? -from.y / way.y : NONE;
+  vec2 wood = box(from, way, woodLow, woodHigh);
+  float woodAt = wood.x < wood.y ? wood.x : NONE;
+  float wordAt = hitLetters(from, way);
+  hit.far = min(wordAt, min(floorAt, woodAt));
+  hit.at = from + way * hit.far;
+  if (hit.far == NONE) return hit;
+  if (hit.far == wordAt) {
+    vec2 e = vec2(.014, 0);
+    hit.normal = normalize(vec3(letters(hit.at + e.xyy) - letters(hit.at - e.xyy),
+                                letters(hit.at + e.yxy) - letters(hit.at - e.yxy),
+                                letters(hit.at + e.yyx) - letters(hit.at - e.yyx)));
+    enamel(hit);
+  } else if (hit.far == woodAt) {
+    hit.normal = hit.at.y > .335 ? vec3(0, 1, 0) : vec3(0, 0, 1);
+    hit.paint = vec3(.62, .3, .09) * (.35 + texture(skin, vec2(hit.at.x * .04, hit.at.y * 1.6)).r); hit.blur = .4;
+  } else {                       // the board: shiny where it is clean, dull where it was wiped
+    hit.normal = vec3(0, 1, 0); vec2 on = hit.at.xz; float grease = .6 * texture(skin, on * .17 + .4).b + smoothstep(.42, .66, texture(skin, mat2(.8, .6, -.6, .8) * on * vec2(.03, .5)).r);
+    hit.paint = texture(board, on / 20. + .5).rgb; hit.blur = mix(.02, .16, min(grease, 1.));
+  }
+  return hit;
+}
+
+// What one lamp sends straight to a point, from the place `on` it: from where, and how much.
+vec3 arrives(vec3 at, int which, vec2 on, out vec3 way) {
+  Lamp from = lamp(which);
+  way = from.at + from.across * (on.x * 2. - 1.) + from.up * (on.y * 2. - 1.) - at;
+  float far = length(way); way /= far;
+  float beam = pow(max(0., dot(-way, normalize(AIM - from.at))), 20.);
+  if (beam < .001 || hitLetters(at, way) < far) return vec3(0);
+  return from.power * beam / (far * far);
+}
+// A lamp seen in a shiny surface.
+vec3 seen(vec3 from, vec3 way) {
+  vec3 sum = vec3(0);
+  for (int i = 0; i < 2; i++) {
+    Lamp it = lamp(i);
+    vec3 normal = normalize(AIM - it.at);
+    float far = dot(it.at - from, normal) / dot(way, normal);
+    vec3 p = from + way * far - it.at;
+    if (far > 0. && abs(dot(p, it.across)) < dot(it.across, it.across) && abs(dot(p, it.up)) < dot(it.up, it.up))
+      sum += it.power * .04;
+  }
+  return sum;
+}
+
+// The rays of one pixel are spread evenly over lens, lamp and air, which leaves far less noise
+// than chance does.
+vec2 spread(int i, vec2 start) { return fract(start + vec2(.7548777, .5698403) * float(i)); }
+
+void main() {
+  state = uint(gl_FragCoord.x) + uint(gl_FragCoord.y) * 4099u + uint(seed) * 7919731u;
+  random();
+  vec3 ahead = normalize(look - eye), side = normalize(cross(ahead, vec3(0, 1, -.001))), up = cross(side, ahead);
+  vec3 sum = vec3(0); guide = vec4(0);
+  vec2 a0 = vec2(random(), random()), a1 = vec2(random(), random()), a2 = vec2(random(), random()), a3 = vec2(random(), random());
+  for (int i = 0; i < RAYS; i++) {
+    vec2 at = (gl_FragCoord.xy + spread(i, a0) - vec2(960, 540)) / 960. * .4;
+    vec3 way = ahead + side * at.x + up * at.y;
+    vec2 iris = spread(i, a1), lit = spread(i, a2), air = spread(i, a3); float a = iris.x * 6.2832;
+    vec3 shift = (side * cos(a) + up * sin(a)) * sqrt(iris.y) * lens;
+    vec3 from = eye + shift;
+    way = normalize(way * focus - shift);
+
+    vec3 left = vec3(1), light = vec3(0);
+    for (int bounce = 0; bounce < 3; bounce++) {
+      Hit hit = trace(from, way);
+      vec3 toLamp;
+      if (bounce == 0) {             // dust in the air, at one place on the way
+        float reach = min(hit.far, 22.);
+        light += 2. * arrives(from + way * reach * air.x, i & 1, air.yx, toLamp) * reach * AIR;
+        guide += hit.far == NONE ? vec4(0, 0, 3, 0) : vec4(hit.normal.xy, min(hit.far, 30.) * .1, dot(hit.paint, vec3(.4, .5, .3)));
+      }
+      if (hit.far == NONE) break;
+      from = hit.at + hit.normal * .01;
+      if (bounce == 0) for (int k = 0; k < 2; k++) { vec3 arriving = arrives(from, k, lit, toLamp); light += hit.paint * arriving * max(0., dot(hit.normal, toLamp)); }
+      else { vec3 arriving = 2. * arrives(from, random() < .5 ? 0 : 1, vec2(random(), random()), toLamp); light += left * hit.paint * arriving * max(0., dot(hit.normal, toLamp)); }
+      if (bounce == 2) break;
+      float mirror = .04 + .96 * pow(1. - max(0., -dot(way, hit.normal)), 5.);
+      if (bounce == 0 ? (i >> 1 & 1) == 0 : random() < .5) {
+        way = normalize(reflect(way, hit.normal) + randomDirection() * hit.blur * random());
+        left *= 2. * mirror * (1. - .8 * smoothstep(.3, .7, hit.blur));
+        if (hitLetters(from, way) == NONE) light += left * seen(from, way);
+      } else {
+        way = normalize(hit.normal + randomDirection() * .999);
+        left *= 2. * (1. - mirror) * hit.paint;
+      }
+    }
+    sum += min(light, vec3(6));
+  }
+  colour = vec4(sum / float(RAYS), 1); guide /= float(RAYS);
+}
+</script>
+<script id="film" type="x-shader">#version 300 es
+precision highp float; precision highp int;
+uniform sampler2D light, guides;
+uniform float frame, time;
+out vec4 colour;
+
+uint mixed(uvec2 q) { q = q * 1664525u + 1013904223u; q.x += q.y * 1664525u; q.y += q.x * 1664525u; q ^= q >> 16u; q.x += q.y * 1664525u; return q.x ^ (q.x >> 16u); }
+float hash(vec2 p) { return float(mixed(uvec2(ivec2(floor(p)) + 65536))) / 4294967295.; }
+float clump(vec2 p, float seed) { float v = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) v += (hash(p + vec2(x, y) + seed) - .5) * (x == 0 && y == 0 ? 1. : x == 0 || y == 0 ? .5 : .22); return v; }
+
+void main() {
+  vec2 px = gl_FragCoord.xy, to = 1. / vec2(textureSize(light, 0)), at = px * to, mid = at - .5;
+  // Too few rays leave noise. Take the light of neighbours that show the same thing.
+  vec4 here = texture(guides, at); vec3 sum = vec3(0); float all = 0., turn = 6.28 * hash(px + frame);
+  for (int i = 0; i < 40; i++) {
+    float k = float(i), a = k * 2.39996 + turn, r = 9. * sqrt(k / 40.); vec2 near = at + r * vec2(cos(a), sin(a)) * to;
+    vec4 off = (texture(guides, near) - here) * vec4(9, 9, 5, 14); float w = exp(-dot(off, off) - r * r * .018);
+    vec3 c = texture(light, near).rgb; sum += w * c / (1. + c); all += w;
+  }
+  vec3 seen = sum / all; seen /= 1. - min(seen, .98);
+  // Light spreads in the lens and in the film, red furthest.
+  for (float k = 3.; k < 8.; k++) seen += textureLod(light, at, k).rgb * vec3(.034, .021, .018);
+  // Motes in the beam, some near the lens and large.
+  for (float i = 0.; i < 46.; i++) {
+    float near = pow(hash(vec2(i, 1)), 5.), size = 1.1 + 13. * near; vec2 o = vec2(hash(vec2(i, 2)), .3 + .7 * hash(vec2(i, 3))) + time * vec2(hash(vec2(i, 4)) - .5, hash(vec2(i, 5)) - .65) * (.03 + .1 * near);
+    seen += vec3(1., .93, .82) * (.12 - .105 * sqrt(near)) * smoothstep(size, size * .6, length((at - o) / to)) * smoothstep(.75, .1, abs(o.x - .5)) * hash(vec2(i, 6));
+  }
+  seen *= 1. - .9 * dot(mid, mid);
+  seen = seen * (2.51 * seen + .03) / (seen * (2.43 * seen + .59) + .14);
+  vec3 c = pow(seen, vec3(1. / 2.2)) * vec3(.965, .955, .94) + vec3(.014, .015, .02);
+  float bright = dot(c, vec3(.3, .55, .15)), much = .012 + .085 * sqrt(clamp(bright, 0., 1.)) * (1.15 - bright);
+  c += much * (.8 * clump(px, frame * 131.) + .16 * clump(px * .52, frame * 71. + 900.) + .22 * vec3(clump(px * .7, frame * 37.), clump(px * .7, frame * 41. + 300.), clump(px * .7, frame * 43. + 600.)));
+  colour = vec4(clamp(c, 0., 1.), 1);
+}
+</script>
+<script src="js/film.js"></script>

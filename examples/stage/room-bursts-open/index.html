@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions | Told by: acting | Look: paper | Needs: cutout
+  The room bursts open behind the people. A quiet line swings up letter by letter as it
+  is said and gets a pen stroke; then, on the punchline, rings in the colours of the
+  painting behind them wipe the room away, and paper flies out. The people stay.
+  Suits: a sign-off, a win, a reveal: one short shout after a calm sentence.
+  Why it works: the calm line makes the burst feel earned, the rings open a tenth of a
+  second before the voice, and the people never leave the picture, so it stays their moment.
+  Change first: `shout`, the word that sets it off; the colours in :root, `DYES` and
+  `RINGS`; the two sizes. Then `#people`: this clip's cut-out catches a sofa, and clip
+  paths hide it.
+  Craft: `swing` is one spring for height and tilt, with a fast fade. Letters start
+  .08 s before their word is heard, so that they can be read when it is.
+  What bursts is stuff, not colour: the rings are torn, so their white core shows and
+  they shade the sheet below. The wall is a poster that was folded once, and the two men
+  stand in front of it, in its light. Sheets are printed on one side; foil glints as it
+  turns, tissue lets light through, and what flies near the lens is out of focus.
+  Needs "plate" and a "subject" cut-out. Rendered with shutter 180.
+  Font: Inter, in `assets`.
+  After a ticket advert by @atlastwts on X: the swinging letters, the stroke and the rings.
+-->
+<style>
+  @font-face { font-family: Inter; src: url(assets/fonts/InterVariable.ttf); font-weight: 100 900; }
+  :root { --coral: #f07f72; --ink: #1c1512; }
+  body { margin: 0; overflow: hidden; }
+  body > * { position: absolute; }
+  canvas, svg { inset: 0; width: 100%; height: 100%; }
+  .line { left: 0; width: 100%; text-align: center; white-space: pre; font: 700 100px/1 Inter;
+          font-variation-settings: "opsz" 32; letter-spacing: -.045em; }
+  .line span { display: inline-block; }
+  #calm { top: 868px; font-size: 138px; color: white; text-shadow: 0 4px 40px rgb(0 0 0 / .56); }
+  /* Letters cut from black card: a lit edge, and a shadow close by. */
+  #loud { top: 22px; font-size: 290px; color: var(--ink);
+          text-shadow: -1px -1.5px 0 #7d6a5e, 2px 3px 2px rgb(70 34 18 / .5), 9px 15px 15px rgb(70 34 18 / .34); }
+  path { fill: none; stroke: var(--coral); stroke-linecap: round; }
+  svg { filter: url(#pen); }
+  #people canvas { filter: url(#feather); }
+  /* The sofa comes into the cut-out, on the right from 1.8 to 2.2 s, where his hand is
+     before, and on the left from 1.9 to 2.5 s, where the cut follows an arm. */
+  #people { inset: 0; animation: right .4s 1.8s step-end; }
+  @keyframes right { from { clip-path: polygon(0 0, 100% 0, 100% 790px, 1640px 790px, 1608px 850px, 1592px 920px, 1602px 1000px, 1604px 1080px, 0 100%); } }
+  #people canvas { position: absolute; animation: left .59s 1.9s linear; }
+  @keyframes left {
+    0%, 34% { clip-path: polygon(0 0, 100% 0, 100% 100%, 95px 1080px, 115px 986px, 147px 907px, 222px 785px, 0 785px); }
+    56% { clip-path: polygon(0 0, 100% 0, 100% 100%, 79px 1080px, 101px 977px, 137px 884px, 198px 785px, 0 785px); }
+    97%, 100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 4px 1080px, 65px 950px, 108px 849px, 144px 785px, 0 785px); }
+  }
+</style>
+<svg width="0" height="0" style="filter: none">
+  <!-- The rim of a cut-out still holds some of the old room: pulled in a little, and softened. -->
+  <filter id="feather" x="0" y="0" width="1" height="1"><feMorphology in="SourceAlpha" operator="erode" radius="1.5" /><feGaussianBlur stdDeviation="1.4" result="edge" /><feComposite in="SourceGraphic" in2="edge" operator="in" /></filter>
+  <!-- A felt pen: a rough edge, and paper showing through where it was fast. -->
+  <filter id="pen" x="0" y=".88" width="1" height=".12"><feTurbulence type="fractalNoise" baseFrequency=".012 .19" numOctaves="3" seed="4" result="grain" /><feDisplacementMap in="SourceGraphic" in2="grain" scale="7" xChannelSelector="R" yChannelSelector="G" result="rough" />
+    <feColorMatrix in="grain" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 9 0 -2.9" /><feComposite in="rough" operator="in" /></filter>
+</svg>
+<canvas data-layer="plate"></canvas>
+<canvas id="wall" width="1920" height="1080"></canvas>
+<div class="line" id="loud"></div>
+<div id="people"><canvas data-layer="subject"></canvas></div>
+<canvas id="front" width="1920" height="1080"></canvas>
+<div class="line" id="calm"></div>
+<svg viewBox="0 0 1920 1080"><path id="there" pathLength="1" stroke-width="11" /><path id="back" pathLength="1" stroke-width="8" /></svg>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>

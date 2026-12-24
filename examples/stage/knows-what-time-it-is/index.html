@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series | Look: real, light | Needs: nothing
+  A launch film for a lamp that takes over from the sun. One room, one day in seven seconds: the sun comes in, goes
+  across the floor, and a cat goes with it. Then a line says that it is seven in the evening. The window has been black
+  for a while; the light on the floor, bars and all, comes from the lamp, and nobody said a word, the cat least of all.
+  Suits a product that is best when it is not noticed: a hand-over, a backup, a night shift, anything that goes on
+  where something else stops.
+  Why it works: the trick is done in plain sight. The first line says what will happen, window, clock and lamp are in the
+  picture from the first frame, and still one looks at the cat and misses it, and wants to see it again. The cat is the
+  only judge needed: a cat does not lie down in light that is not good. At eleven it hears about it.
+  Change first: `SAYS` (the lines), `DAY` (what the clock says when: it may run, stand or jump, and sun, sky, lamp and
+  ticking follow), `CATS` (what the cat does; it lies where the light will be at the end of each stay, and the light comes to it), `SHOTS` (where one stands), `SHIFT` (when the lamp takes over).
+  Craft: one shader follows light by chance (`stage.rays`). The sun stands where it stands over London on 25 October 2026
+  (`sunAt`), and what gets through the window is worked out, not drawn: `pane` asks for each point whether the way to the
+  sun goes past wall, frame and bars, softer the farther it is. The lamp lays down the same picture from another place:
+  `beam` follows its light to the floor and asks what the sun would have done there. So the patch does not jump when one
+  light goes and the other comes; only the shadows turn a little, and the lamp no longer throws one. From then on
+  the lamp's sun goes eight times slower than the clock, which keeps it afternoon.
+  What the bright patch gives back to the room is asked at a point of the patch, not looked for by chance (`falls`), or
+  the walls would crawl. The panes mirror the room by night.
+  The cat is a list of thick bones that melt into each other, a new list for each way to lie (`POSES`, `cat`). Its coat is
+  thin air in which a ray sooner or later meets a hair (`furry`): hairs lie along the body, away from the nose and along the
+  tail, and near a joint chance decides whose hair it is, so there are no seams. A ray first throws out the bones it does
+  not come near (`sieve`), or a portrait would take a minute. It breathes in time with its purr.
+  True: on 25 October 2026, the day the clocks go back, the sun sets over London at 16:46 (in a year with summer time still on
+  that day it would be 17:46), so at five past seven it has been gone for more than two hours;
+  the page works it out and stops if it is not so (declination -12.2 degrees, the sun due south at 11:44 GMT). Eyes of cats
+  do throw light back, green ones often; here they shine more than the window would let them. Invented: the lamp, its name, the room and the cat.
+  Four lines (`SAYS`) are dark and four pale, as the wall behind them asks. The stretch from 7.4 to
+  10.9 s has no words and is meant: that is when it happens. After the switch the picture is almost black for a
+  second, and that is meant too.
+  Sound, made here: a clock that ticks once a second and races with the day, a purr, a note each time the cat has moved,
+  a low chord at each cut, a switch, two notes for two eyes, and a last low one when the cat is informed.
+  Looked at in stills only: no film has been made of it yet, `oc check` has not been run, and the sound as it is now has not
+  been measured.
+  Layers: the page alone, no footage. Font: Seravek, which comes with macOS. 1920x1080, 28 s, 30 a second, no motion
+  blur, as in any film that takes a day in jumps.
+  After "GPT-6 Astra" as shown by Max Marchione: one furnished room carries the whole film, and the light tells where one
+  is. The day, the lamp, the cat, the words and the hand-over are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas, p { position: absolute; margin: 0; }
+  p { font: 500 64px/73px "Seravek"; letter-spacing: -.005em; white-space: pre; color: #061a16; }
+  p.pale { color: #f1ecdf; }
+  b { font-weight: 700; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<div id="says"></div>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

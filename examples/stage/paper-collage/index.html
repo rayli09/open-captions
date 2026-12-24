@@ -1,0 +1,119 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story | Told by: acting | Look: paper | Needs: cutout
+  Cut-paper collage: the story acted out with scissors. The two men are cut out of
+  one photograph and set apart, one in San Diego, one in Palo Alto. On "flew" paper
+  wings unfold behind the speaker and he flies over to where he was filmed.
+  Suits anecdotes and journeys: anything with a before, a move and an after.
+  Works because one clock of 12 drawings a second moves everything, footage too, and
+  paper behaves like paper: it lands lifted, settles, and falls when its beat is over.
+  Change first: the pieces in the body (data-at, data-fall), then `flight`.
+  Craft: every scrap has a thickness, a lamp on its left and its own past. A pale rim and
+  a dark one make the thickness, a loose scrap throws a longer shadow, a tear bares more
+  core in one place than in the next, and one relief of tooth, glue ripples and folds
+  lies under everything. Ink wears off, and an animation stand photographs it all.
+  Layers: plate, subject. Rendered without shutter. Fonts: Anton, Montserrat (OFL);
+  American Typewriter, Bodoni 72, Futura, Didot (macOS).
+-->
+<style>
+  :root { --red: #d23a29; --ink: #1c1b1e; --cream: #f4ead3; --yellow: #f2bd35; --navy: #223f78;
+          --pink: #f0a79b; --pine: #1f5f47; --grass: #86a95f; --sand: #e6b56a; --sky: #58a3cc;
+          /* Printed papers: map contours, halftone dots, exercise book. */
+          --hills: repeating-radial-gradient(ellipse 60% 90% at 30% 130%, transparent 0 124px, rgb(90 50 10 / .42) 125px 128px),
+                   repeating-radial-gradient(ellipse 60% 90% at 30% 130%, transparent 0 24px, rgb(90 50 10 / .26) 25px 26.5px),
+                   repeating-linear-gradient(97deg, transparent 0 236px, rgb(40 80 140 / .22) 237px 239px), radial-gradient(40% 70% at 70% 60%, rgb(200 120 50 / .35), transparent), var(--sand);
+          --woods: repeating-radial-gradient(ellipse 50% 110% at 75% 140%, transparent 0 124px, rgb(10 60 30 / .42) 125px 128px),
+                   repeating-radial-gradient(ellipse 50% 110% at 75% 140%, transparent 0 24px, rgb(10 60 30 / .26) 25px 26.5px),
+                   repeating-linear-gradient(84deg, transparent 0 236px, rgb(40 80 140 / .2) 237px 239px), radial-gradient(30% 90% at 30% 70%, rgb(40 110 60 / .35), transparent), var(--grass);
+          --dots: radial-gradient(#e07f1e 30%, transparent 34%) 0 0 / 15px 15px, radial-gradient(#e07f1e 30%, transparent 34%) 7.5px 7.5px / 15px 15px, var(--yellow);
+          --ruled: repeating-linear-gradient(transparent 0 15px, rgb(60 110 170 / .4) 16px 17px), #fdfaf0;
+          /* What else was printed on a scrap: a fine tint, the back of the page, a photo's edge. */
+          --tint: radial-gradient(rgb(20 20 40 / .15) 34%, transparent 40%) 0 0 / 5px 5px;
+          --back: repeating-linear-gradient(transparent 0 9px, rgb(40 40 60 / .09) 10px 13px);
+          --fade: radial-gradient(rgb(20 20 40 / .26) 26%, transparent 34%) 0 0 / 6px 6px, linear-gradient(115deg, rgb(255 255 255 / .1), transparent 45%, rgb(20 20 50 / .22)); }
+  body { margin: 0; overflow: hidden; background: var(--sky); color: var(--ink); }
+  body > * { position: absolute; }
+  #sky { inset: 0; background: var(--grain); mix-blend-mode: hard-light; }
+  #stand { inset: 0; mix-blend-mode: overlay; }
+
+  /* .piece moves and throws the shadow; .sheet inside it is cut to shape. Torn
+     paper shows a white core, so its colour stops short of the edge. */
+  .piece { position: absolute; visibility: hidden; left: var(--x); top: var(--y); width: var(--w); height: var(--h);
+           filter: var(--rim) drop-shadow(1px 1px 1px rgb(20 20 50 / .55)) drop-shadow(calc(var(--lift, 7px) * .9) var(--lift, 7px) calc(var(--lift, 7px) * .55) rgb(20 20 50 / .36)); }
+  :root { --rim: drop-shadow(-.7px -.7px 0 rgb(255 253 246 / .8)) drop-shadow(1.1px 1.2px 0 rgb(150 138 128)); }
+  .sheet { display: block; position: relative; height: 100%; clip-path: var(--edge); background: #fdfaf3; white-space: pre; }
+  .sheet::before, .sheet::after { content: ""; position: absolute; inset: 0; }
+  .sheet::before { background: var(--paper, var(--cream)); clip-path: var(--colour); }
+  /* Nothing lies quite flat: one side of a scrap leans into the lamp. */
+  .sheet::after { background: linear-gradient(var(--bow, 100deg), rgb(255 255 255 / .07), transparent 35% 60%, rgb(10 10 40 / .22)), var(--grain) var(--spot); mix-blend-mode: hard-light; }
+  .sheet > * { position: relative; }
+  .sheet > span { display: inline-block; filter: url(#worn); }
+
+  .letters { display: flex; align-items: center; white-space: nowrap; left: var(--x); top: var(--y); }
+  .letters .piece { position: relative; left: 0; width: auto; height: auto; margin: 0 -.02em; }
+  .letters .sheet { padding: .1em .15em; line-height: 1; }
+  .typed .sheet { font: 700 46px/1 "American Typewriter"; padding: 14px 26px 16px; }
+  .tape::after { content: ""; position: absolute; right: 30px; top: -26px; width: 150px; height: 46px; rotate: 24deg;
+                 background: linear-gradient(90deg, transparent 0 8%, rgb(255 255 255 / .35) 14% 17%, transparent 24% 60%, rgb(120 90 20 / .16) 66%, transparent 74%), linear-gradient(rgb(255 255 255 / .3), transparent 30% 80%, rgb(120 90 20 / .25)), rgb(244 222 150 / .66); clip-path: polygon(0 0, 3% 20%, 0 40%, 3% 60%, 0 80%, 2% 100%, 100% 100%, 97% 80%, 100% 60%, 97% 40%, 100% 20%, 98% 0); }
+  .label .sheet { font: 400 156px/1 Anton; letter-spacing: .01em; color: var(--red); padding: 30px 62px 40px;
+                  --paper: linear-gradient(var(--cream), var(--cream)) 50% / calc(100% - 52px) calc(100% - 52px) no-repeat,
+                           repeating-linear-gradient(115deg, var(--red) 0 34px, var(--cream) 34px 58px, var(--navy) 58px 92px, var(--cream) 92px 116px); }
+  svg { position: absolute; inset: 0; overflow: visible; fill: none; }
+  .man, .man canvas { position: absolute; left: 0; top: 0; }
+  .man { transform-origin: 500px 1000px; }
+  .wing { --x: 790px; --y: 540px; --w: 470px; --h: 300px; transform-origin: 10px 250px; rotate: var(--flap); }
+  .wing.left { --x: 480px; rotate: calc(var(--flap) * -1); scale: -1 1; }
+  .wing.small { --paper: var(--dots); scale: .62; }
+  .wing.small.left { scale: -.62 .62; }
+  .man canvas { filter: var(--rim) drop-shadow(2px 2px 1px rgb(20 20 50 / .5)) drop-shadow(var(--off, 12px 13px 8px) rgb(20 20 50 / .38)); }
+</style>
+
+<!-- Ink that was printed long ago: gone in specks, and a little eaten at the edge. -->
+<svg width="0" height="0"><filter id="worn" x="-5%" y="-5%" width="110%" height="110%">
+  <feTurbulence type="fractalNoise" baseFrequency=".23" numOctaves="3" seed="3" result="paper" />
+  <feDisplacementMap in="SourceGraphic" in2="paper" scale="1.8" xChannelSelector="R" yChannelSelector="G" result="eaten" />
+  <feColorMatrix in="paper" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 16 0 -2.7" result="holes" />
+  <feComposite in="eaten" in2="holes" operator="in" />
+</filter></svg>
+<div id="sky"></div>
+<i class="piece" style="--x: 58px; --y: 40px; --w: 324px; --h: 324px; --paper: #e78a25" data-disc="31" data-torn></i>
+<i class="piece" style="--x: 84px; --y: 62px; --w: 272px; --h: 272px; --paper: var(--dots)" data-disc="23"></i>
+<i class="piece" style="--x: 1180px; --y: 60px; --w: 470px; --h: 190px; --paper: var(--ruled)" data-torn data-points="10,120 70,70 150,78 210,18 310,8 370,62 440,76 464,130 420,176 60,180"></i>
+<i class="piece" style="--x: 1778px; --y: 800px; --w: 36px; --h: 110px; --paper: #7a4a2c" data-points="3,0 32,4 36,110 0,108"></i>
+<i class="piece" style="--x: 1690px; --y: 610px; --w: 212px; --h: 240px; --paper: #17503c" data-fir="6"></i>
+<i class="piece" style="--x: 1706px; --y: 470px; --w: 178px; --h: 230px; --paper: var(--pine)" data-fir="5"></i>
+<i class="piece" style="--x: 1730px; --y: 330px; --w: 132px; --h: 210px; --paper: #2b7356" data-fir="4"></i>
+<div id="trail"></div>
+
+<p class="piece label tape" style="--x: 452px; --y: 46px" data-turn="-3" data-at=".28" data-fall="1.62">IMMEDIATELY</p>
+<p class="piece typed" style="--x: 676px; --y: 318px; --paper: var(--ruled)" data-turn="-5" data-at=".83" data-fall="1.92">I</p>
+<div class="letters" style="--x: 680px; --y: 398px; font-size: 166px" data-first="2" data-at="1.3" data-over="0" data-fall="1.92">FLEW</div>
+<p class="piece typed" style="--x: 1090px; --y: 620px; --paper: var(--ruled)" data-turn="4" data-at="1.62" data-fall="1.92">out</p>
+
+<div class="man" id="speaker">
+  <i class="piece wing"></i><i class="piece wing left"></i><i class="piece wing small"></i><i class="piece wing small left"></i>
+  <canvas></canvas>
+</div>
+<div class="man" id="listener"><canvas></canvas></div>
+
+<i class="piece" style="--x: 850px; --y: 880px; --w: 1130px; --h: 270px; --paper: var(--woods)" data-torn data-points="0,60 180,34 400,48 640,16 900,30 1130,0 1130,270 30,270"></i>
+<i class="piece" style="--x: -40px; --y: 880px; --w: 960px; --h: 280px; --paper: var(--hills)" data-torn data-points="0,16 220,0 430,30 660,22 850,70 950,150 930,280 0,280"></i>
+
+<p class="piece typed" style="--x: 34px; --y: 812px; --paper: var(--ruled)" data-turn="-4" data-at="1.9">from</p>
+<div class="letters" style="--x: 30px; --y: 896px; font-size: 118px" data-first="0" data-at="2.1" data-over=".1">SAN</div>
+<div class="letters" style="--x: 336px; --y: 900px; font-size: 118px" data-first="3" data-at="2.34" data-over=".2">DIEGO</div>
+<p class="piece typed" style="--x: 846px; --y: 930px; --paper: var(--ruled)" data-turn="-6" data-at="2.7">to</p>
+<div class="letters" style="--x: 968px; --y: 892px; font-size: 126px" data-first="6" data-at="2.93" data-over=".1">PALO</div>
+<div class="letters" style="--x: 1452px; --y: 888px; font-size: 126px" data-first="1" data-at="3.17" data-over=".1">ALTO</div>
+
+<i class="piece" id="calendar" style="--x: 40px; --y: 40px; --w: 690px; --h: 720px; --paper: #fdfaf0" data-torn data-turn="-2" data-at="3.46"
+   data-points="6,10 670,4 682,710 10,714"><svg></svg></i>
+<p class="piece typed" style="--x: 70px; --y: 26px; --paper: var(--yellow)" data-turn="-5" data-at="3.46">for</p>
+<p class="piece typed" style="--x: 206px; --y: 20px; --paper: var(--yellow)" data-turn="2" data-at="3.95">the last</p>
+<div class="letters" style="--x: 62px; --y: 104px; font-size: 226px" data-first="5" data-at="4.22" data-over="0">TWO</div>
+<div class="letters" style="--x: 58px; --y: 356px; font-size: 144px" data-first="1" data-at="4.42" data-over="0">WEEKS</div>
+<canvas id="stand" width="1920" height="1080"></canvas>
+
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>

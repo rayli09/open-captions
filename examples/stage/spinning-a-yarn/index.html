@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions | Told by: voice, sides | Look: drawn, real | Needs: sound
+  A conversation of which only the sound exists. Two people, two balls of yarn. Whoever speaks,
+  that yarn writes what is said; whoever listens, that yarn lays a picture of it underneath. So one
+  sees who has the word by colour, side and handwriting, and that the other is there, listening.
+  Suits a podcast, a phone call, an interview, a voice note: two voices and no camera. Upright.
+  Why it works: how it is said is in the line itself. Loud words are bigger and thicker. The line
+  climbs and falls with the voice. Slow words are written wide, quick ones narrow. A pause inside a
+  line is a length of plain yarn, as long as the pause. The yarn trembles where it is being spoken.
+  What is no word stays none: a laugh becomes loops, by both yarns at once, as big as it is loud.
+  Where the recording was cut, the cloth is sewn, and has another colour from there on.
+  Change first, all at the top of the script: `PEOPLE`, `TALK` (who says what, word for word as in
+  the words file, which is checked), `CUTS`, `LAUGH` (or null), and `PICTURES`: the word each hangs
+  on, and SVG paths, drawn without lifting. Leave PICTURES empty and it is a page of writing.
+  Lines break themselves, and turns that overlap are written at the same time, one below the other.
+  Craft: `HAND` is a whole alphabet of our own, one line per letter, joined up; no font. The yarn is
+  one long strip of triangles; its shader works out three plies twisted round each other, their
+  fibres, loose hairs and light. Where the line turns back the strip fans out, so bends are round.
+  Its shadow is drawn first, on its own, so that crossings do not darken twice.
+  Needs `hear` in the shot, for loudness and pitch. Layers: none; the clip's picture is never used.
+  Render with --shutter 180 --samples 6. The cut gives the sound a black picture, black.png, any size:
+    ffmpeg -f lavfi -i color=black:s=108x192 -frames:v 1 black.png
+    oc cut cut.json talk.mp4 --size 1080x1920
+    oc stage talk.mp4 shot --size 1080x1920 --words talk.words.json; oc hear shot
+  From a file that has only sound, first: ffmpeg -loop 1 -framerate 30 -i black.png -i talk.wav
+  -shortest talk.mp4, then `oc words talk.mp4 talk.json`.
+  This recording: 77 s cut to 38, in the order it was said. One microphone for both, so who speaks was
+  noted by hand. They never talk over each other; only the laugh is by both. The thumb is what one
+  of them did there. Words after a pause came too early and were timed by hand, and "warp flow" is
+  "workflow".
+  After "La Linea" by Osvaldo Cavandoli (1971): a man who is one line with the ground he walks on, and
+  whatever he meets is made of that line; the plain ground changes colour with the mood. The yarn, two
+  of them, the writing and the sewn cloth are this one's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #0b1a33; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+</style>
+<canvas id="cloth" width="1080" height="1920"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

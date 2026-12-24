@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Late for lunch</title>
+<!--
+  For: story | Told by: journey | Look: real | Needs: nothing
+  A nature film in a drop of rain. A water bear, half a millimetre long, is after her lunch, a
+  rotifer. The sea dries up, and both roll into little barrels. Nine years go by. It rains, and
+  the hunt goes on where it stopped; lunch wakes up first.
+  Suits patience, comebacks, anything that was put away for years; also any explanation in which
+  the scale is the surprise. No voice; the narrator is only his captions.
+  Why it works: the narrator never raises his voice. He tells nine years in the tone in which he
+  tells eight legs, and the tune breaks off in the middle of a phrase and goes on with the next
+  note.
+  Change first: `SAYS`; then `WAY` and `PREY` (who is where, when), `DRIES`, `RAIN`, `SHE` and
+  `LUNCH` (when the water goes, and who sleeps how long), `SEA` (how wide and how high the drop
+  stands) and `CAMERA` (what is in the middle, and how many pixels a tenth of a millimetre is).
+  Craft: both animals are solids made of points with a thickness (`her`, `lunch`). A foot stands
+  still on the ground for two thirds of a step, so the way she has come drives the legs. The
+  light is a microscope's dark field: skin shines at its edge, and behind it the ray goes on
+  through her and gathers cells, the last meal, two needles. As in a microscope only one plane is
+  sharp: each dot says how far from it it lies, in the picture's alpha, and a second pass (`film`)
+  blurs by that. Every pixel asks whether it is under
+  water (`shore`), and that decides on the light, the colours, and the words: letters of glass
+  in the sea, of ink in the air.
+  Sound, made by the page (`stage.score`): a bassoon and plucked strings; every plucked note is a
+  foot that comes down.
+  Layers: one canvas, two shaders. Baskerville comes with macOS. 1920x1080 at 24 frames a second, --shutter 0.
+  The clip only gives the length:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -f lavfi -i anullsrc -t 72 silent.mp4
+  After dark-field pictures of living water bears: milk glass on black, and the gut in colour.
+  True: water bears dry into barrels and wake up years later; one of the kind Milnesium, which
+  eats rotifers, did after twelve, ate, and laid five eggs (Roszkowska, Kmita and Kaczmarek 2020,
+  doi.org/10.1080/24750263.2020.1829110). Rotifers of the moss dry up as well. Invented: that
+  these two did it together, the Thursday, and that waking takes seconds. It takes much longer.
+-->
+<style>
+  body { margin: 0; background: #000; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+</style>
+<canvas id="view" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

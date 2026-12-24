@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions | Told by: voice | Look: type | Needs: video
+  The voice sets the type. Each letter waits as a hairline; when the voice reaches
+  it, loudness gives it its weight and height, and pitch lifts it. What stays is a
+  picture of how the sentence was said. The line being spoken takes the room, and
+  the ones before it are pressed flat, still readable.
+  Suits one person talking to the lens with some life in the voice, upright video,
+  and lines of two to four words. A flat voice gives a flat page.
+  Change first: `lines` (words and when they are heard), then `loudest` and
+  `quietest`, read from the bars that `hear` prints.
+  Craft: the voice does not wait for the next letter, so neither does the type: each one
+  leans towards how loud and how high the voice is at its end, slice by slice (`cut`). Colour is how hot the
+  voice is there. Under each line lies what was heard, tick for tick on its letters. The
+  letters are ink: their inner corners fill. Picture, black and type share one grain.
+  Needs `hear`. Layer: plate. Font: Inter, in `assets`.
+  1080x1920, 30 fps, shutter 180, samples 8.
+-->
+<style>
+  @font-face { font-family: Inter; src: url(assets/fonts/InterVariable.ttf); font-weight: 100 900; }
+  body { margin: 0; background: #0b0a0b; overflow: hidden; }
+</style>
+<canvas id="page" width="1080" height="1920"></canvas>
+
+<script src="js/film.js"></script>

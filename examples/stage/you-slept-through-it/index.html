@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, story | Told by: voice, reveal | Look: real, screen | Needs: nothing
+  A launch film for Eiderdown, an on-call agent that does not exist. A bedside table at night: a phone on its stand, a glass of water, a pair of
+  spectacles, and the edge of a quilt that rises and sinks. "If the site breaks tonight, Eiderdown gets up. You don't." At 02:14 the checkout is
+  down, and by 02:19 it is mended; each message lights the water in its own colour, and nobody wakes. At 02:26 somebody has bought an umbrella.
+  Then the sun comes through the same glass, and you slept through that as well.
+  Suits a product that works while you are elsewhere: on call, backups, a night shift, anything whose best day is one you did not notice.
+  Why it works: the camera sees what the sleeper misses. The messages are one whole incident in twelve minutes, short enough to be believed, and
+  the sale proves the mending. The snoring stops once, and everybody waits. The wall takes every colour the phone has; in the morning it is
+  simply yellow.
+  Change first: `SAYS` (when the phone lights, its clock, its words, its colour) and `HOUR` (what time it is at which second of the film: moon, sun
+  and the dim clock all follow it; between 4.6 and 6.4 there is neither, so do not stop there); then `sky`, where moon and sun stand; `EYE` and
+  `AIM`; `HELD`, `TURN` and `WAKE`, when the sleeper holds the breath, turns over and pulls the quilt up.
+
+  Craft: everything is counted in centimetres. A ray goes through air, glass and water by one rule (`next`: which surface comes next; `cross_`: bent,
+  or thrown back if the angle is too flat). The glass is blown and not quite even: `normal_` gives it a lattice of shallow dents (`DENT`), and that
+  is what makes the light a net and not a stripe. When the phone buzzes, the same walls and the water's surface shake (`shake`), so the net trembles too.
+  The net is worked out forwards (`sow`): 150 000 grains leave the phone, as many the moon or the sun, go through the glass, and are added up
+  where they land on table or wall, each as large as it has been spread, so there are no specks. Sunlight goes three times, each colour bent a little
+  differently: hence the rainbow. Light that falls straight has maps of its own (`fall`), with the shadows of phone, spectacles and glass, drawn again only
+  when the hour changes; so the table, the water and the dark screen all show the same light, however it is looked at (`look`).
+  The paint of table and wall is drawn once (`coat`). It is still a lot of work for a graphics card, so all of it is handed over in small portions, each
+  waited for (`portions`), and a point gets six looks only where the first three disagree.
+  The quilt is a height (`puffed`) in a striped cover, a little out of focus (`smear`). Air comes out of the water overnight and sits on the glass (`grown`).
+  Sound (`stage.score`): breath and quilt share one clock (`breath`); a buzz on the table, the glass ringing on faintly, an alarm, two birds.
+  Font: Superclarendon, which comes with macOS. 1920x1080, 28 s at 30 a second. Needs no footage and a graphics card; the page makes the sound.
+    oc stage shot --size 1920x1080 --length 28
+  Not quite true: a screen is a wide lamp and would throw a softer net; here all its light leaves from the middle. The colours are bent a little more
+  than water does. The product, the incident and the umbrella are invented.
+  After Cursor's film for its app (2026), in which work goes on in the pocket of somebody who has got up and left. The room, the light, the words
+  and the turn are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

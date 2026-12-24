@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, title | Told by: acting, series | Look: type | Needs: nothing
+  A launch film for a courier whose mark is a verb. "Trundle is a courier": a disc and a square, one printed a little over the other.
+  Then the end of the sentence changes, and the same two shapes do what it says: collects, carries, meets a dog, loses it, looks for it,
+  finds it, apologises, knocks, waits, tries next door. Faster and faster, until the frame turns out to be the middle of a sheet on which
+  forty of them go at once, round a disc that has nothing yet. All forty come home to the mark, from the corners in. The square tumbles in,
+  with its full stop hopping after it: "arrives." Then "between 8 and 6", and the full stop has to go one line further.
+  Suits a mark that must show all that a product does: couriers, post, payments, bookings, file sending. No voice.
+  Why it works: nobody has a face, and the disc is somebody all the same, because the grammar is strict. The disc is who, the square is what,
+  touching is having. So a disc alone is "lost", a square that has turned away is owed an apology, and one that hides badly is a joke.
+  The word "it" is the parcel too: it is gone while the square is gone, and falls when it falls.
+  Change first: `NAME`, `DISC`, `SQUARE`, `GROUND`, `BEAT`; then `VERBS`, one entry for each: the word, its beats, what one hears, what the
+  two do; then `SHOTS`, which of them are seen alone, from which beat to which. The sheet needs forty, as 7 x 7 - 3 x 3 = 40.
+  Craft: a verb gives back only what has changed since the mark, and {} is the mark. Each has to begin and end there, and the page stops if
+  one does not: so any can follow any, and all can go round for ever. `leap`, `roll`, `hit`, `away` and `leave` are the moves: a crouch, long in the
+  air and short on landing, always with the same area; over the corners; the give; there and back; out on the right and in on the left.
+  Height is that of the lowest point, so nothing has to be put back on the ground after a turn.
+  The third ink is the first two multiplied, and all the type is printed in it. The disc is a ninth wider than the square, or it looks smaller.
+  A frame, a cell and the middle are one layout (`shapes`, `write`) in another size, so the way out and in is one number, `wide`.
+  In the sheet every verb lasts 1, 2 or 4 beats and is counted back from the moment it has to be home (`HOME`), a little later towards the
+  middle (`lag`). What "tries next door" pushes out on the right comes in on the left at "takes one in", which stands next to it.
+  The two papers are almost equally light, so that a cut between them is no flash. The sound reads the same table: wood for the disc, cardboard
+  for the square, rubber for jumps, paper, breath; forty at once are five notes, low on the left and high on the right.
+  The last verbs before the sheet stay a third of a second each, too short to read twice: they come round again on it. Nobody needs to read all forty.
+  Font: Helvetica Neue, which comes with macOS. 1080x1080, 48 beats of 26 frames, 20.8 s at 60 fps, shutter 90, samples 14, seamless.
+  The page makes the sound. Needs no footage:
+    oc stage shot --size 1080x1080 --length 20.8 --fps 60
+  `check` finds words too faint or small only while the camera draws out to the forty cells or back in; at rest they stand at about 3.7 to 5.5 to 1.
+  After a logo study by @avstorm (2026), a mark that lives forty small lives in three seconds. From it: that a mark can act, and that
+  forty at once are a pleasure. The two shapes, the grammar, the sentence, the verbs, the sheet and the sound are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #d2d83c; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="sheet" width="1080" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

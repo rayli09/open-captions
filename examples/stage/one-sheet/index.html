@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: change, reveal | Look: paper | Needs: nothing
+  One strip of paper, folded like a concertina, and one sentence printed on it: "I will not forget you."
+  Folding parts of it away makes it say the whole story first: YOU, I GET YOU, WILL YOU, I WILL,
+  I WILL NOT, then nothing, FORGET YOU, I WILL FORGET YOU. Then the last fold opens, and it is NOT.
+  Suits a sentence with other sentences inside: a promise, a slogan, a title, a name that hides a word.
+  Finding it is the work: write the sentence last, and cover words with your fingers.
+  Change first: `SHEET`; `PHRASES`, which says from when each phrase stands there, which letters it leaves in
+  the open (counted from 0, spaces too) and the light it is said in; `FONT`.
+  How it is made: every letter folds down its middle and has one angle (`angle`), near 0 when it lies open
+  and near 90 degrees when it is put away; `stands` walks along the sheet and adds the halves up. Nothing
+  else moves: the sheet gets shorter because it is folded, the camera (`shot`) steps back as far as the
+  sheet is long, and the shadows come from the same folds. The sun is one lamp behind a window frame
+  (`window`); the hour, its colour and the colour of the sky are part of each phrase. In the end the sheet
+  is not quite flat, since paper remembers. 16 passes a frame give blur, focus and soft shadow together:
+  render without --shutter.
+  Not true to life: nobody folds it, it moves by itself; and the light goes round the room in half a minute.
+  Layers: the page alone, no footage. Font: Bodoni 72, in macOS. 1920x1080, 24 a second. The clip only gives
+  the length; the page makes the sound:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 756 silent.mp4
+  After Al Jaffee's Fold-In for Mad magazine (from issue 86, April 1964): a page asks a question, you fold its
+  middle away, and picture and line close up into the answer. His folds twice, once, with a drawing, and is
+  a joke; ours folds a line of type, seven times, and is not.
+-->
+
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

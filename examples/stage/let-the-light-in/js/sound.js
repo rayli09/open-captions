@@ -1,0 +1,41 @@
+// ---------------------------------------------------------------- the sound: a street heard from a height, card being pushed about, and a tune that gets its rests back
+
+stage.score((audio) => {
+  const PER_ = audio.sampleRate, any = dice(12), END = stage.duration;
+  const gain = (v, to) => { const g = audio.createGain(); g.gain.value = v; g.connect(to); return g; }, all = gain(1.85, audio.destination), pan = (x, to) => { const p = audio.createStereoPanner(); p.pan.value = x; p.connect(to); return p; };
+  const hall = audio.createConvolver(), tail = audio.createBuffer(2, PER_ * 1.3, PER_); for (let c = 0; c < 2; c++) { const d = tail.getChannelData(c); let low = 0; for (let i = 0; i < d.length; i++) { low += (any() * 2 - 1 - low) * .4; d[i] = low * exp(-i / PER_ * 4.6) * .32; } } hall.buffer = tail; hall.connect(gain(.5, all));
+  const hiss = audio.createBuffer(1, PER_ * 5, PER_), h = hiss.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = any() * 2 - 1;
+  const both = (v, wet = .4, x = 0) => { const g = gain(v, pan(x, all)); g.connect(gain(wet, hall)); return g; }, filter = (type, f, q, to) => { const b = audio.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; };
+  const line = (points, to) => { const g = gain(0, to); g.gain.setValueAtTime(points[0][1], max(0, points[0][0])); for (const [at, v] of points) g.gain.linearRampToValueAtTime(v, max(0, at)); return g; };
+  const hit = (at, peak, fall, to) => { const g = gain(0, to); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(peak, at + .002); g.gain.setTargetAtTime(0, at + .002, fall); return g; };
+  const noise = (from, to, into_) => { const n = audio.createBufferSource(); n.buffer = hiss; n.loop = true; n.connect(into_); n.start(max(0, from), any() * 4); n.stop(to); };
+  const tone = (f, at, long, into_, to = f, type = "sine") => { const o = audio.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(to, at + long); o.connect(into_); o.start(at); o.stop(at + long * 4 + .05); };
+  // The town: traffic far below, and voices with no words. One lid lies over all of it, and comes off with the sun.
+  const LIGHT = AWAY + .75, lid = filter("lowpass", 700, .5, all); for (const [at, f] of [[0, 900], [TILT[0], 900], [TILT[1], 1400], [STREET - .05, 1400], [STREET, 300], [ACTS - .05, 300], [ACTS, 900], [AWAY + .15, 700], [LIGHT + .7, 6500], [RISE[0], 7000], [RISE[1], 2600], [END, 1800]]) lid.frequency.linearRampToValueAtTime(f, at);
+  const town = line([[0, .05], [NOON, .14], [TILT[0], .30], [TILT[1], .8], [STREET - .03, .8], [STREET, 1.5], [ACTS - .03, 1.5], [ACTS, .9], [AWAY - .7, .9], [AWAY - .1, .28], [LIGHT + .5, .40], [PLAZA, .30], [RISE[0], .28], [RISE[1], .16], [END - .5, .10], [END, 0]], lid);
+  noise(0, END, filter("lowpass", 170, .6, gain(.62, town))); noise(0, END, filter("bandpass", 620, .5, gain(.055, town)));
+  for (let at = TILT[0]; at < PLAZA + 1; at += .10 + any() * .13) { const f = 130 + 170 * any(), g = line([[at, 0], [at + .05, .05 + .06 * any()], [at + .16 + any() * .1, 0]], pan(any() * 1.4 - .7, town)); tone(f, at, .28, filter("bandpass", 420 + 900 * any(), 3, g), f * (.82 + .3 * any()), "sawtooth"); }
+  // The tram: one bell when the hours begin to run.
+  const ting = (at, v = 1) => { for (const [f, a, d] of [[1318, .5, .42], [2790, .22, .22], [4480, .10, .10]]) tone(f, at, .6, hit(at, .17 * v * a, d, both(1, .5, -.6))); }; ting(NOON, .8);
+  // Card on card: pushed, and set down.
+  const slide = (from, to, v, x = 0) => { for (const [f, q, k] of [[1700, .8, .5], [3900, .7, .25], [420, .8, .7]]) noise(from, to + .05, filter("bandpass", f, q, line([[from, 0], [mix(from, to, .4), v * k], [mix(from, to, .8), v * k * .6], [to, 0]], both(1, .25, x)))); };
+  const thud = (at, v, f = 120, x = 0) => { tone(f, at, .09, hit(at, .55 * v, .05, both(1, .3, x)), f * .6); noise(at, at + .1, filter("bandpass", 900, .7, hit(at, .32 * v, .012, both(1, .3, x)))); };
+  slide(JOIN + .08, JOIN + .70, .20, .1); thud(JOIN + .68, .55, 140, .1);
+  for (let i = 0; i < 5; i++) { const at = CUT + i * .27; slide(at + .02, at + .24, .13, -.4); thud(at + .24, .5 + .06 * i, 175 - i * 19, -.4); } thud(CUT + 1.40, .35, 80, -.4);
+  { for (const [f, q, v] of [[500, .7, .30], [1500, .6, .16], [4200, .5, .07]]) { const b = filter("bandpass", f, q, line([[AWAY, 0], [AWAY + .25, v * .4], [AWAY + .75, v], [AWAY + 1.5, 0]], both(1, .5, .1))); b.frequency.setValueAtTime(f * .6, AWAY); b.frequency.exponentialRampToValueAtTime(f * 2, AWAY + 1.3); noise(AWAY, AWAY + 1.6, b); } }
+  // In the sun: birds, a window, a door, a chair, a spoon.
+  const bird = (at, f, n, v, x) => { for (let i = 0; i < n; i++) { const a = at + i * (.10 + .03 * any()), g = f * (.94 + .14 * any()); tone(g, a, .055, line([[a, 0], [a + .012, v], [a + .05, v * .5], [a + .075, 0]], both(1, .6, x)), g * (i % 2 ? .76 : 1.28)); } };
+  for (const [at, f, n, x] of [[LIGHT + .45, 3300, 4, .6], [LIGHT + 1.35, 4100, 3, -.5], [PLAZA + .45, 3000, 5, -.3], [PLAZA + 1.5, 3900, 3, .7], [PLAZA + 2.75, 3400, 6, .3], [RISE[0] + .3, 4000, 3, -.6], [RISE[1] + .2, 3300, 4, .5], [NEAR[1] - .3, 3700, 3, -.4]]) bird(at, f, n, .042, x);
+  for (let i = 0; i < 12; i++) { const a = PLAZA + .58 + i * .085; noise(a, a + .06, filter("bandpass", 1300, 1, hit(a, .07 * (1 - i / 14), .014, both(1, .3, -.5 + i * .08)))); }                      // wings
+  for (const [d, v] of [[.03, .5], [.30, .22], [.46, .7]]) { thud(CASEMENT + d, v * .5, 260, .1); noise(CASEMENT + d, CASEMENT + d + .08, filter("bandpass", 2300, 2, hit(CASEMENT + d, .10 * v, .01, both(1, .3, .1)))); }
+  noise(DOOR, DOOR + .06, filter("bandpass", 3000, 3, hit(DOOR, .15, .006, both(1, .3, .2)))); { const g = line([[DOOR + .08, 0], [DOOR + .2, .012], [DOOR + .42, 0]], filter("bandpass", 1100, 5, both(1, .3, .2))); tone(210, DOOR + .05, .4, g, 330, "sawtooth"); }
+  for (const at of SCOOT) { for (const [f, k] of [[740, .5], [1230, .3], [2600, .16]]) noise(at, at + .26, filter("bandpass", f, 5, line([[at, 0], [at + .04, .5 * k], [at + .17, .34 * k], [at + .22, 0]], both(1, .3, .2)))); thud(at + .22, .32, 210, .2); }
+  for (const [d, v] of [[0, .8], [.15, .5], [.29, .65], [.45, .4], [.95, 1]]) for (const [f, a, q] of [[3520, .5, .05], [5870, .3, .03], [8200, .12, .016]]) tone(f * (d > .9 ? .92 : 1), RISE[0] - .95 + d, .08, hit(RISE[0] - .95 + d, .085 * a * v, q * (d > .9 ? 2.4 : 1), both(1, .4, .15)));
+  // The tune. Too full, every note is stopped by the next; with room it is the same notes, and they ring.
+  const strings = {}, pluck = (at, n, v, ring) => { const f = 440 * 2 ** ((n - 69) / 12), b = strings[n] ??= (() => { const len = floor(PER_ * 2.6), out = audio.createBuffer(1, len, PER_), d = out.getChannelData(0), N = PER_ / f - .5, k = floor(N), part = N - k; let low = 0; for (let i = 0; i < k + 2; i++) { low += (any() * 2 - 1 - low) * .42; d[i] = low; } for (let i = k + 2; i < len; i++) d[i] = ((d[i - k] * (1 - part) + d[i - k - 1] * part) + (d[i - k - 1] * (1 - part) + d[max(0, i - k - 2)] * part)) * .5 * .9975; let top = 0; for (const x of d) top = max(top, abs(x)); for (let i = 0; i < len; i++) d[i] *= min(1, i / 50) * min(1, (len - i) / 6000) / top; return out; })(); const s = audio.createBufferSource(), g = gain(v * .34, both(1, ring > .5 ? .5 : .15, (n - 66) / 40)); s.buffer = b; s.connect(g); g.gain.setTargetAtTime(0, at + ring, .03 + ring * .1); s.start(at); };
+  const TUNE = [69, 71, 69, 66, 64, 66, 62, 64], BASS = [50, 45, 43, 45], STEP = .19;
+  for (let i = 0, at = NOON + .15; at < AWAY - .15; i++, at += STEP) if (at < JOIN - .8 || at > CUT + 1.6 || i % 2 === 0) { pluck(at, TUNE[i % 8], (i % 4 ? .42 : .58) * (at < TILT[0] ? .75 : 1), .09); if (i % 8 === 0) pluck(at, BASS[(i / 8) % 4], .7, .3); }
+  const slow = (at, notes) => notes.forEach(([d, n, v = .8]) => pluck(at + d, n, v, 2));
+  slow(LIGHT + .35, [[0, 50, .9], [.02, 57, .5], [.04, 62, .5], [.06, 66, .6], [.5, 69], [.95, 71, .7]]); slow(PLAZA + .15, [[0, 69], [.05, 47, .7], [.78, 66, .7], [1.55, 64, .6], [1.6, 45, .6], [2.62, 66, .7]]);
+  slow(RISE[0] + .1, [[0, 62], [.03, 43, .8], [.05, 55, .5], [.8, 64, .7], [1.35, 69, .8], [1.4, 45, .7], [2.0, 71, .7]]); slow(SAID, [[0, 50, .9], [.03, 57, .5], [.06, 62, .55], [.09, 66, .6], [.12, 69, .8]]); ting(SAID + 1.6, .5);
+});

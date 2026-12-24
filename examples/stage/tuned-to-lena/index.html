@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series, journey | Look: real, light | Needs: nothing
+  A launch film for Family Band, a radio for a grandmother that receives her family and nothing else. Where old sets had cities, names stand on the lit glass, set out by
+  how many kilometres they are from her armchair: Dentist, Lena, Tom, the twins, Aunt Bea, and in the small print Joris in Chile and whoever has the drill. She turns the knob;
+  noise, a whistle, half a sentence about scissors, and then, sharp and near: "Grandma. I lost the tooth. It's in the soup." A name glows when somebody has something new. Late in the
+  evening she turns back to a place where no name stands, and stays. Somebody is breathing there. Then the name comes up on the glass: Ida, 3 days. "That's all she does so far."
+  At the edge the dentist begins to glow. She goes as far as "It's about your tooth", never quite tunes it in, and goes back to the breathing.
+  Suits anything that brings messages from few people one knows: a frame, a phone for the old, a family app, a voicemail, a small-town paper; and, without the family, any film in which something is being searched for and found.
+  Why it works: nobody is shown and nobody speaks, but one reads as one listens. The words are bad where the reception is bad, so finding somebody is something one feels before one has read it. The one place
+  without a name is seen in the wide shots and in those of Lena and Tom before it matters. Three teeth hold it together: one in the soup, none yet, and one to be discussed.
+  Change first: `STATIONS` (who, and how far away), `SAID` (who says what, when), `POINTER` (where she turns to, in centimetres on the glass), `NEW` (whose name glows, from when to when). The names on the glass are drawn in `glass`.
+  A station that moves takes its shot along (the centimetres in `camera`); a new one needs its light (`BEHIND`, `TINT`), its scrap (`SCRAP`), its name in `names` and its width beside it in `draw`, and its sounds.
+
+  To lift out: `tuned` and `heard`, between the two double lines. `tuned(x)` takes the place of the pointer and says who is nearest, how far off one is (-1 to 1), and how clear it is; `heard` is the same number
+  in a shader, which reads any picture of words sharp at 0, and doubled, smeared, torn and cut the further one is off. Pointer, tuning eye, light, hiss, whistle and every station's sound follow from where the pointer stands; timed by hand are `POINTER` itself, `SAID`, `NEW`, `PRINT`, the camera and the small events behind each station.
+  Craft: the words are light behind woven cloth (`woven`, `clothed`), and each voice has its own light there (`BEHIND`): rain running down for the tent, two that jostle for the twins, one that swells and sinks with the breath.
+  The dial is four sheets one behind another, met by one straight ray (`dialled`): the print on the back of the glass, the pointer, the painted board, and on it the shadows of both, from four bulbs that flicker a little. The glass
+  is brighter at its edge and bends what lies there. The scale is a true logarithm of kilometres (`at`), with every line in its place.
+  The case is one rounded box pushed out of a flat outline (`hull`), knob, biscuit and glasses are distances too; all else is reckoned on the plane it lies in. The two heavy passes are drawn in twelve strips each, so that the graphics card is never held for long. The lens (`lensed`) blurs by distance.
+  Between the evening and the night only three things change: the lamp goes out, the biscuit is crumbs, her glasses are off.
+  How such a thing would work, honestly: it is no radio. The family sends messages by phone, over the internet; the set keeps them, and the knob only chooses. Hiss and whistle are made by it, so that she can find people as she always has;
+  the glass is a dark screen behind a printed scale, which is why a name can come. The words on the cloth are for those who hear badly. The breathing would be a phone somebody left by a cot, with leave of the parents.
+  Sound (`stage.score`): no voices, neither recorded nor made. Hiss and crackle fall as it comes in, a whistle for each station that sinks to nothing as one reaches it and rises on the other side, mains hum, the clicks of the knob;
+  behind the stations a hum and a spoon, rain on canvas, two recorders that agree only on the last note, a tram bell and a dog, music for people who wait, a guitar far away, and a very small breath.
+  What `check` says: words are faint, doubled and brief while she is still turning, which is the idea, and scraps caught in passing ("not the good scissors") need not be read. Tuned in, in the close shots, the type is 95 to 165 px, but has
+  little contrast by its count, as the light behind the cloth lies round them too. At most three flashes in a second, as lit names glide by. The names on the glass are print and not counted.
+  That is from a draft of an earlier version, 30 s long; of this one there is no film, and it was looked at in stills only. The draft's sound stood at -15.4 LUFS with peaks at -3.3 dB; since then many sounds were moved and one was held longer, and it was not measured again.
+  Font: Optima, which comes with macOS and was drawn when such sets were made (1958). 1920x1080, 32 s at 30 a second. Needs no footage. Render with --shutter 180 --samples 5.
+    oc stage shot --size 1920x1080 --length 32
+  After the film for Ato (2026), a talking device for old people: that it is made for somebody one knows. The radio, the dial, the words, the sounds and the dentist are this page's own. Family Band is an invented product.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #0a1220; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

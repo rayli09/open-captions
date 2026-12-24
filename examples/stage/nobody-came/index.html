@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: acting, reveal | Look: real | Needs: nothing
+  A launch film for Called Off, a calendar that cancels meetings nobody comes to, and does not exist. Tuesday sync, ten o'clock: a table in red lacquer, chairs, and
+  nobody there, for all six have sent their note-taking machine. The machines hold the meeting. "Shall we wait for people?" Three are taking notes, one asks who
+  is speaking, one is on mute, one has sent round a summary of the summaries, one has the silence on tape. Then the smallest, clipped to a mug: "Is anybody here?"
+  They look at each other. "No." The calendar cancels it, every Tuesday, the lamps go out because nothing has moved, and through the window are six mugs on a
+  wall in the sun, a jacket, a football, and the shadows of people one never sees. "There they are."
+  Suits any talk between several voices, above all when one cannot see mouths: calls, podcasts, radio plays, machines. And products that take something away.
+  Why it works: nobody winks. It is lit, cut and spoken like a serious play, the calendar on the wall says "0 here" from the first frame, and the one who asks the
+  obvious thing is the smallest. The mugs outside have the colours of the six voices, so nobody has to say whose they are.
+  Change first: `CROWD`, who is there: place, colour, cut of type; `SAYS`, the whole play in one table: who, when, until, words with their syllables, pace, melody;
+  the times above it; `SEATS` and `folk`, the mugs outside and the people whose shadows one sees; `shots`, where the camera stands; `clock`, what time it is in each; `screen`, the calendar.
+
+  Who says what (the part to lift out): each voice has a colour, which is its light, its words and its mug; its own cut of one typeface, so that size and weight are
+  loudness; its own instrument; and a pole. The words hang on the pole like a flag, and the pole stands on whoever speaks, found through the camera (`onFilm`,
+  `poleOf`, `say`), so it holds in every shot, sharp or not. One row of `SAYS` gives the word, the jump of the light (`level`) and the note (`speak`) at the same
+  moment. Somebody on mute has a light and a pole, but bars for words and no voice.
+  Craft: a frame is 64 plain pictures or more laid over each other (`render`), each from another point of the lens, under another point of the sun and of the sky
+  (`heaven`), so that focus, soft shadows and smooth edges are only the average (after `the-keys-have-the-day-off`). Where much is out of focus `looks` is higher.
+  The lacquer is a real mirror: the room is drawn once more upside down, half as large, before each picture, and the words are in it (`sign`), as panes in the air
+  as far off as the speaker. The windows on the left are never seen, only a rule for where the sun comes in (`panes`, `window_`); it moves 12 degrees in 45
+  minutes. What a thing is made of is one number on its mesh (`S`, `draw_`): porcelain, felt with loose hairs in five shells, enamel, rubber, glaze.
+  What stands out of focus right before the lens is softened in each picture first (`sum`), or its bright rims would show as many thin lines. The one in the chair is a bell with a slit, and it turns to whoever it talks to (`nod`).
+  Outside (`yard`, `caps`, `branch`, `tree`, `wood`, `jacket`, `MUGS`): the wall is laid once by a shader, stones, moss and the shade in its joints (`mason`). Each leaf knows
+  how much crown the sun has to cross to reach it (`crown`), and shines through when the sun is behind it. The people are never drawn: each is a flat figure between the
+  sun and whatever it falls on, and only takes the light away (`folk`), so a shadow lies on stone, cloth and cup alike, and jumps when its owner does.
+  Sound (`stage.score`): six instruments that speak in syllables, air conditioning, reels, a chair, the relay in the ceiling, then birds, a kick, three bounces, and
+  at the very end a spoon against a cup.
+  Font: Avenir Next, which comes with macOS. 1920x1080, 32 s at 30 a second. Needs no footage; the page makes the sound.
+    oc stage shot --size 1920x1080 --length 32
+  Not true: in the last shot the sun stands 15 degrees back, where it was before ten, to light the wall; the wall lies slanting to it and would draw people twice as
+  wide, so the figures are made narrower (.58 in `folk`); in the close shots the calendar sleeps, to be a dark ground for words.
+  This version was looked at in stills only; there is no film of it, and nothing was checked or measured. In an older one, with another machine in the place of the
+  bell, `check` found "brief", because it reads all speakers as one line, and every new word makes a new one; the words on the wall "too faint or small to measure",
+  because they are painted on a screen inside the picture; and too little contrast, 1.2 to 1.8 to one, at the foot of two poles while all say "No."
+  After OpenAI's film with small machines as characters in one set (2026): what we took is that a light and a pause are enough to act. Room, machines, words
+  and turn are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #2c1414; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

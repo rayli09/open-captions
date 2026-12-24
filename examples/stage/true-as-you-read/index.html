@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: acting, series | Look: screen, type | Needs: nothing
+  Release notes for the page they are written on. It opens as a bare web page of 1994, Times on
+  white, and every item is carried out on the list itself the moment it has been read: "New
+  typeface" sets the page in one, "Sound" is the first thing one hears, "Dark mode, at sunset"
+  lets the full stop go down as the sun, "Undo goes all the way back" undoes the film to its
+  first frame, and "20 times faster" plays all of it again in a twentieth of the time.
+  Suits a launch, a changelog or a redesign: no voice, no footage, a list of short plain lines.
+  Why it works: the list keeps a straight face and the page does the joke. Each change stays, so
+  the page grows from ugly to finished before one's eyes, and nothing has to be claimed.
+  Change first: `ITEMS`, `FILM` (what happens and when, in seconds) and `look` (the page as it
+  stands with a given set of features). Keep to one thing for each item, one that can be seen on
+  the words already there, and leave a second to read it before it happens.
+  Craft: the whole film is one function of its own clock, `film(now)`, and `clock(t)` decides what
+  that clock shows. So undo is that clock run backwards and "twenty times faster" is the
+  same clock at twenty times the speed: 43 seconds in 2.15, honestly. The page is laid out word by
+  word for any width (`look`), and a word that moves goes from its place in one layout to its
+  place in the next, so that a line can break anew, a column fold up or a headline grow without a cut.
+  The search counts what it finds; the words turn from black to white where the sky behind them
+  has become too dark for black.
+  Fonts: Times, Inter, in `assets`, Hiragino Sans and Geeza Pro, which come
+  with macOS. 1920x1080, 60 fps, shutter 180, samples 8.
+  Needs no footage, and makes its own sound (`stage.score`); the first seven seconds are silent on
+  purpose. The clip only gives the length:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -t 58.5 silent.mp4
+  After the opening credits of "Monty Python and the Holy Grail" (1975), where the titles are sacked,
+  replaced and finished "in an entirely different style": the deadpan and the idea that a list can
+  have a plot are theirs. The words, the look and what happens are this page's own.
+-->
+<style>
+  @font-face { font-family: Inter; src: url(assets/fonts/InterVariable.ttf); font-weight: 100 900; }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="sky" width="1920" height="1080"></canvas>
+<canvas id="page" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

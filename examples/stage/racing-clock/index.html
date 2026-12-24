@@ -1,0 +1,116 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions | Told by: acting | Look: solid, light | Needs: cutout
+  Two weeks race down on a clock as big as the room, and stop dead on the last word.
+  The hour on the clock is the hour in the room: sun through the blind, dusk, night.
+  The words ride a ring around the two men and stop with it. For any line about time
+  spent, a deadline or a countdown. It works because one number, `minutesLeft`, drives
+  digits, light and stop, and because the clock is still fast in its last frame.
+  Craft: the digits are tubes on wheels behind smoked glass: hot in the middle, amber
+  at the rim, a fine mesh in front that stays sharp while they race. They light the
+  wall and the men's hair. The sun comes through real slats, soft where they are far
+  from the wall, and shows the dust. The ring is cut from board, lit by the clock.
+  Change first: what the wheels count, `stops` (the frame of the last word), RATE (how
+  hard it brakes), then `phrases` and `sky`.
+  Layers: plate, subject (from `matte`). Font: Inter Display (OFL). 1920x1080, 30 fps.
+  Rendered with -shutter 180 -samples 40 (two dashes each); the clock blurs itself.
+-->
+<style>
+  body { margin: 0; background: #000; overflow: hidden; }
+  canvas { position: absolute; width: 100%; height: 100%; }
+</style>
+<canvas id="room"></canvas>
+<script id="light" type="x-shader">
+uniform sampler2D plate, subject, words, ring, clock;
+uniform vec3 day;         // the light in the room
+uniform vec4 sun;         // its colour, and how far the patch has crossed the wall
+uniform vec4 wheels;      // the clock's left and top, from one pair to the next, half a pair
+uniform float time, frame, glass;
+const vec2 SIZE = vec2(1920, 1080);
+
+float hash(vec2 p) { uvec2 q = uvec2(ivec2(floor(p)) + 65536) * 1664525u + 1013904223u; q.x += q.y * 1664525u; q.y += q.x * 1664525u; q ^= q >> 16u; q.x += q.y * 1664525u; return float(q.x ^ (q.x >> 16u)) / 4294967295.; }
+float noise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+float clump(vec2 p, float seed) { float v = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) v += (hash(p + vec2(x, y) + seed) - .5) / float(1 + 2 * (x * x + y * y)); return v; }
+vec3 linear(vec3 c) { return pow(c, vec3(2.2)); }
+vec3 film(vec3 c) { return pow(c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14), vec3(1. / 2.2)); }
+
+float patch_(vec2 at) { return abs(at.x + at.y * .35 - mix(-.5, 1.7, sun.w)); }
+// Sunlight through a blind, slanting across the wall. The further a slat is from the
+// wall, the softer its shadow; none hangs quite like the next, and two cords cross them.
+float slats(vec2 at) {
+  float row = at.y * 13. + at.x * 2.2, nth = floor(row), soft = mix(.1, .34, smoothstep(-.1, .9, at.x + at.y * .4));
+  float open = abs(fract(row + .12 * (noise(vec2(nth, 3.)) - .5) + .05 * noise(vec2(at.x * 9., nth))) - .5) * 1.6;
+  float stripe = smoothstep(.375 - soft, .375 + soft, open) * (.8 + .4 * hash(vec2(nth, 8.)));
+  float x = at.x + at.y * .35 - mix(-.5, 1.7, sun.w);
+  float cords = 1. - .4 * (smoothstep(.009, .001, abs(x - .17)) + smoothstep(.009, .001, abs(x + .15)));
+  return smoothstep(.36, .24, abs(x)) * stripe * cords * (.86 + .28 * noise(at * vec2(7., 5.)));
+}
+// Motes, seen only while the light is on them.
+float dust(vec2 px) {
+  float v = 0.;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 id = floor(px / 84.) + vec2(x, y); float own = hash(id + 7.);
+    vec2 o = px - (id + vec2(hash(id), hash(id + 31.)) + .25 * vec2(sin(time * (.5 + own) + own * 40.), cos(time * .6 + own * 17.) - time * .3)) * 84.;
+    float size = mix(1.4, 5., own * own); v += step(.4, own) * (.3 + .7 * pow(.5 + .5 * sin(time * (2. + 4. * own) + own * 90.), 2.)) * smoothstep(size, size * .5, length(o)) / size;
+  }
+  return v;
+}
+float box(vec2 p, vec2 half_, float round_) { vec2 q = abs(p) - half_ + round_; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - round_; }
+
+void main() {
+  const vec3 lamp = vec3(1., .62, .3);
+  vec2 px = at * SIZE;
+
+  vec3 wall = vec3(0);      // out of focus, so the digits are the sharp thing
+  for (int i = 0; i < 16; i++)
+    wall += linear(textureLod(plate, at + (vec2(i % 4, i / 4) - 1.5) * .0032, 2.).rgb) / 16.;
+  float glow = textureLod(clock, at, 5.).r + textureLod(clock, at, 7.).r * 1.3;
+  vec3 light = wall * (day + sun.rgb * 1.2 * slats(at) + lamp * glow * .6);
+  light += sun.rgb * smoothstep(.5, .1, patch_(at)) * (.012 + .3 * dust(px));
+  light *= 1. - .5 * textureLod(words, at - vec2(14, 22) / SIZE, 4.5).a;      // the first words hang just off the wall
+
+  // Smoked glass before each pair of wheels, its rim lit by them, the window in it as a slant.
+  vec2 pane = vec2(mod(px.x - wheels.x, wheels.z), px.y) - vec2(wheels.w, wheels.y + 178.);
+  float rim = box(pane, vec2(wheels.w + 14., 193.), 26.), here = step(wheels.x - 20., px.x) * step(px.x, wheels.x + 3. * wheels.z - 40.) * glass, within = smoothstep(1., -1., rim) * here;
+  float slant = pane.x * .8 + pane.y * .5;
+  light *= 1. - .34 * within;
+  light += within * (day * .11 + sun.rgb * .02 + .004) * (smoothstep(26., -26., abs(slant + 120.) - 44.) + .6 * smoothstep(14., -14., abs(slant + 26.) - 9.)) * smoothstep(193., -193., pane.y);
+  light += here * smoothstep(2.4, .6, abs(rim + 2.)) * (lamp * (.04 + .5 * textureLod(clock, at, 5.).r) + day * .22 * smoothstep(40., -193., pane.y));
+
+  // The digits: gas in a tube, so hot in the middle and amber at the wall of it.
+  float lit = pow(texture(clock, at).r, 1.6), inside = textureLod(clock, at, 4.2).r;
+  float mesh = min(smoothstep(.0, .22, abs(fract((px.x + px.y * .577) / 9.) - .5)), smoothstep(.0, .22, abs(fract((px.x - px.y * .577) / 9.) - .5)));
+  float gas = (.84 + .24 * noise(px * .012) + .1 * (noise(px * vec2(.09, .03) + vec2(0, -time * 2.)) - .5)) * mix(.74, 1., mesh);
+  vec3 digits = mix(mix(vec3(.88, .36, .09), vec3(1., .72, .42), smoothstep(.45, .74, inside)), vec3(1.3, 1.12, .86), smoothstep(.68, .9, inside)) * gas * lit;
+  float upper = clamp(textureLod(clock, at + vec2(3, 5) / SIZE, 1.5).r - textureLod(clock, at - vec2(3, 5) / SIZE, 1.5).r, 0., 1.);
+  light = light * (1. - .92 * lit) + digits + upper * lit * vec3(.5, .42, .34);
+  light = mix(light, vec3(.95, .86, .7), clamp(texture(clock, at).b - texture(clock, at).r, 0., 1.));       // the names are only print
+  vec4 text = texture(words, at);
+  vec3 room = film(light) * (1. - text.a) + text.rgb * (.94 + .06 * noise(px * .3));
+
+  vec4 person = texture(subject, at);
+  float open = 1. - textureLod(subject, at - vec2(0, .022), 4.).a;        // is there wall just above?
+  float near = textureLod(clock, at - vec2(0, .06), 6.).r + textureLod(clock, at - vec2(0, .1), 7.).r;
+  vec3 skin = linear(person.rgb / max(person.a, .001));
+  skin = skin * (day * 1.7 + sun.rgb * .3 + lamp * near * .24) + (skin + .04) * lamp * open * near * 2.5;
+  vec3 seen = mix(room, film(skin), person.a);
+
+  // The ring: cut from board, seen from a little above, its upper edges lit by the clock.
+  seen *= 1. - .55 * textureLod(ring, at - vec2(4, 16) / SIZE, 4.2).a;
+  vec4 front = (texture(ring, at) * 2. + textureLod(ring, at, 1.4)) / 3.;
+  float top = 0., reach = 0.;
+  for (int i = 1; i <= 7; i++) { float a = texture(ring, at + vec2(0, 1.5 * float(i)) / SIZE).a; if (a > top) { top = a; reach = float(i) / 7.; } }
+  vec3 tint = front.rgb / max(front.a, .01);
+  float edge = textureLod(ring, at + vec2(0, 3) / SIZE, 1.5).a - textureLod(ring, at - vec2(0, 3) / SIZE, 1.5).a;
+  float shade = .95 + .1 * smoothstep(1000., 700., px.y) + .1 * edge + .05 * (noise(px * vec2(.02, .3)) - .5) + .06 * (noise(px * .45) - .5) + .06 * (noise(px * .012) - .5);
+  vec3 ledge = textureLod(ring, at + vec2(0, 12) / SIZE, 2.).rgb * mix(vec3(.62, .44, .3), vec3(.4, .27, .19), reach);
+  seen = mix(seen, ledge, top * (1. - front.a));
+  seen = mix(seen, tint * shade, front.a);
+
+  float bright = dot(seen, vec3(.3, .6, .1)), seed = frame * 131.;
+  seen = seen * .975 + .008 + (.012 + .06 * sqrt(clamp(bright, 0., 1.)) * (1.15 - bright)) * (.6 * clump(px, seed) + .5 * clump(px * .55, seed + 900.));
+  colour = vec4(seen, 1);
+}
+</script>
+<script src="js/film.js"></script>

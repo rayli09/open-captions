@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, explainer | Told by: sides, reveal | Look: screen, real | Needs: nothing
+  A launch film for Linseed, a colour tool that does not exist. Blue is dragged over yellow on a screen, and the middle
+  is grey: "Blue and yellow make grey." Then the same two bars again, at the same place, in wet paint and with a knife,
+  and the last word is another one. Why that is so takes three lines and three looks from close up. Then the tool, which is
+  one slider and one switch, and at the end a paint maker's chart of the fifteen greens, in which grey is discontinued.
+  Suits a product that puts one small wrong thing right which everybody has got used to: say the wrong thing calmly, as
+  the screen does, then do it properly in the same place.
+  Why it works: nobody has to be told what is wrong. The first line stops after "make", and everyone fills in the word
+  before the film does. The two shots are one drawing (`BARS`), so the cut changes nothing but the stuff. And it is true.
+  Change first: `BLUE` and `YELLOW` (the paints), `BARS`, the lines in the shots, `TINTS` and `NAMES`; `AT` holds the times.
+
+  What is worked out: a paint is 16 numbers, how much light it gives back from 400 to 700 nm. Two paints are mixed by
+  Kubelka and Munk's rule of 1931, how much each takes and how much it scatters added up band by band, in thin layers over
+  the white of the board, and then turned into a screen colour with the CIE 1931 observer in daylight (D65). The shader
+  (`body`) and every figure shown (`paint`, `mixed`) use the same numbers. So do the averages: #0034D0 and #FFCB2F are
+  exact opposites, and half and half in sRGB, as nearly all programs mix, is 127.5 three times over, #808080. In linear light
+  the average is another one, #BC989B, a greyish pink, and not green either. No average of these two is ever
+  led by its green, and each of the fifteen mixtures is; the page checks that itself, and stops if it is not so.
+  What is chosen: the two curves. They were searched for, not measured: a clean blue that lets some green through, as phthalo
+  does, and a warm yellow, such that their screen colours are opposites, and the yellow scatters five times as strongly
+  as the blue (`SCATTER`). Real tubes differ. The first glance off the skin of the paint is only in the shine, not in the figures.
+
+  Craft: paint is not painted here, it is laid (`lay`). A stroke is some hundred narrow lanes, each with a load of its own; step by
+  step a lane scrapes up what lies there, stirs it into what it carries, and leaves some. The streaks, the green that
+  trails on after the blue, the yellow that never got mixed, all come from that. Then rolls along the sides, a lip at the start, a torn
+  edge at the end. Everything grows with `size`, so the close-ups are strokes of their own, twice as coarse, and not
+  a blown-up picture. A board is kept twice, before and after (`freeze`), with the moment each point was laid, so any frame
+  can be drawn by itself. Light (`LIT`): one low window with bars, which the wet paint also mirrors (`room`), shadows
+  walked towards it, hollows, and a lens (`leaning`). The knife is one bent plane in the same shader; it and the paint
+  move while the shutter is open (`moves`), so no --shutter is needed.
+  In the tool the picture stays the same relief and only the rule of mixing changes, behind an edge that crosses it (`wave`).
+  Fonts: Helvetica Neue, which comes with macOS. 1920x1080, 23 s at 30 a second. Needs no footage; the page makes the sound.
+    oc stage shot --size 1920x1080 --length 23
+  After Raycast's film for Glaze and Figma's for turning a painting into shapes (both 2026): colour as something with a body, and
+  a naive painting as the proof. The paint, the words, the tool and the argument are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #f1f0ec; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

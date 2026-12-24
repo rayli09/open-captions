@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story, title | Told by: reveal | Look: type | Needs: nothing
+  The end credits of a film nobody made. The film is over, and the credits are about the last two
+  people in the cinema who are watching them: who looks at whom, who moves one seat, whose
+  popcorn it is, and how many seats are left between them. The space between the two columns of
+  type is the space between the two of them.
+  Suits anything said at the end: thanks, a team, a wedding, an anniversary, a farewell; and any
+  list that is really a story. No voice; it reads with the sound off.
+  Why it works: a roll is the one text people read to the end for no reason, and here it knows
+  they do. The dull form stays quite straight, and the joke is that it is right. At the question
+  the roll stops, music and all, until there is an answer.
+  Change first: `ROLL`, the credits themselves. Each line may say what it `does` in the seats, and
+  that happens when the line stands where it is read, so words and deeds cannot drift apart.
+  `apart` is the space between the columns from there on. Then `AFTER`, `OTHERS`, `pair`.
+  Craft: one shader. The room is modelled (`seat`, `body`, `row`) and a ray is followed for every
+  dot, row by row. The only lamp is the picture: `lit` takes six patches of the credits, so the
+  seats brighten as a line comes and darken as it goes; the beam overhead is the same type
+  looked at through dust (`lampAt`). At the end the house lights turn everything to colour.
+  The type moves whole dots, 4 a frame, or it would shiver.
+  The seats are velvet: the pile shines at its edge, lies light or dark where it was stroked, and is
+  bare where heads have been; no two sit alike (`seat`, `lit`). The brass numbers on our row are right:
+  he starts on 3, she on 8. A second pass is the camera (`film`): lens, glow, grain.
+  Sound, made by the page (`stage.score`): a canon. Clarinet on his side, flute on hers, and the
+  flute is as many beats late as there are seats between them, until they play together.
+  Layers: none, one canvas. Hoefler Text comes with macOS. 1920x1080 at 24 frames a second,
+  --shutter 0. The clip only gives the length:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -f lavfi -i anullsrc -t 65.75 silent.mp4
+  After the auditorium shots of "Goodbye, Dragon Inn" (Tsai Ming-liang, 2003): strangers in an
+  almost empty house seen from behind, dark red seats, the picture as the only light. The two
+  people, the credits, the room and the tune are invented for this page.
+-->
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  canvas { position: absolute; left: 0; top: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: reveal, journey | Look: real, paper | Needs: nothing
+  A launch film for Boxroom, cheap cloud storage that does not exist. It opens as the trailer of an epic: BOXROOM, CLOUD STORAGE over a mountain
+  range at sunrise, EVERY FILE over the sea at night, FOR EVER over a planet, FOR TWO EUROS over the mountains again. Then the camera takes one step
+  back. The black bars were a piece of card with a slot in it, the title stands on a sheet of film in the slot, and behind it are old invoices, cotton wool,
+  a bin bag, a stapler and a tangerine. The light goes on: this film cost 58 cents, the rest went on the servers. The bill proves it, and for the last
+  shot the planet comes back, two segments short.
+  Suits anything whose point is that it is cheap where it does not matter: a budget airline, a workshop, a tool made by three people.
+  Why it works: the claim is not said, it is seen. The grand shots are honest, they are parts of the same table, lit by the same lamp, from the right place;
+  and the longer one looks at them the more they tell (a printed line on a mountain, the ship's hinge, the score across the moon).
+  Change first: `COSTS`, the bill, from which the 58 cents are worked out (the page stops if they are not 58), and the words in `shot`, which holds
+  every camera, lamp and line of the film; then what lies on the table: `SHEETS`, `sea`, `things`, `WOOL`. The times are together below.
+
+  Craft: everything is one scene in centimetres, traced with `stage.rays`; only the lamp and the blue card are carried along the table between shots.
+  Paper: a crumpled sheet is flat bits that meet in creases, so its height is a net of uneven triangles at four sizes, added up (`crease`);
+  eight sheets lie in two textures and `paper` walks along a ray through all at once, closing in on the last step. Lit from behind they glow a little.
+  The step back: the slot is exactly as wide as the picture (12 / 26 is the lens), so the black bars can become card without a jump (`shift`, `glass`).
+  Cotton wool is a cloud: `wool`, `clouds`; mist with the mountains' shadows in it: `veil`. The sea is a swell with a bag's folds on it, and only mirrors.
+  The tangerine (`fruit`) is a ball with ten segments, two gone, in a skin whose five tongues are arcs that bend away from it.
+  Sound (`stage.score`): a trailer's drums, brass and strings, which go into a small loudspeaker during the step back and are switched off with the light;
+  the sea rustles, because it is a bag; on the bill only the servers get a drum; the last sound is a pip on a plate, with the name.
+  Fonts: Big Caslon and Helvetica Neue come with macOS, IBM Plex Mono is free. 1920x1080, 31 s at 30 a second. Needs no footage and a graphics card: about one to two seconds a picture.
+    oc stage shot --size 1920x1080 --length 31
+  Invented: the product, its price, the sum for the servers and the prices on the bill.
+  After turbopuffer's film with the sphere in Manila (2026), where being cheap is the joke and the proof. Table, trailer, bill and lunch are this page's own;
+  that a miniature becomes grand through a slot and a title on glass is how films were really made.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: sides, voice | Look: type, light | Needs: nothing
+  A launch film for software that writes down who said what when everybody talks at once.
+  Four people at one dinner are printed on one sheet, in the same place, as they speak: Dad in
+  magenta, Mum in cyan, Grandad in yellow. It becomes a thicket, and "Nobody heard a word."
+  Then nothing on the sheet changes any more, only the light: in green light Dad alone is
+  black, in blue light Grandad, in red light Mum, who never gets to the end of "It says that
+  Mina can——". The fourth voice nobody had even seen: it glows when the last lamp is a black
+  light. "I can read now." And then she reads the biggest words on the table.
+  Suits a tool that takes apart what is mixed up: transcripts, layers, sources, versions; any
+  story in which the quietest part was the one that mattered.
+  Why it works: it is a trick one could do at home, and nothing is cheated for it, so each lamp
+  is a small surprise and also the proof. Three voices are sorted out before anybody notices
+  that four were promised. The daylight is crowded, every lamp shows one voice, the dark shows
+  four words. All four talk about reading, and nobody notices.
+  Change first (all of it at the top of the script): the cuts and lamps, `NEAR` to `READS`;
+  `SAID`, every line with its ink, type, place and the moment of each word; `WRITES`, what the
+  child writes, in the letters of `HAND`; the inks in `INK` and the lamps in `lamps`; the
+  camera in `camera` and `lights`. Mum's line has to break off just above the child's.
+  Craft: light is counted in 31 bands of 10 nm. An ink swallows its part of them (`INK`),
+  overprinted inks multiply, and what is left is what the eye makes of it (`BAND`, after Wyman,
+  Sloan and Shirley's fit of the CIE 1931 curves), so the overlaps, the ghosts of the other
+  inks and the vanishing come out of one sum. The three lamps are as narrow as light diodes and
+  exactly strong enough to be white together (`force`): that is why the white light can come
+  apart into three pools. The inks are well-behaved ones, drawn steeper than most one can buy;
+  with felt pens, a smart bulb and a toy pen with invisible ink it works too, with stronger
+  ghosts. The child's pen takes only light below 410 nm and gives it back in green; it lies on
+  top, so where Dad's potatoes are under it a little less comes back. The paper is one without
+  whitener, or it would glow too; only the lint does. Below y 1120 the black plate is an
+  invisible ink as well, so the last lines wait for the same lamp.
+  A word is pulled over the paper as long as it is spoken (`plates`), first on the tips of the
+  tooth, then in the hollows; its edges hold more ink; it shines while it is wet. The low shot
+  is the same sheet with a leaning camera and a thin focus (`sheet`, `look`).
+  Sound (`stage.score`): no voices are made. Cello, clarinet, muted trumpet and toy piano speak
+  in the rhythm of the words, all at once; taken apart, they were playing one piece. Forks in
+  the pause when everybody eats.
+  `check`: Grandad stays between 3 and 4 to 1, black on blue is no more, so his type is 120 px
+  and bold; words are faint only while they are being printed; the thicket is not measured.
+  Needs: no footage. 1920x1080, 28.5 s, 30 a second, no shutter:
+    oc stage DIR --size 1920x1080 --length 28.5
+  Fonts, all of macOS: Gill Sans, Baskerville, Avenir Next Condensed, Helvetica Neue.
+  The child's letters are drawn here.
+  After a film for a transcription model: sound one can see beside quiet words. The sheet, the
+  lamps, the family and Earful are our own; Earful is invented.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; width: 100%; height: 100%; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

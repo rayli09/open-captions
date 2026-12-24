@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, explainer | Told by: journey, reveal | Look: chart, real | Needs: nothing
+  A launch film for Sidelong, a tool that does not exist: it turns tables into shapes. A table, 365 rows of small numbers: how long somebody
+  slept, how long it rained, how many coffees. Every row becomes a glass bead on a pin, and the year has a body, which turns one way and back in level light.
+  It stays a cloud to us; but there is one side from which the lamp sees it. We leave the body and go to the wall, where its shadow falls together
+  into a line and stops dead: "You sleep better when it rains." Fourteen beads will not lie on it. The tool can count them and give the date;
+  the name is bent from red glass by somebody who was there, and we see only its shadow. Then the table again, the same rows as in the first frame,
+  and now one knows how to read them.
+  Suits anything that finds the one view from which a mess is simple: charts, research, search, a doctor's report.
+  Why it works: the line is not drawn, it happens. The chart is a shadow, and one has seen what throws it.
+  Change first: the rule in `YEAR` and what is found in `ODD` (the page stops if the rows do not bear the words out), `SAYS`, the times above it,
+  `NAME`, the wire. `TURN` is the turn, `camera` where one stands.
+
+  The person and the year are invented, and so is the rule: half an hour more sleep for every hour of rain in the night, with noise, mostly within
+  half an hour and once nearly an hour and a half; more coffee after a short night; and from 2 to 15 June some nine hours though it hardly rained,
+  and coffee for two. Over all 365 nights the correlation of rain and sleep is r = 0.84, as the wall says; without the fourteen it is 0.96, far more
+  than any real sleeper would show. The tool is not told about June: `RULE` is a straight line through all nights, laid again without those more
+  than two hours off it, and what stays off are those fourteen, in one piece. That it is the rain that helps is more than such a line can prove.
+  Both axes begin at nought. The coffee is in the size of the beads and plays no part in the line.
+
+  Craft: the light is level and the year lies along it when it stops, so all the days fall on one spot and only rain and sleep are left (`WAY`,
+  `TURN`; `cast` puts the figures on the wall where the ticks of the steel rule throw theirs). Such rows lie near a slanting plane, and from anywhere
+  along it one would see the line too soon; the camera is kept away from there.
+  A frame is 48 to 144 plain pictures laid over each other (`take`), each from another point of the lens, the lamp, the sky and the shutter: focus, soft
+  shadows and blur are their average. The shadow map keeps a colour beside the depth, and glass is multiplied into it (`shadow`), so two beads
+  on one spot are darker than one and a crowd shows as a crowd. In a bead the line of sight is bent twice and meets the hole and the pin (`look`,
+  `beyond`). Pins lean, but a bead sits exactly where its numbers put it (`MOVE`).
+  Liberties: glass this far from a wall would not keep a bright spot in its shadow, a yellow wall would turn blue light green (`dyed`), and the lamp
+  grows small just as the shadow falls together, which makes it sharp. Beads of neighbouring nights run into each other.
+  Sound (`stage.score`): the rows again, once, in 1.8 seconds: dry nights are wood, wet ones glass, the higher the longer slept, and fourteen ring
+  on; a hum that is out of tune by as much as the year is askew, a chord when it is not; the fourteen one by one; two notes for a name.
+  `oc check` counts three flashes a second as the table draws back, which is the limit: rows of figures running past. Keep that move no sharper.
+  Font: Gill Sans, which comes with macOS. 1080x1080, 20 s at 30 a second, a loop without a seam. Needs no footage and a graphics card.
+    oc stage shot --size 1080x1080 --length 20
+  After Goodfire's small film (2026) of scientific plates that turn and say nothing: the patience, and that a body of data may simply turn.
+  Beads, lamp, wall, words and Marta are ours.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #d9d6ae; }
+  canvas { position: absolute; inset: 0; }
+  p { position: absolute; left: 62px; margin: 0; white-space: pre; font-family: "Gill Sans"; color: #1c2038; opacity: 0; }
+  b { font-weight: 600; }
+</style>
+<canvas id="film" width="1080" height="1080"></canvas>
+<div id="says"></div>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

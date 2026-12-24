@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: journey | Look: screen, real | Needs: nothing
+  A film about one feature of a program that does not exist: a desk for theatre lights, on
+  which one fade is drawn by hand, checked, and sent with one key. Then the set it lights
+  fills the frame, and the sun comes up in just the six seconds and on just the curve we saw drawn.
+  Suits the launch of one feature of a product with a screen: no voice, nine words, one job
+  from its first state to its last.
+  Why it works: a lens instead of a screen recording. It comes so close that one row, one
+  number or one key is the whole picture, and the rest is out of focus. Each shot asks one
+  thing of the eye. And the interface is not a drawing of one: every number comes from
+  `desk(t)`, so the curve, the levels, the lamps, the clock and the sun can never disagree.
+  Change first: `desk` (what happens, and when), then the panels in `board`, then `SHOTS`.
+  Craft: `lens` is a real thin lens. Each pixel sends 40 rays from all over the glass through
+  the point in focus and asks where they meet the board, so blur grows with depth as it does in
+  a camera, and what is raised (the key, the label at the finger) lies on a plane of its own.
+  The board is drawn afresh for every shot at the scale that shot needs, so hairlines stay hair.
+  Lamps go by the rules of real ones: half on the desk is a quarter of the light, and a
+  dimmed filament turns redder (its colour goes with the light to the power 0.124).
+  Fonts: Inter and Inter Display (OFL). 1920x1080, 30 fps, shutter 180, samples 8.
+  Needs no footage. The clip only gives the length and the sound:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=30 -i sound.wav -t 34 fade.mp4
+  After "Introducing Linear Releases" (2026), thirty seconds of a dark board under a macro lens with
+  two lines of type. The lens, the dark and the few words come from there; the desk, the job,
+  the numbers and the set are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>

@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story, explainer | Told by: change | Look: screen, type | Needs: nothing
+  Everything here is a character in a cell, 128 across and 36 down, like a terminal: a
+  lighthouse, its beam, a bell in bronze, a sunrise and the titles. An invented tool that
+  watches logs is shown at work. Log lines fill the screen and go on as the waves of a sea at
+  night; the beam goes over them and stops on the one line that matters; a bell is struck
+  once, and its ring turns the night into day.
+  Suits the launch of a tool for developers, or any story about text that means something: a
+  log, a diff, a query, a book. Nobody speaks.
+  Why it works: the material is the subject. The sea is made of what the tool reads, so the
+  picture is the explanation. Nothing leaves the grid, no letter is ever smaller, turned or
+  half a cell away, which is why light and depth surprise there. Until the day comes, only one
+  line is red.
+  Change first: `TITLES`, `FOUND`, `GROUND` and `INK`, then what the lines say, `WHO` and `WHAT`.
+  Your own pictures: `picture(source)` puts any canvas, image, frame of footage or drawing
+  function into the grid, in the colours of the page:
+    picture(document.querySelector("canvas[data-layer=plate]"));      // the footage of the stage
+    picture((e) => { e.fillStyle = "#fff"; e.fillRect(90, 40, 200, 90); }, { ink: LAMP });
+  Craft: a cell is looked at in 3 by 6 parts and gets the character whose strokes cover the
+  same parts, so an edge finds its own "/" , "_" or "J"; how bright the ink is does the rest.
+  By day it is turned round: dark is where the strokes go. Or keep a text and let the light
+  fall on it, `words`. Each wave is one line of the log, pushed up and down by whole cells, and
+  it hides what is behind it (`water`). The bell is a real solid, lit and followed by rays.
+  Large letters are drawn for this grid (`LETTERS`): two columns are as wide as one row is
+  high, so strokes are as thick across as down. The pictures move 15 times a second.
+  Avoided on purpose: green rain, start-up messages, make-believe hacking. The tool, its
+  command, the servers and all numbers are invented, and the last card says so; only the
+  count of characters is real. If yours is real, show what it really prints.
+  Layers: one canvas, no footage. Font: Menlo, which comes with macOS; any font whose letters
+  are all one width will do, if `FONT` keeps them at 15 px. 1920x1080, no motion blur: render
+  with --shutter 0. The clip only gives the length; the page makes the sound (`stage.score`):
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=30 -frames:v 870 silent.mp4
+  After the ghost on the home page of the terminal Ghostty, 41 lines of text that move. There
+  ten characters stand for darkness; here all 95 are chosen by their shape, and the text can
+  be read. Nothing of it is used.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #0c1130; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="screen" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

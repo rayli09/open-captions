@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: change | Look: real, chart | Needs: nothing
+  A launch film for Siesta, a calendar that does not exist: it "moves meetings together, so there is time for nothing". One sees a week as every calendar shows it:
+  five columns, four colours, 6 h free, 30 min at a time. Then the hours begin to run, the blocks throw shadows on the page, and the camera tilts: they are houses, one
+  floor for every person for every hour. Down in the street hang the names of the meetings as shop signs, and it is sunny on the roof. The tool moves two of them
+  together, cuts "Quick one (90 min)" to 15, sends "Circle back" away, and the sun falls on the ground of Wednesday from two to four: a window opens, somebody puts out
+  a chair, a cat lies down. Back up: it is the calendar again, with an entry made of light. "Nothing. 2:00 to 4:00, 1 cat".
+  Suits anything whose plain chart is also a place: a budget, a shift plan, a building site, shelf space, screen time.
+  Why it works: nobody has to be told that a full week is dark. Interface and town are one drawing seen from two sides, and the light is not an effect: it comes in because
+  the table has changed. The product's sentence has two meanings from the start, and the last entry picks the second.
+  Change first: `MEETINGS` (day, start, hours, people, name, colour), what the tool does to them in `table`, the four sums below `sunny`, which stop the page if the hours differ, the words of `NOTHING`, then `LINES`, `PAINTS`, `VIEWS` and the times at the top.
+  Everything else follows from the table: entries, houses, signs, the count of free hours, and what the sun reaches.
+
+  Craft: one unit is one pixel of the flat calendar and 11.5 cm of the street. The camera has no perspective at all while it looks straight down (`near` is 0), so the plan is
+  a plan, and gets its lens only on the way (`camera`). At noon the sun stands overhead and nothing throws a shadow: that is why it can begin flat and still be the same town.
+  Whatever sticks out of a front (awnings, balconies, signs) lies flat against it while one looks from above, and folds out as one leaves (`fold`).
+  Houses are cut from card (`house`, `front`): real window holes, shutters, balconies, shop fronts; upper floors slide down into the ground floor, a quarter of an hour is a
+  slice that sinks, and where it was cut one looks into the rooms (`mat == 13`). Names are painted by nine different hands (`signed`).
+  Light: the sun is 48 pictures laid over each other, each from another point of the sun, the lens and the shutter (`render`); the colour in the shade is light that has been
+  on other walls first, gathered three times over for the plain boxes on a small sheet, a square for each side (`bounce`, `onBox`, `onGround`). That small sheet is still half the work: more rays there show nowhere, since it is smoothed.
+  True: `free` counts the hours from the table at every moment. The sun goes down 15 degrees an hour from overhead at twelve, as on the equator at an equinox, and the red
+  board on the tram carries its hour. `sunny` works out how much of Wednesday from two to four has sun: 0 % before, 62 % after; the page stops if that or the hours are not so.
+  Sound (`stage.score`): a town under a lid that comes off with the sun; card pushed about; a tune whose notes each stop the one before, and later the same notes with room.
+  What `check` says: two counts are brief, as they run through the quarter hours while the house sinks; it does not see the names on roofs and signs, which are part of the picture.
+  The camera goes up in two shots and slowly: one flight from the cat to the plan made seven flashes in a second, as so many roofs and shadows went by.
+  Fonts: Avenir Next; the signs also in Rockwell, Futura, Bodoni 72, Copperplate, DIN Condensed, Snell Roundhand, American Typewriter, Didot. All come with macOS.
+  1920x1080, 26 s at 30 a second. Needs no footage.
+    oc stage shot --size 1920x1080 --length 26
+  After Notion Calendar's film (2024): a week one can read at a glance. Its shots, words and look are not used; week, town, light, words and tune are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #e9edf0; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<canvas id="type" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

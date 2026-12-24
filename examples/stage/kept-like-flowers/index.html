@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series, change | Look: paper, drawn | Needs: nothing
+  A launch film, upright, for Posy, a tool that keeps what one finds on the web. It is told as a herbarium. A recipe has grown a flower: a petal for every
+  step, three of them "wait", a leaf for each ingredient, a loaf in the middle. The pointer takes it by the stem, the links come out as roots, commas fall
+  off. It is laid on a sheet, pressed ("Pressing takes three weeks." "There."), strapped down and labelled: slowloaf.example, 1 am, looking for a dentist.
+  Leaves turn: a sentence that is a long grass, a chair too dear that has gone to seed, a leaf whose veins are the streets round one café. The album shuts,
+  some years go over it as light. Somebody opens it, and a poppy falls out, on a page that says "Not found." A pen adds to its tag: page gone, flower fine.
+  Suits whatever keeps something for people: bookmarks, notes, archives, backups, photographs. It wants one thing that is worth having kept.
+  Why it works: the first line and the first gesture say what the tool does; everything after is the reason, and it comes last and by accident, as in life.
+  Each plant is read twice, from afar as a plant, near as the thing it was. Nobody explains it. The labels are dry, and all of them were after something else.
+  Change first (at the top of the script): `SAYS`, the large words; the moments, `PICK` to `FINE`; further down `LABELS`, `TAG` and `note`, what is written on
+  paper; `VIEW`, where the camera stands and when. For another plant: a function like `bread`, and its name in `PLATES`.
+
+  Craft: a plant is painted once, in two pictures at the same time (`plate`): T is what it lets through, multiplied, so two petals over each other are darker
+  and a petal over print shows the print; U is how high it stands, and the higher one wins. The two go to the graphics card as one picture, colour and height.
+  Everything on a petal is told in its own terms, along and across (`petal`, `at`), so veins, creases, words and sunsets bend with it; `leaf` hangs side
+  veins on a midrib, joins them with small ones and lets something eat holes. `grass` is one stalk that writes (`script`, after the alphabet of
+  `spinning-a-yarn`); `chairAt` turns a chair in space before it is flattened; `town` cuts blocks between veins until they are houses.
+  Dry is the same plant with other numbers: violet gone blue, green gone olive, words gone from white to ink, less height, `torn` and `rust`.
+  One shader pass (LIGHT) lays six flat things over a linen board, seen by a real camera with a lens and a shutter, 14 looks at each point. A window and a
+  climbing plant are one small blurred picture that all shadows share (`WINDOW`, `day`). What lies above colours the light that passes (`above`), so the
+  poppy's shadow is pink while it falls. A leaf of the album goes round a roll (`turned`). The drying sheet is the flower's height, blurred, and nothing else.
+  It is drawn in 24 strips, one point read back after each, and stops if one is black.
+  Flashes: a camera that travels over leaves, print and window bars makes each spot blink more than three times a second, though nothing flashes. What
+  helped: shorter ways, the flower kept still in the picture while the table goes by, a softer lens as soon as something is lifted, and a small cloud
+  (`light`, `cloud`) that takes the bars away for as long as the camera is under way. The years, too, go by as haze.
+  Sound (`stage.score`): a garden through the window, paper, a press with a ratchet, a pen at the pace of the writing, and a plucked tune that stays
+  unfinished on every sheet until the last word is written. The birds are silent while the page is not found.
+  True: sheets are mounted so, with gummed straps, a stamp, and a label at the lower right with a name, a place, a date and a number. And pages do go: of those
+  that existed in 2013, 38 in a hundred could no longer be reached in October 2023 (Pew Research Center, "When Online Content Disappears", 17 May 2024).
+  The film itself gives no figure. Not true: the pages, the people and the Latin, all invented.
+  `check` ran once, on an earlier state with other times: never more than 3 flashes a second. "Posy keeps what" was faint (3.0, 1.7 in one place) only while
+  the flower went over it; the red on the tag stood at 3.3 to 3.6 and has been made darker and bolder since. Nothing of the present state has been checked.
+  Not done: no film has been rendered of this page and the sound has not been measured or heard, only the picture has been looked at, in stills.
+  Needs: no footage. 1080x1920, 32 s, 30 a second, no `--shutter`, the page has its own:
+    oc stage DIR --size 1080x1920 --length 32
+  Font: Cochin, which comes with macOS.
+  After mymind's MindStones (2026), where saved things become something one would like to hold. That what one keeps deserves a body is learnt there;
+  the herbarium, the plants, the words and the turn are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #e8b820; }
+  canvas { position: absolute; width: 100%; height: 100%; }
+</style>
+<canvas id="film" width="1080" height="1920"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

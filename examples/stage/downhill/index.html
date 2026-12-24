@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: explainer | Told by: change, counting | Look: chart | Needs: nothing
+  How a model learns, as one drawing that never changes its subject: seven dots and a line; the
+  misses fold out into squares; the squares are poured together into one column; the column
+  walks and leaves a valley; the valley turns out to be a slice of a bowl; a dot feels its way
+  down. Then all of it folds up again, the last thing first, until only the dot is left.
+  Suits an idea that has steps, each made of the one before: maths, science, how a thing works.
+  Why it works: every state grows out of the last, so nobody has to be told what a new picture
+  has to do with the old one. A second number to turn is not a new chart: the camera steps
+  aside, and an axis that was there all along, seen from its end, comes into view. What we
+  adjust stands on the left and what it costs on the right, and both move at once. Colour means one
+  thing only, how wrong the line is, in the picture and in the words of the caption.
+  Change first: `X` and `Y`, the seven dots (keep the sum of `X` at 0); everything else is worked
+  out from them. Then `M` and `B`, how the line is moved, and the phrases in `on`.
+  Craft: the maths is done, not drawn. The line is y = tilt x + height; "wrong" is the sum of the
+  squared misses, so the bowl is exact: least + A (tilt - best)^2 + 7 (height - best)^2. While it
+  is poured each square keeps its area. The walk is gradient descent, each step the slope times
+  .025. The shader meets the bowl by solving one square equation for each pixel, so rim and rings
+  are sharp at any size. What lies on the floor is drawn on a sheet that goes under the bowl.
+  What is simplified: a big model's landscape is no bowl; it has billions of numbers to turn
+  (here 2 is doubled 30 times), its slope is guessed from a few examples at a time, and its
+  steps are cleverer. That it goes down by the slope is the same.
+  Layers: the page alone, over black. Font: Iowan Old Style, which comes with macOS. 1920x1080 at
+  60 a second, no motion blur. The voice sets the times, and any will do that says these words:
+    say -v Daniel -r 172 -o voice.aiff "Here are seven things we know. [[slnc 250]] And here is a
+      guess. A straight line. [[slnc 350]] How wrong is it? Draw a square on every miss. [[slnc 350]]
+      Pour them together, and wrong is just one number. [[slnc 400]] Turn the line, and the number
+      changes. [[slnc 150]] Keep every number, and you get a valley. [[slnc 500]] Now let the line
+      move up and down as well, [[slnc 100]] and the valley was only one slice of a bowl. [[slnc 600]]
+      To learn is to feel which way is down, and take a step. [[slnc 500]] And another. [[slnc 1500]]
+      A big model does the same, with billions of things to turn. [[slnc 400]] Nobody can picture
+      that place. [[slnc 500]] But down is still down."
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -i voice.aiff -af adelay=500:all=1,apad -t 39.9 v.mp4
+  Under the voice the page lays a sound of its own (`stage.score`): a tone as high as the line
+  is wrong.
+  After "Gradient descent, how neural networks learn" by 3Blue1Brown, 5:23 to 5:43 and 6:50 to 8:32:
+  a curve, a dot on it, the same thing in three dimensions, a walk down. There the curve is cut
+  away and the surface comes in; the squares, the pouring, the way from slice to bowl, the folding
+  up and the sound are this page's own.
+-->
+<style>
+  :root { --cream: #f4ecd8; --night: #0a1a18; }
+  body { margin: 0; overflow: hidden; background: var(--night); color: var(--cream); font-family: "Iowan Old Style", serif; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  p { position: absolute; margin: 0; white-space: nowrap; }
+
+  /* What is said. A word that has a thing in the picture wears the colour that thing has now. */
+  .line { left: 0; width: 1920px; top: 936px; text-align: center; font-size: 56px; line-height: 72px; letter-spacing: -.005em; visibility: hidden; }
+  .line span { display: inline-block; }
+
+  /* Labels: in italics, as in a book of maths, and digits that never jump. */
+  .label { left: 0; top: 0; font: italic 34px/40px "Iowan Old Style"; }
+  .digits { font-style: normal; font-variant-numeric: lining-nums tabular-nums; }
+  #total { font-size: 46px; line-height: 50px; text-shadow: 0 0 6px var(--night), 0 0 6px var(--night), 0 0 14px var(--night); }
+  #rule { font-size: 38px; }
+</style>
+<canvas id="room" width="1920" height="1080"></canvas>
+<canvas id="lines" width="1920" height="1080"></canvas>
+<p class="label digits" id="total">0.0</p>
+<p class="label" id="tilt">tilt</p>
+<p class="label" id="height">height</p>
+<p class="label digits" id="rule"></p>
+<p class="label digits" id="many"></p>
+<div id="said"></div>
+
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

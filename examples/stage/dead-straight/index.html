@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series | Look: real, solid | Needs: nothing
+  A film for a thing that does not exist, shot like a page of a catalogue: nay, a machine for
+  saying no. A slip with a question goes in at the top and comes out below, answered. Then the
+  front, the side, the back, what is inside, the gaps, the six kinds of no, and one monday.
+  Suits a product with a shape: a launch, a shop, an object somebody drew and nobody built yet.
+  Why it works: the camera never tilts. Lines of sight are parallel, so every rest is a drawing
+  one could measure, and when the thing does turn, by a quarter and on the beat, that is an
+  event. The words are small, calm and always in the same three places, so the joke is left to
+  the reader. And the joke is in the design as well: among the parts there is an empty place of
+  the right size for "doubt, 0", and kind six is called yes and sounds exactly like kind one.
+  Change first: `ASKED` (the questions), `NOES` (its answers), `LINES` (all that is said beside it),
+  then the object: sizes at the top, solids in `map`, colours in `look`.
+  Craft: one unit is 8 mm and everything is counted in it. The gaps are really all one unit, the
+  sizes shown are the sizes drawn, and the parts are pulled apart by one distance (`PULLED`). The
+  object is made of solids in a shader, with one lamp at the upper left and true shadows, four
+  looks for each pixel. The curve on the screen is the pitch of the voice: `NOES` draws it and
+  `stage.score` sings it, a buzz through three filters that hums an n and opens to an o.
+  Everything lies on a beat of half a second (`AT`). Cuts are hard; nothing fades but the light.
+  Layers: the page alone, no footage. Font: Avenir Next, which comes with macOS. 1920x1080 at
+  60 a second, no motion blur. The clip gives only the length; the page makes the sound.
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -frames:v 3240 silent.mp4
+  After "introducing OP-1 field" by teenage engineering (2022): a pale ground, one object, a line of tiny
+  type in between, light that comes on across it, hard cuts every two seconds. There the camera
+  looks from an angle; the machine, the straight views, the parts, the slips and the voice are
+  this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #eceeea; font: 500 36px/48px "Avenir Next"; color: #1d2421; }
+  canvas { position: absolute; inset: 0; }
+  p { position: absolute; margin: 0; white-space: pre; visibility: hidden; }
+  .aside { left: 120px; top: 516px; }
+  .size { right: 120px; top: 516px; text-align: right; }
+  .card { left: 0; width: 1920px; top: 516px; text-align: center; }
+  .part { font-size: 24px; line-height: 32px; width: 200px; margin-left: -100px; text-align: center; }
+  .eight { font-size: 24px; line-height: 24px; width: 60px; margin: -12px 0 0 -30px; text-align: center; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<canvas id="marks" width="1920" height="1080"></canvas>
+<div id="type"></div>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

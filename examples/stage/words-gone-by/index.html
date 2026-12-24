@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions | Told by: journey, voice | Look: real, type | Needs: video
+  An upright cut of a talk for the phone. Two men wanted to film trucks and count them, and found
+  that a number which goes up "whenever a truck went by" takes a keyframe for each. So the words
+  are the traffic: they are painted on a road that rolls under the picture, and a sign counts them
+  as they go by. At the end it says how many keyframes that took: 0.
+  Suits a talk with a number, a list or a complaint about work in it, posted upright.
+  Why it works: the page does the thing they say is hard while they say it. One line is read at one
+  place, as big as the screen allows, and what comes next can be seen coming.
+  Change first: `cut.json`, the pieces; then `LINES`, which words share a line, three
+  at most; `VIEWS`, where to look in each piece; `signAt`, what the sign says.
+  Craft: the counter is one line, `said`: how many words have begun. Paint is grey until its word
+  is said, amber while it is, white until the line is done, then grey again, or its size would call
+  the eye back. A road is read from the bottom up, so only one line may be bright. `drive` stops at
+  each line and creeps while it is read. Asphalt and paint are smeared in the shader by the way
+  driven in half a frame, so render without a shutter. The shot has 404 lines: it is enlarged with
+  a curve instead of a straight line and never past its own edge. It leans in by a twentieth.
+  Phones: what must be read stays between x 55 and 950 and y 215 and 1500, clear of the buttons
+  TikTok, Reels and Shorts lay over the right, the top and the foot.
+  The cut: 77 s become 33, and nothing is moved: every piece comes in the order it was said. Left
+  out are their names, where they worked before, the flight to Palo Alto and the plans.
+  Layers: "plate", 720x404. Font: DIN Condensed, which comes with macOS; the sign is its own.
+  With the clip and its words beside the list. Words after a pause came too early and were timed by
+  hand: But 16.2, And 27.54, why 35.82, and 58.24, hope 73.45, Hell 74.46.
+    oc cut cut.json talk.mp4
+    oc stage talk.mp4 shot --size 1080x1920 --words talk.words.json; render with --shutter 0
+  After the short "Clouds Are Way Heavier Than You Think" by Cleo Abram: a picture of the claim
+  within the first second, and a big number that runs up while she talks. The road, the traffic of
+  words and the sign are this one's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  [data-layer] { visibility: hidden; }
+</style>
+<canvas data-layer="plate"></canvas>
+<canvas id="night" width="1080" height="1920"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

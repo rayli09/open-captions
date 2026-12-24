@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: series, reveal | Look: light, screen | Needs: nothing
+  A voice message at a quarter past two, on a phone in the bedclothes. Somebody holds the button, says it, and
+  throws it away; says it better, and throws that away; says nothing for two seconds, and throws that away too.
+  Whatever is deleted does not go: it slides off the screen and lies on the bed as light, all of it still to be
+  read. What is sent is "You up?". Then he records, and stops, and records, and stops: he is doing the same.
+  Suits a small private story, an app for messages or for sleep, a campaign about calling somebody, or any
+  film whose point is what was not said. Upright, needs no footage.
+  Why it works: the phone is the only lamp, so the room breathes with the voice, in one colour for each of the
+  two. The viewer sees all the drafts at once and he sees none. The longest hold is on the best one:
+  three seconds in which nothing happens, and then the slowest slide.
+  Change first, all at the top of the script: `TAKES` (thumb down, the words with their seconds, thumb up, and
+  where on the bed it lands), `BEGUN` (when the other one starts and stops), `HIM`, `CLOCK`, `CAMERA`, and the
+  colours `MINE` and `HIS`. A take with `slow` is let go unwillingly; `sent` goes up into the chat instead.
+  Craft: the bed is a real cloth, worked out once (`sheet`): threads a tenth too long, laid over a duvet with hills, so that
+  they must rise in folds, pressed flat where the phone lies; `crease` adds what was slept in. `linen` is one woven piece,
+  thread by thread, lit from the side the phone is on (`rake`). `touched` is what thumbs left on the glass: it shows only
+  where something shines through it or a window lies in it. How much of each of 24 pieces of the screen every spot of
+  it sees, shadows included, is kept in seven pictures (`seen`); a frame only adds them up in the colours of
+  the moment, so the soft light costs nothing. The words are one layer for each take, red for ink and green for which word it is;
+  `ink` shows each from the second it is said, on the glass and on the cloth alike, where it bends with the folds.
+  Layers: none. Font: the rounded system face of macOS. Needs `hear` in the shot, for the light and the bars.
+  Render with --shutter 180 --samples 14. The first picture of each browser takes some seconds.
+  The clip is black and has the voices only; the page puts them under a blanket and adds the room. Any voices will do, best real ones:
+    say -v Karen -r 150 -o a.aiff "Hey. [[slnc 350]] It's me. [[slnc 500]] I know it's late."
+    say -v Karen -r 158 -o b.aiff "About Sunday. [[slnc 450]] I was wrong. [[slnc 300]] And I knew it [[slnc 120]] while I was saying it."
+    say -v Karen -r 165 -o c.aiff "Okay. You were right. [[slnc 350]] Don't get used to it."
+    say -v Karen -r 135 -o d.aiff "I miss you, [[slnc 180]] you idiot."; say -v Karen -r 160 -o e.aiff "You up?"
+    say -v Daniel -r 150 -o f.aiff "No."
+    ffmpeg -f lavfi -i color=black:s=1080x1920:r=30 -i a.aiff -i b.aiff -i c.aiff -i d.aiff -i e.aiff -i f.aiff -filter_complex
+      "[1]adelay=1400[a];[2]adelay=6700[b];[3]adelay=13100[c];[4]adelay=21800[d];[5]adelay=29900[e];[6]adelay=41000[f];
+      [a][b][c][d][e][f]amix=6:normalize=0,apad" -t 44.5 night.mp4
+    oc stage night.mp4 shot --size 1080x1920 --words WORDS.json; oc hear shot
+  After the message in "Searching" (Aneesh Chaganty, 2018) that a father types, looks at and deletes: "Mom would be too."
+  Taken from it: a cut to nothing but the words, a wait longer than one dares, and deleting slower than writing.
+  The voice, the bed, the light and that nothing deleted goes away are this page's own. The people are invented.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+</style>
+<canvas id="film" width="1080" height="1920"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

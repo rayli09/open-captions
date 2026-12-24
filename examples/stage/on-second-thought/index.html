@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: reveal | Look: real | Needs: nothing
+  A launch film for one new feature, undo send, in a mail app that does not exist: Tuppence Mail. A letter "To everyone" goes into a pink
+  pillar box. The plate counts down from ten. A pigeon bends over the rim and looks into the slot; the box thinks, and coughs. Then a corner
+  looks out, left and right, and the letter climbs back: "everyone" is struck out, "Ben" stands under it. Now it is a letter a pigeon can
+  carry, so it does. And with two seconds left another one jumps out, in capitals, with a ring of red wine on it: "TO MY EX".
+  Suits one small feature that everybody has needed once: undo, a grace period, a draft, a confirmation. It wants one thing that goes in and
+  comes out changed, and a clock that is really running.
+  Why it works: the interface is the object. The feature's name is cast on the lip, its limit is on the plate, and the plate is honest: ten seconds
+  are ten seconds of film. Nobody is told what went wrong; one reads two envelopes. The second is by somebody else, so it is not about him, it is about us.
+  Change first: the words in `sheet` ("To everyone", "Ben", "TO MY EX", the plate) and in `relief` (what is cast on the lip); then the
+  times, and `FIRST`, `AGAIN`, `OTHER`, `FLAP` and `BIRD`: every drawing of the letter, the flap and the pigeon. For another colour: `PINK`, and `warm`.
+
+  Craft: one shader follows light by chance (`stage.rays`), and the whole box is one distance in centimetres (`iron`): a pipe, a lip, a hood, two
+  cheeks, run together like a casting, then hollowed out. The letters on the lip are raised by a map of distances from their edge (`relief`), so they
+  throw real shadows. Paint is four coats over iron (`coat`): one noise, cut at four heights, so every chip has the rings of the older colours. Drops
+  (`drops`) are dark towards the sun and bright on the far side, as water is; one glint each, and only where the sun reaches.
+  Movement is on twos, twelve drawings a second as in stop motion, without blur: a shove, a rest, a small correction. The camera pushes on every frame.
+  A thing with no face acts by where it stops: the letter hesitates half way in, and is polite on its way out. The box jumps a little at each clack (`JOLT`).
+  The pigeon (`fowl`) is a neck along a curve and a head; feathers lie like slates and turn from green to purple with the angle. It holds the letter
+  since its head is placed by the letter's corner (`GRIP`) and not the other way round. Both hands are real pen lines (`pen`, `NEAT`, `LATE`).
+  What it leaves is one feather (`plume`), and the pause before the last joke is as long as the feather needs to reach the slot.
+  The street (`street`) is drawn sharp, then every point becomes a disc, in light and not in screen values, so lamps stay bright.
+  Sound (`stage.score`): three plucked notes go down with the letter, and come back in the opposite order as it comes out. Clacks, paper, a bus, a pigeon.
+  What `check` says: the words on the lip have a contrast of 2.3 to 2.8, cream on pink, so they are large, raised and always there; single parts of the
+  other words are weaker while an edge or a shadow of leaves crosses them; at most two flashes in a second, as the letter is carried off.
+  Fonts: Copperplate and DIN Alternate, which come with macOS. 1080x1080, 13 s at 24 a second. Needs no footage; the page makes the sound.
+    oc stage shot --size 1080x1080 --length 13 --fps 24
+  Invented: the product, the box, the stamps, both senders. It is no postal service's box: colour, form and plate are our own.
+  After Zed's film of one setting (2026), over in seven seconds: one change, shown once, done. Everything that is seen and heard here is this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #6c7a68; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1080" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

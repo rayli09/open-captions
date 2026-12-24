@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Right twice a day</title>
+<!--
+  For: story | Told by: journey, reveal | Look: real | Needs: nothing
+  The window of a clockmaker through a day and a night. All nineteen clocks have stopped, and so each
+  of them is right twice a day. The hours run past, and whenever one is right the film stands still
+  for its minute: it ticks, and the pane says whose clock it was. At nine he comes in and winds them.
+  Now they all run, and none of them is right.
+  Suits a day in one place, a collection, a list with a story to each item; time as the thread.
+  Change first: `CLOCKS` (kind, place, hour, face, colour), then `STOPS`: the hour, the clock, the words,
+  and where the camera stands. Hang things so that the wall beside each is empty at its turn; that is
+  where its words go. A stop without a place writes under the window.
+  Craft: the words are painted on the pane. The sun, the street lamp and a passing car shine through
+  the pane and past the paint, so OPEN AT NINE goes over wall and dials as the hand of a sundial, the
+  only clock here that runs (`pane`, `reach`). Sun, sky and lamp follow the hour (`hour`, `curve`).
+  Each kind of clock is a shape in one function (`clockAt`), and made of something (`STUFF`): wood with
+  rings and pores (`timber`), plastic with a seam, enamel chipped to the iron, brass that mirrors the
+  street (`about`). A dial is drawn once, with its years on it (`dial`); the hands have a sheet of their
+  own (`hands`), as they stand above it and throw a shadow there. A shallow dome of glass lies over both.
+  The other side of the street is seen in the pane (`street`); after dark its windows are lit.
+  A second pass is the camera (`film`): lens, glow, grain.
+  On the way from clock to clock every ray leaves at its own moment within the frame (`stand`, `when`),
+  so faces blur as they pass; sharp, they flickered more than three times a second.
+  Sound, made by the page (`stage.score`): a clock is silent until it is right; the bigger, the
+  deeper its tick. The cuckoo says nothing at noon. In the end all tick, each at its own pace.
+  That new clocks are shown at ten past ten is a real habit of their makers. That a stopped clock is
+  right twice a day is an old saying; that a running one is worse is an old joke, told by Lewis Carroll.
+  Layers: one canvas, two shaders. Fonts Hoefler Text, Bodoni 72, Futura, Avenir Next and Didot come with
+  macOS. 1920x1080 at 24 frames a second, --shutter 0. The clip only gives the length:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -f lavfi -i anullsrc -t 75.2 silent.mp4
+  After Edward Hopper, Drug Store (1927): a lit shop window in a dark street, light on the pavement,
+  nobody there. His is seen from the side and has curtains and other goods. Shop, clocks and their
+  stories are invented.
+-->
+<style>
+  body { margin: 0; background: #000; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+</style>
+<canvas id="view" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

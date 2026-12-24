@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: acting | Look: paper, drawn | Needs: nothing
+  A dull book about the edges of lawns. A leaf is turned, and another, and in the corner somebody has drawn a
+  letter i. Let the leaves run and it lives: it hops in, looks round, jumps until its dot strikes the last
+  printed line and bounces off the page, goes after it, comes back with it, and writes behind itself: "i was
+  here". Then the corners are empty, but for one thing: "your turn". There is a pen beside the book.
+  Suits what goes on in the margin of something official: a name, a joke, a note to whoever comes next.
+  Change first: `TEXT` and `HEAD` (what the book is about: the duller the better), `WROTE` and `ASKS`; `drawing`,
+  which draws the corner of leaf number n; `HOPS`, from which drawing to which the letter hops from where to
+  where; `GO`, when each leaf is let go.
+  How it is made: there is no animation but the book's. The corner of each leaf is one drawing with a ball pen,
+  made anew with a hand that shakes a little (`line`), and one sees whichever leaf lies on top; so the slow
+  leaves at the start show how it works. A leaf is a curve whose outer edge goes first (`curve`). It is over
+  in an eighth of a second and leaves the corner first, or one would see leaves and no drawing. The lamp stands
+  on the right, so that a leaf on its way never throws its shadow on the drawing.
+  Quick leaves (`moving`) are lit as if they lay flat, and throw no shadow: twelve dark leaves a second would be
+  twelve flashes a second.
+  What makes it an old book: every leaf also carries the furrow the pen pressed into it through the leaf before
+  (`before`), so what was drawn stays as a dent when the ink is gone; stains, thumbs and a corner once turned down
+  are at the same place on all leaves, or they would flicker. The desk and the pen reflect one window (`pane`).
+  Not true to life: no thumb holds the leaves, and 217 of them are fewer than this book has.
+  Everything in the book is invented. Layers: the page alone, no footage. Font: Baskerville, in macOS. 1920x1080,
+  24 a second. The clip only gives the length; the page makes the sound. 16 passes a frame: no --shutter.
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 720 silent.mp4
+  After the oldest kind of film one can hold: John Barnes Linnett's "Kineograph" (Birmingham, patented in 1868),
+  drawings on the leaves of a small book that a thumb lets go, and what pupils have made of it in the corners of
+  their schoolbooks since. No one film was copied.
+-->
+
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

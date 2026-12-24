@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: series | Look: real | Needs: nothing
+  Eleven boards stand one behind the other, each 1.7 times as large as the one it answers. "hi." falls against
+  "hi.", that one against "coffee?", and so on until "marry me." leans on "yes.", which takes its time. Behind
+  the largest word, where it comes down, a very small one is already standing.
+  Suits anything where a small thing starts a large one: how we met, how a firm began, how a bug took a site down.
+  Change first: `SAID` (what is said and by whom), `AFTER` (who is there in the end), `PAINT` (one colour for
+  each voice; the last is the two together), `WAIT` (how long the last answer takes).
+  How it is made: nothing here is timed by hand but `STEP`. A board tips over like a pencil on its end (`tip`)
+  until it touches the next; from then on it lies on the next one's back and goes where that goes (`on`), so
+  the angles are worked out from the last board to the first (`angles`). The camera (`shot`) is measured in
+  the size of the board it looks at, so each fall is framed like the one before, 1.7 times as large; the floor
+  has noise that gets finer as one comes closer (`grounds`), so 1 cm and 2 m both look like concrete.
+  What makes them painted boards: furrows of a wide brush that catch the light (`brushed`), and paint that has come
+  off along the edges down to primer and wood (`chip`), both larger on larger boards, with finer furrows that come
+  in as one gets near. The floor is cement with sand, air holes and hairline cracks, all in sizes that follow the
+  camera (`grounds`, `grains`).
+  Real boards do this: Lorne A. Whitehead built a row in which each was about 1.5 times the last ("Domino 'chain
+  reaction'", American Journal of Physics 51, 182, 1983). How much larger they may get depends on how they stand:
+  "Domino Magnification", arXiv 1301.0615. Whether ours would work with 1.7 has not been tried.
+  Not true to life: small boards would fall faster than large ones; here all take about as long, to be read. The
+  first falls by itself. In the end the light has come round to the other side with the camera.
+  Layers: the page alone, no footage. Font: Superclarendon, in macOS. 1920x1080, 24 a second. The clip only gives
+  the length; the page makes the sound. 16 passes a frame give blur, focus and soft shadow: no --shutter.
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 744 silent.mp4
+  After "The Way Things Go" ("Der Lauf der Dinge") by Peter Fischli and David Weiss (1987): thirty minutes in a
+  bare hall in which one thing sets off the next. Theirs is real, uses tyres, chairs, water and fire, and has no
+  words and no aim; ours is a row of painted boards, half a minute, and has both.
+-->
+
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

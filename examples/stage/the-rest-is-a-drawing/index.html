@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: journey | Look: drawn, screen | Needs: nothing
+  An app shown while it does one job, and only what one looks at is finished. The rest is a pencil sketch on dotted paper:
+  the five screens, their arrows, the notes of whoever drew them. Where the camera looks, colour, type and glass fill in
+  stroke by stroke, and when it has seen enough they go back to pencil. At the end we see all of the sheet, and the five
+  spots that had to be finished.
+  For a product film before the product exists, a prototype, a pitch, a tour of one task: it shows the real thing and hides
+  nothing about how much of it there is.
+  Change first: `SCREENS` (one function draws a screen, once, for both worlds: `box`, `text` and `shape` know which
+  one they are in), `LOOKS` (where the camera looks, and what is finished then), `NOTES`, and `NOW` (what happens in the app).
+  Craft: every frame the same drawing code runs twice, at the size of the frame, so type is sharp at any distance: once in
+  colour, once in red (lines) and green (how dark an area is). A shader turns the second into graphite: it reads it through a
+  slow noise that changes eight times a second, twice, so a line is two strokes that do not quite agree, and lays hatching where the
+  green is. The border between the worlds is the hatching itself, so colour arrives in strokes.
+  While the camera travels the pencil goes soft and pale (`rush`): dark lines that hurry by would be flashes, and the eye waits for
+  the next spot anyway.
+  After a-ha's "Take On Me" (Steve Barron, drawings by Michael Patterson and Candace Reckinger, 1985): a pencil
+  world that breathes, and a frame through which it is real. There people cross over; here an app does, a hand's breadth at a time.
+  The app, the street and the people are invented. Fonts: Inter, in `assets`, Noteworthy (every Mac has it).
+  1920x1080, 30 fps, shutter 180, samples 6. Needs no footage: the clip is empty and silent and gives the length.
+-->
+<style>
+  @font-face { font-family: Inter; src: url(assets/fonts/InterVariable.ttf); font-weight: 100 900; }
+  body { margin: 0; overflow: hidden; background: #f4f1ea; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

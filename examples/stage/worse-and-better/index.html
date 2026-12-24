@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: series | Look: type, paper | Needs: nothing
+  A line is typed very politely: "if nobody minds, i would like to say no." It is copied, larger, and the
+  copy is copied, larger again. Ten times later the manners have gone over the edge of the page and one
+  broken, enormous word is left. Then it lies all over the floor.
+  Suits anything that gets blunter as it is passed on: a rumour, feedback, a slogan, a brief on its way
+  through a company; and any zine, gig or protest look that should be rough for a reason.
+  Change first: `LINE` and `LOUD`, the part of it that the copies close in on (the last place it stands; two
+  to four letters fill the last page), `LANDS`, `STOCK` and `PAPER`, `SAYS`. With another length of LOUD,
+  change the number of copies or `LARGER` until it fills the sheet.
+  How it is made: the copies are real copies. The typed page is a picture; `machine` draws it again 141 per
+  cent as large, a little out of focus, with streaks in the toner, and lets every spot be only black or white;
+  the next copy is made from that. So each flaw stays and grows: the dirt and the hair on the glass come out
+  larger, further out and one more of each on every sheet. No texture was drawn for it. `paper` bends one
+  sheet out of the slot, or lets it fall; `glass` is the page as the machine sees it. What is said is on
+  strips, stuck on. 16 passes a frame give blur, focus and soft shadow: render without --shutter.
+  Not true to life: no copier is this quick to refeed its own copies; somebody would have to carry them.
+  Layers: the page alone, no footage. Font: Courier, in macOS. 1920x1080, 24 a second. The clip only gives
+  the length; the page makes the sound:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 660 silent.mp4
+  After Virgil Widrich's "Copy Shop" (2001), a film of nearly 18,000 photocopied frames in which a man copies
+  himself until the town is full of him. That one is black and white, acted, and about a person; ours is a
+  word, on coloured paper, filmed from outside the machine.
+-->
+
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

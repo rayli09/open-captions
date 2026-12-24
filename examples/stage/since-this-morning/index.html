@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story, loop | Told by: journey, reveal | Look: drawn | Needs: nothing
+  One page of comics is one house, cut into twelve panels. An old man looks for his glasses from ten in the morning until night, and in
+  every panel anybody can see where they are. Time runs through the gutters for him. It does not for the cat, who takes the
+  glasses in the last panel, walks back across the whole page, and puts them on his head in the first.
+  Suits a short story told in one place, a day, a search, a tour, or a talk whose parts are rooms. It needs a last line
+  that sends the reader back over the page: that is what a page can do and a film cannot.
+  Change first: `START` (when each panel begins), `SAID` (balloons: panel, speaker, place, lines, mouth), `NOISE`, then the panel's own
+  lines in `act`, and `HOLD`, the moment of each panel that stays printed. `house` is the background, one drawing for all twelve.
+  Craft: everything passes through `S`, which prints a colour a little beside its black line, and dots for its shade; the same
+  drawing without colour, and in pale blue pencil, is what a panel is before its time comes. People are hoses, circles and one bean
+  (`limb`, `otto`) and move twelve times a second; the camera moves thirty times. The letters are strokes of a round pen (`PEN`).
+  To make it from nothing: draw the house, write the twelve lines, put the same person into every room, and find who may walk through walls.
+  Layers: the page alone, no footage, no font. 1920x1080, 30 a second. Otto, Ida and the cat are invented; the voices are
+  the Mac's own, and two people reading are far better:
+    say -v Daniel -r 165 -o 0.aiff "Now, where did I put my glasses?"
+    say -v Moira -r 160 -o 1.aiff "They are on your head, Otto."
+  After Frank King's Sunday page of "Gasoline Alley" of 24 August 1930, one beach cut into panels, through which the same man and boy walk.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #f1e6cd; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

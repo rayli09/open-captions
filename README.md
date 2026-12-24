@@ -7,7 +7,7 @@
 <p align="center">
   <img src="docs/assets/demo.webp" width="720" alt="A plain subtitle over a dark sea says: most captions sit on top of a video. Then giant letters rise from the horizon and reflect in the water: these live in it.">
 </p>
-<p align="center"><sub>Made with open-captions from one still photo. <a href="examples/stage/out-of-the-sea.html">See the page behind it</a>.</sub></p>
+<p align="center"><sub>Made with open-captions from one still photo. <a href="examples/stage/out-of-the-sea">See the page behind it</a>.</sub></p>
 
 - **Subtitles in two commands.** One listens and times every word, one puts them on the video.
 - **17 looks built in**, from quiet serif to big social-video captions.
@@ -95,8 +95,9 @@ your fonts included. `--on HOST` uses that Mac alone, `--on ''` only this one.
 `matte` needs a Mac. There are more tools for finding faces and free space,
 following the camera and matching a reference: see `oc --help`.
 
-[Over 150 finished pages](examples/stage) show what is possible. Copy from them freely. `oc examples`
-searches them by what they are for, how they tell it and how they look:
+[Over 150 finished pages](examples/stage) show what is possible. Each is a folder: the page, its code
+in `js`, and the fonts and pictures it uses in `assets`. Copy from them freely. `oc examples` searches
+them by what they are for, how they tell it and how they look:
 
 ```sh
 oc examples launch paper no footage          # pages that fit, and small pieces to lift out

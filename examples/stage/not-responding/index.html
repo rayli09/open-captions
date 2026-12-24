@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: change | Look: screen | Needs: nothing
+  An old computer hangs. Somebody drags its dead message about, and since nothing is redrawn
+  any more, every place it passes keeps a copy. So they paint with it: the inbox becomes a sky,
+  Friday in the calendar the sun, the backup a mountain range, budget, plan and log the hills,
+  and the report that hung is the road out. The message turns from a warning into a critic.
+  At five the pointer walks up the road and is over the hill.
+  Suits work, waiting, tools, burnout, a holiday notice, a sign-off for the year. No voice:
+  the message tells it, and it can be read with the sound off.
+  Why it works: a fault everyone knows does something no one has seen it do. One rule makes the
+  whole picture, a window leaves a copy at every frame, so slow hands draw dense and quick ones
+  draw wide, and what each window is for decides what it becomes.
+  Change first: `SAYS`, what the message says, when, and its buttons; `TYPED`; the names of the
+  windows in `WIN`, which should be the ones on your viewers' own desks; `CLOCK`. Then
+  `STROKES`, the picture itself: which window, from when to when, along which points. Paint
+  from far to near, as with a brush: sky, sun, mountains, hills, road.
+  Craft: `work` is a sheet that is never wiped; a frame adds its copies to it, and going back
+  in time paints from the start, so frames can be drawn in any order. The live message and the
+  pointer are drawn over it and leave nothing. The light is in the outlines: a window with
+  black edges adds up to a black mass, so each has edges a little darker than itself. The road
+  takes a copy every fourth frame, or its lines close up. Dots stay whole: everything is drawn
+  on 640 by 360 and shown three times as large, letters are set one by one on whole dots and
+  cut to ink or nothing (`print`), and the pointer is cut again at every size (`arrow`).
+  Layers: none, one canvas. Krungthep and Geneva come with macOS. 1920x1080 at 60 frames a
+  second, --shutter 0. The clip gives the length, and the page makes the sound
+  (`stage.score`): every copy a window leaves is a note, as high as it stands.
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -f lavfi -i anullsrc -t 56 silent.mp4
+  After the cards that bounce away when one wins Solitaire on Windows 3 (Wes Cherry, 1990),
+  each leaving its trail on a screen nobody wipes. The system, its windows, its pointer, its
+  words and the landscape are this page's own; no such program exists.
+-->
+<style>
+  html, body { margin: 0; background: #14141c; overflow: hidden; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; image-rendering: pixelated; }
+</style>
+<canvas id="screen" width="640" height="360"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>One lamp</title>
+<!--
+  For: title | Told by: series | Look: light, real | Needs: nothing
+  Opening titles for an invented series, made from one key and one lamp. The cast are not actors
+  but the people through whose hands the key went. The lens is so close that the key is a country:
+  its teeth are mountains, a letter is a crater, a groove is a road. Then the camera goes up and the
+  letters, seen one at a time until now, say what is stamped on such keys, which is the title. The
+  door closes. When it opens, the key is gone, and its shape in the dust says who the series is about.
+  Suits titles, a chapter opener, a product seen closely, a case told through its one exhibit.
+  Change first: `STAMP`, `CUTS` and `CAST`; then `SHOTS`, each with its eye, its lamp and the pool of
+  light that keeps the place for the words dark. Another object is another `outline` and `metal`; ask
+  of it what it looks like from two centimetres, and what it leaves behind.
+  Craft: a picture is traced through a lens that is wide open, 20 rays a pixel, each to another place
+  on the lamp, so blur and soft shadows are true ones (`shade`). The stamp and the words are one
+  alphabet of single lines (`ABC`), as an engraving machine draws them: in the metal it is a cut of a
+  round tool (`stamp`), on the picture a thin line. Nickel is worn down to brass wherever a hand
+  would touch: edges, and the rims of letters (`wear`).
+  Sound, made by the page (`stage.score`): a free metal bar, struck and bowed. The five teeth are the
+  tune, a deep one is a low note; in the dark it goes by in a third of a second, as pins in a lock;
+  at the end it comes back from the copy with one note a little off.
+  Layers: `view` (the picture, a shader) and `type` (the words). 1920x1080 at 24 frames a second, the
+  picture 1920x804 in it, --shutter 0. The clip only gives the length:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -f lavfi -i anullsrc -t 58.5 silent.mp4
+  After the main titles of The Crown (2016, by Elastic): macro shots of one piece of metal in the dark,
+  a light that wanders, small wide capitals in the empty part, the whole object only at the end. Key,
+  series, people and tune are invented.
+-->
+<style>
+  body { margin: 0; background: #000; }
+  canvas { position: absolute; left: 0; top: 138px; width: 1920px; height: 804px; }
+</style>
+<canvas id="view" width="1920" height="804"></canvas>
+<canvas id="type" width="1920" height="804"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

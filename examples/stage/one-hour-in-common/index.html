@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, story | Told by: sides, reveal | Look: screen, light | Needs: nothing
+  A launch film for Eightish, shared documents for two time zones, told as a love story between two carets. Two people write "Pancakes for one",
+  she in Málaga, he in Auckland, where eight in the morning is eight in the evening. One sees the page, two carets, and the light of both
+  places on it: her window from the left, his lamp or his sun from the right. A recipe for one needs half an egg. "What do I do with
+  the other half?" is held until it is morning over there; "Mine's in the fridge. Waiting." They finish each other's sentence, and argue about
+  lemon for four Mondays. Then her clock says Doha, then Auckland too. One light, one egg, and she, who wanted sugar: "Pass the lemon." Held 0 seconds.
+  Suits anything two people use apart: documents, calendars, shared lists, translation, long-distance anything.
+  Why it works: nobody says that they are fond of each other; a recipe does, by its numbers. And the feature that is sold has its best day when it is
+  not needed. The clocks stand in the same two corners in every shot, so the turn can be read off them with the sound off.
+  Change first: `FIELDS` and the block of `type`, `back` and `go` under it (all that is written, by whom, and when), `HOURS` (film time to world
+  time), `PLACES`; then `shots`, the camera. The times are together at the top.
+  Craft: blue light and amber light add up to white (`falls`, `glow`), so the page is white only where and while both are there: that shape is the hour. A
+  caret is a thin wall that stands on the paper (`caret`, `look`); in both lights it throws two shadows, and each is filled by the other light, one blue, one
+  amber. Blinking is going down into the paper, sleep is lying flush. Once both are in one city all shadows fall one way. Ink is wet in the writer's
+  colour and dries black (`write`). Everything typed is a list of moments (`press`), so any frame can be asked for alone, and the keyboards are heard from the
+  same list. Two people type differently (`HANDS`): she in bursts, he with two fingers and a wait before each word.
+  One light shader, 12 rays a point through a real lens, 28 in the close shots; the type is drawn anew at the size it is seen (`rect`).
+  True: the clocks come from the time zone database (`Intl`), the light from the height of the sun there and then (`sun`). The point opposite Málaga is 75 km from
+  Auckland. The two are twelve hours apart until 29 March 2026, when summer time begins in Spain; here it is over by 15 March. They are awake
+  together for longer than an hour, of course: eight is when both sit down, before her work and after his. 3:20 to 8:00 is 4 h 40 min. Coloured shadows: Goethe, "Zur
+  Farbenlehre", 1810, paragraph 65, a candle at dusk and a pencil on white paper. Twice 60 g, 120 ml and half an egg is what the last page says.
+  Sound (`stage.score`): her street and keys are on the left, his on the right, each as loud as there is light in that window; a tick for every whole hour that
+  runs by; a tune of which each has half, his low and wooden, hers glass, together only when they are.
+  What `check` says: words half in the dark are faint, because that is where the other one sleeps; they were or will be read in the light. Single letters
+  are brief, because they are being typed.
+  Fonts: Baskerville and Avenir Next, which come with macOS. 1920x1080, 30 s at 30 a second. Needs no footage.
+    oc stage shot --size 1920x1080 --length 30
+  After OpenAI's film for Skydive (2026): one place, one relation, no cutting away. The page, the light, the words and the tune are its own. Eightish is an invented product.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #0b0d18; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

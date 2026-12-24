@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions | Told by: voice, sides | Look: screen | Needs: video
+  Two people talk, so the caption is their chat. Each one's words fill a bubble on
+  their own side, which grows as they speak; three dots show someone is about to.
+  Suits interviews, podcasts and any back-and-forth between two people.
+  Why it works: side and colour say who is talking, with no name needed. The dots
+  start while the other is still talking, so the reply is expected before it comes.
+  Everything moves on one spring, which each new word pushes further.
+  Change first: `lines`, with who says them. Colours come from the room.
+  Craft: a bubble is one drawn outline (`shape`): corners that ease into the straight
+  parts, and a tail that only the last of a group keeps; when the next one comes it is
+  drawn in and the two corners between them tighten. Its upper edge catches the light
+  of the room, its foot goes darker, and its shadow is warm.
+  Needs only the footage. Rendered with shutter 180, 16 samples.
+  Font: Inter, in `assets`.
+-->
+<style>
+  @font-face { font-family: Inter; src: url(assets/fonts/InterVariable.ttf); font-weight: 100 900; }
+  body { margin: 0; background: #000; overflow: hidden; }
+  body > * { position: absolute; }
+  .bubble { bottom: 0; height: 116px; font: 560 66px/112px Inter; letter-spacing: -.042em; white-space: pre; }
+  .left { left: 150px; transform-origin: 0 100%; --skin: linear-gradient(#f3eee5, #e9e1d5); color: #211b18; --rim: #fff; --foot: #7a5a3c; }
+  .right { right: 150px; transform-origin: 100% 100%; --skin: linear-gradient(#c3482f, #b23c26); color: #fff6ec; --rim: #ffd9c4; --foot: #4a0f05; }
+  .bubble svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+  /* Larger than the bubble, so that the tail fits in it. */
+  .skin { position: absolute; inset: -30px; background: var(--skin) 0 30px / 100% 116px; }
+  .inside { position: absolute; inset: 30px; }
+  .bubble p { position: absolute; left: 44px; top: 0; margin: 0; }
+  .bubble span { display: inline-block; }
+  .dots { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; gap: 12px; }
+  .dots i { width: 18px; height: 18px; border-radius: 50%; background: currentColor; }
+</style>
+<canvas id="room" width="1920" height="1080"></canvas>
+<!-- Two shadows: a thin one where the bubble is near, a wide one with the red of the room in it. -->
+<svg width="0" height="0">
+  <filter id="cast" x="-60%" y="-150%" width="220%" height="400%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="3"/><feOffset dy="3"/><feComponentTransfer result="near"><feFuncA type="linear" slope=".42"/></feComponentTransfer>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="30"/><feOffset dy="22" result="wide"/><feFlood flood-color="#120502" flood-opacity=".62"/><feComposite in2="wide" operator="in" result="warm"/>
+    <feMerge><feMergeNode in="warm"/><feMergeNode in="near"/></feMerge>
+  </filter>
+</svg>
+<script src="js/film.js"></script>

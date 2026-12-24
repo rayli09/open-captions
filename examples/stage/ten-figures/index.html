@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, title | Told by: series, counting | Look: real, type | Needs: nothing
+  A launch film for a typeface that does not exist: Nought, ten figures and not one letter. It counts down from 9 to 0, and every figure is seen
+  where it will live: on a shirt in the wind, cut into ice by skates, on the front of a bus, in a glass door, on a wet road, in enamel, on a boat,
+  on the floor of a pool, on a pitch. The figure stays where it is, the same drawing at the same size; at each cut only the world round it is another.
+  What was counted? 0 is a candle on a cake: "She is 0 today." Then the ten stand together, each once: 26.8, 7:05, 3.1 kg, 49 cm. A birthday, a time,
+  a weight, a length. That is all one says of somebody that new, and it takes no letters. "Nought cannot spell its own name. Neither can she."
+  Suits a typeface, an icon set, a component, a logo: one drawing that has to hold everywhere. And whatever is delivered after nine of something.
+  Why it works: the match is the proof. Nobody says that the drawing is good; it is put into ten materials and is still itself. And the countdown
+  is in the corner from the first second, "9 to go", so that the end was there all along.
+  Change first: `FIGURES`, any ten outlines in a box of 680 by 1000; `say` in `PLACES`, the lines; `WHERE`, `UNITS` and `READ`, the number at the end.
+  For a word instead, give every place a letter: `SIZE`, `LEFT` and `TOP` hold for all of them. Another cut: `from`.
+
+  The typeface: `FIGURES` is the whole of it, as paths that SVG and canvas take as they are, free to lift. One rule of weight for all ten: about 204 units
+  where a stroke goes up, 142 to 150 where it lies flat, and less where two of them meet, or the joint would clot. All are 680 wide, so columns stay
+  straight. What is round goes 14 units beyond the line at both ends (0, 2, 3, 5, 6, 8, 9), or it would look smaller. The 8 is narrower on top, the 4 is
+  closed, the 3 is flat on top so that it is not read as an 8, the 1 has a foot since it would float in so wide a box, and 9 is 6 turned round.
+  Every stroke ends in a level cut. The figures in the small lines are the same ones (`words`).
+
+  Craft: `distances` works out once for a figure how far every point is from its edge, and that one picture is all that a material needs: skates cut
+  along lines of equal distance, wax is round because of it, tiles are cut at it, a door is ground to a slope inside it, grass asks it at the root of each
+  blade, a bus asks it at the middle of each disc. Each place is one short shader without rays (`PLACES[n].code`: `place` gives light for a point), and all go through one lens, one
+  tone and one grain (`ENDING`). The shirt's folds shade each other and carry the print along; the pool bends the picture before it is drawn;
+  the candle is lit by its flame through the wax, red farthest; the leaves behind the door throw the shadows on the enamel (`leaves`).
+  At the end the other nine come out of the dark (`dawn`), or the bright rows that rush past would flash. The ten shaders run in one frame, each in its own tile (`grid`), and cost no more than one: a tile a third as wide has nine points for one.
+  Everything is drawn in strips and one dot is read back after each, so that the graphics card is never held for long.
+  Sound (`stage.score`): every figure is a note, nought the lowest. So it counts down the scale, one place at a time, each with a second of its own sound;
+  before the match there is nothing; and at the end the date, the time, the weight and the length are played as they are read (`READ`).
+  What `check` says: cream on the red shirt has a contrast of 3.6, white on grass and ice about 4, all of it large and still; and a line of words is up for as long as its place.
+  Font for the small lines: Helvetica Neue, which comes with macOS. 1080x1920, 25 s at 30 a second. Needs no footage; the page makes the sound.
+    oc stage shot --size 1080x1920 --length 25
+  Invented: the typeface, its name, and she.
+  After Allo's launch film (2026), a typeface shown where it will live: there it runs through many uses, here one place and one size hold for all of them.
+  Everything that is seen and heard here is this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #1b1420; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1080" height="1920"></canvas>
+<canvas id="type" width="1080" height="1920"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

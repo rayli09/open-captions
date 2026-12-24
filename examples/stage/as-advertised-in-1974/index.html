@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: journey, reveal | Look: paper, type | Needs: nothing
+  A launch film, upright, for a calendar that a whole family writes in, as a full-page magazine
+  advertisement of October 1974. It is read as a page is read, the eye jumping from headline to
+  picture to small print, and the page is alive: "Dad: dentist" leaves Wednesday, dot by dot, and
+  is printed on Thursday; the copy puts itself right, "Mum has not been told" to "Mum has been
+  told". Then scissors cut out the coupon, and the coupon is as large as the telephone one is
+  watching on. "Please allow 28 days for delivery" thinks again. Gran joins, and Gran has plans.
+  Suits a product that is easily shown and hard to be surprised by any more (calendars, lists,
+  notes, anything shared or live): a year that would have been amazed does the talking.
+  Why it works: not one claim in it is untrue, it is only said in the voice of another time. What
+  moves is ink, not a screen laid on paper, so an ordinary update is worth looking at again. The
+  headline says all of it before anything has moved.
+  Change first (all of it at the top of the script): the moments, `LOOK` to `LUNCH`; `SHOTS`, where
+  the eye rests; the headline in `page`; `COLUMNS`, the copy, where "|" is a place a word may be
+  broken; `DATES`, who does what in October (1 October 1974 was a Tuesday); `coupon`, in five states.
+  Craft: any 2D drawing is printed. `page` draws twice, once for the screens (`tone`), once for
+  line work (`line`: red is black ink, green is paper left bare, blue is the headline's brown);
+  the shader PRESS takes the colours apart (`plates`), gives each of four inks its own angle
+  (`LEAN`), its own small mistake in place (`SLIP`) and dots of the right size (`dot_`). Seen from
+  afar the dots become a tone, so nothing shimmers. The living dots: give the shader the page before
+  and after, and each dot has its own moment (`alive`): what goes shrinks, what comes grows a
+  little too big first. `justify` breaks a paragraph as a compositor would, all lines weighed at
+  once. The paper lets the next page through, has a crease where the ink has cracked, a corner that
+  has lifted, and gloss that breaks on its waves (`leaf`, `light`, `seen`). One pass draws all of
+  that, with blur of the lens and of the moves in the same 9 to 22 looks at each point. `scissors`
+  shut from the pivot to the tip, as real ones do, and only the point where the blades cross cuts
+  (`snips`, `WAY`). Plates are made once for each part and state and kept (`plate`), by the
+  processor, not the graphics card, which the mini needs for others.
+  Sound (`stage.score`): a room, a clock, a fingertip on paper, dots like dry rain, scissors, and an
+  electric piano whose figure comes back higher each time the page puts itself right.
+  `check`: words that turn (the copy, the last line) are faint while their dots change, and the copy's lower half is
+  out of focus on purpose; ink on a pink of dots under gloss stands at about 4 to 6 to 1, so what matters is large.
+  Needs: no footage. 1080x1920, 31 s, 30 a second, no shutter:
+    oc stage DIR --size 1080x1920 --length 31
+  Fonts, all of macOS: American Typewriter (itself of 1974), Iowan Old Style.
+  After a film that showed a new gadget as a television of 1970: the skin of another year makes one
+  look again. The page, the print, the words, Fixture and the Hallorans are our own, and invented.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #2b2f12; }
+  canvas { position: absolute; width: 100%; height: 100%; }
+</style>
+<canvas id="film" width="1080" height="1920"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

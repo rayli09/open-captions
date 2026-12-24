@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, story | Told by: series, acting | Look: screen, drawn | Needs: nothing
+  A launch film for a clipboard that remembers. What the cursor copies gets up, shakes itself and walks after her: a web
+  address, a street, three cells, a word, a picture, a line of code, a colour. They go in a line. At an empty page each hops to
+  where it belongs, and the page is an invitation to supper. The number at the cursor still says 1. That one is a search for
+  lasagne delivery, and it goes and stands beside "My lasagne".
+  Suits a launch for anything that keeps, collects or carries: a clipboard, notes, an archive, a basket. No voice.
+  Why it works: nobody has a face, and everybody has a walk, which comes from what the thing is. The web address is a
+  caterpillar. The colour is a square and has to roll over its corners. The table is walked like a cupboard. "Supper"
+  has two letters with feet. The plate takes its fork and knife for legs. Code moves by whole characters. The street hops on its pin.
+  One walks at a time, while the others wait; only then all of them, once, across an empty frame, seen entire.
+  And what each becomes on the page is what it was: the colour is the tablecloth, `border: 4px dashed;` its hem.
+  The joke is told by a number that has been right all along.
+  Change first: `THINGS` (what is copied, when, how it walks), the times above it, `SLOT` (its place on the page), then the words
+  in `name`. A new thing needs a line in `THINGS`, a function in `DRAW` and a window in `desk`.
+  Craft: every step is worked out once, at the start (`go`), and what is kept is a list of steps, from which `gone` and `air` give any
+  moment for any part of a thing, a little later for its far end (`lag`). Feet stay where they are put (`feet`). The sound reads
+  the same lists: one knock a step, by who took it. In the line all are equally fast and set off 0.13 s apart, which spaces them evenly.
+  Everything lies in its window exactly one gap behind the last one's place, so the line builds itself and nobody has to make room.
+  Pasted things change colour exactly at the edge of the page (`cloth`): they are drawn once for each side.
+  12 June 2027 is a Saturday. The addresses are nobody's: example.com is kept free for such uses.
+  The story is a ring with no seam: desk, page and name on one straight line, then the desk again, and the film begins 0.5 s into it
+  (`BEGIN`), so the end is the start. She has one thing behind her there already: it is left over from the last time round.
+  Letters that cross the frame flicker, so the camera (`cam`) goes along or stands, she leaves on the right, and after the cut comes
+  in on the left; the long ones wait outside the frame and leap. `check` still counts 3 flashes in a second, the most allowed: from 2.9 s,
+  where the table and "Supper" drop out of their windows.
+  Fonts: Superclarendon and Helvetica Neue, which come with macOS, and IBM Plex Mono (OFL). 1080x1080, 24 s at 60 fps, shutter
+  90, samples 8. The page makes the sound. Needs no footage:
+    oc stage shot --size 1080x1080 --length 24 --fps 60
+  After Stageshow by Benji Taylor (2026): one cursor at work in a set of plain controls, in a loop, with nothing said. There
+  the controls answer her where they are; the line, the walks, the supper, the words and the sound are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #edeeea; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="desk" width="1080" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

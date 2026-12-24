@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: trailer | Told by: series | Look: screen, type | Needs: video
+  A trailer for open-captions, cut from the videos of thirteen of these pages. Its title cards
+  are what a web page looks like when nobody has styled it: Times, black on white, one blue
+  link. "A web page drew this." Someone clicks "this", and the click is the cut. Back on the
+  page the link has turned purple, and the sentence has grown: "And this." "And this."
+  Suits any reel of finished work with one plain claim to make about all of it.
+  Why it works: the card and the thing it speaks of take turns, so the claim is proved each time
+  it is made, faster and faster. The cards need no design, because their look is the argument.
+  While the hand rests on a link, the corner names the page that drew the shot, as browsers do.
+  Change first: `cut.json`, the shots; then `SHOTS`, which has to say the same times;
+  then `CARDS`, the sentences after the run. Say only what is true of the shots and the tool.
+  Craft: the cards are plain HTML, `body` eight times its usual size, and the hand finds its
+  links by asking the page where they are. All cuts are clicks and all clicks are on the beat.
+  The music plays under the shots only and keeps its place in between, as if each cut opened a
+  door on it; from the last card of the run it stays.
+  Layers: "plate", the shots. Font: Times, which comes with macOS. 1920x1080, 60 frames a second,
+  no motion blur: render with --shutter 0. Render the pages first, into one folder with the list:
+    oc cut cut.json cut.mp4 && oc stage cut.mp4 shot
+  Some of the shots have sound of their own, but only this page's sound is heard.
+  After the trailer for "Dr. Strangelove" (Pablo Ferro, 1964): one sentence dealt out on plain
+  cards of a word or two, with a shot between every few, at about two cuts a second. Its cards are
+  white capitals on black, and it asks questions; the page, the hand, the links and the claim are
+  this one's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .page { position: absolute; inset: 0; background: white; color: black; font: 128px Times; }
+  .page > div { margin: 64px; }
+  p { margin: 0; line-height: 1.17; }
+  h1 { white-space: pre-line; font-size: 2em; line-height: 1.1; margin: 0; letter-spacing: -.01em; }
+  a { color: #0000ee; text-decoration: underline; text-decoration-thickness: .055em; text-underline-offset: .1em; }
+  a.seen { color: #551a8b; } a.down { color: #ee0000; }
+  #end { font-size: 72px; } #end p { margin: 1em 0; } #end h1 { margin: .3em 0 .5em; } ul { margin: 1em 0; padding-left: 1.4em; line-height: 1.3; }
+  #status { position: absolute; left: 0; bottom: 0; padding: 10px 26px 12px 18px; background: #e9eaec; color: #3c4043; border: 2px solid #c6c8cc; border-width: 2px 2px 0 0; border-top-right-radius: 12px; font: 34px "Helvetica Neue"; }
+  [hidden] { display: none !important; }
+  svg { position: absolute; left: 0; top: 0; width: 96px; height: 120px; overflow: visible; }
+</style>
+<canvas data-layer="plate" data-under></canvas>
+<div class="page" id="list"><div><p id="run"></p></div></div>
+<div class="page" id="card"><div><h1></h1></div></div>
+<div class="page" id="end"><div>
+  <h1>open-captions</h1>
+  <p>Captions for video, drawn by web pages.</p>
+  <ul><li>Free and open source</li><li>Made for AI agents to use</li><li>No account, no upload, no watermark</li></ul>
+  <p><a>Again</a></p>
+</div></div>
+<div id="status"></div>
+<svg viewBox="0 0 24 30" id="arrow"><path d="M1 1v20.5l4.9-4.6 3.2 7.6 3.7-1.6-3.2-7.4h6.8z" fill="black" stroke="white" stroke-width="1.5" stroke-linejoin="round"/></svg>
+<svg viewBox="0 0 24 30" id="hand"><path d="M7.2 1.6c1.2 0 2 .9 2 2v8.2c.4-.6 1-.9 1.700-.9.900 0 1.600.5 1.900 1.300.4-.4.900-.6 1.500-.6 1 0 1.800.7 2 1.600.4-.3.800-.4 1.300-.4 1.200 0 2.100.9 2.100 2.100v5.600c0 4.500-2.600 7.500-6.900 7.500-3.300 0-5.200-1.300-6.900-4.200L1.700 18c-.6-1-.3-2 .5-2.600.8-.5 1.800-.4 2.500.4l.5.700V3.600c0-1.100.8-2 2-2z" fill="white" stroke="black" stroke-width="1.500"/><path d="M10.200 18.500v5M13.200 18.500v5M16.200 18.500v5" stroke="black" stroke-width="1.200" stroke-linecap="round"/></svg>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

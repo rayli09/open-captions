@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: change | Look: real, type | Needs: nothing
+  A launch film for a ring that does not exist: Not Aloud keeps one sentence, engraved inside, where only you look. It lies on the edge of a wash basin,
+  since that is where one takes a ring off, and reads it. "Don't mention the boat." The full stop is a green ball, and it is the pen: it rolls the old
+  letters flat and writes "She knows about the boat." Half a soap later that is still so; one soap later, "It was a lovely boat."
+  Then the camera moves on to the other ring on the basin, a larger one, in gold: "Well, I sold the boat." Size 62 gets a comma.
+  Suits a small private object, or a tool with one narrow limit that is its charm: a short note, a password one keeps in the head, a one-line diary. It wants
+  a story that fits into three or four lines of 25 letters, and a last line said by somebody else.
+  Why it works: the product tells the story, there is hardly a word outside it. The limit is a real one: a ring size is the way round the
+  inside in millimetres (ISO 8653), so size 54 has 54 mm for a sentence, and the page stops if one does not fit. The soap is the clock.
+  Change first: `SAID`, the four sentences, and `SAYS`, the words outside; then the times, and `SIZE` and `BIG`. `DAYS` has the sun, the soap and the drops of
+  each day, `PORCELAIN` the colour of the basin, `GREEN` what the soap takes out of the light.
+
+  Craft: one shader follows light by chance (`stage.rays`). A ring is a rounded rectangle turned round an axis (`band`), with four bounces from wall to wall (`seen`).
+  The sentence is unrolled (`engraved`): a map of distances from the edge of each letter makes a real groove, whose upper side is dark and whose lower
+  side catches the window; the other way round letters look raised. The same map knows when the pen comes by: the stroke is flooded from its first corner,
+  as water would run along it, and the ball rides on the front of the flood (`path`, `pen`). So any typeface can be handwritten.
+  The bright curve on the floor of the ring is sunlight thrown there by the wall: 700,000 rays counted once a day (`thrown`), and since those that
+  meet a letter are lost, the sentence stands in the light a second time, the wrong way round. Nobody drew that.
+  Soap and drops are really looked through (`thing`); foam is skins only, so the ray goes on. A ring that is put down runs round on its edge (`settle`), and the taps are
+  counted from the same turn. From above, the wall is laid out as a rule in true size (`unrolled`): 54 mm there are 54 mm of the ring beside it.
+  The words outside are Cochin, which was drawn after the letters of French copper engravers, and so are those inside, in its bold italic.
+  Sound (`stage.score`): a drip, a mutter in the rhythm of the new sentence, the ball rumbling as fast as it rolls, one scratch for each letter,
+  and three notes on glass; the third is missing under "lovely boat", and comes with the comma.
+  Looked at in stills only: it has not been made into a film yet, nor gone through `oc check`.
+  Fonts: Cochin, which comes with macOS. 1920x1080, 27 s at 30 a second. Needs no footage; the page makes the sound.
+    oc stage shot --size 1920x1080 --length 27
+  Invented: the ring, its name, the boat and both owners. No ring writes on itself.
+  After Sandbar's film for the Stream ring (2025): one small object for one private thought, close by, in daylight, among real greens. There somebody speaks to it; here
+  nobody is seen, and one reads what was said. Place, story, product and everything that is seen and heard here are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #cfd6d3; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<canvas id="type" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

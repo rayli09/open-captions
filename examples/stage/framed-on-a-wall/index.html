@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story | Told by: journey | Look: real | Needs: cutout
+  A gallery wall: the story's things hang on it, exact type sits beside them, one
+  word per stop is blue. Two old staff passes on lanyards (they both worked there),
+  then a gilt frame with the truck they liked, driving out of its painting. In front of
+  it stand the two of them as paper cut-outs, a new print knocked down on a word.
+  Suits: founder stories, "where we came from", anything with nouns you can hang up.
+  Why it works: every object is lit from the same upper left and moves by its weight:
+  lanyards swing, the car brakes and dips, the frame and the prints are knocked and settle.
+  Change first: PASSES, the two lists of words, PRINTS (moments with whole hands), truckBody().
+  Craft: relief() turns stuff with bumps into a lit thing: plaster, ribbon, plastic, brass,
+  gilt, oil paint. One window lights them all, and its own shape lies across the wall. Wear
+  goes where it would: gilt rubbed on the crests, wax in the hollows, ink gone at the corners.
+  Layers: plate, subject. Fonts: Charter (free licence, comes with macOS).
+  Rendered with -shutter 180 -samples 40 (two dashes each).
+-->
+<style>
+  :root { --blue: #1b3fd8; --ink: #1d1c1a; }
+  body { margin: 0; overflow: hidden; background: #e8e7e3; }
+  canvas, div, p { position: absolute; margin: 0; transform-origin: 0 0; }
+  .full { inset: 0; }
+
+  /* The camera: one whip pan, 6 frames, then it keeps creeping closer. */
+  #wall { width: 3840px; height: 1080px; animation: pan .2s 2s cubic-bezier(.75, 0, .2, 1) both; }
+  @keyframes pan { to { transform: translateX(-1920px); } }
+  #push { animation: push 2.5s 2.2s linear both; transform-origin: 70% 55%; }
+  @keyframes push { to { transform: scale(1.022); } }
+  /* The window falls on the wall and on all that hangs there. */
+  #light { mix-blend-mode: multiply; z-index: 1; }
+
+  p { font: 700 58px/1.17 Charter; letter-spacing: -.012em; color: var(--ink); white-space: pre; }
+  p b { font: 900 138px/1 Charter; letter-spacing: -.04em; color: var(--blue); display: block; margin: 12px 0 0 -6px; }
+  p i { font-style: normal; animation: cut 1ms var(--at) both; }
+  @keyframes cut { from { visibility: hidden; } }
+
+  .strap { transform-origin: 50% 0; }
+  .card { width: 300px; height: 424px; transform-origin: 50% -46px; }
+  .face { inset: 0; overflow: hidden; border-radius: 20px; }
+  .face .photo { left: 30px; top: 62px; border-radius: 6px; }
+  .face p { left: 30px; top: 326px; font: 900 46px/1 Charter; }
+  .sheen { inset: -10%; background: linear-gradient(112deg, transparent 36%, rgb(255 255 255 / .26) 40% 47%,
+            rgb(255 255 255 / .07) 48% 49%, rgb(255 255 255 / .24) 50% 55%, transparent 60%); }        /* the same window */
+
+  #gilt { left: 2860px; top: 84px; width: 920px; height: 652px; transform-origin: 50% -60px; }
+  #drive { inset: -80px 92px -80px -400px; overflow: hidden; }
+  #people { left: 876px; top: 498px; animation: people .2s 2s cubic-bezier(.75, 0, .2, 1) both; }
+  .print { left: 0; top: 0; transform-origin: 50% 100%; }
+  @keyframes people { from { transform: translateX(2500px); } }
+</style>
+
+<div id="push" class="full">
+  <div id="wall">
+    <canvas id="plaster"></canvas>
+    <p id="first" style="left: 1150px; top: 318px"></p>
+    <p id="second" style="left: 2042px; top: 300px"></p>
+    <div id="gilt">
+      <canvas id="frame"></canvas>
+      <canvas id="painting" style="left: 90px; top: 90px"></canvas>
+      <canvas id="lip" style="left: 90px; top: 90px"></canvas>
+      <div id="drive"><div id="truck"></div></div>
+    </div>
+    <canvas id="light"></canvas>
+  </div>
+  <div id="people"></div>
+</div>
+<canvas id="film" width="1920" height="1080"></canvas>
+
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>

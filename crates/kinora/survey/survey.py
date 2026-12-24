@@ -36,12 +36,12 @@ def code(text):
     return re.sub(r"(?m)(^|[\s;{}(,])//.*$", r"\1", text)
 
 def read(path):
-    raw = path.read_text(); src = code(raw)
+    raw = re.sub(r'<script src="(js/[^"]+)">', lambda m: "<script>" + (path.parent / m[1]).read_text(), path.read_text()); src = code(raw)
     css = "\n".join(re.findall(r"<style[^>]*>(.*?)</style>", src, re.S))
     js = "\n".join(re.findall(r"<script[^>]*>(.*?)</script>", src, re.S))
     html = re.sub(r"<(style|script)[^>]*>.*?</\1>", "", src, flags=re.S)
     has = lambda p, s=src: re.search(p, s) is not None
-    out = {"name": path.stem, "bytes": len(raw)}
+    out = {"name": path.parent.name, "bytes": len(raw)}
     canvas = has(BROWSER["2d"])
     out["canvas"] = {m for m in METHODS if canvas and has(rf"\.{m}\(", js)}
     out["props"] = {p for p in PROPS if canvas and (has(rf"\.{p}\s*[+*/-]?=(?!=)", js) or has(rf"\b{p}\s*:", js))}
@@ -57,7 +57,7 @@ def read(path):
     return out
 
 def main():
-    pages = [read(p) for p in sorted(Path(sys.argv[1]).expanduser().glob("*.html"))]
+    pages = [read(p) for p in sorted(Path(sys.argv[1]).expanduser().glob("*/index.html"))]
     if "--json" in sys.argv:
         print(json.dumps(pages, default=sorted, indent=1)); return
     n = len(pages); print(f"# What {n} pages use\n\nMade by `survey/survey.py`; do not edit.\n")

@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: change | Look: real, chart | Needs: nothing
+  A launch film for Indoors, headphones that do not exist, with a dial for the street. A street lies there as a carpet, and every thread is as long as its
+  place is loud: the drill is a forest of needles, the tram a cliff with windows, the neighbour's opinion a volcano. Then the dial is turned, click by click,
+  and one source after the other sinks into the pile with its name and its number. The neighbour comes up once more. Then it is flat and quiet, and what is
+  left standing is a robin, 44 decibels, which was behind the tram the whole time. It sings, the carpet carries the rings, and far off a second one answers.
+  "Bird not included."
+  Suits anything that takes away the many so that one is left: quiet, a filter, an inbox, a search. It wants one small thing worth waiting for.
+  Why it works: loudness is a thing one can look over, so everybody sees at once what the dial does and what was hidden. Carpet is what swallows sound
+  at home, and the end is a true small print: no headphones can promise a bird.
+  Change first: `SOURCES`, the one table (name, decibels, place, when it is turned off); the times above it; the voices under it (`burst`, `talk`, `chat`,
+  `PHRASE`); `woven`, what the carpet shows; `WOOL` and `RED`; `shot`, where the camera stands. A new source is a row, a form in `land` and a voice in the score.
+
+  Craft: one table drives three things. `level` says how many decibels the dial has left of a source; that is the length of its threads (`tall`, .4 cm for each
+  decibel over 30), the size of its caption in pixels and the figure in it (`label`), and its volume and dullness in the sound (`street`). What moves within
+  a source is shared too: the syllables that open the crater are the ones one hears (`TALK`), the drill strikes twice for every count of its needles, a third of which are new each time, and the
+  robin's notes (`SONG`) open its beak, swell its throat and run through the pile as rings, each as late as it is far away (`land`).
+  The carpet is not a mesh: `land` writes the length and wool of 490,000 threads into a small picture, and a ray steps from thread to thread (`rug`),
+  over whole blocks where `peaks` says that nothing is so tall. Each ray meets a slightly thinner or thicker thread, and that is all the fluff there is. Threads
+  only grow straight up, so forms have true sides of standing yarn, and a dye can go by height (windows, the box on the scooter: `wool`). Each ray has
+  a sun, a piece of sky, a moment of the shutter and a place on the lens of its own (`LIGHT`). `stage.rays` sends 8 a point, 16 where they disagree, and cleans:
+  what falls on the wool (`light`) apart from its dye (`paint`), so the threads stay, and stand calmer from frame to frame than with 16 rays and no cleaning.
+  The robin is one formula (`robinAt`) with plumage by place (`feathers`); its head does not turn, it has turned (`glance`). A caption stands on its source and
+  goes down behind the edge of the pile with it.
+  Sound (`stage.score`): blows, rails, a small engine, six people talking at once, a trombone with a plunger for the neighbour, whistled notes for the robin.
+
+  True: a robin sings by night where the day is loud (Fuller, Warren and Gaston, "Daytime noise predicts nocturnal singing in urban robins", Biology Letters, 2007).
+  The decibels are examples, of the size that public charts of common sounds give (talk 60, busy restaurant 70 to 80, a pneumatic drill about 100 at a few
+  metres, birdsong 40 to 45), as heard by somebody standing there; nobody has measured this street. They stand for one source each and do not add up. The scale starts
+  at 30, not at 0. The second robin's 38 is the first one's 44 from twice as far away from the headphones. Invented: the product, and that it could take each source away by itself
+  and so completely: 66 decibels off a drill, far more than any real pair manages. The words promise a dial for the street and no more.
+  The words stand on wool that is a little darker under them (`shade`); on stills the faintest, drill and café in the wide street, come to a contrast of 4.2, and 3.6 at the weakest place.
+  Font: Seravek, comes with macOS. 1920x1080, 28 s at 30 a second. Needs no footage; the page makes the sound.
+    oc stage shot --size 1920x1080 --length 28
+  After Nothing's film for Headphone (1) Pro (2026), where light uncovers a form little by little. Carpet, street, dial, bird, words and turn are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #1f9a63; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, story | Told by: series, reveal | Look: real | Needs: nothing
+  A launch film for software that knows what every machine in a building is for, told as a small and very serious
+  investigation. Since 4 March 1974 a fan has been running in the basement, and nobody knows what it cools. Archive film,
+  a switch with a card on it (DO NOT TURN OFF, signed G.), Gerald, who retired in 1991, the bills, a board with red marker
+  whose memo says "see drawing" and whose drawing says "see memo". Then Whatfor reads the meters: 212 machines, 211
+  reasons, and "Cools: nothing". It is switched off. Nobody noticed. The telephone rings.
+  Suits a product that finds something out, and any story with a past: a history, a case, an audit, a report, a museum. The
+  first half can stand alone as a documentary montage without footage.
+  Why it works: the film has a secret that everybody saw. Everything in it trembles a little, words and all, and the tea on
+  Gerald's desk has rings in it; one takes that for the look of old film until the fan stops and it was the fan. So the
+  product is felt before it is praised, with the sound on or off. "still" fills the frame twice and means two things. And
+  the bricks behind the blades are there from the third second for whoever looks.
+  Change first: `AT` (where each shot begins, in seconds; all else hangs on it), the words in `SHOTS`, then `RATES`, `KW`
+  and `SINCE`, from which every figure is worked out, `MACHINES` (the page stops if they are not 212 with 211 reasons) and
+  `CARD`. A new room is one more text beside `CORRIDOR`: `map` for its shapes, `stuff` for its paint, `lamp` for its light.
+  Craft: five rooms are really lit: `TRACE` sends rays by chance through solids made of formulas. The light of what stands
+  still is gathered once, at half size, and kept (`NEED`, `bake`, `still`); a fan at full speed looks the same every twelfth frame,
+  so twelve pictures will do; only while it slows is it lit frame by frame, and only inside its ring (`DISC`). `CLEAN` takes the hot
+  specks. `FILM` is the one camera for old and new: soft lens, halo, tone, the words, and then over words and picture alike scan
+  lines, streaks, dust and grain, which is what glues it together. The same room pictures go to the wall as prints (`printed`, `print`,
+  with a corner that has come away). `TABLE` looks at any flat drawing through a thin lens, from a slant, with a blind's shadow or
+  a low glow. The view from above is drawings of one place, how pale and how high (`survey`), once
+  for the town and once finer for the part we come near, under one low sun (`ABOVE`). Branches, rails and wires throw shadows that a map of
+  heights cannot give, so each is drawn where its shadow falls (`shade`). `FAROFF` then makes a far photograph of it. `speed` is one curve
+  that the blades, the tremble, the tape faults, the hum and its ticks all follow. The red pen is `PEN`, a few points a letter.
+  The figures: 1.1 kW, day and night, 4 March 1974 to 30 September 2025, is 497,350 kWh on 207 quarterly bills; the pence for
+  each ten years are our own round figures, near what offices in Britain paid, not quoted from anybody. 4 March 1974 was a
+  Monday, 28 June 1991 a Friday. Whatfor, County Electricity and Harrow Lane are invented; Gerald too.
+  Needs no footage. 1920x1080, 44 s, 30 fps, no shutter: what moves is blurred by the page. Fonts: Avenir Next, Helvetica Neue and
+  Courier New, which come with macOS, Inter and Inter Display (OFL).
+    oc stage shot --size 1920x1080 --length 44
+  Left as they are, if `oc check` says so:
+  low contrast in the first tenth of a second of each word, which is its fade, and of the words that lie over a lamp, the wires of
+  the guard or the bricks: they are large and heavy, with a soft shadow where it helps. The words in the interface are part of a
+  picture seen from a slant and are not named to `check`, so it does not measure them.
+  After a product film by kirtanlb on X (2026), a made-up documentary that turns into software: from there the montage with one paper to an
+  act and one word to a beat, prints under tape, a bill under a blind, a board with red marker, the machine's view from above,
+  the interface from very near. It is made of old footage and photographs; here every picture is drawn, and story, words, rooms and product are
+  this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

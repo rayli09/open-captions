@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: journey, reveal | Look: paper, real | Needs: nothing
+One cat, seven names: a wall of statements, and a red thread from pin to pin that turns out to have drawn him.
+
+FITS WHEN many small reports are one thing: complaints that share a cause, customers who describe the same product, a
+timeline nobody has laid out. The reports are read one by one, close up, while something is drawn that nobody can see
+yet; the step back is the whole point. Needs six to eight short reports and one simple outline.
+
+CHANGE FIRST `DAY`: the reports in order and where each is pinned, in millimetres on the wall. The pins are the
+corners of the drawing, so draw first (a face, a bottle, a country, a number) and give each corner a time and a place
+after. Then `CALLS` (which of them are full sheets) and `AT` (when; a beat is half a second). Keep the sheets off the
+line between two pins. `SAID` is what the paper behind says; nobody has to read it, but somebody will.
+
+HOW IT IS MADE. Three pictures of the part of the wall that is in view: `tints` (colour), `highs` (height above the
+wall, and what it is made of) and `wools` (the thread alone). `look` lights them: edges, curled corners, shadows from
+lamps in a row on the ceiling, the thread a finger's breadth in front of the paper with its shadow beside it. The
+camera stands in the room; `VIEW` says what it looks at. `path` is the thread at any moment, also while it is being
+pulled out. Before the step back the lamps go down (`lit`) and only thread and eyes keep their light: the drawing is
+seen before the wall is, and a hundred white sheets do not flicker past. Red belongs to the thread and to the word
+"dinner"; every other pen on the wall was changed to blue or green for that.
+
+THE REFERENCE is the wall in "Sweet Dee Has a Heart Attack" (It's Always Sunny in Philadelphia, season 4, episode 10,
+2008; clip: youtube.com/watch?v=1NBfZcNU4O0): typed sheets at all angles over each other, thick red yarn, black brush
+capitals, a few yellow notes, a dull green office wall under tubes, seen up close and then whole. What differs: no man
+in front of it and nobody's hand, the lamps go out once, no second and third colour of string, a camera on a stand
+instead of in the hand. The cat, the street and everything said about him are invented. No footage; sound made here: a
+plucked bass, a tune for each name out of its own syllables, a purr. Render with --shutter 180 --samples 12. Fonts:
+American Typewriter, Bradley Hand, Marker Felt, Helvetica Neue, with macOS. 1920x1080, 24 a second. The clip gives
+only the length:
+  ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 1248 -pix_fmt yuv420p silent.mp4
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #050505; }
+  #film { position: absolute; inset: 0; }
+</style>
+<body><canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

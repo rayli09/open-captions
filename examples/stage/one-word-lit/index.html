@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions | Told by: voice | Look: type | Needs: cutout
+  A calm column beside the speaker. Each word comes up 12 px in pink as it is said
+  and turns white a fifth of a second later, so the eye always knows where the voice
+  is. The last word, the product, gets a box instead.
+  Suits talking heads with room on one side, for whole sentences without a hero word.
+  Why it works: large and tight, one weight, one accent colour that is only ever on
+  one word. The room is softer and darker than he is, and drifts slower, so a flat
+  shot gets depth.
+  Change first: the words with their times, then `zoom` and the point it aims at.
+  Craft: the room is thrown out of focus the way a lens does it: round discs, in light
+  and not in screen colour, so bright things win. He is left out of that blur, so no
+  dark halo of him hangs around his head, and at the rim of the cut-out a pixel is hair
+  if it is darker than the room behind it. The lamp on the left falls on the type as well.
+  Needs a "subject" cut-out. Rendered with shutter 180, 16 samples.
+  Font: Inter, in `assets`.
+-->
+<style>
+  @font-face { font-family: Inter; src: url(assets/fonts/InterVariable.ttf); font-weight: 100 900; }
+  :root { --white: #f3f2ec; --pink: #dd7496; }
+  body { margin: 0; background: #000; overflow: hidden; }
+  body > * { position: absolute; inset: 0; }
+  #edge { background: radial-gradient(1365px 726px at 48% 45%, transparent 57%, rgb(0 0 0 / .32)); }
+  /* The lamp is on the left, warm; it falls off across the words as well. */
+  #lamp { background: linear-gradient(97deg, transparent 55%, rgb(255 208 150 / .07) 62%, rgb(16 22 40 / .1) 96%); }
+
+  #words { left: 1150px; top: 313px; font: 346 125px/132px Inter; letter-spacing: -.066em; font-variation-settings: "opsz" 24;
+           color: var(--white); white-space: pre; text-shadow: 0 0 34px rgb(255 238 214 / .12), 0 3px 22px rgb(0 0 0 / .32); }
+  #words span { display: inline-block; animation: rise .18s var(--at) cubic-bezier(.17, .84, .44, 1) both, lit .2s var(--at) step-end both; }
+  @keyframes rise { from { translate: 0 12px; } }
+  @keyframes lit { 0%, 99% { color: var(--pink); } }
+  #words .box { margin: 66px 0 0 6px; padding: 9px 26px 11px; border: 2px solid; border-radius: 5px; font-size: 53.7px; line-height: 1; letter-spacing: -.045em;
+                transform-origin: 0 50%; animation: box .16s var(--at) cubic-bezier(.17, .84, .44, 1) both; }
+  /* A small pane of glass: lit along the top, a little lighter inside, off the wall. */
+  #words .box { background: linear-gradient(172deg, rgb(255 246 232 / .17), rgb(255 246 232 / .05) 46%, rgb(255 246 232 / .1));
+                box-shadow: inset 0 1.5px 1px rgb(255 255 255 / .4), inset 0 -8px 18px rgb(255 240 220 / .06), 0 10px 26px rgb(0 0 0 / .26), 0 1px 3px rgb(0 0 0 / .3); }
+  @keyframes box { from { scale: .7; } }
+</style>
+<canvas id="picture" width="1920" height="1080"></canvas>
+<div id="edge"></div>
+<div id="words"><span style="--at: .792s">As</span> <span style="--at: 1.042s">software</span>
+<span style="--at: 1.208s">engineers,</span>
+<span style="--at: 1.667s">we</span> <span style="--at: 1.75s">both</span> <span style="--at: 2s">use</span>
+<span class="box" style="--at: 2.25s">Cursor</span></div>
+<div id="lamp"></div>
+<canvas id="grain" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>

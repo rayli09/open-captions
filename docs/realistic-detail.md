@@ -2,7 +2,7 @@
 
 For rebuilding a reference that was shot on camera, or giving something drawn by
 code the texture of a real thing. The worked example is
-[`one-horizon`](../examples/stage/one-horizon.html): 14 worlds, no footage. Names
+[`one-horizon`](../examples/stage/one-horizon): 14 worlds, no footage. Names
 in `code` below are functions in it; copy and change them. For paper, for words over
 real footage and for flat, graphic looks the evidence is different: see
 [Other looks](#other-looks).

@@ -1,0 +1,36 @@
+<!--
+  For: story | Told by: series | Look: chart, real | Needs: nothing
+  A weather forecast for something that is not weather: Sunday dinner. The country is the plan of a house, rooms for land,
+  walls for water. It is warm in the kitchen, Aunt Vera comes in from the street at 40, somebody mentions money. In the back
+  room there is fog in Grandfather's chair (visibility: 1964), until somebody aged six walks over there.
+  Suits any place with people in it who affect each other: an office on a Monday, a school, a border, a marriage.
+  Why it works: the symbols are old friends and mean exactly one thing each, so a family needs no faces, and the words
+  can stay as dry as a forecast. The joke pays for the quiet part in the middle.
+
+  Change first: `AT` (the moments, on a beat of half a second), then `THINGS`: every strip, disc, cloud and arrow with its
+  place, when it lands (`on`), when it is taken off (`off`) and where it is pushed (`go`). `ROOMS` and `DOORS` are the map,
+  in millimetres on a board of 2000 by 1500; furniture is in `map`. `VIEW` is the camera, `READ` tells `check` what can be read when.
+
+  How it works. `scene` draws the board twice into two canvases, once in colours and once as heights: 2 mm for the land, 5 for a
+  magnet, more while it is in the air. The shader finds from the heights all edges, shadows and gloss, so a new symbol
+  is one path in `DRAW` and gets its light for nothing. Only the part of the board that the camera sees is drawn, at full
+  size, so that near and far are equally sharp. The studio behind it is there for the last shot. `film` is a colour
+  television camera: colour much coarser than light and dark, edges too hard. Render with --shutter 180 --samples 12.
+
+  Sound, made by the page: each magnet is a slap on sheet steel, the thunder is the sheet shaken, and an own tune for
+  vibraphone, bass and brushes goes with it, stops at the frost, is a wireless from long ago in the back room, and comes back.
+  Family, house and forecast are invented. No footage. Fonts: Helvetica Neue and its condensed bold, with macOS.
+  1440x1080 and 25 a second, as television was. The clip gives only the length:
+    ffmpeg -f lavfi -i color=black:s=1440x1080:r=25 -frames:v 1425 -pix_fmt yuv420p silent.mp4
+  After the magnetic weather maps of the BBC, symbols by Mark Allen, 1975, as seen in the last forecast that used them,
+  17 February 1985: grey sea and ochre land with a ragged black coast, the day in white on blue at the top left, yellow
+  discs, outlined clouds, black arrows with the wind in a circle; blue flats, a grey floor, a red chair. That one has
+  a presenter, who puts the magnets up and stands in front of them; here nobody does.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #050505; }
+  #film { position: absolute; inset: 0; }
+</style>
+<body><canvas id="film" width="1440" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

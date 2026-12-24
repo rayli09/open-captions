@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: counting, change | Look: real | Needs: nothing
+  A launch film for Darn, a tool that does not exist and finds the people a customer list has twice. 812 customers are 812 knitted
+  socks, each with a name sewn on. It starts so close to one that every stitch can be counted, goes up until all of them can be seen, and says
+  that one man is in here twice. Then the field sorts itself by colour and the two lie side by side. One is paler and has shrunk:
+  the same man after a new job, so he goes under the other and the cuff is turned over both. The next two are the same to the last dot,
+  name and house as well, but for the heel: father and son, who stay two. 811 are left, and the last of all is a grey one still on its
+  needles, called Test Test. That is you.
+  Suits anything that joins, sorts or cleans a list: contacts, invoices, photographs, parts. It wants a heap in which each thing is one record,
+  one pair that looks different and is the same, and one that looks the same and is not.
+  Why it works: the viewer is given one name, then the whole heap, and starts to look for it himself. The rule is never explained; a wash
+  and a heel say it. And the numbers are true: there are 812 socks in the picture, 811 at the end, and the empty place can be found.
+  Change first: `HERO` (what is sewn on), `says` and `nook` (all other words), `WOOL` (the shades in the order in which they are sorted), then the five
+  socks with a part, at `JON`. The field is `COLS` by `ROWS` less the corner `FREE`, and the page stops if that is not `CUSTOMERS`. The times are together below.
+
+  Craft: a sock is some thirty numbers, and `lie` turns any point of it into a stitch: how far across the tube, how many rows down.
+  The rows open like a fan round the instep, and the heel is knitted to and fro with its seam. `stitch` is two legs of plied yarn that make a V, each lying
+  over the one below; `dyed` gives one colour to one stitch, so stripes, dots, diamonds and little figures have knitted edges. `height` puts tube, creases, ribs and stitches together and
+  one low lamp does the rest. Nothing is kept as a picture but the names, so the eye can go from the whole field to a single stitch and back.
+  To lift a sock out: `HEAD`, `KNIT_V`, `KNIT_F`, one row of `socks`, and `crowdAt`, which lays shadow, sock and turned cuff in the right order.
+  `tape` weaves a name thread by thread; `run` is the yarn that leaves the needles.
+  Moves: `lies` says where each sock is, `camera` flies up and down at one pace, twice, and then it is cuts. On the way the shutter stays open longer: without it
+  the check counts six flashes in a second, with it never more than three. Twelve to twenty-four plain pictures are added up for each frame, spread over the open
+  shutter (`open`), which gives smooth edges and motion blur at once, so no --shutter is needed. The words lie on the ground: socks and shadows go over them.
+  Sound (`stage.score`): plucked strings, wool and needles. The man and his washed self are one note, bright and dull; father and son are two that
+  rub when they touch and make a chord when each is home; the sorted columns go up a scale.
+  What `check` says: words lose contrast only while the eye flies past them or a sock goes over them; at rest they have about 5.5 to 1. The names on the
+  socks are drawn by the shader, so it cannot read them; they are 33 px and more in the shots that need them.
+  Needs no footage and no files. Font: Superclarendon, which comes with macOS. 1920x1080, 24 s, 30 a second:
+    oc stage shot --size 1920x1080 --length 24
+  After Cognition's film for dreaming in Devin (2026): a list that puts itself in order while one line says what is happening. Learnt there: the order must be a
+  pleasure to watch, and the line must be shorter than the thing it is about. The socks, the pair, the father and the son, words, look and sound are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #6fa3bf; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

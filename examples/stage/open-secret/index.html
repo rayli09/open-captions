@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: title, story | Told by: change | Look: paper | Needs: nothing
+  A whole story told by four cut shapes: a door, a keyhole, an eye and a key. The keyhole
+  turns out to be somebody. He leaves the door that says SECRET, whispers to the next
+  keyhole and that one to the next, until the frame is black with them and full of eyes.
+  When the key comes at last, the door opens on nothing, and one more word is due: OPEN.
+  Suits a title, a launch or a leak: anything with one turn in it, and almost no words.
+  Why it works: a shape that is two things at once does the telling, so nobody has to
+  explain. Pieces are pushed in at one speed, stop dead on the beat and then lie still;
+  a hard cut brings you closer. What moves is always the one thing to look at.
+  Change first: the colours, the word on the door (`sign`, and a letter it needs in
+  `LETTERS`), then `PLAN` and the beats in each scene. For another story draw other
+  pieces, as few as you can, and look for one that can be read two ways.
+  Craft: a shape is a list of corners, and `cut` moves each corner and bows each edge a
+  little, by another seed for every copy, so no two keyholes in the crowd are the same. The
+  letters are cut the same way and come from no font; the O has a keyhole in it. Each piece
+  has its own grain, which goes along with it, a shadow and a pale cut edge, so that black
+  on black can still be told apart. A real hole has the shadow inside. Walking is two poses
+  in turn, and a turning key is one shape made flatter and then upside down.
+  Layers: one canvas, no footage, no font. 1920x1080 at 24 frames a second and no motion
+  blur: render with --shutter 0.
+  The clip only gives the length. The page makes the sound itself, a small band with
+  whispers (`stage.score`):
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 540 silent.mp4
+  After Saul Bass's titles for "Anatomy of a Murder" (1959): flat pieces cut with few snips,
+  pushed in, held still, cut closer until black fills the frame. The pieces, the story, the
+  colours and the letters are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #e2a11c; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="table" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

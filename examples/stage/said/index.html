@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: change | Look: real | Needs: nothing
+  Ink falls into bright water, is the word SAID for two seconds, and goes on spreading until nobody could
+  read it. You cannot take it back. The picture stops, and runs backwards: the stain draws together, is
+  the word once more, and goes up out of clear water. Only a film can.
+  Suits what cannot be undone, and any word that is only there for a moment: a secret, a promise, a name.
+  The running backwards is what makes it more than ink; a clip about something that can be undone wants it
+  the other way round.
+  Change first: `WORD` (four or five letters, a font with fat strokes), `SAYS`, and `CLOCK`, which says for
+  each second of the film what time it is in the water: a flat stretch lingers, a falling one goes back.
+  How it is made: no simulation and nothing kept from the frame before, so any frame can be drawn alone.
+  The ink is three million grains. Each has a place in a letter (`PLACES`), and from there it is carried
+  along a flow that never thins nor gathers (`FLOW`), forwards or backwards from the moment `T`; so at
+  `T` the grains are the word and at any other moment they are ink. Before that they fall as three drops,
+  each inside the ring it stirs up (`falling`). The grains lie on skins and not in lumps; that is what
+  makes the folds and dark edges. They are only counted; the lamp behind shines through (`develop`).
+  Layers: the page alone, no footage. Font: Optima, in macOS. 1920x1080, 24 a second, no --shutter. The
+  clip only gives the length; the page makes the sound:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 648 silent.mp4
+  After a clip of black ink dropped into water before a white lamp ("4K Ink Drop/Drip in water Black_01",
+  CyberWebFX): lumps that come in from above, skins that fold, threads, and at last a grey stain. Real ink
+  has far finer threads and rolls up at every edge; the word and the way back are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #fff; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

@@ -4,7 +4,7 @@
 """pages.py [PAGE...] [--frames 12]: draws the example pages with kinora and holds them against Chrome's frames.
 
 Every page is tried on that many frames, spread over its whole length. What each one did last is kept in work/pages.json; the count
-at the end is over all of it. The stages lie in work/stages: the example's index.html beside its stage.json, layers and other files."""
+at the end is over all of it. The stages lie in work/stages: the example's files beside its stage.json, layers and other files."""
 import argparse, hashlib, os, json, re, shutil, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tests"))
@@ -15,7 +15,7 @@ EXAMPLES, STAGES = ROOT.parent.parent / "examples/stage", ROOT / os.environ.get(
 # All in one Chrome, in order: what a page leaves behind in one frame reaches the next, as it does in kinora.
 def theirs(name, every, frames):
     path, version = chrome(); folder = STAGES / name
-    mark = hashlib.sha1(((folder / "index.html").read_text() + STAGE_JS.read_text() + version + f"{every} one by one").encode()).hexdigest()[:12]
+    mark = hashlib.sha1(("".join(p.read_text() for p in [folder / "index.html", *sorted(folder.glob("js/*.js"))]) + STAGE_JS.read_text() + version + f"{every} one by one").encode()).hexdigest()[:12]
     out = ROOT / "work/keys/pages" / f"{name}-{mark}"
     if not (out / "chrome.txt").exists():
         for old in out.parent.glob(f"{name}-????????????"): shutil.rmtree(old)
@@ -25,7 +25,7 @@ def theirs(name, every, frames):
     return out, ""
 
 def page(name, count, kinora):
-    folder = STAGES / name; shutil.copy(EXAMPLES / f"{name}.html", folder / "index.html")
+    folder = STAGES / name; shutil.copytree(EXAMPLES / name, folder, dirs_exist_ok=True)
     frames = json.loads((folder / "stage.json").read_text())["frames"]; every = max(1, frames // count)
     out = ROOT / "work/ours" / name; shutil.rmtree(out, ignore_errors=True)
     done = run(kinora, folder, out, "--every", every); said = done.stderr
@@ -41,7 +41,7 @@ def page(name, count, kinora):
 
 if __name__ == "__main__":
     ask = argparse.ArgumentParser(); ask.add_argument("pages", nargs="*"); ask.add_argument("--frames", type=int, default=12); ask.add_argument("--kinora", default=ROOT / "target/release/kinora"); a = ask.parse_args()
-    all = sorted(p.stem for p in EXAMPLES.glob("*.html")); kept = ROOT / "work/pages.json"; known = json.loads(kept.read_text()) if kept.exists() else {}
+    all = sorted(p.parent.name for p in EXAMPLES.glob("*/index.html")); kept = ROOT / "work/pages.json"; known = json.loads(kept.read_text()) if kept.exists() else {}
     for name in a.pages or all:
         if not (STAGES / name / "stage.json").exists(): known[name] = dict(mark="no stage", why=""); continue
         known[name] = page(name, a.frames, a.kinora); print(f"{known[name]['mark']:8} {name:24} {known[name]['why']}", flush=True); kept.write_text(json.dumps(known, indent=1))

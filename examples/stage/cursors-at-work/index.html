@@ -1,0 +1,77 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, explainer | Told by: acting | Look: screen | Needs: video
+  Nobody sets these words: named cursors do, live, on one big whiteboard. One types,
+  two drag a line in each and let go, one comments; then the comment is sent and the
+  agent draws the whole plan of the film while the last line is still being said. In it
+  a word is selected and typed over, because that swap is the idea.
+  Suits a product, a tool, anything made together; and talk of the form "X, but for Y".
+  Why it works: each word arrives because someone put it there, so the eye always knows
+  where to look. Three places, one thing at a time in each: an almost empty board, a
+  card close by, a full plan. The empty one is what makes the full one a surprise.
+  Change first: `BOARD` (the notes, what is drawn on them), `drags`, `CAMERA`, `OLD` and
+  `SUB` (the word that is swapped, the line under it), `HANDS` and `stickers`.
+  Everything hangs on spoken words, by `at` (a word's number), so it follows when they do.
+  Craft: flat colours, one hairline, no gloss; only the card and the window have a
+  shadow. A letter is struck in the writer's colour and dries to ink. A carried line
+  leans with its speed, swings past level and is let go straight. A drawing is drawn
+  part after part, the line first and then its colour (`draw`). The road is laid by the agent's
+  cursor and each note opens as it passes (`pass`). The numbers are true: how long
+  the talk is, how many words, how loud at this moment, are read off the talk; "twice",
+  "seven steps" and "Two voices" are written by hand.
+  Needs `hear`, for the sound on the second note. Layer: plate, in the green note.
+  Fonts: Charter, Avenir Next (both come with macOS).
+  1920x1080, shutter 180, samples 8.
+  After "Introducing Claude Whiteboards, Sheets, and Data", a film by Anthropic.
+-->
+<style>
+  :root { --agent: #cc7c5e; --editor: #b95c98; --engineer: #37807a; --viewer: #4a6fce; --ink: #191715; --clay: #bd674a; }
+  body { margin: 0; overflow: hidden; background: #faf9f5; color: var(--ink); font: 500 22px/1.25 "Avenir Next"; }
+  #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #world > *, #plan > * { position: absolute; } #hands, .caret { z-index: 2; } svg { overflow: visible; }
+  .line { white-space: pre; font: 400 86px/1 Charter; letter-spacing: -.034em; } .line b { font-weight: 700; }
+  .line i { font-style: normal; }
+  #pill { left: 960px; top: 374px; padding: 0 24px; border-radius: 16px; background: #eeede5; box-shadow: inset 0 0 0 1.5px #dcdad0; font-size: 46px; line-height: 78px; white-space: pre; }
+  #typed { font-size: 150px; top: 462px; letter-spacing: -.04em; -webkit-text-stroke: 1.2px currentColor; }
+  .caret { top: 472px; width: 9px; height: 146px; transform-origin: 0 100%; background: var(--by); } .caret b { position: absolute; left: -4px; bottom: calc(100% + 18px); padding: 0 28px; border-radius: 16px; background: var(--by); color: #fff; font: 600 48px/82px "Avenir Next"; }
+  .drag::after { content: ""; position: absolute; inset: -5px -10px -7px; border: 2.5px solid var(--by); opacity: var(--held); }
+  .cursor { left: 0; top: 0; transform-origin: 0 0; } .cursor svg { position: absolute; width: 24px; height: 24px; }
+  .cursor b { position: absolute; left: 20px; top: 25px; padding: 0 17px; border-radius: 7px; background: var(--by); color: #fff; font: 600 19px/33px "Avenir Next"; white-space: pre; }
+  .cursor.says b { border-radius: 4px 22px 22px 22px; line-height: 42px; padding: 0 20px; }
+  #card { left: 1420px; top: 214px; width: 540px; box-sizing: border-box; padding: 24px 30px 22px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px rgb(60 50 30 / .06), 0 6px 22px rgb(60 50 30 / .09); transform-origin: -48px 24px; font-size: 27px; line-height: 39px; }
+  #card small { display: block; font-size: 20px; line-height: 28px; color: #8b877e; margin-bottom: 14px; } #card p { margin: 0 0 18px; min-height: 39px; } #card p span { white-space: nowrap; } #card i { font-style: normal; }
+  #card em { font-style: normal; padding: 3px 11px 4px; border-radius: 9px; background: #e4ebf9; color: #365bb5; } #card p u { display: inline-block; width: 2.5px; height: 30px; margin: 0 -3px -6px 2px; background: var(--ink); }
+  #card footer { display: flex; align-items: center; gap: 13px; font-size: 25px; line-height: 34px; } #card footer svg { width: 30px; height: 30px; } #card footer svg:last-child { margin-left: auto; width: 34px; height: 34px; }
+  #pin { left: 1348px; top: 210px; width: 56px; height: 56px; border-radius: 50% 50% 50% 6px; background: var(--editor); display: grid; place-content: center; transform-origin: 0 100%; } #pin b { width: 44px; height: 44px; border-radius: 50%; background: #f6e3ef; color: #7d2f61; font: 700 19px/44px "Avenir Next"; text-align: center; }
+  #plan .caret { top: 204px; width: 6px; height: 104px; } #plan .caret b { left: -3px; bottom: calc(100% + 2px); padding: 0 17px; border-radius: 9px; font-size: 27px; line-height: 46px; }
+  /* The plan: its own coordinates are the screen's, in the last picture. */
+  #plan { top: 0; width: 0; height: 0; }
+  #window { left: 130px; top: 40px; width: 1660px; height: 1200px; border-radius: 22px; background: #fff; box-shadow: 0 0 0 1.5px rgb(60 50 30 / .07), 0 12px 50px rgb(60 50 30 / .13); }
+  #window > div { position: absolute; } .paper { left: 10px; right: 10px; top: 122px; bottom: 10px; background: linear-gradient(#e9e8e8 1.6px, transparent 1.6px) 0 31px / 66px 66px, linear-gradient(90deg, #e9e8e8 1.6px, transparent 1.6px) 41px 0 / 66px 66px, #faf9f5; }
+  .tab { left: 26px; top: 17px; padding: 0 18px; border-radius: 10px; background: #efeee8; font-size: 21px; line-height: 40px; } .crumb { left: 32px; top: 75px; font-size: 21px; } .right { right: 34px; top: 68px; display: flex; align-items: center; font-size: 21px; gap: 18px; }
+  .faces { display: flex; } .faces b { width: 32px; height: 32px; margin-left: -7px; border-radius: 50%; border: 2px solid #fff; background: var(--by); color: #fff; font: 700 15px/32px "Avenir Next"; text-align: center; }
+  .zoom { right: 30px; top: 144px; padding: 0 20px; border-radius: 10px; background: #fff; box-shadow: 0 2px 9px rgb(60 50 30 / .13); font-size: 20px; line-height: 42px; }
+  #title { left: 206px; top: 206px; font-size: 98px; } #title b { position: relative; z-index: 0; } #title b s { position: absolute; z-index: -1; left: -.05em; top: -.04em; bottom: -.1em; background: #a9c8d3; }
+  #sub { left: 212px; top: 322px; font-size: 25px; color: #6e6a62; white-space: pre; }
+  .note { border-radius: 9px; text-align: center; box-sizing: border-box; padding: 0 12px 17px; display: flex; flex-direction: column; justify-content: flex-end; font-size: 21px; line-height: 26px; } .note b { font-weight: 700; } .note svg { position: absolute; left: 50%; top: 0; }
+  .note s { position: absolute; right: 0; bottom: 0; background: linear-gradient(135deg, color-mix(in srgb, var(--hue), #fff 45%), color-mix(in srgb, var(--hue), #5a3c0a 22%) 46%, #faf9f5 51%); }
+  .day { translate: -50% -50%; padding: 0 17px; border-radius: 20px; background: var(--clay); color: #fff; font: 700 20px/38px "Avenir Next"; white-space: pre; }
+  #film { position: absolute; left: 20px; bottom: 20px; width: 420px; height: 236px; border-radius: 6px; }
+  #tools { left: 604px; top: 984px; height: 62px; padding: 0 9px 0 22px; display: flex; align-items: center; gap: 27px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgb(60 50 30 / .05), 0 5px 20px rgb(60 50 30 / .13); white-space: pre; } #tools svg { width: 25px; height: 25px; } #tools b { padding: 0 18px; border-radius: 10px; background: #efeee8; font: 600 23px/45px "Avenir Next"; }
+  .icon { fill: none; stroke: #33302b; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+<div id="world">
+  <svg id="grid" width="1" height="1"></svg>
+  <div id="pill"></div><div id="typed" class="line"></div>
+  <svg id="mark" width="1" height="1" style="left: 960px; top: 390px" fill="none" stroke="#3d4f9f" stroke-width="5.500" stroke-linejoin="round" stroke-linecap="round"></svg>
+  <div id="pin"><b>Ed</b></div>
+  <div id="card"><small>Kitchen table</small><p></p><footer><svg viewBox="0 0 30 30"><rect width="30" height="30" rx="7" fill="#4a6fce"/><path d="M8 15.500 L13 20.500 L22.500 10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Send to Agent<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="17" fill="#cc7c5e"/><path d="M17 26 V9 M10 16 L17 9 L24 16" fill="none" stroke="#191715" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/></svg></footer></div>
+  <div id="plan">
+    <div id="window"><div class="tab">Boards&ensp;×</div><div class="crumb">Kitchen-table demo&ensp;/&ensp;first cut</div><div class="right"><div class="faces"></div>Share</div><div class="paper"></div><div class="zoom">100%</div></div>
+    <svg id="road" width="1" height="1"></svg>
+    <div id="title" class="line"></div><div id="sub"></div>
+  </div>
+  <div id="hands"></div>
+</div>
+<script src="js/film.js"></script>

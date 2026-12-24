@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: title | Told by: acting, change | Look: type | Needs: nothing
+  An identity for an invented conference, "second draft", on three screens: 1920x1080,
+  1080x1920 and 1080x1080. The page looks at its own size and sets the same words, at the
+  same times, as a different poster. The film acts out its subject: every line is wrong at
+  first, and is then cut, corrected, swapped or given room, until the last one may stay.
+  Suits an event, a launch or a campaign that has to appear wide, upright and square.
+  Why it works: nothing is cropped or scaled from one screen to the next. `SCRIPT` holds the
+  words and `SCORE` the times, once. Each entry in `SHEETS` has one law of its own for large
+  type: wide is a line, tall is a stack in which every line fills the width, square is a
+  stair from one corner to the other. The law sets the words, and the engine moves each word
+  from its place in one setting to its place in the next. So a new screen is a new law and
+  its line breaks, and no new animation. A sheet that leaves out a word says so in `see`.
+  Change first: `SCRIPT`; then the line breaks in `SHEETS`, one still at a time; then `SCORE`.
+  Craft: one thing does everything, a thick bar. It strikes words out, stands up as the caret
+  that writes the new ones, opens as the space between two words, and strikes out the whole
+  page to become the ground of the next: along the wide sheet, down the tall one, from corner
+  to corner of the square. Colours are roles: ink for what stays, the pencil for what changed.
+  Words are set hard, one by one, and moves end on the beat. On the tall sheet the words keep
+  clear of the top and bottom, where phone apps lay their buttons.
+  Layers: one canvas, no footage. Font: STIX Two Text, free and open, which comes with macOS. 60 frames a second and no motion blur: render with --shutter 0.
+  The clip only gives the size and the length. The page makes the sound (`stage.score`):
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -frames:v 2070 wide.mp4
+    ffmpeg -f lavfi -i color=black:s=1080x1920:r=60 -frames:v 2070 tall.mp4
+    ffmpeg -f lavfi -i color=black:s=1080x1080:r=60 -frames:v 2070 square.mp4
+  After the motion system in Studio Dumbar's identity for OpenAI DevDay 2025: type alone on a
+  flat ground, colours by role, a few sizes, and the same words set anew from still to still.
+  Theirs is built on code, with brackets, indents and creatures made of glyphs. The proofs,
+  the bar, the words, the colours and the three laws are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #f6bfd4; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="sheet"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

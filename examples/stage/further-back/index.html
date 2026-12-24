@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series, journey | Look: screen, real | Needs: nothing
+  A launch film for version history. One shopping list, one slider. Yesterday, 3 March, and there the slider ends; the hand
+  leans on the end, and it gives. Behind it lies the same list in a word processor of 1998, typed, in pencil, with a quill,
+  in wax, and at last pressed into wet clay. The demo stays a demo: the line at the side goes on saying who changed what. "Restore
+  this version?" Yes. Five thousand years make a difference of one word.
+  Suits undo, archives, backups, anything that keeps: a tool whose virtue is that it goes back further than you need.
+  Why it works: only the matter changes. The five lines, their numbers and their places never do, so one can still read a
+  list nobody could read, and count the dents: ten and two are the twelve onions. The dates get vaguer the older they are, from
+  minutes to "about", the interface notices nothing, and only the hand does: it goes back once to look again. The wipe belongs
+  to the slider, so in every move two ages meet in the middle of a word.
+  Change first: `VERSIONS` (dates and lines), `LIST`, then `HAND`, the way of the hand, and `AT`. An age is an entry in `BOARDS` for
+  its strokes, a branch in `STUFF` for its matter and a line in `LAMPS` for its light. The wordmark is `#name`.
+  Craft: `trace` follows pen strokes and keeps, for each dot, how far it is from the edge of the line, how hard it was pressed and
+  how far the ink had come. From that one map `STUFF` makes graphite that sits on the tooth of the paper, iron-gall ink that creeps,
+  runs dry and browns the sheet, a groove with a burr in wax and a gash in clay. `SCRIPT`, `COOK` and `ROMAN` are the hands, `SIGNS` the
+  pictures. The typewriter hits each letter by itself through its ribbon (`typed`); the o and the i under "onions" are the mistake.
+  `tube` is a true small screen of 334 by 270 dots, letters unsmoothed, shades made of a chequer. `LIGHT` puts one lamp beside it all: cast
+  shadows, hollows, then grain. For the clay the lamp walks round it (`stage.draw`), which is what makes one read it.
+  True: counting marks on the first tablets, from Uruk about 3000 BC, are pressed with a round stick, a round one
+  for ten, a slanted one for one, beside pictures of goods; many list bread, beer, fish. The signs here are drawn after such
+  tablets and are no transcription; the onion is simply an onion. Masclus is real: a Roman officer in the
+  north of Britain who about AD 100 wrote to his commander that the men had no beer, and to have some sent (tablet 628 from
+  Vindolanda; in ink on wood, not in wax). Onions were so short in Britain in the winter of 1941 that single ones were raffled. All other people are invented.
+  Sound: a note for each notch, lower the older; each age sounds of what it was written with; a small fire from 1612 on.
+  `oc check` cannot read the sheet, which is a picture, so look at it with `see`; and its lowest contrasts, about 4,
+  last a few frames in which the room goes from day to night.
+  Layers: the page alone, no footage. Fonts: Seravek, Courier New, Comic Sans MS, Verdana, all with macOS; the hands need none.
+  1920x1080, 29 s, 30 a second, no motion blur; about 100 MB of pictures on the graphics card.
+  After "Spaceman" by Kit Langton: a calm demo that goes on being one while it turns into something else. Its story is a
+  dark one; the list, the ages, the slider that gives and the ending are this page's own. Hitherto is an invented product.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; font-family: "Seravek"; }
+  canvas { position: absolute; inset: 0; }
+  #marks { z-index: 1; }
+  p { position: absolute; margin: 0; left: 1230px; width: 580px; white-space: pre-line; visibility: hidden; }
+  #file { top: 72px; font-size: 38px; line-height: 48px; }
+  #when { top: 176px; font-size: 68px; line-height: 76px; font-weight: 500; white-space: nowrap; letter-spacing: -.01em; }
+  #what { top: 268px; font-size: 44px; line-height: 56px; }
+  #ask { top: 560px; font-size: 44px; line-height: 56px; }
+  .key { top: 640px; width: 210px; height: 84px; line-height: 82px; font-size: 40px; font-weight: 500; text-align: center; border-radius: 10px; }
+  #no { left: 1230px; } #yes { left: 1460px; }
+  #name { top: 640px; left: 1222px; font-size: 136px; line-height: 136px; font-weight: 500; letter-spacing: -.025em; }
+  #line { top: 790px; font-size: 44px; line-height: 56px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<canvas id="marks" width="1920" height="1080"></canvas>
+<p id="file"></p><p id="when"></p><p id="what"></p><p id="ask"></p><p id="no" class="key"></p><p id="yes" class="key"></p><p id="name"></p><p id="line"></p>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

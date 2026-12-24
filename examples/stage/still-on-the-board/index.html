@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: explainer | Told by: series | Look: real, drawn | Needs: nothing
+  One question on a blackboard, and three hundred years of answers. Each is written over the last, which was
+  wiped but not washed: 5,653 years, 75,000, 400 million, 1.6 billion. The fifth is 4,550,000,000. The wiper
+  comes for it too, stops, and is put down. "Nobody has wiped it yet."
+  Suits any story in which people changed their minds and were right to: prices, records, forecasts,
+  diagnoses, versions of a plan. The old answers have to stay in the picture; that is the point.
+  Change first: `QUESTION`, `ANSWERS`, which says what is written, where, how large and from when to when, and
+  when the felt comes; `STOPS`; the camera, `shot`. A sign that `HAND` does not have yet is a few points
+  of the chalk's way. Give each answer a place of its own, partly over the last, or the traces turn to mud.
+  How it is made: every stroke is drawn once, before the film, as a picture of time: how near it is, and when
+  the chalk came by (`stroke`). So is every wiping: when the felt came by, and which way (`felt`). The board
+  then only compares the clock with them, spot by spot (`board`): fresh chalk catches on the grain of the
+  stone; after the felt a trace is left, some of it dragged along, and a film of dust in streaks. Any frame
+  can be drawn alone. The chalk, the crumbs and the sound of each stroke follow the same points. 20 passes a
+  frame give blur, focus and soft shadow together: render without --shutter.
+  True, with sources: James Ussher, "Annales Veteris Testamenti" (1650), creation in October 4004 BC, which
+  was 5,653 years before October 1650. Buffon, "Les époques de la nature" (1778), at least 75,000. William
+  Thomson, later Lord Kelvin, "On the Secular Cooling of the Earth" (1862), 20 to 400 million; only his upper
+  bound is on the board. Arthur Holmes, "The Age of the Earth" (1913), 1,600 million for the oldest rocks he
+  had, so the Earth is no younger. Clair Patterson, "Age of meteorites and the earth" (1956), 4,550 million
+  give or take 70 million; the figure used today, 4.54 billion give or take 1 in 100, is inside that.
+  Layers: the page alone, no footage and no font: the hand is drawn here. 1920x1080, 24 a second. The clip
+  only gives the length; the page makes the sound:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 768 silent.mp4
+  After Alejandro Guijarro's "Momentum" (from 2010 on), blackboards of quantum physicists photographed as they
+  were left, wiped and written over in layers. His are flat, still and full of signs in several colours; ours
+  has one question, one white chalk, and moves.
+-->
+
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

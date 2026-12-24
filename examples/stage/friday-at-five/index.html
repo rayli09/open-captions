@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: reveal | Look: real, light | Needs: nothing
+  A launch film for a tool that makes a deploy safe, told by one key. It is Friday, 16:59. The command is typed, and so
+  are three reasons not to; then somebody presses Return. The film holds its breath. A phone lights up. It is Mum.
+  At three that night it does break, and nobody is there to see it mend itself. On Monday someone asks how it
+  went, and the answer is the name of the product: Dull.
+  Suits tools whose best day is one on which nothing happens: safety, backups, insurance, monitoring. It wants one
+  small act everybody has been afraid of, and the patience to wait after it.
+  Why it works: the lens tells the story. Either the key is sharp or the screens are, never both, so after the press one
+  sees that something was answered and that the phone lit up, and cannot read either for a second and a half.
+  One pull of focus settles both. The light, the log and the phone (gone when its owner goes home) all tell the same time, and
+  no word stands on the picture: all of them are printed, typed or sent.
+  Change first: `LOG`, `DOUBTS` and `PHONE`, all that is ever read, with the times above them; `FOCUS`, what is sharp when;
+  `LIGHT`, the hour as sun, sky and sill. The wordmark is at the end of `terminal`.
+  Craft: a small path tracer (`stage.rays`) in centimetres, with keys at the true pitch of 19.05 mm. `map` holds a whole
+  keyboard for the price of one key: a point asks only about the key it is over, and how far the next one is. Each
+  row has its own height and slope, each cap a dish. The sun comes `through` a blind, so it lies in bands that creep as
+  it sinks; after five the `sill` rises over the key. `finger` is only a shadow, a rounded bar in the blind's own
+  plane. The key goes down 3.2 mm in three frames. The window is asked for by name (`window`), since rays that find it by luck
+  leave black specks. What is grain in a surface goes into its paint: how much more light each grain takes than the smooth
+  shape would, because light is smoothed and paint is not. Dust, hairs and legends are one drawing (`print`), in red and green.
+  The two screens are canvases laid in by `develop`, blurred by sixty points spread over the open lens, so they are
+  clean where rays would be sandy. It also gives what is far out of focus a fifth of its own blur again.
+  To make it from nothing: one pale key among dark ones, one low lamp from the side, a screen behind it, a lens of 6 mm.
+  Sound: typing far off, one key close, then a room that drops by 14 dB and a clock in it. Three notes for "nothing
+  happened", the same each time. The name lands on the sound of the key.
+  `oc check` finds words too faint while they are out of focus, which is the story; in focus they stand at 5 (the
+  grey history), 7 (the doubts) and 8 or more (all else).
+  Layers: the page alone, no footage. Fonts: IBM Plex Mono (OFL), Helvetica Neue (comes with macOS). 1920x1080, 26 s, 30 a
+  second, no motion blur: about half a second a frame.
+  After two kinds of film: launches of command line tools that show one line and wait, and films of keyboards and
+  instruments in raking light. The restraint and the lamp come from there; the story, the key, the lens that keeps a
+  secret and the name are this page's own. Dull, Ida and Mum are invented.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

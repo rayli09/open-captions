@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: journey, reveal | Look: drawn, chart | Needs: nothing
+  A family as a metro map: each person is a line, what happened to them is a station, and the captions are
+  what the loudspeaker says. Suits a life, a marriage, a company, a band: anything where people travel
+  side by side, part, and meet again. The map does the telling: two lines are close when two people are,
+  a child needs the lines beside it to move over by one place, and once the parents have parted, the
+  child's line is the one that runs back and forth between theirs. Up close that is a lot of travelling;
+  from further away it is the stitch that holds the two together.
+  Change first: `LINES` (where each one runs, and when its end gets to which station), `STOPS` (names) and
+  `SAYS`. The announcements are the plain sentences of any station, word for word, so keep them dull: the
+  map gives them their other meaning. Then `CAMERA`, which follows the ends of the lines, and `HARMONY`.
+  Two things to keep: lines turn in steps of 45 degrees, and lines that travel together are GAP apart.
+  Craft: a line is a list of straight pieces and round corners with a length, so it can be cut off
+  anywhere: that is all it takes to let it grow. The shader measures each pixel's distance to those
+  pieces, and out of that distance come edge, shadow and how thick the glaze lies. Colour is glass over
+  white, so thick is deep and thin is pale, and it pools along the rim. `glass` is one tile of its skin,
+  orange peel and sifted grains, which breaks up all it mirrors: tubes, posters, the windows of a train.
+  What years did is drawn once, before the first frame: `worn` (chips, dirt, rust) and `marks` (scratches
+  along the routes, cracks). Printed names shine less than the plate, or a tube would wash them out.
+  Studied for this: photographs of old enamel signs on Wikimedia Commons, for how they chip and rust.
+  Sound: `stage.score` makes all of it. Every line hums its own note as long as it moves, so lines that
+  travel together are a chord; each station strikes it, and each rail joint is where the line passes one.
+  Layers: the page alone, no footage. The type is Helvetica Neue, with Helvetica and Arial behind it.
+  1920x1080 at 30 a second, 73 seconds; render with `--shutter 180 --samples 8`.
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=30 -frames:v 2190 silent.mp4
+  After the New York subway map of 1972 by Massimo Vignelli with Joan Charysyn and Bob Noorda (Unimark):
+  a colour for every line, a dot for every stop, bands that keep to their own place side by side, pale
+  ground that only hints at a city. The people, the stations, the wall and the enamel are this page's own;
+  there is no such network.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

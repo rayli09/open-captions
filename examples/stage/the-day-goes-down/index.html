@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story, loop | Told by: journey | Look: drawn, type | Needs: nothing
+  "The day goes down into the night, and the night goes down into the day, and": sixteen words
+  on sixteen steps, on the roof of a house whose stairs only ever go down and yet come back to
+  the top. A ball takes a step and a word to the beat, and while it goes round once the sun
+  does too. The last frame leads to the first, in the picture, the sentence and the sound.
+  Suits anything that runs in a loop: a screen in a lobby, a title behind a talk, a post that
+  plays again by itself, a sentence with no end. Nobody speaks.
+  Why it works: four things go round and all of them are the same loop, so nobody can say
+  where it starts. And the trick is in plain sight: every single step is honest.
+  Change first: `WORDS` and `SIDES`. There are as many words as steps, corners included, and the
+  last word has to lead to the first. Across from each other, the sides differ by the same
+  number, or the stairs do not close. Then `BEAT`, and `NOON`: which words are said by day.
+  Craft: with no perspective, a point that is lower and further back lands on the same pixel.
+  One round ends `N * DROP` lower and `BACK` further away, and `DROP` is chosen so that both are
+  the same place. What hides what cannot be worked out on such a house, so that is a list by
+  hand, `ORDER`. Light is worked out for real, though: from each step a ray sees half a round
+  up and half a round down of stairs that are possible, so shadows and bounced light have no
+  seam either. By night the ball is the lamp. Each ray has its own moment, which blurs the ball.
+  It is a plaster model on a table, so it has what plaster has: a height that low sun finds
+  (`height`: swell, trowel, tooth, pits), round and chipped edges, dust in the corners (`edges`),
+  rain under the sills, paint that misses. A soft shadow must have no dots: `even` spreads the
+  rays instead of throwing dice. A letter hidden behind an edge had 2 px teeth: the browser
+  picks a small copy of the picture there, so ask for the full one, `textureLod(.., 0.)`.
+  The sound: every note is itself in eight octaves, so an octave down is the same note, and a
+  scale can fall for ever. All of it is written into a ring, echoes too (`add`).
+  Layers: one shader, no footage. Font: Futura, which comes with macOS. 1920x1080: render with
+  --shutter 0. The clip gives the length, 320 frames or any whole number of rounds:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=30 -frames:v 320 silent.mp4
+  Sound in an mp4 (AAC) starts with a few hundredths of silence in some players: for a loop
+  with no gap in the sound, take it from a WAV.
+  After "Ascending and Descending" by M. C. Escher (1960), and the stairs of Lionel and Roger
+  Penrose that it is built on. There, two rows of monks walk in still grey; here there is one
+  ball, a sentence, a day, and no perspective. The house, the words and the light are our own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #0c1130; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="picture" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

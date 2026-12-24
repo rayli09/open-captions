@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story, title | Told by: reveal | Look: real, type | Needs: nothing
+  EFFORTLESS is stitched in gold silk, stitch by stitch. From the front it looks easy. The frame is turned
+  round: from the back it is a tangle of ends, loops, knots and thread of other colours. Four letters are
+  unpicked from there, and when it is turned to the front again it says EFFORT, with the holes of the
+  rest letting the light through.
+  Suits a word that holds its own contradiction: find one that is true once its end or its beginning is
+  taken off. Without such a word the front and back alone still carry anything about hidden work.
+  Change first: `WORD`, `KEEP` (how many letters stay), `SAYS`; then `AT`, on a beat of two thirds of a
+  second. Any font with fat strokes can be stitched (`FONT`); the picture widens by itself to fit the word.
+  How it is made: `stitches` cuts each letter into slanting lines and follows one stroke after another, so
+  every stitch has a number; `madeAt` says how many there are at a moment. Counting up sews, counting
+  down unpicks, and all that was done on the back belongs to a stitch and goes with it. A thread is a
+  tube with four bending points, so stitches, loose ends, cord, needle and fluff are one kind of thing,
+  some 7,000 of them, drawn by the graphics card. Each frame is 16 passes, every one with its own moment,
+  place on the lens and place on the lamp: motion blur, depth of field and soft shadows at once. Render
+  without --shutter. The camera is as wide as what has been made; the first stitches fall on the beat.
+  Layers: the page alone, no footage. Font: Iowan Old Style, in macOS. 1920x1080, 24 a second. The clip
+  only gives the length; the page makes the sound (ten plucked notes at first, and six in the end):
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 720 silent.mp4
+  After the embroidered portraits of Cayce Zavaglia, who shows both sides: a front of close short
+  stitches, and a back where the same face hangs in long loose threads whose ends stand out past it.
+  Hers are faces in many colours, sewn by hand; the word, the turning and the unpicking are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

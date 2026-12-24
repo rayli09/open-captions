@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions | Told by: journey | Look: type | Needs: cutout
+  Words hang in the room at real depths while one camera pushes in through them.
+  Suits a calm, close talk, where a list of ideas should feel like a place. It
+  works because nothing is animated by hand: place, size, focus, speed and what
+  covers what all follow from a word's depth, so near words loom and pass the
+  lens, far ones wait behind the men. The camera surges in his pause and so
+  clears the first sentence away for the second.
+  Evening light: one lamp off to the left falls on the wall, the men and the words.
+  Craft: the words are solid. The side towards the lamp is lit, the other goes
+  blue, and their light falls off across the room. Out of focus they spread into
+  discs with a bright rim, as in a fast lens, and so does the dust in the lamp's
+  haze, which hangs between them and thickens with depth. One grain over it all.
+  Change first: `words` (where on screen each one is when heard, and how deep),
+  then `camera`. Every word has one type size; only depth makes it big.
+  Needs the layers "subject" (from `matte`) and "room" (from `room`). Font: Charter (comes with macOS).
+  Rendered with shutter 180, samples 16.
+-->
+<style>
+  body { margin: 0; background: #0b0a12; overflow: hidden; }
+  body > * { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+</style>
+<!-- The rim of a cut-out still holds bright whiteboard: pull it in and soften it. -->
+<svg width="0" height="0"><filter id="feather" x="0" y="0" width="1" height="1">
+  <feMorphology in="SourceAlpha" operator="erode" radius="4" /><feGaussianBlur stdDeviation="2.2" result="edge" />
+  <feComposite in="SourceGraphic" in2="edge" operator="in" />
+</filter></svg>
+<canvas id="room" width="1920" height="1080"></canvas>
+<canvas id="far" width="1920" height="1080"></canvas>
+<canvas id="men" width="1920" height="1080"></canvas>
+<canvas id="front" width="1920" height="1080"></canvas>
+<canvas id="film" width="1920" height="1080"></canvas>
+
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>

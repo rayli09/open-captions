@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, title | Told by: change | Look: type | Needs: nothing
+  One dot stays in the middle of the frame and does every job a dot can do. It is the caret
+  that types a line; it shares its ink out among seven guesses for the next word; it is the
+  full stop, a disc, a vocabulary of 1,597 dots; then the dot of "hi", "so?", "um…", "A.I."
+  and pi, while the letters round it are swapped on the beat. The end is the start again.
+  Suits a launch, a manifesto or a title about language or AI: few words and no speech.
+  Why it works: there is one actor, so forty changes still feel like one thing. Changes are cut
+  and not eased: everything is nine tenths there in its first frame, and only the last
+  tenth takes time (`land`). And the ear gets the same deal as the eye: each kind of event
+  has one sound, a letter is always the same tick, and the drum waits for the colour.
+  Change first: `LINE`, `GUESSES` and `LAST`, then `JOBS`: when, the text, which letter holds
+  the dot, weight, ground, ink, what the dot is called there. A new letter or weight needs
+  its dots in `DOTS`; `oc letters` gives them.
+  Craft: the dot never changes size among the words, so the letters have to: at the thinnest
+  weight they are five times as large as at the heaviest. The font's own dots are cut off
+  and a true circle put there. The guesses share one dot's area, always all of it (shares
+  made up by hand, not by a model). The crowd is a sunflower: each dot turns by the golden
+  angle, so one still field shows 5, 8, 13, 21 or 34 arms by colour alone. The number in
+  the corner counts what was drawn. The fast cuts stay below three flashes a second.
+  Layers: one canvas, no footage. Font: Avenir Next, which comes with macOS; the film has its
+  own typeface, with more even letter widths. 1920x1080, no motion blur: render with
+  --shutter 0.
+  The clip only gives the length. The page makes the sound itself, from the same times as the
+  picture (`stage.score`):
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=30 -frames:v 1000 silent.mp4
+  After OpenAI's brand film by Studio Dumbar/DEPT: its dot, its cuts and its ticks. The
+  words, the guesses, the sunflower and the many jobs are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #fff; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="page" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

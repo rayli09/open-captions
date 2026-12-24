@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story | Told by: series, acting | Look: paper, real | Needs: video
+  What is said is typed onto strips of white paper, laid over photographs that cut hard under them. The thing that is
+  introduced flickers through a dozen printed pages, always in the same place. Then the pictures pile up and shrink away,
+  and one big line stays on a white page: its beginning is ink, and what follows it is a strip, swapped again and again.
+  Suits a launch, a list of what something can do, or a case made from many voices.
+  Why it works: something always holds still. The strips stay while the pictures
+  change; the word keeps its place while the type around it changes; "You can" stays while the strips change.
+  Change first: `quotes` (words by number, and where they lie), `SHOTS` (what is under them: a crop of the clip, or one of
+  `PICTURES`), then `claims`, `NAMED` and `LAST` (which word on which printed page), `around` and its cards. A photo of your
+  own does as well as a picture made here: give `PICTURES` an entry whose `draw` draws it and whose code is `c = pow(textureLod(drawn, at, 0.).rgb, vec3(2.2));`.
+  Craft: a strip is as wide as what has been said, so the paper itself keeps time. The paper is white on white: creases, a
+  shade where it bends, a hair of shadow, no more. A printed page has a stock, a back that shows through, ink that creeps
+  into the fibres. The pictures are of things: a lens, a microphone, film on a light table; each is lit, dirty, and sharp at
+  one depth only. The people in the clip are only cropped, no strip lies on a face. One last pass (`look`) puts the same light, softness and
+  grain on paper, words and pictures. Two pictures are joined by a camera thrown sideways, with light leaking in.
+  Belongs to this clip and must be moved by hand for another: `claims`, `on(38)`, word 17 in `picture`, the times in `moments`.
+  Learned from the original: strips over hard cuts, one word through many printed pages, a claim that is swapped on white.
+  Our own: the words, the pages, the things, and that a strip grows as it is said. No sound but the clip's. Layer: plate. Fonts: Charter, Helvetica Neue and the faces in `pages`, all of which come with macOS.
+  1920x1080, shutter 180, samples 8.
+  After "Introducing Claude Opus 4.6", a film by Anthropic.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #fff; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>

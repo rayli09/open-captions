@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series, acting | Look: real, type | Needs: nothing
+  A launch film for Mizzle, a weather app that does not exist and says one word a day; its name and what it does stand on the first frame. One window over a harbour, one fixed camera, five
+  days. November: "Umbrella." is wiped into the steam while it rains outside. January: "Scarf." grows on the glass in frost. March: "Soup."
+  gathers in drops on the pane, over a bowl of it, in fog. July: the sun throws "Hat." through the wet glass onto the blind. September: the
+  window is open, light and leaves come in, and only the phone says "Out." Each time the thing the word names lies on the sill, and then it is gone. A year after the
+  first day it rains again, the umbrella is still on the sill, the old word still shows in the steam, and under it comes "Told you."
+  Suits anything that answers with little: a forecast, a reminder, a status page, a horoscope; and any word that shall be made by a place.
+  Why it works: the pane is the screen. The viewer has learned the app after one word, so the film may stop explaining and play; yellow is
+  kept for the thing the word names, so one looks for it, and that is why one sees at the end that it was left behind.
+  Change first: `DAYS` (the date, the word, its place, the thing, when it is taken) and `LIGHT`, the weather of each day; `how` in the pane's shader is
+  the material: 0 steam, 1 frost, 2 drops, 3 sunlight, which is the day's place in `DAYS` (the last day is steam again). A new word needs its letters in `HAND`, and it fits itself between `x` and `to`.
+  A new thing is one more shape in `SILL`. The times are together below.
+
+  Craft: a word is strokes with a width and a clock (`write`). `field` turns them once into a picture of numbers: how far to the stroke's edge, when
+  the finger is there, how far across and along. All four materials read the same picture, and so does everything that must keep to the letters.
+  Steam (`PANE`): the street stands ready twice, a little and very much out of focus (`LENS`); steam shows the second and the light of the room, and the
+  finger, the runs and time decide where. The ghost of the old word is where a finger's grease lets less water settle.
+  Water: `rain`, `drips` and `beads` write down the life of each drop before anything is drawn, so any moment can be asked for alone; `water` lists the
+  drops of a moment and `DROPS` adds them up as soft spots that flow together. `lens` reads how far one is from the middle of a drop out of the sum
+  itself, and shows the street upside down in it.
+  Frost: needles that branch at sixty degrees (`frost`), drawn into one picture of how thick and one of when, so growing is only a comparison.
+  Sun: on the cloth the strokes are bright along their edges and in a moving net, and dark beside them, because the light there has gone into the lines.
+  The street is a picture of the houses at 40 dots to the metre (`row`), and OUTSIDE puts it, the water, the quay, lamp, tree and boats at their true
+  distances, 17 to 62 m away, seen from 7 m up; it is always out of focus, which forgives it much. The sill and what lies on it are marched through
+  in centimetres by the same eye (`SILL`), and what shines there mirrors the pane.
+  The open window is seen as from a dim room: the eye stays with the phone, the harbour is a stop and more too bright and far out of focus, and what
+  glitters there is a disc as wide as the blur (`glints`, `DISCS`), so nobody sees that the houses are flat. The sun falls in past the phone
+  (`beam` in `SILL`), the glow runs over the frame (`spill`), the blind and its cord swing, and `blown` brings the leaves.
+  Sound (`stage.score`): one note for one word; the last day has two, falling. The ticks of the frost and the squeak of the finger come from the times above.
+  What `check` says: the words on the glass have 2.3 to 3.3 to 1 (the drops 7.7), because they are water on water and frost on dawn, and less while
+  they come and go; they are some 250 px tall, and the phone says each one again in white at 7 to 8. The name and its lines have 4 to 8. "Out." is on the phone alone, on purpose.
+  Font: Gill Sans, which comes with macOS; the words on the glass are drawn here. 1080x1920, 25 s at 30 a second. Needs no footage.
+    oc stage shot --size 1080x1920 --length 25
+  Invented: the app, the harbour, the weather. The dates have their right weekdays, 2025 and 2026.
+  After the launch film of Tangent by Chisel: tall, and to be read at arm's length. Window, words and weather are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #111; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1080" height="1920"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

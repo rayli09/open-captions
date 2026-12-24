@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, explainer | Told by: journey, reveal | Look: screen, solid | Needs: nothing
+  A launch film for a design system that shows one ordinary button and nothing else. As large as a car it
+  is taken apart into its eleven layers, each with its true value beside it, down to the hit area nobody
+  sees. Then it goes back together and is a button of 160 by 48 on a white page. Somebody clicks,
+  and misses it by five pixels, and it works: that is what the eleventh layer is for.
+  Suits a launch where the care is the product: a design system, a library, an instrument, anything whose
+  best parts are not noticed. No voice, no footage.
+  Why it works: the largest picture belongs to the smallest thing. The values are not decoration, they come from the
+  table the button is drawn from, so film and claim cannot disagree. The label says Continue, and the film
+  waits until it is pressed. The one invisible layer, first to be lifted off, decides the story later.
+  Change first: `LAYERS` (the button, its values and its pressed state in one table), then `LABEL`, `SAYS`,
+  the times under "When", and `camera`. The layers are known by number in `shape` and `ray`, and each has its note: change values
+  freely, but a new layer, or another width of an edge or the ring, has to be drawn in `shape` too. Another part needs only its size, corner and label: see `BOX`, the checkbox.
+  Craft: every ray goes down through the layers, from the hit area to the page, and is added up twice (`ray`): once with the
+  plain colours, as a browser paints, and once as things under a lamp. `studio` goes from the second to the first
+  while the camera backs off to one pixel for one pixel. Beside a real <button> with the same values
+  (border, two inset and two outer shadows, gradient) that frame differs by at most 1 of 255, except
+  in the smoothed pixels of the corners (up to 24) and at the edges of the letters (up to 106), which Chrome on
+  a Mac thickens in a way of its own (`FAT` comes near it).
+  `shape` holds every outline as a distance, `above` is what lies between a point and the lamp, for shadow, bounce and
+  mirror alike; a shadow throws no shadow. Lifted off, faint layers are shown stronger than they are (`HELD`), or
+  a line of 12 % could not be seen; they settle on the way home. The depth of the slab is the studio's own.
+  At the end the camera stands straight above but far to one side (`aside`), so the page stays flat
+  while the checkbox comes apart across it.
+  The label is raised half a pixel because small letters without tails look low when they are centred by number.
+  Sound, made by the page (`stage.score`): each layer has a note, the lowest the lowest; apart they are a scale,
+  together a chord, and the click is that chord in a tenth of a second, then the same drawn out.
+  `oc check` finds low contrast only while a label is still fading in.
+  Fonts: Optima, which comes with macOS, and Inter (OFL) on the button. 1920x1080, 23.8 s at 30 fps, shutter 180,
+  samples 12. Needs no footage:
+    oc stage shot --size 1920x1080 --length 23.8
+  After the film for Claude Design by Anthropic (2026), where a button stands alone in the middle of an empty page and
+  controls are filmed as close as things. The lamp, the layers, the miss, words and sound are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #fff; }
+  canvas, svg { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  p { position: absolute; margin: 0; white-space: pre; color: #191715; font: 400 72px/84px Optima; letter-spacing: -.01em; }
+  .row { font: 400 35px/40px Optima; letter-spacing: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<svg id="lines" viewBox="0 0 1920 1080" fill="none" stroke="#191715"></svg>
+<div id="words"></div>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

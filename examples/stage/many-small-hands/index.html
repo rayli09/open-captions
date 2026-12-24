@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: acting, change | Look: paper, real | Needs: nothing
+  A launch film for Umpteen, small agents that finish a report. The product does not exist. An ant stands on the word "ants" of a printed page and
+  reads on to the question mark: "Umpteen small agents that finish your report." The report is half done, and one sum in it is wrong. They come,
+  carry it off letter by letter, walk it round in rings until it is in order, and walk it back in as words, with what was missing. A last one
+  is late with the full stop. When all have gone, one comes back and changes a single word, "Stolen by ants 26", in its own favour.
+  Suits anything that is many small helpers and one result: agents, a data clean-up, a print shop, a removal firm.
+  Why it works: the work is the picture. Nobody has to be told that a crowd took this apart and put it back, and the sums can be checked: 58 + 41 + 72 + 43 is
+  214, and 240 less 214 is 26 (at the start it says 117). The joke needs no face and no speech bubble, only a pause and the wrong word.
+  Change first: the calls of `set` and `BARS`, which are the report; `SAYS`; the times NEAR to EDIT, and with them the plain seconds in `land`, `leave`, `comeAndGo` and `STOP`, which do not follow by themselves. `TOTAL` stops the page if the sums do not hold. Then `teams` and
+  `land`: who walks on which ring, and when each word stands. For another animal: `head`, `middle`, `gaster`, `LEGS`.
+
+  Craft: all ways are known before the first frame. `Way` is a table, 60 rows a second, of where an ant is, where it looks and how far it has
+  walked; `settle` makes all of a scene at once and lets them give way to each other. The legs follow from the table (`draw`): a foot stands where the body will
+  be, or was, in the middle of its step (`was`), so it cannot slide, and three stand while three swing. `held` lays a letter over the head of its ant.
+  The mill: every ant walks equally fast, so each ring turns at its own speed, and slowly (`TURN`): a spot that darkens with each ant that passes
+  must not do so more than three times a second. Each letter tries up to ninety moments to leave and takes the one whose way in is as long as its
+  time (`leave`). A word gathers outside the page and comes in as it will be printed, so all of it lands at once.
+  Letters are kept as distances from their edge (`cut`), so that each gets its rim of paper and stays sharp near by; they are five thin leaves (`flake`).
+  An ant is three nets from three distances (`skin`) and for the rest sticks (`stick`: legs, feelers, jaws, hairs), drawn as many times as there are ants in one call each (`rowsOf`).
+  Nothing is blurred or shaded by trick: a frame is 64 to 96 plain pictures laid over each other (`take`), each from another point of the lens, of the sun and of the sky, at one of
+  eight moments of the shutter. The shadow map also says how deep a point lies in the horn, so joints and rims glow (`behind`, `thin`).
+  Sound (`stage.score`): a tick each time three feet fall, read from the same tables, higher on paper than on the desk, and pulled a little towards the beat; a gut
+  string plucks a tune, in the mill as a canon. Its third is flat where one looks at the word "Stolen", and right when "Tested" is laid down. It stops one note short, and the full stop is that note.
+  Font: Palatino, which comes with macOS. 1920x1080, 28 s at 30 a second. Needs no footage; the page makes the sound.
+    oc stage shot --size 1920x1080 --length 28
+  True, from general knowledge and not looked up: three parts, six legs in two sets of three, bent feelers that never rest; ants gather at a find, follow each other,
+  carry over the head or drag backwards, and can walk in a ring, which is called a mill. Invented: the product, its price, the picnic, the ants' taste in words.
+  `oc check`: finds words too faint only in the first frames of a fade; the white on green has 4.3, which is for large type.
+  After Gumloop's film by Flowjam: helpers with a character that are never in the way. Animal, page, choreography, light and joke are this page's own.
+-->
+
+<style>
+  body { margin: 0; overflow: hidden; background: #0c7a3c; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions | Told by: counting | Look: real | Needs: nothing
+  A talk about waiting is printed round a candle, from the top down: the names of its parts, their times, every line. The candle is lit and
+  burns as fast as the talk goes. Each line melts a moment after it has been said. An iron nail sits at the head of every part, and when
+  the flame gets there the nail drops into the dish: that is the chapter mark. When the candle is gone, it is morning.
+  Suits a talk or a podcast with chapters: the candle is the table of contents and the time line in one, and what is left can be seen.
+  It needs parts of a few short lines; a line takes about 20 letters. For a long talk, print the names alone and burn one part a minute.
+  Change first: `TITLE` and `PARTS` (`at` is when the nail drops; leave .5 s before the part's first word), then `LIT`, `OUT`, `DOTS`.
+  The printed times count from the first nail; correct them when the parts move.
+  Craft: `level` is one curve, "how high is the candle now", and light, wax, nails, camera and words all ask it. The wax glows
+  because each point is lit by how far it is from the flame, red light reaching farthest (`waxLight`). A flame has no surface, so
+  `fire` adds up light along the way through it. The dish is a mirror that is asked once more what it sees.
+  To make it from nothing: print the talk on a roll, wind it round a cylinder, write down when each line is over, and let the cylinder's
+  height go through those moments. The rest is one light that comes down.
+  Layers: the page alone, no footage. Font: Baskerville. 1920x1080, 30 a second. The talk is invented; the voice is the
+  Mac's own, and a person is better:  say -v Tessa -r 150 -o l1.aiff "The first thing we ever waited for was the morning."
+  After Georges de La Tour's "The Magdalen with the Smoking Flame" (about 1640, Los Angeles County Museum of Art): one flame lights the
+  room, and time is what it lights. The candle clock with nails is an old device, described in many places and drawn here from the idea.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

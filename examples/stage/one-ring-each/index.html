@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: counting, change | Look: real | Needs: nothing
+  A launch film for Enough, a shop that does not exist: records are pressed there only when enough people want them. The
+  record in the sleeve is blank and smooth, "Not pressed yet." Somebody orders one, and the order is a single ring round the
+  middle of the disc. Then the others order, a ring each, and at 300 the disc is full: it has a label, it turns for the
+  first time, a needle comes down, and only now there is music. There are 300 of it, they leave in as many directions, and
+  the one that stays is the full stop after "Pressed". From close up its rings have names.
+  Suits anything that comes about only when enough people join in: a shared order, a petition, a course, a night bus. Let each of
+  them be a visible part of the thing itself, and the counter is a picture.
+  Why it works: every buyer is a groove, which is said nowhere and seen by everybody. One disc is carried through every change
+  and never leaves the picture for long, so nothing has to be explained, and the sound keeps the same promise: clicks until 300.
+  Change first: `COLOURS` (the four stages of the vinyl), the print in `sleeve` and its `ROAD`, the names in `NAMES`, the rows in
+  `till`; the times stand together at `LAID`. The first beat is `ONE`, and `BEAT` is a third of a turn.
+
+  What is exact: 300 rings are 300, in six songs of fifty with three empty pitches between them, the number on the label is
+  the number of rings that have landed (`LANDS`, `counted`), and the wall is 25 by 12. 24 and 3 are 27. The disc turns at 33 1/3, so
+  one turn takes 1.8 s and is three beats at 100 a minute, and the tick in the crackle comes round once a bar. What is chosen: a
+  real groove is one spiral, not rings, and has two or three times as many turns; names that size would be read with a glass.
+
+  Craft: a record is a ray against a leaning plane (`vinyl`), one shader from full frame to a thumbnail. In it: colour folded into
+  itself at two depths (`folded`), the smooth skin with a studio in it, and grooves whose light is stretched across them,
+  so the bright bow-tie stands still while the disc turns under it. A groove finer than a pixel turns into its own average, so
+  nothing shimmers. The rings in the air are strips bent round in the vertex shader; all are there from the start, as a record of light
+  that sinks into the real one, and each is brightest where it is alone (`hoop`, `crowd`). From close up a groove is a V with
+  one wall in the light, and each point is looked at from 36 places on an open lens, so what is out of focus is really so (`near`).
+  The sleeve is one road that goes once round and into the window; words drive on it, each letter on its own (`walked`,
+  `painted`). Moves land soft, most of the way in the first third (`land`), and the next begins before the last has ended. The
+  changes have no cut: the slip comes out of the sleeve (`till`), the label is the button and opens over the frame (`answer`), the
+  playing record draws back into its row and its copies grow out of it (`wall`), and one of them comes up to the eye (`wax`).
+  Light and dark must not change places too often, so what moves fast is quiet: the folds of the vinyl are calmed (`calm`), the
+  dashes and letters on the road light up as they slow, the sticker is stuck on late, the floor of the wall is as light as the
+  records are. So there are three flashes in a second at most. Render it with the shutter, as below: the fast moves are made for
+  smear. The low contrasts `oc check` lists are letters that are still landing or leaving.
+  Fonts: Futura and Avenir Next, which come with macOS. 1920x1080, 18.4 s at 60 a second. Needs no footage; the page makes the sound.
+    oc stage shot --size 1920x1080 --length 18.4
+    oc render shot one-ring-each.mp4 --shutter 180 --samples 8
+  After a film of 2026 that sells tickets by atlastwts: starting at full speed, one object carried through every change, the answer
+  of a button as the wipe, a mark that turns out to be one of hundreds, a count that is a picture. The record, the shop, the words,
+  the colours, the layouts, the sound and every drawing are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #e6eff1; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

@@ -1,0 +1,77 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: explainer | Told by: journey | Look: drawn | Needs: nothing
+  A machine cut open: what happens between Enter and the first word of an AI's answer. One drawing, to one
+  scale, from a sheet sixty metres wide down to a thread of glass and the floors of a memory chip. The camera
+  only slides and zooms, so nothing is ever cut to: desk, key, cable, glass, hall, cupboard, drawer, chip
+  and all the way back are places on the same sheet. For any machine, house or journey that is easiest to
+  understand from the inside.
+
+  The rules of the drawing, which do the telling: what was sawn through is yellow with slanting lines,
+  outsides are pale blue, insides are warm, and the question is one red thread with its words hanging
+  from the end. Each thing arrives closed and is sawn open in front of us. The line under the picture is a ruler
+  for whatever is above it. Colour is there only where the camera rests. The torn gap is the draughtsman's sign for a long piece left out.
+
+  To draw another machine keep "The drawing kit" and "On paper" and replace what stands under "The
+  machine". `box`, `rod` (round), `tube` (bent), `slab` and `pane` (flat, facing us), `letter` and `person` take metres; x runs
+  along the front, y towards us, z up. Draw from far to near, as with paint: back, left, floor, contents,
+  roof, right, then what still closes the front, for which `shut` gives the length that is left. `cut: "fr"`
+  names the sawn sides. Small parts leave themselves out until they are large enough to see. `STOPS` is the
+  camera's way, each with how many metres it shows; `WAY` the thread; `LABELS` hang on points of the machine.
+
+  What is true, and from where:
+  - Under a flat key a rubber dome folds and presses two sheets with printed wires together, through the holes of a
+    third; a scissor keeps the key level (Lenovo's glossary, Deskthority's wiki).
+  - On the way the question is encrypted, against listening, changing and forging (TLS, RFC 8446).
+  - Glass fibre: 125 micrometres thick, and light at 1310 nm keeps to about 9 in the middle (Prysmian's G.652.D data sheet). Light in glass
+    does about 200,000 km a second (CommScope: 5 microseconds a kilometre).
+  - A front door picks a machine by queue and by what it still remembers (llm-d and vLLM documentation).
+  - The cupboard is one that is sold, NVIDIA's GB200 NVL72: 18 drawers with 4 GPUs and 2 processors each, 72 GPUs, 9
+    drawers that join them, about 120 kW, water to the chips (NVIDIA's DGX GB200 user guide and developer blog;
+    0.600 x 1.068 x 2.236 m from Supermicro's data sheet). The GPU: two dies, 208 billion transistors
+    (NVIDIA on Blackwell). Which cupboard answers you, no maker says; many others are in use.
+  - Words become pieces and numbers on an ordinary processor (vLLM's architecture page). 8595 374 279 13180 6437 30 are
+    Llama 3.1's for " Why is the sky blue?", as printed in an answer on comet.com ("Building a Low-Cost Local LLM
+    Server"); 8595 is "Why" after a space. Other models cut and count otherwise.
+  - The whole question goes through at once and gives the first new piece; notes on it stay in memory (Kwon et
+    al., "Efficient Memory Management for Large Language Model Serving with PagedAttention", arXiv 2309.06180).
+  - 126 layers: Llama 3.1 405B (arXiv 2407.21783).
+  - 0.45 seconds: the limit for the first piece in MLPerf Inference v5.0, Llama 2 70B Interactive. It is a test's limit and covers
+    the machine, not the road.
+  - Memory is dies on top of each other with wires straight through, about 0.7 mm high (SK hynix and Samsung on HBM3E).
+  What is only a drawing: house, hall, what stands where in the drawer and in the chip, and the thread's
+  way between the parts are ours, to be typical and not a plan of a real one. The memory has eight stacks of eight floors, where
+  makers build several heights. There is one hall and one cable; a real road has many joints. The
+  sealed words are nonsense signs, the answer is sealed on its way home too though it stays readable here, and "Because" and what follows is an answer we wrote.
+
+  How it works: a parallel view, so a point has one place on the sheet at any distance, and doubles are exact enough
+  from 70 metres to a millimetre. Shapes are drawn flat into one canvas, and a shader makes them wash and ink.
+  Its grain and the shake of the hand belong to the sheet and still keep their size, because two
+  sizes of them fade into each other as one comes nearer; the slanting lines do the same.
+  While the camera flies the washes go and only pale lines stay (`bare`), which also keeps a fast flight
+  over dark and light things from flickering. `fly` is the path of van Wijk and Nuij, "Smooth and efficient zooming and panning" (2003).
+
+  Sound: a harp played by the zoom, one string up each time the view is 1.6 times nearer, so going in
+  climbs and the way home runs down; a saw at each cut; six notes together for six pieces read together.
+  Layers: the page alone, no footage. Font: Superclarendon, which comes with macOS.
+  1920x1080 at 60 a second, no motion blur. The clip gives only the length:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -frames:v 4800 silent.mp4
+  After Stephen Biesty's London Underground station in "Incredible Cross-Sections" (1992, with Richard
+  Platt): fine ink on white, the parallel view a little from above, cool outside, warm inside, and small
+  people for the scale. He draws by hand, with hundreds of people and no labels like ours; the machine,
+  the thread, the ruler and the journey are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #f4f5f2; }
+  canvas { position: absolute; inset: 0; }
+  p { position: absolute; left: 60px; top: 976px; margin: 0; white-space: pre; font: 700 46px/60px Superclarendon; color: #1f2a36; visibility: hidden; }
+  div.tag { position: absolute; left: 0; top: 0; white-space: pre; visibility: hidden; font: 700 25px/29px Superclarendon; color: #1f2a36; background: #f4f5f2; padding: 3px 10px 5px; }
+  div.tag small { display: block; font: 400 21px/26px Superclarendon; }
+  div.bit { position: absolute; left: 0; top: 0; white-space: pre; visibility: hidden; font: 700 27px/40px Superclarendon; color: #fff; background: #d92b1c; padding: 0 12px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<canvas id="marks" width="1920" height="1080"></canvas>
+<div id="words"></div>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

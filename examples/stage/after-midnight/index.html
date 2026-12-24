@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story | Told by: voice | Look: light | Needs: cutout
+  After midnight: two people who cannot finish a video, filmed as one night of neon. Learnt from Wong Kar-wai's "Fallen
+  Angels" (1995, photographed by Christopher Doyle), in the trailer for its restoration by Block 2 Distribution: every
+  picture held for three frames and exposed for all of them, so that what moves smears and what stands stays sharp; green
+  tubes against orange lamps; a flat card of one hard colour with letters too big for it; a small white subtitle
+  underneath. The footage, lights, cards, words and music here are not from the film.
+
+  Why it works: time is what is wrong with this night, so time is what the picture shows. The voice runs on as it was said,
+  while the pictures come seven and a half times a second. When the video is done the window turns to morning.
+  Change first: `SHOTS`. One line is one shot: where it starts, how fast it runs, its crop and tilt, and its light.
+  Craft. The smear is real: six pictures of the footage that follow each other, added up as light, the first counting
+  most, as with a flash. The whip of the camera at a cut is added inside the same exposure. The street
+  behind the window is drawn, and lit by the same clock; the people are cut out picture by picture, so that they smear in front
+  of it. Light falls on the whole picture, from the left, from the right and passing by; nobody's face or body is changed. Bright
+  parts bleed red, as film without its backing does. Grain of the negative is held with its picture, grain of the print is new in every frame.
+  Never let an exposure reach over a cut: another shot looks through for one picture. `end` stops it.
+  A face that turns fast gets a shorter exposure, `open`, or it grows a second pair of eyes.
+  The cards say in Chinese what is said in English: the third day; it kills me; posted.
+  Sound: the voice, and four chords, a drum and dust that the page plays itself, one beat to four pictures.
+  Layers: "plate" and "subject". Fonts: Songti SC and Helvetica Neue, which come with macOS. 1920x1080, 30 frames a second. The
+  smear is the page's own: render with --shutter 0. The clip is a silent copy and a loud one of one film, cut anew:
+    ffmpeg -i motion-gva.mp4 -c:v copy -af volume=0 mute.mp4 && oc words motion-gva.mp4 motion-gva.words.json
+    oc cut cut.json night.mp4 && oc stage night.mp4 shot --words night.words.json && oc matte shot
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; left: 0; top: 138px; width: 1920px; height: 804px; }
+</style>
+<canvas id="film" width="1920" height="804"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

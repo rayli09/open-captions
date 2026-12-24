@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: series, sides | Look: real, type | Needs: nothing
+  Question and answer: the one who asks fills the wall, and the one who answers needs only their own
+  shadow. A child on a swing asks why, and each word is a bill slapped on the bricks as it is said. The
+  answers are small and quiet, and stand in the shadow of the grown-up, as if the low sun came through it.
+  They are also true while they are given: "because the Earth has turned", and the shadows climb. Then
+  that shadow takes the whole wall, nobody has an answer, and somebody gives in.
+  Suits an interview, a page of common questions, a talk with a child, or a stubborn customer, whenever one side
+  is loud and many and the other is calm.
+  Why it works: size says who asks, light says who answers, and nobody has to be named or shown. Old
+  questions stay on the wall, bleached, so one sees how long this has been going on.
+  Change first: `ASKED` (one line is one sheet: word, place, size, tilt, paper, ink) and `SAID`, then `view`, what the camera shows
+  for each question. The words must be in the clip, as `stage.cue` finds their times. Then `SUNSET`,
+  `LAMP` and `SWING`. For other people, draw others in `child` and `grown`: only their outline counts.
+  Craft: `print` makes a bill like a jobbing printer: coloured stock, stray letters from earlier runs in bright
+  ink, then the word in the wood type whose width fits (`TYPE`), with dry spots knocked out of the ink. `wall` keeps all
+  bills twice, as colour and as slopes, so that the low sun finds the bricks under the paper. Shadows are drawn
+  as flat red shapes and softened by as much as they stand off the wall. A sheet is in the air for
+  five frames and lands on its word.
+  To make it from nothing: a wall, one low light from the side, a shape in its way. Write the loud part on
+  the wall and the quiet part in the shade, and let the light go down.
+  Layers: the page alone, no footage. Fonts, all of macOS: Superclarendon, Rockwell, Impact, Gill Sans, Futura, Bodoni 72,
+  Phosphate, Arial Black; Iowan Old Style for the answers. 1920x1080, 30 a second, no motion blur.
+  The voices are the Mac's own, the child's one raised by a quarter, and any two people are better:
+    say -v Samantha -r 165 -o q.aiff "Why do we have to go home?"; ffmpeg -i q.aiff -af "asetrate=22050*1.27,aresample=48000,atempo=0.84" q1.wav
+    say -v Daniel -r 140 -o a1.aiff "Because it's late."
+  After the posters of Amos Paul Kennedy Jr. (his show at the Lawrence Arts Center in 2017, going up in seventeen
+  seconds, and the book "Citizen Printer"): bright stock, letters printed over letters, sheet beside sheet until the wall is gone.
+  The bills here are smaller sheets of one word each; the wall, the light, the two shadows and the talk are this page's own.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

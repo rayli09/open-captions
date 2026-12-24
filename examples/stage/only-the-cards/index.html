@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Only the cards</title>
+<!--
+  For: story | Told by: sides, reveal | Look: drawn, type | Needs: nothing
+  One silent film, shown twice. The first time the title cards say it is a romance. The second
+  time somebody has pasted a few words over, and the very same pictures are a robbery. One card
+  needs no change at all: “It was my mother’s.”
+  Suits anything about words and pictures: captions, editing, news, a talk about framing; also
+  two readings of one set of facts. No voice, the cards are the text.
+  Why it works: every picture is made to be read two ways. He lifts his hat, and she lifts her
+  arms; a necklace hangs between two hands, and nobody can say who gives it; she counts, and only
+  the card knows what. The strips are visible, so one sees how little it takes.
+  Change first: `CARDS`, each with the words to be pasted over; then `FIRST` and `AGAIN`, how long
+  a card and its picture stand. A new picture is an entry in `SCENES`, with what is far (`back`)
+  and what is cut from black paper (`front`); test it by reading both cards to somebody.
+  Craft: puppets of paper with pins in their joints (`limb`, `him`, `her`, `law`, `dog`), posed by
+  angles, moving on every second frame. Light comes through whatever is cut out, a button, lace, a
+  belt (`cut`). Far things are tissue: grey sheets that blur. The film is tinted in one dye per
+  picture, as prints were: blue is night, yellow is lamplight, red is danger or love.
+  Sound, made by the page (`stage.score`): a cinema organ plays one waltz of 22 bars twice, in
+  major with a tremble and in minor with reeds. The pictures of both showings are the same.
+  Layers: one canvas. Cochin comes with macOS. 1920x1080 at 24 frames a second, --shutter 0. The
+  clip only gives the length:
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -f lavfi -i anullsrc -t 81.5 silent.mp4
+  After Lotte Reiniger, The Adventures of Prince Achmed (1926): black scissors work before tissue
+  paper, one strong tint to a scene. Film, story, puppets and tune are this page's own. Cards
+  really were rewritten in those years, for censors and for other countries.
+-->
+<style>
+  body { margin: 0; background: #000; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+</style>
+<canvas id="view" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

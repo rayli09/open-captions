@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: title, trailer | Told by: series | Look: real, drawn | Needs: nothing
+  Opening titles for a film that does not exist, about how a language model learns: somebody
+  cuts one word out of a printed page and guesses it, again and again. The title waits for the
+  same word: THE NEXT is scratched into the film, "Word" is the scrap of paper itself.
+  Suits an opening, a trailer, a chapter card: a subject that is dry to explain and can be
+  acted out with things on a table. No voice, no footage.
+  Why it works: every credit is true of the subject and is being done in the shot. One lamp,
+  low; a very thin plane of focus; more black than picture. The type is small, off centre and
+  in two hands, jobs in slipped capitals and names scratched. It stands nearly still, and is
+  violent for two frames.
+  Change first: `CREDITS` and `SHOTS`, then `TEXT` and the word that is cut out of it (`HOLE`),
+  then `GUESSES`. `shots` is the camera, the lamp and the tool of each shot.
+  Craft: `shoot` is a small ray tracer. Paper is a height above the table, with holes where the
+  drawing has none; the tools are shapes measured by distance. Each of 22 rays per point
+  starts elsewhere on the lens and looks at another point of the lamp, so blur, soft shadows and
+  a grain come free. `HAND` is an alphabet of a few strokes per letter, drawn over three
+  times and never the same; the pencil follows the same strokes. `develop` is the film: tone
+  first, then words, then dust and grain. Around the words the picture is printed darker.
+  Flashes: the leaders are dark, the burns are small, and nothing large turns bright more than
+  three times in any second. The pencil is steered by its tip, or its dark body would count
+  as one more flash. Keep it so, and measure the rendered file.
+  The page on the table is John 1 in the King James version, whose first line ends in the word.
+  Fonts: Baskerville, Helvetica Neue (come with macOS). 1920x1080, 24 fps, shutter 180, samples 4.
+  The clip only gives the length. The page makes the sound itself (`stage.score`):
+    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -t 29.5 silent.mp4
+  After the titles of "Se7en" by Kyle Cooper (1995): the close-ups of a maker's table, the two
+  hands of type, the burnt frame, the slip of the film. Its hands and its photographs are not
+  here, nor anything of its story.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #000; }
+  #film { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

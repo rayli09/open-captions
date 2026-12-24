@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, title | Told by: change, reveal | Look: paper, type | Needs: nothing
+  A long talk is printed on one big sheet, between letters that have been pulled as long as the talk. Then the sheet is
+  folded, everything that did not need saying goes into the fold, the letters shut, and what is left is the one sentence of the evening,
+  as a poster: WHEN YOU HAVE SAID IT, STOP. Somebody tapes it to the wall. "And another th".
+  Suits a talk, an interview or a podcast that has one line worth keeping: the fold is the edit, done where everybody can see it.
+  It needs the long version to be there and to be readable, so that something is felt to go.
+  Change first: `POSTER` (the sentence, a row for each line; every row must cross x = 100 in a letter that is level there, such as H, E,
+  O, T, A, U, D, or a stem), `SPOKEN` and `TALK` (the small type; its size finds itself), then `READ`, `FOLD`, `HANG`, `TAPE`, `LAST`.
+  Craft: the letters are built from stems and bars (`letter`), so `pull` can move their right halves away and only the bars grow.
+  Small type is laid over them, dark on light and light on dark (`abs(ink - t)`). `where` is a map of which word stands at which
+  millimetre: the shader leaves out words that are not said yet, and no picture has to be drawn again. The sheet is four boards
+  and a wall, met by hand-written rays, with the light of one window carried on three times from paper to paper: that is
+  why the fold glows yellow before it shuts.
+  The wall is painted once, before the first picture (`wallOf`): what was hung there before has left a patch of darker blue, and its tape
+  took the paint along. The light of the window then finds every trowel mark.
+  To make it from nothing: find the sentence, fold a real sheet of paper, write across the fold, open it, and fill the gap.
+  Layers: the page alone, no footage. Font: Avenir Next for the small type; the large letters need none.
+  1920x1080, 30 a second, no motion blur. The talk is invented; the voice is the Mac's own, and a person is better:
+    say -v Samantha -r 172 -o t1.aiff "If you remember one thing from tonight, and I know I said that about the last thing, it is this."
+  After Al Jaffee's Fold-Ins on the last inside page of "Mad" (from 1964): a picture and its caption fold into another picture that
+  was there all along. Here nothing new appears; there is only less.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #2b3a47; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
