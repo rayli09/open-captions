@@ -176,7 +176,7 @@
   // ---- Light. The board goes through six small programs: smear, two blurs, height, lamp, lens. ----
   const gl = document.getElementById("film").getContext("webgl2", { antialias: false, preserveDrawingBuffer: true }); if (!gl.getExtension("EXT_color_buffer_float")) throw new Error("no float pictures"); gl.getExtension("OES_texture_float_linear");
   const COMMON = `#version 300 es
-  precision highp float; precision highp int; in vec2 at; out vec4 o; uniform vec2 size, cam, middle; uniform float zoom, time, seed; uniform vec4 fly;
+  precision highp float; precision highp int; in vec2 at; out vec4 o; uniform vec2 size, cam, middle; uniform float zoom, seed; uniform vec4 fly;
   float hash(ivec2 p, int k) { uvec3 v = uvec3(p, k) * uvec3(1597334673u, 3812015801u, 2798796415u); uint h = v.x ^ v.y ^ v.z; h = (h ^ (h >> 15)) * 2246822519u; h = (h ^ (h >> 13)) * 3266489917u; return float((h ^ (h >> 16)) >> 8) / 16777216.; }
   float noise(vec2 p, int k) { vec2 i = floor(p), f = p - i; ivec2 n = ivec2(i); f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(hash(n, k), hash(n + ivec2(1, 0), k), f.x), mix(hash(n + ivec2(0, 1), k), hash(n + 1, k), f.x), f.y) * 2. - 1.; }
   vec2 screen() { return (at - .5) * size; }                       // pixels from the middle
@@ -243,7 +243,7 @@
 
   // ---- Sound: the ring of the loupe clicks once for every doubling, so a dive runs up a scale and the way home runs down it. ----
   stage.score((audio) => {
-    const RATE = audio.sampleRate, all = audio.createDynamicsCompressor(), full = audio.createGain(); all.threshold.value = -20; all.ratio.value = 4; all.attack.value = .002; full.gain.value = 1.5; all.connect(full).connect(audio.destination);
+    const RATE = audio.sampleRate, all = audio.createDynamicsCompressor(), full = audio.createGain(); all.threshold.value = -20; all.ratio.value = 4; all.attack.value = .002; full.gain.setValueAtTime(1.5, 0); full.gain.setValueAtTime(1.5, stage.duration - .5); full.gain.linearRampToValueAtTime(0, stage.duration); all.connect(full).connect(audio.destination);
     let last = 11; const rnd = () => (last = last * 16807 % 2147483647) / 2147483647, buffer = (n, ch, f) => { const b = audio.createBuffer(ch, RATE * n, RATE); for (let c = 0; c < ch; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = f(i / RATE); } return b; };
     const hiss = buffer(3, 1, () => rnd() * 2 - 1), room = audio.createConvolver(), wet = audio.createGain(); room.buffer = buffer(1.8, 2, (t) => (rnd() * 2 - 1) * Math.exp(-t * 3.6) * Math.min(1, t / .008)); wet.gain.value = .13; room.connect(wet).connect(all);
     const out = (pan, send) => { const p = audio.createStereoPanner(), s = audio.createGain(); p.pan.value = pan; s.gain.value = send; p.connect(all); p.connect(s).connect(room); return p; };
@@ -270,7 +270,7 @@
   stage.draw((t) => {
     const e = 1 / 240, a = camera(t - e), b = camera(t + e); cam = camera(t); print(t); upload(BOARD, g.canvas);
     const rate = Math.log(b[2] / a[2]) / (2 * e), open = 1 / 36, fly = [rate * open, -(b[0] - a[0]) / (2 * e) * cam[2] * open, -(b[1] - a[1]) / (2 * e) * cam[2] * open, 0];
-    shared = { size: [W, H], cam: [cam[0] - STOP.x, cam[1] - STOP.y], middle: [STOP.x, STOP.y], zoom: cam[2], time: t, seed: Math.floor(t * stage.fps + .01) % 977, fly };
+    shared = { size: [W, H], cam: [cam[0] - STOP.x, cam[1] - STOP.y], middle: [STOP.x, STOP.y], zoom: cam[2], seed: Math.floor(t * stage.fps + .01) % 977, fly };
     const deep = soft(Math.log(cam[2]) / Math.log(24));
     pass("smear", INK, { board: BOARD }); pass("blur", HALF[0], { from: INK.t, way: [2 / W, 0] }); pass("blur", HALF[1], { from: HALF[0].t, way: [0, 2 / H] }); pass("height", HIGH, { ink: INK.t, wide: HALF[1].t });
     const sweep = mix(-520, 120, soft(t / 5)), hit = AT.stamp, high = t < hit ? 1 - clamp((t - hit + .34) / .34) ** 1.6 : soft((t - hit - .16) / .62);
