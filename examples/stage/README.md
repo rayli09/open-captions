@@ -80,7 +80,7 @@ comment alone.
 | [spinning-a-yarn](spinning-a-yarn) | A conversation of which only the sound exists: whoever speaks, their yarn writes the words, bigger when loud, higher when the voice is, and whoever listens lays a picture of it underneath; a laugh is loops by both, a cut in the recording is a seam in the cloth; for podcasts and calls; cut with its `cut.json` |
 | [five-more-minutes](five-more-minutes) | Question and answer: a child on a swing asks why, and every WHY is pasted on a sunny brick wall, a photograph, as a wood-type bill, over the last one; the answers are small and calm, sunlight inside the parent's shadow; at dusk the child is the one who is asked; needs no footage; the page makes its own sound |
 | [one-thread](one-thread) | A lyric video: letters of thread wound round brass pins, each swinging for as long as its note is held; words, tune, spacing and camera from one table of syllables; the page plays the song; needs no footage |
-| [moths-of-the-page](moths-of-the-page) | At night the punctuation gets up and flies out of the book to the lamp; a field guide shows each kind, scale by scale; in the morning one comma sits down in the wrong place, and "no more soup!" becomes "no, more soup!"; the page makes its own sound; needs no footage |
+| [moths-of-the-page](moths-of-the-page) | At night the punctuation gets up and flies out of the book to the lamp; a field guide shows each kind, with photographed wings and real fur on every letter; in the morning one comma sits down in the wrong place, and "no more soup!" becomes "no, more soup!"; the page makes its own sound; needs no footage |
 | [home-is-delayed](home-is-delayed) | A whole life as one day on a split-flap departures board: school, the sea, the city, you; the remarks come back meaning something else, HOME is always delayed, and the last leaf left is a lit window; the page makes its own sound; needs no footage |
 | [one-sheet](one-sheet) | One strip of paper says I WILL NOT FORGET YOU; folding parts of it away makes it say the whole story first, from YOU to I WILL FORGET YOU, and the last fold that opens is NOT; needs no footage; the page makes its own sound |
 | [one-thing-leads](one-thing-leads) | A small board that says hi. falls against a larger one, and so on, each 1.7 times as large, up to marry me. and yes.; behind that a very small one is standing already; needs no footage; the page makes its own sound |
@@ -815,7 +815,9 @@ Small pieces that work in any design.
 - Words made by light alone: holes in a shadow, so that they lie on whatever is behind and need no
   colour of their own: `five-more-minutes`, `answers`.
 - A surface covered from the edge inwards in rows of its own sign, like tiles, and a first shot close enough to see it:
-  `moths-of-the-page`, `wing`.
+  `moths-of-the-page`, `scaled`.
+- Real fur on any letter: tufts cut out of one picture, laid from tail to head along the slope and dyed last:
+  `moths-of-the-page`, `cutter` and `body`.
 - A day that goes across one flat object, as window light with a colour for each hour: `home-is-delayed`, `LIGHT`.
 - A pop-up that folds as paper does: one angle for each leaf, and what is glued between two leaves stays
   parallel to both: `pop-up-book`, `leaf` and `sheets`.

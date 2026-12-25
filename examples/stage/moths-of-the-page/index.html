@@ -12,21 +12,24 @@
   Change first: `PAGE` and `MORNING` (the same marks in both, one of them moved), then `PLATES`: name, Latin, note, numbered parts.
   Each note uses its own mark. `AT` holds the times, `PLACES` where the words stand, `PLAY` what each moth does,
   which should be what its mark does: the question mark leaves upward, the quotation marks copy each other.
-  A new kind is an entry in `KINDS`: two outlines, a head, fur, and `colour`, asked with how far from the root and how far back.
+  A new kind is an entry in `KINDS`: two pictures of wings, how long they are and where they are joined, a head, feelers and the colour of the fur.
 
-  How it works. `wing` covers an outline with rows of scales from the edge inwards, like tiles, and every scale is the
-  mark itself; the first plate begins close enough to see it. `body` rounds the letter off by its distance from
-  the edge and grows fur along the slope. `sheet` bends both as thin sheets in WebGL, with one lamp.
+  How it works. The wings are pictures, one fore and one hind wing of each kind, spread flat and cut out, with the root at the same place in all;
+  the page mirrors them and beats them. The bodies are the characters themselves, in real fur: `cutter` cuts pointed tufts out of one picture of white fur, `body`
+  lays some five thousand of them along the slope of the letter, from the rim to the middle, and only then puts light and colour over the grey hair. One picture of a
+  feeler, dyed, serves all. The first plate begins so close that the scales are seen: `scaled` covers the wing with rows of commas, each in the colour
+  the picture has there, and they fade as the camera goes back. `sheet` bends all of it as thin sheets in WebGL, with one lamp. The paper of the book and the morning
+  sun through leaves are pictures too; the ink sinks into the paper's own tooth. The words, the black ground and all light are drawn.
   `flight` takes places and times and works out heading and wingbeat from the speed. Render with
   --shutter 180 --samples 12: the twelve pictures also look from twelve places in the lens, so moths near it go soft.
 
   Sound, made by the page, a waltz in which each plate does as its mark: stops for breath, rises and is left there,
   says its phrase twice from two sides, says one note three times, fainter.
-  Names, notes and people are invented. No footage. Font: Baskerville, with macOS. 1920x1080, 24 a second.
+  Invented: names, notes, people, and the moths; the pictures are generated (`assets/credits.json`), and no such wings exist. No footage. Font: Baskerville, with macOS. 1920x1080, 24 a second.
   The clip gives only the length:
     ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 1296 silent.mp4
   After Ernst Haeckel, "Kunstformen der Natur" (1904), plate 58, Tineida: pale moths shining on black, laid out in
-  symmetry, every scale drawn. His are true species, engraved, in greys and ochre; these have the light and the
+  symmetry, every scale drawn. His are true species, engraved, in greys and ochre; these have colour, the light and the
   movement of a film, and faces.
 -->
 <style>

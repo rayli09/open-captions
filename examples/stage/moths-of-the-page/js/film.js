@@ -19,79 +19,39 @@ const dice = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul
 const canvas = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
 const tint = (a, b, k) => a.map((v, i) => v + (b[i] - v) * clamp(k)), css = (c, a = 1) => `rgba(${c.map((v) => clamp(v, 0, 255) | 0).join()},${a})`;
 
-// ---- The kinds. A wing is an outline from its root, one long: out along x, forward is up. Its colours are asked for
-// ---- with `r`, 0 at the root to 1 at the edge, and `q`, 0 at the front to 1 at the back; `h` is 1 on the hind wing. ----
-const ring = (r, at, wide) => 1 - step(0, wide, Math.abs(r - at)), moon = (r, q, n, at, wide, deep) => ring(r + deep * Math.abs(Math.sin(q * n * Math.PI)) ** 1.5, at, wide);
+// ---- The pictures: two wings of each kind, one long from the root, out along x, forward is up; fur, a feeler, the paper, sun through leaves. ----
+const load = (name) => { const p = new Image(); p.src = `assets/pictures/${name}`; return p; };
+const FUR = load("fur.jpg"), FEELER = load("feeler.webp"), PAPER = load("page.webp"), SUN = load("morning.jpg");
+// ---- The kinds: their wings, how long these are in ems, where they are joined, how much smaller the hind ones are; the colour of the fur, dark and light; head and feelers. ----
 const KINDS = {
-  ",": { long: .66, root: [0, .02], hind: .92, fur: [[120, 66, 30], [214, 148, 76]], head: [0, -.16], feelers: [.34, .9],
-    fore: [[0, 0], [.18, -.12], [.5, -.33], [.8, -.5], [.98, -.52], [1, -.42], [.9, -.3], [.93, -.17], [.8, -.06], [.84, .06], [.66, .12], [.4, .1], [.12, .07]],
-    back: [[0, 0], [.24, -.06], [.5, 0], [.66, .06], [.8, .16], [.74, .26], [.84, .36], [.7, .44], [.68, .56], [.5, .56], [.42, .68], [.28, .6], [.14, .4], [.04, .16]],
-    spots: [[.52, .32, .05, 0], [.55, .62, .042, 0], [.34, .3, .036, 0], [.3, .5, .06, 1]],
-    colour: (r, q, h) => { let c = tint([112, 56, 22], [226, 134, 48], step(.05, .4, r)); c = tint(c, [246, 178, 84], ring(r, .6, .16) * .7); c = tint(c, [74, 34, 20], step(.74, .86, r + .03 * Math.sin(q * 19))); c = tint(c, [250, 214, 140], moon(r, q, 7, .9, .035, .05)); return tint(c, [52, 24, 16], step(.955, .985, r)); } },
-  "?": { long: .74, root: [.02, -.12], hind: .9, fur: [[150, 160, 130], [240, 240, 214]], head: [-.03, -.36], feelers: [.3, 1.25],
-    fore: [[0, 0], [.2, -.16], [.5, -.34], [.78, -.42], [.98, -.36], [1, -.27], [.9, -.12], [.84, .06], [.72, .16], [.4, .12], [.12, .08]],
-    back: [[0, 0], [.26, -.04], [.52, .02], [.66, .16], [.64, .34], [.52, .5], [.48, .7], [.56, .92], [.5, 1.0], [.38, .92], [.33, .7], [.24, .5], [.1, .3], [.02, .12]],
-    spots: [[.56, .42, .06, 1], [.42, .4, .06, 1]],
-    colour: (r, q, h) => { let c = tint([236, 236, 206], [150, 202, 158], step(.02, .5, r)); c = tint(c, [198, 226, 176], step(.55, .95, r)); c = tint(c, [110, 150, 116], moon(r, q, 1, .76, .012, 0) * .8); c = tint(c, [240, 226, 170], step(.95, .975, r)); return h ? c : tint(c, [176, 84, 104], step(.09, .02, q)); } },
-  ";": { long: .56, root: [0, -.02], hind: .9, fur: [[84, 82, 96], [184, 178, 190]], head: [0, -.3], feelers: [.26, .7],
-    fore: [[0, 0], [.2, -.08], [.55, -.2], [.86, -.26], [1, -.2], [.97, -.06], [.88, .1], [.74, .19], [.4, .16], [.1, .1]],
-    back: [[0, 0], [.3, -.04], [.6, .02], [.78, .18], [.76, .38], [.6, .52], [.38, .54], [.18, .4], [.04, .18]],
-    spots: [[.5, .36, .032, 2], [.62, .4, .032, 2]],
-    colour: (r, q, h) => { let c = tint([96, 92, 112], [156, 152, 172], step(.05, .7, r)); if (h) c = tint(c, [186, 126, 136], step(.1, .5, r) * .75); for (const at of [.3, .72]) c = tint(c, [226, 222, 228], moon(r, q, 5, at, .022, .03)); c = tint(c, [66, 62, 80], ring(r, .78, .035) * .8); return tint(c, [210, 204, 210], step(.95, .975, r) * (Math.sin(q * 60) > 0 ? 1 : .2)); } },
-  "!": { long: .8, root: [0, -.12], hind: .56, fur: [[40, 30, 30], [226, 74, 44]], head: [0, -.36], feelers: [.2, .55],
-    fore: [[0, 0], [.2, -.1], [.55, -.22], [.86, -.36], [1, -.44], [.99, -.38], [.86, -.18], [.66, .0], [.42, .1], [.12, .1]],
-    back: [[0, 0], [.35, -.1], [.75, -.06], [1, .1], [.9, .3], [.6, .46], [.3, .42], [.06, .2]],
-    spots: [],
-    colour: (r, q, h) => { if (h) { let c = tint([120, 22, 18], [232, 66, 34], step(.05, .4, r)); c = tint(c, [34, 20, 22], ring(r, .62, .06)); return tint(c, [30, 18, 22], step(.84, .9, r)); } let c = tint([40, 32, 38], [84, 72, 80], step(.1, .8, r)); const ray = Math.sin(q * 13 + r * 3); c = tint(c, [238, 226, 204], step(.8, .96, ray) * .9); c = tint(c, [214, 62, 34], ring(r, .3, .05)); return tint(c, [230, 214, 190], step(.965, .985, r)); } },
-  "\u201d": { long: .62, root: [0, .05], hind: .94, fur: [[150, 112, 52], [250, 234, 194]], heads: [[-.125, -.075], [.115, -.075]], feelers: [.2, .75],
-    fore: [[0, 0], [.2, -.16], [.46, -.38], [.74, -.52], [.94, -.5], [1, -.36], [.96, -.16], [.86, .02], [.68, .12], [.4, .12], [.1, .08]],
-    back: [[0, 0], [.3, -.06], [.62, 0], [.82, .16], [.86, .38], [.74, .58], [.5, .66], [.26, .54], [.08, .24]],
-    spots: [[.66, -.22, .085, 3], [.52, .3, .1, 3]],
-    colour: (r, q, h) => { let c = tint([206, 158, 72], [246, 232, 196], step(.05, .55, r)); c = tint(c, [198, 146, 62], moon(r, q, 6, .8, .03, .05)); c = tint(c, [150, 98, 40], ring(r, .38, .025) * .8); c = tint(c, [214, 166, 84], step(.86, .9, r)); return tint(c, [252, 244, 220], step(.955, .975, r)); } },
-  ".": { long: .3, root: [0, 0], hind: .86, fur: [[84, 104, 122], [206, 224, 232]], head: [0, -.05], feelers: [.13, .8],
-    fore: [[0, 0], [.2, -.2], [.5, -.42], [.8, -.5], [.98, -.4], [1, -.2], [.9, .0], [.7, .12], [.4, .12], [.1, .08]],
-    back: [[0, 0], [.3, -.04], [.66, .04], [.84, .24], [.8, .48], [.58, .64], [.32, .58], [.1, .28]],
-    spots: [[.5, -.16, .05, 2]],
-    colour: (r, q, h) => { let c = tint([196, 214, 224], [98, 136, 164], step(.05, .75, r)); c = tint(c, [224, 236, 240], moon(r, q, 6, .84, .03, .04)); return tint(c, [226, 236, 240], step(.94, .97, r)); } },
+  ",": { wings: "comma", long: .66, root: [0, .02], hind: .92, fur: [[96, 48, 20], [226, 150, 72]], head: [0, -.16], feelers: [.34, .9] },
+  "?": { wings: "question", long: .74, root: [.02, -.12], hind: .9, fur: [[150, 138, 100], [236, 232, 206]], head: [-.03, -.36], feelers: [.25, 1.25] },
+  ";": { wings: "semicolon", long: .56, root: [0, -.02], hind: .9, fur: [[78, 74, 90], [186, 178, 196]], head: [0, -.3], feelers: [.26, .7] },
+  "!": { wings: "exclaim", long: .8, root: [0, -.12], hind: .7, fur: [[70, 14, 12], [232, 66, 40]], head: [0, -.36], feelers: [.2, .55] },
+  "\u201d": { wings: "quote", long: .62, root: [0, .05], hind: .94, fur: [[140, 98, 42], [246, 226, 184]], heads: [[-.125, -.075], [.115, -.075]], feelers: [.2, .75] },
+  ".": { wings: "dot", long: .3, root: [0, 0], hind: .86, fur: [[78, 98, 118], [206, 224, 236]], head: [0, -.05], feelers: [.13, .8] },
 };
+for (const k of Object.values(KINDS)) k.wings = [0, 1].map((h) => load(`${k.wings}-${h}.webp`));
+const ready = Promise.all([FUR, FEELER, PAPER, SUN, ...Object.values(KINDS).flatMap((k) => k.wings)].map((p) => p.decode()));
 
-// ---- A wing, covered from its edge to its root in rows of scales, and every scale is the mark itself. ----
-const NW = 1700, SPAN = 1.32, LEFT = .1, TOP = [.7, .22];
-const curve = (pts, many = 24) => { const n = pts.length, all = []; for (let i = 0; i < n; i++) { const [a, b, c, d] = [-1, 0, 1, 2].map((k) => pts[(i + k + n) % n]); for (let j = 0; j < many; j++) { const s = j / many, f = (x) => .5 * (2 * b[x] + (c[x] - a[x]) * s + (2 * a[x] - 5 * b[x] + 4 * c[x] - d[x]) * s * s + (3 * b[x] - a[x] - 3 * c[x] + d[x]) * s ** 3); all.push(i === 0 || i === n - 1 ? [b[0] + (c[0] - b[0]) * s, b[1] + (c[1] - b[1]) * s] : [f(0), f(1)]); } } return all; };
-const wing = (sign, h) => {
-  const kind = KINDS[sign], line = curve(h ? kind.back : kind.fore), c = canvas(NW, NW), g = c.getContext("2d"), k = NW / SPAN, rnd = dice(sign.charCodeAt(0) * 7 + h);
-  g.setTransform(k, 0, 0, k, LEFT * k, TOP[h] * k);
-  const path = new Path2D(); line.forEach(([x, y], i) => i ? path.lineTo(x, y) : path.moveTo(x, y)); path.closePath();
-  // How far the edge is from the root, in every direction.
-  const bins = 720, reach = new Float32Array(bins), bin = (a) => Math.round((a / TAU + .5) * bins) % bins; let from = 9, to = -9;
-  line.forEach(([x, y], i) => { const [u, v] = line[(i + 1) % line.length]; for (let s = 0; s < 12; s++) { const X = mix(x, u, s / 12), Y = mix(y, v, s / 12), r = Math.hypot(X, Y); if (r < .12) continue; const a = Math.atan2(Y, X), b = bin(a); if (r > reach[b]) reach[b] = r; from = Math.min(from, a); to = Math.max(to, a); } });
-  const edge = (a) => reach[bin(a)] || 0;
-  g.fillStyle = css(tint(kind.colour(.985, .5, h), [20, 14, 12], .5)); g.fill(path); g.save(); g.clip(path); const deep = g.createRadialGradient(0, 0, .1, 0, 0, .95); deep.addColorStop(0, css(kind.colour(.3, .5, h).map((v) => v * .3))); deep.addColorStop(.8, css(kind.colour(.3, .5, h).map((v) => v * .3))); deep.addColorStop(1, css(kind.colour(.3, .5, h).map((v) => v * .3), 0)); g.fillStyle = deep; g.fillRect(-1, -1, 3, 3); g.restore(); g.save(); g.clip(path);
-  const tall = sign === "." ? .021 : .034; g.font = `700 100px Baskerville`; const m = g.measureText(sign), up = m.actualBoundingBoxAscent, low = m.actualBoundingBoxDescent, ink = up + low, broad = m.actualBoundingBoxRight + m.actualBoundingBoxLeft, size = tall / ink, wide = broad * size, mid = [(m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, (low - up) / 2];
-  const spots = kind.spots.filter((s) => (s[1] > 0 && h) || !h).map(([x, y, s, type]) => ({ x, y: h ? y : y - .3, s, type }));
-  for (let r = 1.03, row = 0; r > .03; r -= tall * .52, row++) for (let a = from - .02 + (row % 2) * wide * .5 / r; a < to + .02; a += wide * .98 / r) {
-    const e = edge(a); if (!e || r > e + .03) continue;
-    const x = Math.cos(a) * r, y = Math.sin(a) * r, R = clamp(r / e), q = (a - from) / (to - from);
-    let col = kind.colour(R + (rnd() - .5) * .016, q, h);
-    for (const s of spots) { const d = Math.hypot(x - s.x, y - s.y) / s.s; if (d > 1.05) continue;
-      if (s.type === 0) col = tint(col, [44, 20, 14], step(1.05, .8, d));
-      if (s.type === 1) col = d < .3 ? [250, 246, 226] : d < .62 ? [40, 30, 34] : tint([246, 206, 130], col, step(.8, 1.05, d));
-      if (s.type === 2) col = d < .55 ? [40, 38, 52] : [224, 222, 232];
-      if (s.type === 3) col = Math.hypot(x - s.x - .02, y - s.y + .024) < s.s * .2 ? [255, 252, 240] : d < .5 ? [46, 30, 34] : d < .66 ? [104, 128, 168] : d < .84 ? [34, 22, 22] : [226, 164, 70]; }
-    const lit = .74 + rnd() * .42; g.save(); g.translate(x, y); g.rotate(a - Math.PI / 2 + (rnd() - .5) * .22); g.scale(size, size); g.translate(-mid[0], -mid[1]);
-    g.fillStyle = css(col.map((v) => v * .22), .8); g.fillText(sign, 1.6, 5); g.fillStyle = css(col.map((v) => v * lit)); g.fillText(sign, 0, 0); g.restore();
-  }
-  // Veins, a stiff front edge, and down near the body.
-  const veins = 9; for (let i = 0; i <= veins; i++) { const a = mix(from, to, .03 + .94 * i / veins), e = edge(a); if (!e) continue; g.beginPath(); g.moveTo(0, 0); const b = mix(from, to, .3 + .4 * i / veins); g.bezierCurveTo(Math.cos(b) * e * .3, Math.sin(b) * e * .3, Math.cos(a) * e * .55, Math.sin(a) * e * .55, Math.cos(a) * e, Math.sin(a) * e); g.strokeStyle = css(tint(kind.colour(.5, .5, h), [18, 10, 8], .8), .55); g.lineWidth = .007; g.stroke(); g.strokeStyle = css(tint(kind.colour(.5, .5, h), [255, 246, 226], .45), .75); g.lineWidth = .0032; g.stroke(); }
-  g.restore();
-  // The fringe: short hairs, light and dark in turn.
-  const outer = line.filter(([x, y]) => Math.hypot(x, y) > .3); outer.forEach(([x, y], i) => { if (!i) return; const [u, v] = outer[i - 1]; if (Math.hypot(x - u, y - v) > .1) return; const front = !h && y < 0 && x < .9 && v - y > 0; if (front) return; for (let j = 0; j < 5; j++) { const s = rnd(), X = mix(u, x, s), Y = mix(v, y, s), a = Math.atan2(Y, X) + (rnd() - .5) * .5, long = .022 * (.6 + rnd() * .7); g.beginPath(); g.moveTo(X, Y); g.lineTo(X + Math.cos(a) * long, Y + Math.sin(a) * long); g.strokeStyle = css(tint([0, 0, 0], kind.colour((i / 7 | 0) % 2 ? .99 : .9, .5, h), .6 + rnd() * .4), .8); g.lineWidth = .002; g.stroke(); } });
-  for (let i = 0; i < 700; i++) { const a = mix(from, to, rnd()), r = .2 * rnd() ** 1.4 * edge(a), l = .05 + .05 * rnd(); g.beginPath(); g.moveTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a) * (r + l), Math.sin(a) * (r + l)); g.strokeStyle = css(tint(kind.fur[0], kind.fur[1], rnd() * .8), .5 * (1 - r)); g.lineWidth = .0026; g.stroke(); }
-  return { c, path };
+// ---- A wing is its picture. The comma is seen so near that one sees its scales: a second wing, laid over the first as the camera comes near,
+// ---- with rows from the edge to the root, each scale in the colour the picture has there, and every scale is a comma. ----
+const SPAN = 1.32, LEFT = .1, TOP = [.7, .22];
+const scaled = (sign, h) => {
+  const photo = KINDS[sign].wings[h];
+  const N = 2400, c = canvas(N, N), g = c.getContext("2d"), k = N / SPAN, rnd = dice(44 + h), few = canvas(600, 600), f = few.getContext("2d", { willReadFrequently: true }); g.drawImage(photo, 0, 0, N, N); f.drawImage(photo, 0, 0, 600, 600); const bits = f.getImageData(0, 0, 600, 600).data;
+  g.setTransform(k, 0, 0, k, LEFT * k, TOP[h] * k); g.font = "700 100px Baskerville"; const m = g.measureText(sign), up = m.actualBoundingBoxAscent, low = m.actualBoundingBoxDescent, tall = .0175, size = tall / (up + low), broad = m.actualBoundingBoxRight + m.actualBoundingBoxLeft, wide = broad * size, mid = [(m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, (low - up) / 2];
+  for (let r = 1.02, row = 0; r > .16; r -= tall * .56, row++) for (let a = -.9 + (row % 2) * wide * .5 / r; a < 1.5; a += wide * 1.02 / r) {
+    const x = Math.cos(a) * r, y = Math.sin(a) * r, i = (Math.round((y + TOP[h]) / SPAN * 600) * 600 + Math.round((x + LEFT) / SPAN * 600)) * 4; if (!(bits[i + 3] > 250)) continue;
+    const col = [bits[i], bits[i + 1], bits[i + 2]], lit = .86 + rnd() * .44, seen = step(.16, .4, r) * (rnd() < .03 ? 0 : 1);
+    g.save(); g.translate(x, y); g.rotate(a - Math.PI / 2 + (rnd() - .5) * .24); g.scale(size, size); g.translate(-mid[0], -mid[1]);
+    g.fillStyle = css(col.map((v) => v * .16), .55 * seen); g.fillText(sign, 3, 8); g.fillStyle = css(col.map((v) => v * lit + 6), .82 * seen); g.fillText(sign, 0, 0); g.restore(); }
+  return c;
 };
 
 // ---- A body: the printed mark, and the same mark round and furry, with feelers. One em is 900 across. ----
-const NB = 1080, EM = 900;
+const NB = 1080, EM = 900, TUFTS = [];     // tufts are cut out of the picture of fur, pointed below
+const cutter = () => { const rnd = dice(31); for (const near of [.6, 1]) TUFTS.push(Array.from({ length: 48 }, () => { const c = canvas(90, 190), g = c.getContext("2d"), u = 90 * near, v = 190 * near, x = rnd() * (FUR.naturalWidth - u), y = rnd() * (FUR.naturalHeight - v); g.filter = "blur(4px)"; for (let j = 0; j < 9; j++) { g.beginPath(); const m = 24 + 42 * rnd(), n = 115 + 60 * rnd(); g.moveTo(m, 12); g.bezierCurveTo(m - 20, 40, m - 13, n * .7, m + 10 * rnd() - 5, n); g.bezierCurveTo(m + 13, n * .7, m + 20, 40, m, 12); g.fill(); } g.globalCompositeOperation = "source-in"; g.filter = `brightness(${(.88 + .26 * rnd()).toFixed(2)}) contrast(1.7)`; g.drawImage(FUR, x, y, u, v, 0, 0, 90, 190); return c; })); };
 const body = (sign) => {
   const kind = KINDS[sign], rnd = dice(sign.charCodeAt(0)), plain = canvas(NB, NB), p = plain.getContext("2d", { willReadFrequently: true }); p.font = `700 ${EM}px Baskerville`;
   const m = p.measureText(sign), cx = (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, cy = (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2; p.fillStyle = "#fff"; p.fillText(sign, NB / 2 - cx, NB / 2 - cy);
@@ -99,18 +59,25 @@ const body = (sign) => {
   for (let y = 1; y < NB; y++) for (let x = 1; x < NB - 1; x++) { const i = y * NB + x; far[i] = Math.min(far[i], far[i - 1] + 1, far[i - NB] + 1, far[i - NB - 1] + 1.414, far[i - NB + 1] + 1.414); } for (let y = NB - 2; y >= 0; y--) for (let x = NB - 2; x > 0; x--) { const i = y * NB + x; far[i] = Math.min(far[i], far[i + 1] + 1, far[i + NB] + 1, far[i + NB + 1] + 1.414, far[i + NB - 1] + 1.414); }
   // Round it off, so that the fur has no seam along the middle.
   for (let turn = 0; turn < 2; turn++) for (const [one, lines] of [[1, NB], [NB, 1]]) for (let k = 0; k < NB; k++) { let sum = 0; const w = 9, start = k * lines, from = Float32Array.from({ length: NB }, (_, j) => far[start + j * one]); for (let j = 0; j < w; j++) sum += from[j]; for (let j = 0; j < NB; j++) { if (j + w < NB) sum += from[j + w]; if (j - w - 1 >= 0) sum -= from[j - w - 1]; if (from[j]) far[start + j * one] = sum / (2 * w + 1); } }
-  const c = canvas(NB, NB), g = c.getContext("2d"), inside = []; for (let i = 0; i < far.length; i += 7) if (far[i] > 1) inside.push(i); inside.sort(() => rnd() - .5);
+  const inside = []; for (let i = 0; i < far.length; i += 7) if (far[i] > 1) inside.push(i); inside.sort(() => rnd() - .5);
+  const fine = sign === "," ? 2 : 1, tuft = (to, x, y, a, l, w) => { to.save(); to.translate(x, y); to.rotate(a - Math.PI / 2); to.drawImage(TUFTS[fine - 1][rnd() * 48 | 0], -w / 2, -l * .14, w, l); to.restore(); };
+  const c = canvas(NB * fine, NB * fine), g = c.getContext("2d"), coat = () => { const x = canvas(NB * fine, NB * fine).getContext("2d", { willReadFrequently: true }); x.scale(fine, fine); return x; }; g.scale(fine, fine);
+  // The tufts are laid down grey; then light and colour go over them, asked for with the place and the grey of the hair.
+  const dye = (x, colour) => { const d = x.getImageData(0, 0, NB * fine, NB * fine), b = d.data; for (let j = 0, i = 0; j < NB * fine; j++) for (let k = 0; k < NB * fine; k++, i += 4) if (b[i + 3]) { const [u, v, w] = colour(k / fine, j / fine, b[i] / 178); b[i] = u; b[i + 1] = v; b[i + 2] = w; } x.putImageData(d, 0, 0); g.drawImage(x.canvas, 0, 0, NB, NB); };
   // The chest that carries the wings, dim, under the mark.
-  { const x = NB / 2 + kind.root[0] * EM, y = NB / 2 + (kind.root[1] + .03) * EM, w = kind.long * 78; for (let i = 0; i < 1500; i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()), X = x + Math.cos(a) * d * w, Y = y + Math.sin(a) * d * w * 1.7, b = Math.atan2(Y - y + w, X - x), l = 26 * rnd() + 8; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + Math.cos(b) * l, Y + Math.sin(b) * l); g.strokeStyle = css(tint([0, 0, 0], kind.fur[0], .3 + .5 * rnd())); g.lineWidth = 2; g.stroke(); } }
-  // Feelers first, under the head: a bent line with a comb on each side.
-  const heads = (kind.heads ?? [kind.head]).map(([x, y]) => [NB / 2 + x * EM, NB / 2 + y * EM]), [long, spread] = kind.feelers; g.lineCap = "round";
-  for (const [hx, hy] of heads) for (const side of [-1, 1]) { const pts = []; for (let i = 0; i <= 60; i++) { const s = i / 60, a = -Math.PI / 2 + side * (.25 + spread * s * s); const q = pts.at(-1) ?? [hx + side * .02 * EM, hy]; pts.push([q[0] + Math.cos(a) * long * EM / 60, q[1] + Math.sin(a) * long * EM / 60]); }
-    pts.forEach(([x, y], i) => { if (i < 5) return; const [u, v] = pts[i - 1], a = Math.atan2(y - v, x - u), l = 34 * Math.sin(Math.PI * clamp(i / 62) ** .8) * (sign === "!" ? .25 : 1) * (sign === "." ? .45 : 1); g.strokeStyle = css(tint(kind.fur[0], kind.fur[1], .5), .8); g.lineWidth = 1.5; for (const w of [-1, 1]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a + w * 1.05) * l, y + Math.sin(a + w * 1.05) * l); g.stroke(); } });
-    g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.strokeStyle = css(kind.fur[1]); g.lineWidth = sign === "." ? 3 : 5; g.stroke(); }
-  const at = (x, y) => far[clamp(y | 0, 0, NB - 1) * NB + clamp(x | 0, 0, NB - 1)], shade = (x, y) => { const e = 5, d = at(x, y), w = 1 / Math.sqrt(1 + d * .5), nx = (at(x - e, y) - at(x + e, y)) / (2 * e), ny = (at(x, y - e) - at(x, y + e)) / (2 * e); return clamp(.52 + (-nx * .5 - ny * .62) * (.35 + w) + Math.min(d, 40) / 40 * .16, .08, 1.15); };
-  g.drawImage(plain, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = css(kind.fur[0].map((v) => v * .5)); g.globalCompositeOperation = "source-over";
-  const under = canvas(NB, NB), u = under.getContext("2d"); u.drawImage(plain, 0, 0); u.globalCompositeOperation = "source-in"; u.fillStyle = css(kind.fur[0].map((v) => v * .5)); u.fillRect(0, 0, NB, NB); g.drawImage(under, 0, 0);
-  inside.slice(0, 26000).sort((a, b) => far[a] - far[b]).forEach((i) => { const x = i % NB, y = i / NB | 0, e = 6, nx = at(x - e, y) - at(x + e, y), ny = at(x, y - e) - at(x, y + e), n = Math.hypot(nx, ny) || 1, a = Math.atan2(ny / n + 1.5, nx / n) + (rnd() - .5) * .7, l = (10 + 24 * rnd()) * (sign === "." ? .6 : 1), band = .5 + .5 * Math.sin((y - NB / 2) / EM * 62), s = shade(x, y); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.strokeStyle = css(tint(kind.fur[0], kind.fur[1], s * .9 - .12 + band * .22 + (rnd() - .5) * .3).map((v) => v * (.45 + s * .75)), .75); g.lineWidth = 1.6; g.stroke(); });
+  { const x = NB / 2 + kind.root[0] * EM, y = NB / 2 + (kind.root[1] + .03) * EM, w = kind.long * 74, under = coat(); for (let i = 0; i < 260; i++) { const a = rnd() * TAU, d = Math.sqrt(1 - i / 260), X = x + Math.cos(a) * d * w, Y = y + Math.sin(a) * d * w * 1.7; tuft(under, X, Y, Math.atan2(Y - y + w, X - x), w * (.7 + .5 * rnd()), w * .42); } dye(under, (X, Y, v) => tint([0, 0, 0], tint(kind.fur[0], kind.fur[1], .25), .1 + .75 * v ** 2)); }
+  // Feelers first, under the head: one picture, dyed, and mirrored for the other side.
+  const heads = (kind.heads ?? [kind.head]).map(([x, y]) => [NB / 2 + x * EM, NB / 2 + y * EM]), [long, spread] = kind.feelers;
+  { const f = canvas(FEELER.naturalWidth, FEELER.naturalHeight), d = f.getContext("2d"); d.drawImage(FEELER, 0, 0); d.globalCompositeOperation = "multiply"; d.fillStyle = css(tint(kind.fur[0], kind.fur[1], .85)); d.fillRect(0, 0, f.width, f.height); d.globalCompositeOperation = "destination-in"; d.drawImage(FEELER, 0, 0);
+    const l = long * EM * 1.04, w = l * f.width / f.height * (sign === "!" ? .42 : sign === "?" ? 1.15 : .95); for (const [hx, hy] of heads) for (const side of [-1, 1]) { g.save(); g.translate(hx + side * .02 * EM, hy); g.scale(-side, 1); g.rotate(-(.16 + spread * .30)); g.drawImage(f, -w * .36, -l, w, l); g.restore(); } }
+  const at = (x, y) => far[clamp(y | 0, 0, NB - 1) * NB + clamp(x | 0, 0, NB - 1)];
+  // Light on a round thing: the mark, blurred, is its height, also a little outside of it, so that the hair at the rim is lit as the rest is.
+  const hill = canvas(NB, NB).getContext("2d", { willReadFrequently: true }); for (const [r, a] of [[34, 1], [16, .5]]) { hill.filter = `blur(${r}px)`; hill.globalAlpha = a; hill.drawImage(plain, 0, 0); } const bump = hill.getImageData(0, 0, NB, NB).data, up = (x, y) => bump[(clamp(y | 0, 0, NB - 1) * NB + clamp(x | 0, 0, NB - 1)) * 4 + 3];
+  const shade = (x, y) => clamp(.60 + ((up(x + 7, y) - up(x - 7, y)) * .55 + (up(x, y + 7) - up(x, y - 7)) * .8) / 78 + (up(x, y) - 170) / 850, .10, 1.12);
+  // The mark itself: hair laid along the slope, from the rim to the middle, shorter where the mark is thin.
+  const top = coat(); top.drawImage(plain, 0, 0); top.globalCompositeOperation = "source-in"; top.fillStyle = "#707070"; top.fillRect(0, 0, NB, NB); top.globalCompositeOperation = "source-over";
+  inside.slice(0, 5200).map((i) => [far[i] + 26 * rnd(), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i).forEach((i) => { const x = i % NB, y = i / NB | 0, e = 6, nx = at(x - e, y) - at(x + e, y), ny = at(x, y - e) - at(x, y + e), n = Math.hypot(nx, ny) || 1, sure = clamp(n / 7), a = Math.atan2(ny / n * sure + 1.5, nx / n * sure) + (rnd() - .5) * (.35 + .5 * sure), l = (32 + 50 * clamp(far[i] / 46)) * (.8 + .5 * rnd()) * (sign === "." ? .62 : 1); top.globalAlpha = .9; tuft(top, x, y, a, l, l * .5); });
+  dye(top, (x, y, v) => { const s = shade(x, y), band = .5 + .5 * Math.sin((y - NB / 2) / EM * 62), k = s * .95 - .12 + band * .10 + (v - 1) * .9; return tint(kind.fur[0], kind.fur[1], k).map((q) => clamp(q * (.32 + s * .68) * (.30 + .70 * v ** 1.5), 0, 255)); });
   for (const [hx, hy] of heads) for (const side of [-1, 1]) { const ex = hx + side * .042 * EM * (sign === "." || kind.heads ? .7 : 1), ey = hy + 4; const r = sign === "." || kind.heads ? 9 : 15; g.beginPath(); g.arc(ex, ey, r, 0, TAU); g.fillStyle = "#0a0708"; g.fill(); g.beginPath(); g.arc(ex - r * .3, ey - r * .35, r * .26, 0, TAU); g.fillStyle = "rgba(255,250,235,.9)"; g.fill(); }
   return { c, plain, off: [cx / EM, cy / EM], high: (m.actualBoundingBoxDescent + m.actualBoundingBoxAscent) / EM };
 };
@@ -144,23 +111,23 @@ const sheet = program(`
     void main() {
       vec4 c = texture(skin, cloth), k = texture(plain, cloth);
       vec3 n = normalize(cross(dFdx(where), dFdy(where))); if (n.z < 0.) n = -n; vec3 l = normalize(lamp - where), v = normalize(vec3(0., 0., ${EYE}.) - vec3(where.xy * .3, where.z));
-      vec2 e = vec2(1.5) / vec2(textureSize(skin, 0)); float rise = dot(texture(skin, cloth + e).rgb - texture(skin, cloth - e).rgb, vec3(.5)); n = normalize(n + vec3(-rise, -rise, 0.) * .5);
+      vec2 e = vec2(1.5) / vec2(textureSize(skin, 0)); float rise = dot(texture(skin, cloth + e).rgb - texture(skin, cloth - e).rgb, vec3(.5)); n = normalize(n + vec3(-rise, -rise, 0.) * .22);
       float d = max(dot(n, l), 0.), s = pow(max(dot(n, normalize(l + v)), 0.), 26.);
       vec3 lit = mix(c.rgb * (dark + warm * d) + c.rgb * warm * s * sheen, c.rgb * dot(warm + dark, vec3(.24)), flat_);
       vec4 moth = vec4(lit, c.a), ink = vec4(vec3(.105, .085, .075) * (dark + warm * .8), 1.) * k.a;
       colour = mix(ink, moth, alive) * fade; }`);
 const page = program(WHOLE, NOISE + `
-    in vec2 at; out vec4 colour; uniform sampler2D text, shade; uniform vec3 eye; uniform vec2 blur; uniform float zoom, focus, night, day;
-    float fibre(vec2 p) { p += 26. * vec2(noise(p * .013), noise(p * .013 + 50.)); float s = 0.; for (int i = 0; i < 5; i++) { float a = float(i) * .628 + .3; vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * p; s += noise(q * vec2(.045, .8) + float(i) * 31.); } return s / 5.; }
+    in vec2 at; out vec4 colour; uniform sampler2D text, shade, sheet, sun_; uniform vec3 eye; uniform vec2 blur; uniform float zoom, focus, night, day, time;
     void main() {
       vec2 p = (at - .5) * vec2(1920., 1080.) / zoom + eye.xy - blur * (1. - 1. / (1. - focus / ${EYE}.)), q = (p + vec2(190., 110.)) / vec2(${WIDE}., ${HIGH}.);
-      float f = fibre(p), g = fibre(p + vec2(.8, .8)), c = cloud(p * .004), tooth = noise(p * .8) - .5;
-      vec3 paper = vec3(.90, .845, .735) * (.93 + .10 * c + .12 * (f - .5)); paper *= 1. - .03 * smoothstep(.5, .8, cloud(p * .006 + 40.)); paper += (f - g) * .22 + tooth * .018;
-      float ink = texture(text, q).r, back = texture(text, vec2(1. - q.x, q.y) + vec2(.02, .013), 3.).r; ink *= .94 + .1 * (f - .5) - .25 * smoothstep(.62, .75, noise(p * .55)) ; ink = smoothstep(.25, .75, ink + tooth * .12);
-      paper *= 1. - .035 * back; paper = mix(paper, vec3(.105, .085, .075) * (.9 + .5 * f), ink);
+      // The paper is a picture; its tooth is what it has against its own soft copy, and there the ink takes less.
+      vec3 paper = texture(sheet, q).rgb * vec3(1.0, .985, .955); float tooth = (paper.g - textureLod(sheet, q, 4.).g) * 9.; paper += tooth * .02;
+      float ink = texture(text, q).r, back = texture(text, vec2(1. - q.x, q.y) + vec2(.02, .013), 3.).r; ink = smoothstep(.25, .75, ink + clamp(tooth, -.5, .5) * .22) * (.97 - .10 * smoothstep(.62, .75, noise(p * .55)));
+      paper *= 1. - .035 * back; paper = mix(paper, vec3(.105, .085, .075) * (1.1 + .5 * tooth), ink);
       float gutter = exp(-max(p.x + 130., 0.) / 150.); paper *= 1. - .62 * gutter;
       vec2 o = p - vec2(1250., 330.); float pool = exp(-dot(o, o) / (2. * 900. * 900.)); vec3 light = vec3(1., .82, .58) * (.12 + .98 * pool) * night;
-      vec2 w = mat2(.86, -.51, .51, .86) * (p - vec2(700., 500.)); float leaves = cloud(w * vec2(.0052, .0021) + vec2(day * .02, 3.)) - cloud(w * vec2(.011, .006) + 21.) * .35, sun = smoothstep(.20, .36, leaves) * smoothstep(-900., -560., w.x); light += (vec3(.78, .84, .92) * .86 + vec3(1., .93, .78) * .30 * sun) * (1.04 - .14 * smoothstep(300., 2000., p.x)) * day;
+      // In the morning the sun comes through a window and the leaves in front of it.
+      vec2 w = q + vec2(.0032 * sin(time * .8 + q.y * 5.), .0026 * sin(time * 1.1 + q.x * 6.)); float sun = smoothstep(.22, .92, texture(sun_, w).r); light += (vec3(.74, .80, .89) * .84 + vec3(1., .90, .70) * .42 * sun) * (1.04 - .14 * smoothstep(300., 2000., p.x)) * day;
       float s = texture(shade, (p + vec2(190., 110.)) / vec2(${WIDE}., ${HIGH}.)).a; light *= 1. - s;
       colour = vec4(paper * light, 1.); }`);
 const ground = program(WHOLE, NOISE + `
@@ -174,7 +141,7 @@ const film = stage.shader(document.getElementById("film"), `
       c += grain(at * vec2(1920., 1080.)) * (.030 + .05 * sqrt(max(y, 0.)) * (1. - y)); colour = vec4(clamp(c, 0., 1.), 1.); }`);
 
 // ---- Everything drawn once. ----
-const SKIN = {}; for (const sign of Object.keys(KINDS)) { const w = [wing(sign, 0), wing(sign, 1)], b = body(sign); SKIN[sign] = { wings: w.map((x) => picture(x.c)), paths: w.map((x) => x.path), body: picture(b.c), plain: picture(b.plain) }; }
+const SKIN = {}; let SHEET, LIGHT; ready.then(() => { cutter(); SHEET = picture(PAPER); LIGHT = picture(SUN); for (const sign of Object.keys(KINDS)) { const b = body(sign); SKIN[sign] = { wings: [0, 1].map((h) => picture(KINDS[sign].wings[h])), scales: sign === "," ? [0, 1].map((h) => picture(scaled(sign, h))) : null, body: picture(b.c), plain: picture(b.plain), flat: KINDS[sign].wings.map((w) => { const c = canvas(200, 200), g = c.getContext("2d"); g.drawImage(w, 0, 0, 200, 200); g.globalCompositeOperation = "source-in"; g.fillRect(0, 0, 200, 200); return c; }) }; } });
 const LETTERS = [NIGHT, DAWN].map((l) => picture(printed(l, true))), BLANK = picture(printed(NIGHT, false));
 const shadow = canvas(WIDE / 2, HIGH / 2), dim = shadow.getContext("2d"), SHADE = picture(shadow);
 
@@ -183,12 +150,12 @@ const shadow = canvas(WIDE / 2, HIGH / 2), dim = shadow.getContext("2d"), SHADE 
 const moth = (m, view) => {
   const k = KINDS[m.sign], skin = SKIN[m.sign], alive = m.alive ?? 1, common = { place: [m.x, m.y, m.z ?? 0], turn: [m.turn ?? 0, m.pitch ?? 0, m.roll ?? 0], size: m.em, eye: view.eye, zoom: view.zoom, focus: view.focus ?? 0, blur: (view.blur ?? [0, 0]).map((v) => v * (1 - .75 * step(300, 1200, m.z ?? 0))), lamp: view.lamp, warm: view.warm.map((v) => v * (m.dim ?? 1)), dark: view.dark.map((v) => v * (m.dim ?? 1)), fade: m.fade ?? 1, plain: skin.plain };
   const shut = m.flap ?? mix(1.52, .06, m.open ?? 1), grown = step(0, .45, alive);
-  if (grown > 0) for (const h of [1, 0]) for (const side of [-1, 1]) { const long = k.long * (h ? k.hind : 1); sheet.use({ ...common, box: [-LEFT * long, -TOP[h] * long, SPAN * long, SPAN * long], root: [k.root[0], k.root[1] + (h ? .05 * k.long : 0)], side, flap: (shut + (side > 0 ? m.lag ?? 0 : 0)) * (h ? .92 : 1), bow: (m.bow ?? -.35) / k.long * .6, lift: .02 + (h ? 0 : .01), skin: skin.wings[h], alive: 1, sheen: 1.1, flat_: 0, fade: (m.fade ?? 1) * grown }); gl.drawArrays(gl.TRIANGLES, 0, corners.length / 2); }
+  if (grown > 0) for (const h of [1, 0]) for (const side of [-1, 1]) { const long = k.long * (h ? k.hind : 1); for (const [skins, seen] of [[skin.wings, 1], [skin.scales, m.near ?? 0]]) if (seen) { sheet.use({ ...common, box: [-LEFT * long, -TOP[h] * long, SPAN * long, SPAN * long], root: [k.root[0], k.root[1] + (h ? .05 * k.long : 0)], side, flap: (shut + (side > 0 ? m.lag ?? 0 : 0)) * (h ? .92 : 1), bow: (m.bow ?? -.35) / k.long * .6, lift: .02 + (h ? 0 : .01), skin: skins[h], alive: 1, sheen: 1.1, flat_: 0, fade: (m.fade ?? 1) * grown * seen }); gl.drawArrays(gl.TRIANGLES, 0, corners.length / 2); } }
   const b = NB / EM; sheet.use({ ...common, box: [-b / 2, -b / 2, b, b], root: [0, 0], side: 1, flap: 0, bow: 0, lift: .05 * alive, skin: skin.body, alive, sheen: 0, flat_: .35 }); gl.drawArrays(gl.TRIANGLES, 0, corners.length / 2);
 };
 const bareBody = (m, view) => { const b = NB / EM, skin = SKIN[m.sign]; sheet.use({ place: [m.x, m.y, 0], turn: [0, 0, 0], size: m.em, eye: view.eye, zoom: view.zoom, focus: 0, blur: [0, 0], lamp: view.lamp, warm: view.warm, dark: view.dark, fade: 1, plain: skin.plain, box: [-b / 2, -b / 2, b, b], root: [0, 0], side: 1, flap: 0, bow: 0, lift: 0, skin: skin.body, alive: 1, sheen: 0, flat_: .35 }); gl.drawArrays(gl.TRIANGLES, 0, corners.length / 2); };
 // Its shadow on the page, softer the higher it is.
-const cast = (m, light) => { const z = m.z ?? 0; if (z < 3 || z > 700) return; const k = KINDS[m.sign], shut = m.flap ?? mix(1.52, .06, m.open ?? 1), a = Math.exp(-z / 260) * .62 * (m.fade ?? 1); dim.save(); dim.filter = `blur(${(2 + z * .055).toFixed(1)}px)`; dim.setTransform(.5, 0, 0, .5, 95, 55); dim.translate(m.x + light[0] * z, m.y + light[1] * z); dim.rotate(m.turn ?? 0); dim.fillStyle = `rgba(0,0,0,${a})`; dim.beginPath(); dim.ellipse(0, 0, m.em * .09, m.em * .2, 0, 0, TAU); dim.fill(); for (const h of [0, 1]) for (const side of [-1, 1]) { const long = k.long * (h ? k.hind : 1) * m.em; dim.save(); dim.translate(k.root[0] * m.em, k.root[1] * m.em); dim.scale(side * long * Math.max(.06, Math.cos(shut)), long); dim.fill(SKIN[m.sign].paths[h]); dim.restore(); } dim.restore(); };
+const cast = (m, light) => { const z = m.z ?? 0; if (z < 3 || z > 700) return; const k = KINDS[m.sign], shut = m.flap ?? mix(1.52, .06, m.open ?? 1), a = Math.exp(-z / 260) * .62 * (m.fade ?? 1); dim.save(); dim.filter = `blur(${(2 + z * .055).toFixed(1)}px)`; dim.setTransform(.5, 0, 0, .5, 95, 55); dim.translate(m.x + light[0] * z, m.y + light[1] * z); dim.rotate(m.turn ?? 0); dim.fillStyle = `rgba(0,0,0,${a})`; dim.beginPath(); dim.ellipse(0, 0, m.em * .09, m.em * .2, 0, 0, TAU); dim.fill(); for (const h of [0, 1]) for (const side of [-1, 1]) { const long = k.long * (h ? k.hind : 1) * m.em; dim.save(); dim.translate(k.root[0] * m.em, k.root[1] * m.em); dim.scale(side * long * Math.max(.06, Math.cos(shut)), long); dim.globalAlpha = a; dim.drawImage(SKIN[m.sign].flat[h], -LEFT, -TOP[h], SPAN, SPAN); dim.restore(); } dim.restore(); };
 
 // ---- Out of the page: each mark has a time to leave, the full stop none. The comma goes first and stays longest. ----
 const spline = (keys, t) => { const n = keys.length; t = clamp(t, keys[0][0], keys[n - 1][0] - 1e-6); const i = keys.findIndex((k, j) => t < keys[j + 1][0]), [a, b, c, d] = [i - 1, i, i + 1, i + 2].map((j) => keys[clamp(j, 0, n - 1)]), s = (t - b[0]) / (c[0] - b[0]); return [1, 2, 3].map((x) => { const u = (c[x] - a[x]) / (c[0] - a[0] || 1) * (c[0] - b[0]) * (i ? 1 : 0), v = (d[x] - b[x]) / (d[0] - b[0] || 1) * (c[0] - b[0]) * (i < n - 2 ? 1 : 0); return (2 * s ** 3 - 3 * s * s + 1) * b[x] + (s ** 3 - 2 * s * s + s) * u + (3 * s * s - 2 * s ** 3) * c[x] + (s ** 3 - s * s) * v; }); };
@@ -207,10 +174,10 @@ const going = [[AT.leave, NIGHT.marks[comma].x, NIGHT.marks[comma].y, 0], [3.6, 
 
 // ---- The plates, each with its own clock. ----
 const PLAY = [
-  (t) => { const k = part(t, 0, 2.7, (x) => { x = clamp(x); return 1 - (1 - x ** 2) ** 2; }), zoom = Math.exp(mix(Math.log(3.8), 0, k)), j = 1 - (1 - 1 / zoom) / (1 - 1 / 3.8); return { eye: [mix(1560, 960, j), mix(448, 540, j)], zoom, glow: [.075, .055, .035], heart: [1240, 520], moths: [{ sign: ",", x: 1240, y: 520, em: 830, fade: mix(.14, 1, part(t, 0, 1.2)), flap: .16 + .10 * Math.sin(t * 2.2 + 1) }] }; },
+  (t) => { const k = part(t, 0, 2.7, (x) => { x = clamp(x); return 1 - (1 - x ** 2) ** 2; }), zoom = Math.exp(mix(Math.log(2.3), 0, k)), j = 1 - (1 - 1 / zoom) / (1 - 1 / 2.3); return { eye: [mix(1560, 960, j), mix(448, 540, j)], zoom, glow: [.075, .055, .035], heart: [1240, 520], moths: [{ sign: ",", x: 1240, y: 520, em: 830, near: mix(.22, 1, step(1, 1.9, zoom)), fade: mix(.14, 1, part(t, 0, 1.2)), flap: .16 + .10 * Math.sin(t * 2.2 + 1) }] }; },
   (t) => { const fly = part(t, 3.85, 4.6, (x) => clamp(x) ** 2.4); return { glow: [.05, .066, .05], heart: [630, 540], moths: [{ sign: "?", x: 620, y: 535 - 1500 * fly, z: 0, em: 730, flap: mix(1.52, .12 + .08 * Math.sin(t * 2.1), part(t, .55, 1.35, out)) + 1.1 * step(3.7, 3.85, t) * (.5 + .5 * Math.sin((t - 3.7) * 30)) }] }; },
   (t) => { const near = part(t, .7, 1.7), shut = part(t, 3.55, 3.75); return { glow: [.05 * near, .048 * near, .062 * near], heart: [1330, 560], moths: [{ sign: ";", x: 1330 + 120 * (1 - near), y: 545 + 40 * (1 - near), em: 850, fade: mix(.10, 1, near), flap: mix(mix(1.52, .2 + .07 * Math.sin(t * 2.4), part(t, 1.3, 2.4)), 1.5, shut) }] }; },
-  (t) => { const pop = part(t, .04, .2, out), more = []; const rnd = dice(77); for (let i = 0; i < 22; i++) { const a = rnd(), b = rnd(), c = rnd(), go = 1.25 + a * .9, u = (t - go) / 1.15; if (u < 0 || u > 1) continue; const x = -160 + 2240 * u, y = 640 - 560 * b - 160 * u + 60 * Math.sin(u * 6 + c * 6); more.push({ sign: "!", x, y, z: -100 - 700 * c, em: 230 + 130 * a, turn: 1.40 + .3 * Math.cos(u * 6 + c * 6), flap: beat(t, i), fade: .9 }); } return { glow: [.10, .038, .030], heart: [1230, 470], moths: [...more, { sign: "!", x: 1240, y: 520, em: 860 * (1 + .07 * Math.exp(-t * 7) * Math.cos(t * 30)), flap: mix(1.4, .10 + .05 * Math.sin(t * 9), pop) }] }; },
+  (t) => { const pop = part(t, .04, .2, out), more = []; const rnd = dice(77); for (let i = 0; i < 13; i++) { const a = rnd(), b = rnd(), c = rnd(), go = 1.25 + a * .9, u = (t - go) / 1.15; if (u < 0 || u > 1) continue; const x = -160 + 2240 * u, y = 640 - 560 * b - 160 * u + 60 * Math.sin(u * 6 + c * 6); more.push({ sign: "!", x, y, z: -100 - 700 * c, em: 230 + 130 * a, turn: 1.40 + .3 * Math.cos(u * 6 + c * 6), flap: beat(t * .7, i), fade: .7 }); } return { glow: [.10, .038, .030], heart: [1230, 470], moths: [...more, { sign: "!", x: 1240, y: 520, em: 860 * (1 + .07 * Math.exp(-t * 7) * Math.cos(t * 30)), flap: mix(1.4, .10 + .05 * Math.sin(t * 9), pop) }] }; },
   (t) => ({ glow: [.06, .052, .036], heart: [960, 540], moths: [{ sign: "\u201d", turn: Math.PI, x: 276, y: 296, em: 640, flap: mix(1.52, .14 + .08 * Math.sin(t * 2.2), part(t, .15, .8, out)) + .9 * Math.exp(-(((t - 2.25) / .13) ** 2)) }, { sign: "\u201d", x: 1644, y: 780, em: 640, flap: mix(1.52, .14 + .08 * Math.sin((t - .5) * 2.2), part(t, .9, 1.55, out)) + .9 * Math.exp(-(((t - 3) / .13) ** 2)) }] }),
   (t) => ({ glow: [.03, .042, .055], heart: [800, 420], moths: [0, 1, 2].map((i) => { const go = .1 + i * .75, k = part(t, go, go + .9, out); return { sign: ".", x: 400 + i * 560 + 260 * (1 - k), y: 420 + 90 * (1 - k) + 8 * Math.sin(t * 1.7 + i), em: 960, fade: k, dim: [1, .40, .13][i], flap: k < 1 ? mix(beat(t, i), .15, k) : .15 + .08 * Math.sin(t * 2.3 + i) }; }) }),
   (t) => { const j = t - 1.9, hop = j > 0 && j < .34 ? 46 * 4 * (j / .34) * (1 - j / .34) : 0; return { glow: [.036, .036, .042], heart: [960, 470], moths: [{ sign: ".", x: 960, y: 470 - hop, em: 1150, bare: true }] }; },
@@ -233,7 +200,8 @@ const title = [put("name", "Moths of the Printed Page", { left: "360px", top: "9
 FIGURES.push({ show: (t) => title.forEach((e, i) => { const k = t < 0 ? 0 : part(t, 1 + i * .3, 1.5 + i * .3); e.style.opacity = k; e.style.visibility = k ? "" : "hidden"; }) });
 const notes = (n, t) => FIGURES[n].show(t);
 
-stage.draw((t) => {
+stage.draw(async (t) => {
+  await ready;
   const tick = Math.round((t * stage.fps - Math.floor(t * stage.fps + .001)) * 24), a = tick * 2.39996, far = Math.sqrt((tick * 7 % 12 + .5) / 12) * 7, blur = [Math.cos(a) * far, Math.sin(a) * far];
   gl.viewport(0, 0, 1920, 1080); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const cut = t + .001, night = cut < AT.plates[0], morning = cut >= AT.morning; let plate = -1;
@@ -247,7 +215,7 @@ stage.draw((t) => {
     }
     const light = morning ? [.55, .30] : [-.55, .50]; dim.setTransform(1, 0, 0, 1, 0, 0); dim.clearRect(0, 0, shadow.width, shadow.height); for (const m of list) if (m.alive > .02) cast(m, light); picture(shadow, SHADE);
     const view = { eye, zoom, focus: morning ? 0 : 0, blur, lamp: morning ? [-900, -300, 1500] : [1500, -60, 820], warm: morning ? [.98, .96, .92] : [1.3, 1.04, .74], dark: morning ? [.44, .46, .50] : [.20, .17, .15] };
-    gl.disable(gl.BLEND); const show = (words) => { page.use({ text: words ? LETTERS[+morning] : BLANK, shade: SHADE, eye, zoom, blur, focus: 0, night: morning ? 0 : 1, day: morning ? 1 : 0 }); gl.drawArrays(gl.TRIANGLES, 0, corners.length / 2); };
+    gl.disable(gl.BLEND); const show = (words) => { page.use({ text: words ? LETTERS[+morning] : BLANK, shade: SHADE, sheet: SHEET, sun_: LIGHT, time: t, eye, zoom, blur, focus: 0, night: morning ? 0 : 1, day: morning ? 1 : 0 }); gl.drawArrays(gl.TRIANGLES, 0, corners.length / 2); };
     show(false); stage.says((morning ? MORNING : PAGE).join(" "), () => show(true)); gl.enable(gl.BLEND);
     for (const m of list.sort((p, q) => p.z - q.z)) moth(m, view);
   } else {
