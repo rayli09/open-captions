@@ -32,7 +32,8 @@ of the ready looks, `oc stage --style NAME` and edit its page.
 3. **Make the page.** Now run what the idea needs: `matte` for words behind
    people, `room` for the place without them, `track` for words that stay on a
    wall, or with `--on` on one thing that moves, `letters` for a font's curves as
-   shapes. `shot/index.html` explains itself in its comment: any HTML, CSS, SVG,
+   shapes, `layer` to bring in a render from Blender or another 3D tool.
+   `shot/index.html` explains itself in its comment: any HTML, CSS, SVG,
    canvas or WebGL.
    Music and effects are part of it: `stage.score`.
    Use real photos, textures, recordings and models wherever they beat drawing the thing.
