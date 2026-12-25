@@ -78,7 +78,7 @@ comment alone.
 | [lit-by-sound](lit-by-sound) | Captions for people who do not hear: a kitchen at night has no light but its sounds, and each lights the place it comes from, for as long as it lasts and as bright as it is loud; when the fridge stops, it is black; needs no footage; the page makes its own sound |
 | [said](said) | Ink falls into clear water, is the word SAID for two seconds and spreads until nobody can read it; you cannot take it back, and then the film runs backwards; needs no footage; the page makes its own sound |
 | [spinning-a-yarn](spinning-a-yarn) | A conversation of which only the sound exists: whoever speaks, their yarn writes the words, bigger when loud, higher when the voice is, and whoever listens lays a picture of it underneath; a laugh is loops by both, a cut in the recording is a seam in the cloth; for podcasts and calls; cut with its `cut.json` |
-| [five-more-minutes](five-more-minutes) | Question and answer: a child on a swing asks why, and every WHY is pasted on a sunny brick wall as a wood-type bill, over the last one; the answers are small and calm, sunlight inside the parent's shadow; at dusk the child is the one who is asked; needs no footage; the page makes its own sound |
+| [five-more-minutes](five-more-minutes) | Question and answer: a child on a swing asks why, and every WHY is pasted on a sunny brick wall, a photograph, as a wood-type bill, over the last one; the answers are small and calm, sunlight inside the parent's shadow; at dusk the child is the one who is asked; needs no footage; the page makes its own sound |
 | [one-thread](one-thread) | A lyric video: letters of thread wound round brass pins, each swinging for as long as its note is held; words, tune, spacing and camera from one table of syllables; the page plays the song; needs no footage |
 | [moths-of-the-page](moths-of-the-page) | At night the punctuation gets up and flies out of the book to the lamp; a field guide shows each kind, scale by scale; in the morning one comma sits down in the wrong place, and "no more soup!" becomes "no, more soup!"; the page makes its own sound; needs no footage |
 | [home-is-delayed](home-is-delayed) | A whole life as one day on a split-flap departures board: school, the sea, the city, you; the remarks come back meaning something else, HOME is always delayed, and the last leaf left is a lit window; the page makes its own sound; needs no footage |
@@ -812,8 +812,9 @@ Small pieces that work in any design.
   `develop`.
 - Wool yarn along any line: three plies, fibres and loose hairs in one shader, with round bends and a
   shadow that never doubles: `spinning-a-yarn`, `yarn` and `lay`.
-- A low sun over a wall kept as colour and slopes: bills pasted on it take the shape of the bricks beneath, and
-  the light finds them: `five-more-minutes`, `wall` and `paste`.
+- A low sun over a photographed wall: its own sun is taken out first, by dividing the picture by a soft copy of itself,
+  and put back only where the page has sun, so drawn shadows lie on it; bills pasted on it take the shape of the
+  bricks beneath: `five-more-minutes`, `relief` and `paste`.
 - Words made by light alone: holes in a shadow, so that they lie on whatever is behind and need no
   colour of their own: `five-more-minutes`, `answers`.
 - A surface covered from the edge inwards in rows of its own sign, like tiles, and a first shot close enough to see it:

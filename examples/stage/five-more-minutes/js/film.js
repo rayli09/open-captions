@@ -47,9 +47,28 @@ const INK = { black: "#17130f", red: "#b3201c", blue: "#17407f" };
 const TYPE = [["900 100px Superclarendon", 1], ["900 100px Superclarendon", .74], ["900 100px Superclarendon", .52], ["900 100px Superclarendon", .38], ["700 100px Rockwell", .8], ["700 100px Rockwell", .56], ["400 100px Impact", 1], ["800 100px 'Gill Sans'", 1], ["800 100px 'Gill Sans'", .72], ["800 100px Futura", 1], ["900 100px 'Bodoni 72'", .8], ["400 100px Phosphate", 1], ["900 100px 'Arial Black'", .9]];
 const rule = pad(10, 10), size = (font, word) => { rule.font = font; const m = rule.measureText(word); return { x: m.actualBoundingBoxLeft, w: m.actualBoundingBoxLeft + m.actualBoundingBoxRight, h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, up: m.actualBoundingBoxAscent }; };
 // Dry spots, where the block did not take the ink: a tile of holes.
-const HOLES = (() => { const g = pad(512, 512), r = dice(5); g.fillStyle = "#000"; for (let i = 0; i < 5200; i++) { const s = .4 + 1.9 * r() ** 5; g.globalAlpha = .25 + .75 * r(); g.beginPath(); g.ellipse(r() * 512, r() * 512, s * (1 + r()), s, r() * 3, 0, 7); g.fill(); }
+const HOLES = (() => { const g = pad(512, 512), r = dice(5); g.fillStyle = "#000"; for (let i = 0; i < 3600; i++) { const s = .3 + 1.7 * r() ** 7; g.globalAlpha = .25 + .75 * r(); g.beginPath(); g.ellipse(r() * 512, r() * 512, s * (1 + r()), s, r() * 3, 0, 7); g.fill(); }
   for (let i = 0; i < 70; i++) { g.globalAlpha = .1 + .25 * r(); g.fillRect(r() * 512, r() * 512, 20 + 190 * r() ** 2, .7 + r()); } return g.canvas; })();
-const GRIT = (() => { const g = pad(512, 512), r = dice(9), d = g.createImageData(512, 512); for (let i = 0; i < d.data.length; i += 4) { const v = 118 + 20 * r(); d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); for (let i = 0; i < 900; i++) { g.strokeStyle = r() < .5 ? "rgba(60,40,20,.25)" : "rgba(255,250,230,.3)"; g.lineWidth = .6; g.beginPath(); const x = r() * 512, y = r() * 512; g.moveTo(x, y); g.lineTo(x + 14 * r() - 7, y + 14 * r() - 7); g.stroke(); } return g.canvas; })();
+
+// ---------------------------------------------------------------- the pictures: a wall, blank sheets that were pasted up, and the shade of a tree
+
+const load = (name) => { const p = new Image(); p.src = `assets/pictures/${name}`; return p; };
+const WALL = load("wall.webp"), TREE = load("leaves.jpg"), BLANK = [1, 2, 3, 4, 5, 6].map((n) => load(`sheet-${n}.webp`)), ready = Promise.all([WALL, TREE, ...BLANK].map((p) => p.decode()));
+const FLAT = 170;                       // the grey of a sheet where it lies flat; lighter faces the sun, darker is turned from it
+// Each blank sheet twice: as it is, and what shows white in the print: sharp folds, where the ink has cracked off, and the worn rim.
+const papers = [];
+function cutter() {
+  BLANK.forEach((p, n) => { const w = p.naturalWidth, h = p.naturalHeight, r = dice(n + 60), near = pad(w, h), wide = pad(w, h), rim = pad(w, h), rough = pad(w / 26, h / 26), g = pad(w, h);
+    near.filter = "blur(1px)"; near.drawImage(p, 0, 0); wide.filter = "blur(7px)"; wide.drawImage(p, 0, 0); rim.filter = "blur(6px)"; rim.drawImage(p, 0, 0);
+    { const d = rough.createImageData(rough.canvas.width, rough.canvas.height); for (let i = 3; i < d.data.length; i += 4) d.data[i] = 255 * r(); rough.putImageData(d, 0, 0); } const spread = pad(w, h); spread.drawImage(rough.canvas, 0, 0, w, h);
+    const a = near.getImageData(0, 0, w, h).data, b = wide.getImageData(0, 0, w, h).data, c = rim.getImageData(0, 0, w, h).data, e = spread.getImageData(0, 0, w, h).data, d = g.createImageData(w, h);
+    for (let i = 0; i < d.data.length; i += 4) { const fold = clamp((Math.abs(a[i] - b[i]) - 15) / 20) * clamp((e[i + 3] - 70) / 60), worn = clamp((226 - c[i + 3]) / 70) * clamp((e[i + 3] - 128) / 70); d.data[i] = 236; d.data[i + 1] = 228; d.data[i + 2] = 208; d.data[i + 3] = 225 * Math.max(fold, worn); }
+    g.putImageData(d, 0, 0); papers.push({ sheet: p, white: g.canvas, long: w / h }); });
+}
+// Which blank a bill is printed on: one of the three nearest in shape, one half of them upside down.
+const blankOf = (p) => { const [, , , w, h] = p.s, near = papers.map((b, i) => [Math.abs(Math.log(b.long / (w / h))), i]).sort((a, b) => a[0] - b[0]).slice(0, w / h > 2 ? 2 : 3); return { ...papers[near[p.n % near.length][1]], flip: (p.n >> 1) % 2 ? -1 : 1 }; };
+const lay = (g, b, picture, w, h) => { g.save(); g.translate(w / 2, h / 2); g.scale(1, b.flip); g.drawImage(picture, -w / 2, -h / 2, w, h); g.restore(); };
+
 
 let last = -1;
 function set(g, word, x, y, w, h, colour, r, avoid) {
@@ -63,7 +82,8 @@ function set(g, word, x, y, w, h, colour, r, avoid) {
   g.save(); g.globalCompositeOperation = "multiply"; g.drawImage(p.canvas, x - 30, y - 30); g.restore(); return font;
 }
 const UNDER = ["#f2c21b", "#e2452f", "#2f8fa8", "#e8609a", "#57a04b", "#f08a24"], SCRAPS = ["WHY", "?", "HOW", "BUT", "&", "WHO", "O", "Y", "8", "W"];
-function print([word, x, y, w, h, tilt, stock, ink], n) {
+function print(p) {
+  const [word, , , w, h, , stock, ink] = p.s, n = p.n, blank = blankOf(p);
   const r = dice(77 + n * 131), g = pad(w, h); g.fillStyle = STOCK[stock]; g.fillRect(0, 0, w, h);
   // Earlier runs, one over the other: other people's letters in bright ink, sideways and upside down.
   const loud = w * h > 60000, runs = loud ? 5 + Math.floor(r() * 5) : 2; g.save(); g.globalCompositeOperation = "multiply";
@@ -71,7 +91,7 @@ function print([word, x, y, w, h, tilt, stock, ink], n) {
   for (let i = 0; i < runs; i++) { const s = Math.min(w, h) * (.55 + .75 * r()), font = TYPE[Math.floor(r() * TYPE.length)][0].replace("100px", `${s.toFixed(0)}px`); g.save(); g.translate(r() * w, r() * h); g.rotate([0, 0, Math.PI / 2, -Math.PI / 2, Math.PI][Math.floor(r() * 5)] + (r() - .5) * .1); g.font = font; g.textAlign = "center"; g.textBaseline = "middle"; g.globalAlpha = (ink === "black" ? 1 : .5) * (.28 + .4 * r()); g.fillStyle = inks[i % inks.length]; g.fillText(SCRAPS[Math.floor(r() * SCRAPS.length)], 0, 0); g.restore(); }
   g.restore();
   const edge = Math.min(w, h) * .085; last = set(g, word, edge, edge, w - 2 * edge, h - 2 * edge, INK[ink], r, last);
-  g.save(); g.globalCompositeOperation = "overlay"; g.globalAlpha = .55; g.fillStyle = g.createPattern(GRIT, "repeat"); g.fillRect(0, 0, w, h); g.restore();
+  lay(g, blank, blank.white, w, h); g.globalCompositeOperation = "destination-in"; lay(g, blank, blank.sheet, w, h);
   return g.canvas;
 }
 
@@ -84,37 +104,28 @@ ASKED.forEach((q, n) => { let at = q.from; q.at = []; for (const s of q.sheets) 
   many.sort(() => r() - .5).forEach(([cx, cy], i, all) => SHEETS.push({ s: [["WHY?", "WHY", "BUT WHY?", "WHY NOT?"][i % 4], cx, cy, 380 + 90 * r(), 420 + 70 * r(), r() * 5 - 2.5, names[Math.floor(r() * names.length)], r() < .75 ? "black" : r() < .5 ? "red" : "blue"], at: Math.round((RUSH[0] + (RUSH[1] - RUSH[0]) * (i / all.length) ** .8) * stage.fps) / stage.fps, q: 4, small: true })); }
 SHEETS.sort((a, b) => a.at - b.at || 0); SHEETS.forEach((p, i) => { p.n = i; });
 const LAND = 5 / 30;                    // a sheet is in the air for five frames, and lands on its word
-const art = new Map(), artOf = (p) => { if (!art.has(p.n)) art.set(p.n, print(p.s, p.n)); return art.get(p.n); };
-for (const p of SHEETS) artOf(p);       // in order, as each avoids the type of the one before
+const art = new Map(), artOf = (p) => { if (!art.has(p.n)) art.set(p.n, print(p)); return art.get(p.n); };
 
-// Creases of wet paper, as slopes: red for left and right, green for up and down.
-const CREASES = [1, 2, 3, 4].map((seed) => {
-  const N = 512, r = dice(seed * 999), wave = Array.from({ length: 5 }, () => { const a = r() * 6.3, f = 2 + Math.floor(r() * 4); return [Math.round(Math.cos(a) * f), Math.round(Math.sin(a) * f), r() * 6.3]; }), h = new Float32Array(N * N);
-  const folds = Array.from({ length: 11 }, () => ({ x: r() * N, y: r() * N, a: r() < .65 ? Math.PI / 2 + (r() - .5) * .9 : r() * 3.14, l: 60 + 190 * r(), w: 2.5 + 4 * r(), k: .5 + r() }));
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = 0; for (const [a, b, c] of wave) v += .5 * Math.sin((a * x + b * y) / N * 6.283 + c); for (const f of folds) { let dx = x - f.x, dy = y - f.y; dx -= Math.round(dx / N) * N; dy -= Math.round(dy / N) * N; const u = dx * Math.cos(f.a) + dy * Math.sin(f.a), q = -dx * Math.sin(f.a) + dy * Math.cos(f.a) + 9 * Math.sin(u / 31 + f.x); const e = 1 - (u / f.l) ** 2; if (e > 0) v += f.k * 3.2 * e * Math.exp(-((q / f.w) ** 2)); } h[y * N + x] = v; }
-  const g = pad(N, N), d = g.createImageData(N, N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, sx = h[y * N + (x + 1) % N] - h[y * N + (x + N - 1) % N], sy = h[((y + 1) % N) * N + x] - h[((y + N - 1) % N) * N + x]; d.data.set([clamp(128 + sx * 60, 0, 255), clamp(128 + sy * 60, 0, 255), 0, 255], i * 4); } g.putImageData(d, 0, 0); return g.canvas;
-});
-
-// The wall as it is after n sheets: once as colour, once as slopes (blue there says: paper).
-const colour = pad(WW, WH), slopes = pad(WW, WH); let done = -1, done_q = -1;
+// The wall as it is after n sheets: once as colour, once as relief: red is how much a place is turned to the sun (half is flat), blue says: paper.
+const colour = pad(WW, WH), relief = pad(WW, WH); let done = -1, done_q = -1;
+const shadeOf = (blank, w, h) => { const g = pad(w, h); lay(g, blank, blank.sheet, w, h); g.globalCompositeOperation = "screen"; g.fillStyle = "#00f"; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "destination-in"; lay(g, blank, blank.sheet, w, h); return g.canvas; };
 function paste(p, old) {
-  const [, x, y, w, h, tilt] = p.s, c = artOf(p);
-  for (const g of [colour, slopes]) { g.save(); g.translate(x, y); g.rotate(tilt * Math.PI / 180); g.translate(-w / 2, -h / 2); }
-  colour.drawImage(c, 0, 0, w, h);
-  if (old > 0) { colour.fillStyle = `rgba(196,180,150,${.2 + .09 * Math.min(3, old)})`; colour.fillRect(0, 0, w, h); }    // sun and rain have been at the old ones
-  slopes.fillStyle = "rgb(128,128,255)"; slopes.fillRect(0, 0, w, h); slopes.save(); slopes.beginPath(); slopes.rect(0, 0, w, h); slopes.clip(); slopes.drawImage(CREASES[p.n % 4], -((p.n * 137) % 300), -((p.n * 71) % 260), 1100, 1100); slopes.restore();
-  // The paper has an edge, which catches the light on one side and throws a line of shade on the other.
-  slopes.lineWidth = 3; for (const [x0, y0, x1, y1, c] of [[0, 0, 0, h, "rgb(30,128,255)"], [w, 0, w, h, "rgb(226,128,255)"], [0, 0, w, 0, "rgb(128,30,255)"], [0, h, w, h, "rgb(128,226,255)"]]) { slopes.strokeStyle = c; slopes.beginPath(); slopes.moveTo(x0, y0); slopes.lineTo(x1, y1); slopes.stroke(); }
-  // Slopes say how much of the bricks comes through in their blue: all of it where it is 0.
-  colour.restore(); slopes.restore();
+  const [, x, y, w, h, tilt] = p.s, c = artOf(p), blank = blankOf(p), shade = shadeOf(blank, w, h);
+  // The edge of the paper stands off a little and throws a line of shade on what is under it.
+  relief.save(); relief.globalCompositeOperation = "multiply"; relief.shadowColor = "rgb(110,110,255)"; relief.shadowBlur = 9; relief.shadowOffsetX = 9000 + 7; relief.shadowOffsetY = 4; relief.translate(x - 9000, y); relief.rotate(tilt * Math.PI / 180); relief.drawImage(shade, -w / 2, -h / 2); relief.restore();
+  for (const g of [colour, relief]) { g.save(); g.translate(x, y); g.rotate(tilt * Math.PI / 180); g.translate(-w / 2, -h / 2); }
+  let face = c; if (old > 0) { const g = pad(w, h); g.drawImage(c, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(196,180,150,${.2 + .09 * Math.min(3, old)})`; g.fillRect(0, 0, w, h); face = g.canvas; }    // sun and rain have been at the old ones
+  colour.drawImage(face, 0, 0, w, h); relief.drawImage(shade, 0, 0, w, h); colour.restore(); relief.restore();
 }
 function scraps() { // what is left of older bills: torn, bleached, unreadable
-  const r = dice(23); for (let i = 0; i < 15; i++) { const x = r() * WW, y = r() * WH, s = 70 + 210 * r() ** 2, tilt = (r() - .5) * .2, lost = r() * 6.3, wob = [r() * 6, r() * 6, r() * 6], pts = Array.from({ length: 150 }, (_, k) => { const a = k / 150 * 6.283 + tilt, c = Math.cos(a), d = Math.sin(a), box = 1 / Math.max(Math.abs(c) / 1.3, Math.abs(d)), q = s * box * (.86 - .42 * Math.max(0, Math.cos(a - lost)) ** 3 + .07 * Math.sin(a * 5 + wob[0]) + .05 * Math.sin(a * 13 + wob[1]) + .05 * (r() - .5)); return [x + c * q, y + d * q]; });
-    for (const g of [colour, slopes]) { g.beginPath(); pts.forEach(([a, b], k) => k ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fillStyle = g === slopes ? "rgb(128,128,150)" : ["#d8cdb4", "#cfc0a6", "#c9b9a5", "#b9b7a9"][i % 4]; g.fill(); } }
+  const r = dice(23); for (let i = 0; i < 17; i++) { const x = r() * WW, y = r() * WH; if (Math.abs(x - STAND[0]) < 420 && y > 500) continue; const s = 70 + 210 * r() ** 2, tilt = (r() - .5) * .2, lost = r() * 6.3, wob = [r() * 6, r() * 6, r() * 6], torn = (less) => Array.from({ length: 150 }, (_, k) => { const a = k / 150 * 6.283 + tilt, c = Math.cos(a), d = Math.sin(a), box = 1 / Math.max(Math.abs(c) / 1.3, Math.abs(d)), q = s * box * (.86 - .42 * Math.max(0, Math.cos(a - lost)) ** 3 + .07 * Math.sin(a * 5 + wob[0]) + .05 * Math.sin(a * 13 + wob[1]) + .05 * (r() - .5)) - less * (1 + Math.sin(a * 7 + wob[2])); return [x + c * q, y + d * q]; });
+    const on = (g, pts) => { g.beginPath(); pts.forEach(([a, b], k) => k ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); }, whole = torn(0), blank = { ...papers[i % 6], flip: 1 };
+    on(colour, whole); colour.fillStyle = "#e6decb"; colour.fill(); on(colour, torn(5)); colour.fillStyle = ["#d3c3a2", "#c9ae86", "#c3a894", "#a9b0a6"][i % 4]; colour.fill();
+    relief.save(); on(relief, whole); relief.clip(); relief.drawImage(shadeOf(blank, 760, 760 / blank.long), x - 380, y - 380 / blank.long); relief.restore(); }
 }
 function wall(t) {
   const n = SHEETS.filter((p) => p.at <= t + 1e-6).length, q = n ? SHEETS[n - 1].q : 0; if (n === done && q === done_q) return false;
-  let from = done; if (done < 0 || n < done || q !== done_q) { colour.clearRect(0, 0, WW, WH); slopes.fillStyle = "rgb(128,128,0)"; slopes.fillRect(0, 0, WW, WH); scraps(); from = 0; }
+  let from = done; if (done < 0 || n < done || q !== done_q) { colour.clearRect(0, 0, WW, WH); relief.fillStyle = `rgb(${FLAT},${FLAT},0)`; relief.fillRect(0, 0, WW, WH); scraps(); from = 0; }
   for (const p of SHEETS.slice(from, n)) paste(p, q >= 4 ? 0 : q - p.q); done = n; done_q = q; return true;
 }
 
@@ -142,7 +153,7 @@ function child(g, t) {
   smooth(g, [[hip[0] - 78, hip[1] + 34], [hip[0] - 72, hip[1] - 70], [up[0] - 66, up[1] + 60], [up[0] - 44, up[1] - 8], [up[0] + 4, up[1] - 34], [up[0] + 52, up[1] - 4], [up[0] + 70, up[1] + 70], [hip[0] + 82, hip[1] - 60], [hip[0] + 92, hip[1] + 30], [hip[0] + 10, hip[1] + 44]]);
   // head: a round skull, a small nose, hair in a tail that lags behind
   g.save(); g.translate(...head); g.rotate(lean * .5); g.beginPath(); g.ellipse(6, -6, 76, 80, 0, 0, 7); g.fill(); smooth(g, [[-62, -30], [-80, 2], [-92, 18], [-76, 28], [-74, 48], [-52, 72], [0, 82], [30, 40], [0, -40]]); g.fillRect(-18, 50, 48, 60);
-  limb(g, [[66, -34], [112 + 26 * v, -8 + 14 * Math.abs(v)], [126 + 70 * v, 62 - 30 * Math.abs(v)]], [40, 50, 12]); g.beginPath(); g.arc(70, -34, 25, 0, 7); g.fill(); g.restore();
+  limb(g, [[66, -34], [104 + 16 * v, 2 + 10 * Math.abs(v)], [112 + 44 * v, 74 - 24 * Math.abs(v)]], [42, 48, 18]); g.beginPath(); g.arc(70, -34, 25, 0, 7); g.fill(); g.restore();
   // arm to the chain
   limb(g, bend([up[0] - 4, up[1] + 30], [2, -330], 112, 104, 1), [54, 42, 34]); g.beginPath(); g.arc(4, -332, 23, 0, 7); g.fill();
   // legs
@@ -188,7 +199,7 @@ function landing(t, cam) { // sheets in the air: nearer to us, so larger, and th
   air.setTransform(1, 0, 0, 1, 0, 0); air.clearRect(0, 0, W, H); let any = false;
   for (const p of SHEETS) { const u = (t - (p.at - LAND)) / LAND; if (u <= 0 || p.at <= t + 1e-6) continue; any = true; const [, x, y, w, h, tilt] = p.s, far = (1 - u) ** 1.5, big = 1 + .5 * far, r = dice(p.n + 3), side = r() - .5;
     mask.setTransform(cam.k, 0, 0, cam.k, -cam.x * cam.k, -cam.y * cam.k); mask.globalCompositeOperation = "lighter"; mask.filter = `blur(${(3 + 30 * far) * cam.k}px)`; mask.fillStyle = "#c00"; mask.save(); mask.translate(x + 330 * far, y + 130 * far); mask.rotate((tilt + side * 16 * far) * Math.PI / 180); mask.fillRect(-w / 2, -h / 2, w, h); mask.restore(); mask.filter = "none"; mask.globalCompositeOperation = "source-over"; mask.setTransform(1, 0, 0, 1, 0, 0);
-    air.setTransform(cam.k, 0, 0, cam.k, -cam.x * cam.k, -cam.y * cam.k); air.translate(x, y + 90 * far); air.rotate((tilt + side * 16 * far) * Math.PI / 180); air.scale(big, big * (1 - .12 * far)); air.drawImage(artOf(p), -w / 2, -h / 2, w, h); }
+    air.setTransform(cam.k, 0, 0, cam.k, -cam.x * cam.k, -cam.y * cam.k); air.translate(x, y + 90 * far); air.rotate((tilt + side * 16 * far) * Math.PI / 180); air.scale(big, big * (1 - .12 * far)); air.translate(-w / 2, -h / 2); air.drawImage(artOf(p), 0, 0, w, h); air.globalCompositeOperation = "multiply"; lay(air, blankOf(p), blankOf(p).sheet, w, h); air.globalCompositeOperation = "source-over"; }
   return any;
 }
 
@@ -197,40 +208,29 @@ function landing(t, cam) { // sheets in the air: nearer to us, so larger, and th
 const gl = film.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true, premultipliedAlpha: false });
 const build = (code) => { const p = gl.createProgram(); for (const [type, text] of [[gl.VERTEX_SHADER, `#version 300 es\nvoid main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0, 1); }`], [gl.FRAGMENT_SHADER, code]]) { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); } gl.linkProgram(p); gl.useProgram(p); return p; };
 const show = build(`#version 300 es
-    precision highp float; precision highp int; out vec4 ink; uniform sampler2D colour, slopes, mask, air; uniform vec4 cam; uniform float time, frame, edge, lampOn, sink;
+    precision highp float; precision highp int; out vec4 ink; uniform sampler2D colour, relief, mask, air, bricks, tree; uniform vec4 cam; uniform float time, frame, edge, lampOn, sink;
     float h1(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + 1.), f.x), f.y); }
-    float fbm(vec2 p) { float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * n2(p); p = p * 2.03 + 17.3; a *= .5; } return v; }
     vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
-    const vec2 BRICK = vec2(150., 50.);
-    // How high the wall is: bricks, joints, sand. Also which brick it is.
-    float high(vec2 p, out vec2 id, out float joint) {
-      float row = floor(p.y / BRICK.y); vec2 q = vec2(p.x / BRICK.x + mod(row, 2.) * .5 + .02 * h1(vec2(row, 3.)), p.y / BRICK.y); id = vec2(floor(q.x), row); vec2 f = (fract(q) - .5) * BRICK; f += (vec2(n2(p * .06), n2(p * .06 + 40.)) - .5) * 4.;
-      vec2 d = abs(f) - BRICK * .5 + vec2(5.5, 5.); float r = length(max(d + 3., 0.)) + min(max(d.x, d.y) + 3., 0.) - 3.; joint = smoothstep(-2., 2.5, r);
-      return (1. - joint) * (4.2 + 2.2 * h1(id + 7.)) + (fbm(p * .055) - .5) * 5. * (1. - .4 * joint) + (n2(p * .45) - .5) * 1.1; }
     void main() {
       vec2 px = vec2(gl_FragCoord.x, 1080. - gl_FragCoord.y), s = px / vec2(1920., 1080.), p = cam.xy + px / cam.z; vec2 uv = p / vec2(3840., 2160.);
-      vec4 paper = texture(colour, uv), sl = texture(slopes, uv); float stuck = sl.b; vec2 id; float joint, j2; vec2 i2; float e = max(1.2, .8 / cam.z);
-      float h0 = high(p, id, joint), hx = high(p + vec2(e, 0), i2, j2), hy = high(p + vec2(0, e), i2, j2); vec2 slope = vec2(hx - h0, hy - h0) / e;
-      slope *= mix(1., .20, stuck); slope += (sl.rg - .5019) * 1.25 * step(.55, stuck);
-      // Limewashed bricks: the wash has gone from the edges of some, and the clay shows.
-      vec3 clay = mix(vec3(.60, .30, .19), vec3(.73, .43, .28), h1(id)); vec3 wash = mix(vec3(.80, .74, .63), vec3(.88, .83, .73), h1(id + 3.)); float worn = smoothstep(.42, .60, fbm(p * .009 + 3.) * .7 + .35 * fbm(p * .05) + .16 * h1(id + 11.) - .05);
-      vec3 stone = mix(wash, clay, worn * .85) * (.86 + .24 * fbm(p * .08)); stone = mix(stone, vec3(.50, .45, .38), joint * .75); stone *= .82 + .3 * fbm(p * .0035);
-      vec3 base = lin(mix(stone, paper.rgb / max(paper.a, .01), paper.a)); base *= 1. - .10 * stuck * joint;
-      // Dirt gathers low down.
-      base *= mix(vec3(1), vec3(.72, .68, .62), smoothstep(1500., 2300., p.y + 260. * fbm(p * .006)) * .7);
-      vec3 n = normalize(vec3(-slope, 1.));
+      vec4 paper = texture(colour, uv), up = texture(relief, uv); float stuck = up.b;
+      // The wall was photographed in a low sun from the left, and so were the sheets. How far a place is turned to that sun is its brightness against
+      // the soft copy of what is round it, in red, where bare clay and whitewash are nearly the same. Bricks come through the paper, less.
+      vec3 stone = texture(bricks, uv).rgb; float bump = clamp(stone.r / max(textureLod(bricks, uv, 5.).r, .1), .25, 1.5), fold = up.r * 255. / 170.;
+      vec3 base = lin(mix(stone / pow(bump, .85), paper.rgb / max(paper.a, .01), paper.a)); float turned = mix(pow(bump, .85), 1. - .55 * (1. - bump), stuck) * pow(fold, 1.5);
       vec4 m = texture(mask, s); vec4 fly = texture(air, s);
-      // The sun: low, from the left and in front of the wall. Leaves of a tree break it up at the top left.
-      vec3 L = normalize(vec3(-.86, -.20, .50)); float face = max(dot(n, L), 0.) / L.z; face = mix(1., face, .85);
-      vec2 w = p + vec2(16. * sin(time * .9) + 9. * sin(time * 1.7 + p.y * .004), 8. * sin(time * 1.1 + p.x * .004)); float leaf = fbm(w * .0062 + vec2(3.1, 8.)) + .28 * fbm(w * .021); float crown = smoothstep(1500., -200., p.x * .8 + p.y * 1.1 - 300. * sink); float leaves = smoothstep(.74 - .36 * crown, .92 - .36 * crown, leaf) * .85;
+      // The leaves of a tree hang into the sun at the top left, and their shade climbs as everybody's does.
+      vec2 w = p + vec2(9. * sin(time * .9) + 5. * sin(time * 1.7 + p.y * .004), 5. * sin(time * 1.1 + p.x * .004)) * smoothstep(-400., 1500., p.x + p.y); vec2 q0 = abs(w - vec2(560., 520. - 900. * sink)) / vec2(1800., 1200.); float leaves = .88 * (1. - smoothstep(.15, .95, texture(tree, min(q0, 1.)).r));
       float dark = clamp(m.r, 0., 1.);
       // The Earth's own shadow comes up from below, soft, with the roofs it has to climb over.
       float roofs = 46. * n2(vec2(p.x * .0021, 2.)) + 60. * step(.62, n2(vec2(floor(p.x / 330.), 5.))); float lit = 1. - smoothstep(edge - 120. - roofs, edge + 130. - roofs, p.y);
       vec3 gold = mix(vec3(2.5, 1.62, .82), vec3(2.6, .86, .30), smoothstep(.45, 1., sink)); vec3 sky = mix(vec3(.19, .215, .30), vec3(.075, .105, .20), smoothstep(.75, 1.25, sink));
-      vec3 light = gold * face * lit * (1. - leaves) * (1. - dark * .97) + sky * (1. + .25 * n.y * -1.);
+      float sun = lit * (1. - leaves) * (1. - dark * .97);
+      // In the shade light comes from everywhere, and what is rough looks flat: only the sun and the lamp bring out the wrinkles.
+      vec3 light = gold * sun * pow(turned, 2.2) + sky * pow(turned, .8);
       // The lamp: near, above on the right.
-      vec3 at = vec3(2750., 160., 1150.) - vec3(p, 0.); float far = length(at); at /= far; light += lampOn * vec3(2.5, 1.70, .88) * mix(at.z, max(dot(n, at), 0.), .8) * pow(1150. / far, 2.) * (1. - dark * .93) * 1.45;
+      vec3 at = vec3(2750., 160., 1150.) - vec3(p, 0.); float far = length(at); at /= far; light += lampOn * vec3(2.5, 1.70, .88) * at.z * pow(turned, 1.5) * pow(1150. / far, 2.) * (1. - dark * .93) * 1.45;
       vec3 c = base * light;
       if (fly.a > .002) { vec3 f = lin(fly.rgb / fly.a) * (gold * lit * .95 + sky + lampOn * vec3(1.5, 1., .55)); c = mix(c, f, fly.a); }
       // Words: sun that comes through the shade, whitened so that they stand on black ink too.
@@ -241,10 +241,12 @@ const show = build(`#version 300 es
       float g = (h1(px + fract(frame * .618) * 911.) + h1(px * 1.3 + fract(frame * .377) * 577.) - 1.); c += g * .030 * (1. - .5 * c.g); ink = vec4(c, 1); }`);
 const at = (name) => gl.getUniformLocation(show, name);
 const tex = (unit, name, mips) => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, x); for (const [k, v] of [["WRAP_S", "CLAMP_TO_EDGE"], ["WRAP_T", "CLAMP_TO_EDGE"], ["MAG_FILTER", "LINEAR"], ["MIN_FILTER", mips ? "LINEAR_MIPMAP_LINEAR" : "LINEAR"]]) gl.texParameteri(gl.TEXTURE_2D, gl["TEXTURE_" + k], gl[v]); gl.uniform1i(at(name), unit); return (canvas) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); if (mips) gl.generateMipmap(gl.TEXTURE_2D); }; };
-const toColour = tex(0, "colour", true), toSlopes = tex(1, "slopes", true), toMask = tex(2, "mask"), toAir = tex(3, "air");
+const toColour = tex(0, "colour", true), toRelief = tex(1, "relief", true), toMask = tex(2, "mask"), toAir = tex(3, "air"), toBricks = tex(4, "bricks", true), toTree = tex(5, "tree", true);
+ready.then(() => { cutter(); for (const p of SHEETS) artOf(p); toBricks(WALL); toTree(TREE); });       // in order, as each avoids the type of the one before
 
-stage.draw((t) => {
-  const cam = view(t); if (wall(t)) { toColour(colour.canvas); toSlopes(slopes.canvas); }
+stage.draw(async (t) => {
+  await ready;
+  const cam = view(t); if (wall(t)) { toColour(colour.canvas); toRelief(relief.canvas); }
   people(t, cam); answers(t, cam); landing(t, cam); toMask(mask.canvas); toAir(air.canvas);
   const newest = SHEETS.filter((p) => !p.small && p.at <= t + 1e-6), q = newest.length ? newest.at(-1).q : -1; for (const p of newest) if (p.q === q) stage.says(p.s[0]);
   gl.viewport(0, 0, W, H); gl.useProgram(show); gl.uniform4f(at("cam"), cam.x, cam.y, cam.k, 0); gl.uniform1f(at("time"), t); gl.uniform1f(at("frame"), Math.round(t * stage.fps)); gl.uniform1f(at("sink"), sunk(t) + .25 * ramp(t, SUNSET[0] + 2, SUNSET[1]));
