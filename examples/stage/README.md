@@ -159,6 +159,7 @@ comment alone.
 | [drew-this](drew-this) | A trailer for a whole reel of finished work: title cards that look like a page nobody has styled, "A web page drew this.", and each click on the blue link is a cut to the next shot, faster and faster; needs the videos of thirteen of these pages, cut with its `cut.json` |
 | [somebody-should](somebody-should) | A launch film for a thing with which people who cannot program make a small app: the name is written by its own rolling o, one line says what it is, and one goes in through the o; eight questions a word at a time over things from very near, whose last word drips, runs over, hops, ripens or is forgotten; a planet that is a pea on the kitchen floor; two dozen worlds from nearer still (milk as ice, a biscuit as a dry lake, a bus route as a town at night), each with the name of the tool somebody made there; "Somebody should fix that." until somebody did; every picture drawn from heights with one light; the page makes its own sound; needs no footage; no film made yet, sound not measured |
 | [say-it-then-turn-it](say-it-then-turn-it) | A launch film for a tool that makes things and then gives you dials for them: one button becomes the box one types in, the paper turns to night at the word "Dark", and a chart of the sky over Whitby on 23 January 1991 puts itself together; the hour, the size of the names and night or paper are turned from very near and the whole picture answers; a tide clock in six paints, a folded sheet with two plates like old lithographs, a slide whose bars fall to beans, a menu of ways out; then thirty-six finished works on one wall, some of them still moving, which stands on a mantelpiece, which is the mark; one camera without a cut that stands still where there is something to see; the page makes its own sound; needs no footage and a graphics card |
+| [up-again](up-again) | An opening of six seconds on old black and white film: a fuse, a rocket out of focus and then found, three looks into the workshop, and the lower edge of the fire becomes the edge of a planet; one word flies past as large as the picture and stops beside the far-off rocket as a label, "again"; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -475,6 +476,10 @@ Small pieces that work in any design.
   them that rises, travels and sinks: `say-it-then-turn-it`, `view` and `fly`.
 - A wall that is the logo: the windows stand on a shelf that is there all the time and only comes into the
   picture when one is far enough away: `say-it-then-turn-it`, `MARK`, `STAND` and `wall`.
+- Go from very near to very far without a cut: the brightest edge of the one picture is already an edge of the other.
+  What lies outside it goes dark first, what lies inside is lost last: `up-again`, `into`.
+- Shots of unlike making, traced, drawn flat and painted, are one reel once they share focus, halo, grain, dust and an unsteady
+  gate: `up-again`, `CAMERA`.
 
 **Type**
 - An alphabet of a few strokes per letter, scratched over and over and never the same twice, which
@@ -636,6 +641,8 @@ Small pieces that work in any design.
 - Type that glides in a zoom: laid out once at 50 px and enlarged with a lean of 1 in 20,000:
   `say-it-then-turn-it`, `text`.
 - A headline that is really set again while its size is dragged: `say-it-then-turn-it`, `heading` and `wrap`.
+- A word that starts too large to read and ends as a label, in seven pictures, most of the way in the first two:
+  `up-again`, `HITS` and `LANDS`.
 
 **Footage**
 - Words that lie on a wall, a sign or a page in the shot: take four points of the flat text and where they
@@ -1161,6 +1168,9 @@ Small pieces that work in any design.
   `say-it-then-turn-it`, `STEPS` and `finish`.
 - Slopes without steps: noise added and a flat tone taken off again, two draws for the whole picture:
   `say-it-then-turn-it`, `noise`.
+- Fire as film sees it: more than white, with a soft torn edge, mist squeezed out of the air in front and smoke along the hull:
+  `up-again`, `launch`.
+- The first look at a thing as pure black and white, then one negative, then grey and out of focus: `up-again`, `crush`.
 
 **Exact detail, for flat looks**
 - A frame that draws itself from one corner, and a word boxed in the sound and in the
