@@ -854,8 +854,10 @@ Small pieces that work in any design.
 - Thumb marks, dust and a window on dark glass, seen only where light meets them: `are-you-up`, `touched` and `mirror`.
 - A screen as the only lamp in a room, in any colour, with soft shadows, at the price of adding up seven
   pictures: `are-you-up`, `seen`.
-- A machine built of points in space, whose own drawing is its shadow when the light behind it goes
-  on: `same-five-stars`, `machine`.
+- A photographed machine taken apart into pieces and posed by the page, whose own picture is its shadow when the light
+  behind it goes on: `same-five-stars`, `machine`.
+- A street that wakes up window by window: photograph the houses with all lamps on, number the lit windows in a second
+  picture, and let the page decide when each one lights: `same-five-stars`, `row` and `wake`.
 - Every point asks whether it is under water, and that one answer sets light, colour and letters:
   glass in the sea, ink in the air: `late-for-lunch`, `shore` and `sea`.
 - An animal you can see through: its skin shines at the edge, and the ray goes on and gathers what

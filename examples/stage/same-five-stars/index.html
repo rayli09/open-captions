@@ -14,20 +14,34 @@
   Change first: `SAYS`, then `NIGHT` (when the sky turns) and `SHOTS` (what the camera looks at).
   `LATITUDE` and `STAR_TIME` set the place and the date; the roofs, the glow and the way every
   star goes follow. Other figures need their stars' names in `STARS` and `FIVE`.
-  Craft: the sky is drawn as a flat disc with the pole in its middle, so that a star's way is
-  simply a circle (`point`, `sky`), and the horizon bends up at the sides as it does in a dome
-  (`ground`). `machine` is a projector with two balls, drawn from points in space; it turns once
-  with the sky, and when the lights go up its own picture is its shadow on the ceiling.
+  Craft: what a camera would have seen is a picture, what one can look up is code. The sky is a
+  flat disc with the pole in its middle, so that a star's way is simply a circle (`point`, `sky`),
+  and the horizon bends up at the sides as it does in a dome (`ground`). For every point of the
+  frame the shader knows how far round and how high over the ground it is, and with that it reads
+  the pictures: houses, ceiling, hall and Milky Way all lie where they belong on the dome.
+  Two rows of houses, seen square on, go all the way round, by turns and once the other way about,
+  each ending in low trees that hide where it meets the next (`row`). They were photographed with
+  the lamps on. A second picture gives every lit window a number, and by that and its way from
+  home the shader knows when its lamp goes on; until then there is dark glass (`wake`). So nobody
+  had to draw a window, and only the two people are drawn (`people`).
+  `machine` is one photograph of a projector taken apart: a stand, two balls and the cage between
+  them. Where the balls are is worked out in space, and the pieces are put there, the far one
+  first. It turns once with the sky, and when the lights go up its own picture is its shadow on
+  the ceiling. The ceiling is nine sheets of metal, evened out and laid there and back again, so
+  that they have no seam but their own (`fold`).
   Sound, made by the page (`stage.score`): the sky is a music box. Every bright star sounds as it
   passes the line from north to south, high up high, low down low. So the five play a tune for the
-  M and the same tune upside down for the W.
-  Layers: one canvas and one line of text. Gill Sans comes with macOS. 1920x1080 at 24 frames a
-  second, --shutter 0. The clip only gives the length:
+  M and the same tune upside down for the W. In the morning every third window has a note, too, at
+  the moment its lamp goes on.
+  Layers: one canvas and one line of text, over the pictures in `assets`, which `credits.json`
+  lists. Gill Sans comes with macOS. 1920x1080 at 24 frames a second, --shutter 0. The clip only
+  gives the length:
     ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -f lavfi -i anullsrc -t 57.5 silent.mp4
   After photographs of the Hayden Planetarium in New York in the 1930s and 40s: a glow behind a
-  skyline of black card all round the dome, and the Zeiss projector dark in front of it.
+  skyline all round the dome, and the Zeiss projector dark in front of it.
   True: the brighter stars, by their places in the year 2000, the turning, and the date, 1
-  February at 41 degrees north. Invented: the dim stars, the city, the machine's details.
+  February at 41 degrees north, and where the Milky Way lies. Invented: the dim stars, and what
+  the pictures show: the city, the machine, the hall, the clouds of the Milky Way.
 -->
 <style>
   body { margin: 0; background: #000; }

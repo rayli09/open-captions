@@ -52,61 +52,24 @@ const WIDE = [0, 4.6, 12.3], M = [...middle(FIRST), 74], W = [middle(LAST)[0], 3
 const SHOTS = [[0, WIDE], [10.4, WIDE], [13.0, M], [19.8, M], [22.8, ROOFS], [24.6, ROOFS], [27.6, WIDE], [38.6, WIDE], [42.4, W], [50.6, W], [54.6, WIDE], [99, WIDE]];
 function camera(t) { const n = SHOTS.findIndex(([a]) => a > t), [a, from] = SHOTS[n - 1], [b, to] = SHOTS[n], p = slow((t - a) / (b - a)), s = Math.exp(mix(Math.log(from[2]), Math.log(to[2]), p)), far = from[2] === to[2] ? p : (s - from[2]) / (to[2] - from[2]) * (from[2] / to[2]) ** 0, q = from[2] === to[2] ? p : (1 / from[2] - 1 / s) / (1 / from[2] - 1 / to[2]); return [mix(from[0], to[0], q), mix(from[1], to[1], q), s]; }
 
-// ---- The skyline: cut out of card, all round the dome ----
-// Each house: from, to, height in degrees, its roof; and its windows with the time each is lit.
-const HOUSES = [], WINDOWS = [], HOME = { az: 15.6, up: 2.2 };
-for (let az = -118, i = 0; az < 118; i++) {
-  const near = Math.abs(az - 16) < 30, wide = 1.2 + 2.5 * hash(i, 11), high = near ? 1.5 + 2.5 * hash(i, 12) : 1.4 + 6.5 * hash(i, 12) ** 2.2 * (.6 + .4 * Math.sin(az / 14)), park = !near && hash(i, 13) < .13;
-  const home = az < HOME.az && az + wide > HOME.az + .6, tall = home ? 3.5 : high;
-  HOUSES.push({ az, wide, tall: park ? .9 : tall, roof: home ? "tank" : park ? "trees" : ["flat", "flat", "tank", "step", "gable", "mast", "flat", "chimney"][Math.floor(hash(i, 14) * 8)] });
-  if (!park) for (let x = .22; x + .34 < wide; x += .46) for (let y = .45; y < tall - .5; y += .62) if (hash(i * 31 + x * 100, y * 100) < .62) WINDOWS.push({ az: az + x, up: y, wide: .24, tall: .34, seed: hash(i * 7 + x * 90, y * 90 + 5) });
-  az += wide + (hash(i, 15) < .2 ? .25 : 0);
-}
-// One person is at home at six in the evening. In the morning everybody gets up.
-for (const w of WINDOWS) { w.far = Math.hypot(w.az - HOME.az, (w.up - HOME.up) * 1.4); w.on = 43.2 + w.far * .115 + w.seed * .8; w.clear = w.far < .75; }
-const quad = (g, az, up, wide, tall) => { const p = [ground(az, up), ground(az + wide, up), ground(az + wide, up + tall), ground(az, up + tall)]; g.beginPath(); p.forEach(([x, y], i) => g[i ? "lineTo" : "moveTo"](x, y)); g.closePath(); g.fill(); };
-const outline = []; for (const h of HOUSES) {
-  const { az, wide: w, tall: y, roof } = h, add = (...p) => p.forEach(([a, u]) => { const [pa, pu] = outline.at(-1) ?? [a, u], n = Math.ceil(Math.abs(a - pa) / 1); for (let i = 1; i <= Math.max(1, n); i++) outline.push([mix(pa, a, i / Math.max(1, n)), mix(pu, u, i / Math.max(1, n))]); });
-  if (roof === "trees") { for (let k = 0; k <= 12; k++) add([az + w * k / 12, .7 + .8 * hash(k + az * 9, 3)]); continue; }
-  add([az, y]);
-  if (roof === "tank") add([az + w * .5, y], [az + w * .5, y + .45], [az + w * .47, y + .45], [az + w * .47, y + .95], [az + w * .62, y + 1.2], [az + w * .77, y + .95], [az + w * .77, y + .45], [az + w * .74, y + .45], [az + w * .74, y]);
-  if (roof === "step") add([az + w * .2, y], [az + w * .2, y + .6], [az + w * .42, y + .6], [az + w * .42, y + 1.2], [az + w * .58, y + 1.2], [az + w * .58, y + .6], [az + w * .8, y + .6], [az + w * .8, y]);
-  if (roof === "gable") add([az + w * .5, y + .75]);
-  if (roof === "mast") add([az + w * .47, y], [az + w * .495, y + 2.1], [az + w * .52, y]);
-  if (roof === "chimney") add([az + w * .66, y], [az + w * .66, y + .7], [az + w * .8, y + .7], [az + w * .8, y]);
-  add([az + w, y]);
-}
+// ---- The pictures: a street, the rest of the city, the projector in pieces, the ceiling, the hall under it, the Milky Way ----
+const load = (name) => { const p = new Image(); p.src = `assets/pictures/${name}`; return p; }, pictures = { street: load("street.webp"), side: load("side.webp"), streetWindows: load("street-windows.png"), sideWindows: load("side-windows.png"), panels: load("panels.jpg"), hall: load("hall.jpg"), milkyway: load("milkyway.jpg") }, parts = load("projector.webp"), ready = Promise.all([...Object.values(pictures), parts].map((p) => p.decode()));
+// The window of the one who is at home at six in the evening, in degrees round from north and up. In the morning everybody gets up.
+const HOME = { az: 15.32, up: 4.96, size: .56 };
 
 // ---- The machine that makes the stars: two balls full of lenses on a slanting axle ----
-// Points in space: x to the right, y up, z away from us. It turns once while the sky does.
+// One photograph, taken apart: the stand, which never moves, two balls and the cage between them. Where the balls are is worked out in space,
+// x to the right, y up, z away from us; the cage is turned and shortened to fit, and whichever ball is nearer covers its end. It turns once while the sky does.
 const near = document.createElement("canvas").getContext("2d"); near.canvas.width = 1920; near.canvas.height = 1080;
-function machine(hour, lit, away) {
-  const g = near; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 1920, 1080); if (away > 2.6) return;
-  g.setTransform(away * 1.25, 0, 0, away * 1.25, 1530 + (away - 1) * 1500, 655 + (away - 1) * 900); g.lineCap = g.lineJoin = "round";
-  const tilt = LATITUDE * RAD, spin = (hour - FIRST) * 15 * RAD - 1.0, pole = [0, Math.sin(tilt), Math.cos(tilt)], a = 23.4 * RAD, e1 = [1, 0, 0], e2 = [0, Math.cos(tilt), -Math.sin(tilt)];
-  const along = pole.map((v, i) => v * Math.cos(a) + (e1[i] * Math.cos(spin) + e2[i] * Math.sin(spin)) * Math.sin(a)), side = (() => { const d = along[0], v = [1 - d * along[0], -d * along[1], -d * along[2]], l = Math.hypot(...v); return v.map((x) => x / l); })(), other = [along[1] * side[2] - along[2] * side[1], along[2] * side[0] - along[0] * side[2], along[0] * side[1] - along[1] * side[0]];
-  const at = (u, r, w) => { const c = Math.cos(w + spin) * r, s = Math.sin(w + spin) * r; return [0, 1, 2].map((i) => along[i] * u + side[i] * c + other[i] * s); }, flat = ([x, y, z]) => { const k = 1 / (1 + z / 1500); return [x * k, -y * k, k]; };
-  const line = (p, q, wide, colour) => { const [a, b] = [flat(p), flat(q)]; g.strokeStyle = colour; g.lineWidth = wide; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
-  const dark = "#050507", edge = lit > .5 ? "#3a3b40" : "#17171c", rim = `rgba(${mix(255, 235, lit)},${mix(176, 230, lit)},${mix(112, 220, lit)},${mix(.55, .5, lit)})`;
-  // Two lattice towers, each with a lamp in a pan on top.
-  for (const s of [-1, 1]) {
-    const rail = (side, k, z) => [s * (mix(134, 196, k) + side * mix(9, 25, k)), mix(16, -430, k), z * mix(16, 70, k)];
-    for (const z of [1, -1]) { for (const side of [-1, 1]) { line(rail(side, 0, z), rail(side, 1, z), 8, dark); if (z < 0) line(rail(side, 0, z), rail(side, 1, z), 1.3, rim); } for (let i = 0; i < 11; i++) line(rail(i % 2 ? 1 : -1, i / 11, z), rail(i % 2 ? -1 : 1, (i + 1) / 11, z), 3.6, dark); }
-    line([s * 60, 18, 0], [s * 156, 18, 0], 22, dark); line([s * 70, 28, -8], [s * 158, 28, -8], 1.3, rim); line([s * 138, 26, 0], [s * 138, 60, 0], 9, dark);
-    const [x, y] = flat([s * 138, 60, 0]); g.fillStyle = dark; g.beginPath(); g.moveTo(x - 9, y + 3); g.quadraticCurveTo(x - 30, y - 1, x - 33, y - 15); g.lineTo(x + 33, y - 15); g.quadraticCurveTo(x + 30, y - 1, x + 9, y + 3); g.fill(); g.beginPath(); g.ellipse(x, y - 17, 15, 9, 0, Math.PI, 0); g.fill(); line([s * 138 - 31, 75, 0], [s * 138 + 31, 75, 0], 1.3, rim);
-  }
-  // The body, the far end first.
-  const ends = [-1, 1].sort((p, q) => q * along[2] - p * along[2]);
-  const ball = (s) => {
-    const c = along.map((v) => v * s * 176), [cx, cy, k] = flat(c), R = 66 * k; g.fillStyle = dark; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
-    const shine = g.createRadialGradient(cx - R * .1, cy + R * .2, R * .55, cx, cy, R); shine.addColorStop(0, "rgba(0,0,0,0)"); shine.addColorStop(1, rim); g.fillStyle = shine; g.globalAlpha = .55; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill(); g.globalAlpha = 1;
-    for (let i = 0; i < 16; i++) { const u = 1 - (i + .5) / 16 * 1.86, w = i * 2.39996, r = Math.sqrt(1 - u * u), n = at(u * s, r, w); if (n[2] > -.08) continue; const [x, y] = flat(c.map((v, j) => v + n[j] * 66)), f = -n[2]; g.save(); g.translate(x, y); g.rotate(Math.atan2(-n[1], n[0])); g.scale(Math.max(.12, f), 1); g.fillStyle = "#000"; g.beginPath(); g.arc(0, 0, 14 * k, 0, 7); g.fill(); g.strokeStyle = edge; g.lineWidth = 2; g.stroke(); g.fillStyle = `rgba(255,246,222,${mix(.75, .25, lit)})`; g.beginPath(); g.arc(0, 0, 2.6, 0, 7); g.fill(); g.restore(); }
-    const [tx, ty] = flat(along.map((v) => v * s * 262)); g.fillStyle = dark; g.beginPath(); g.arc(tx, ty, 21 * k, 0, 7); g.fill(); line(along.map((v) => v * s * 236), along.map((v) => v * s * 262), 12, dark); for (let i = 0; i < 7; i++) { const n = at(.1, 1, i * .9), q = flat(along.map((v, j) => v * s * 262 + n[j] * 18)); if (n[2] < 0) { g.fillStyle = edge; g.beginPath(); g.arc(q[0], q[1], 4, 0, 7); g.fill(); } }
-  };
-  const waist = (s) => { for (let i = 0; i < 12; i++) { const w = i / 12 * Math.PI * 2, n = i + 1; line(at(s * 34, 36, w), at(s * 122, 46, w), 5, dark); line(at(s * 34, 36, w), at(s * 122, 46, (n + .5) / 12 * Math.PI * 2), 3, edge); } for (const [u, r] of [[36, 37], [64, 42], [92, 44], [120, 47]]) for (let i = 0; i < 26; i++) line(at(s * u, r, i / 26 * 6.2832), at(s * u, r, (i + 1) / 26 * 6.2832), 5, i % 13 === 4 ? edge : dark); };
-  ball(ends[0]); waist(ends[0]);
-  { const [x, y] = flat([0, 0, 0]); g.fillStyle = dark; g.beginPath(); g.ellipse(x, y, 66, 50, -Math.atan2(along[1], along[0]), 0, 7); g.fill(); for (let i = 0; i < 6; i++) { const p = at((i % 2 ? 1 : -1) * 20, 58, i * 1.05), q = flat(p); g.fillStyle = dark; g.beginPath(); g.arc(q[0], q[1], 17, 0, 7); g.fill(); if (p[2] < 0) { g.strokeStyle = edge; g.lineWidth = 2; g.beginPath(); g.arc(q[0], q[1], 9, 0, 7); g.stroke(); g.fillStyle = `rgba(255,240,205,${mix(.6, .2, lit)})`; g.beginPath(); g.arc(q[0], q[1], 2.4, 0, 7); g.fill(); } } }
-  waist(ends[1]); ball(ends[1]);
+function machine(hour, away) {
+  const g = near, U = .458, ARM = 150; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 1920, 1080); if (away > 2.6) return;
+  g.setTransform(away * 1.35, 0, 0, away * 1.35, 1530 + (away - 1) * 1500, 655 + (away - 1) * 900);
+  const tilt = LATITUDE * RAD, spin = (hour - FIRST) * 15 * RAD - 1.0, a = 23.4 * RAD, along = [Math.cos(spin) * Math.sin(a), Math.sin(tilt) * Math.cos(a) + Math.cos(tilt) * Math.sin(spin) * Math.sin(a), Math.cos(tilt) * Math.cos(a) - Math.sin(tilt) * Math.sin(spin) * Math.sin(a)], lean = Math.atan2(along[0], along[1]);
+  // A piece of the sheet, its middle at (mx, my) of that piece.
+  const piece = (sx, sy, w, h, mx, my) => g.drawImage(parts, sx, sy, w, h, -mx * U, -my * U, w * U, h * U);
+  const ball = (s) => { const k = 1 / (1 + s * along[2] * ARM / 1500); g.save(); g.translate(s * along[0] * ARM * k, -s * along[1] * ARM * k); g.rotate(lean + s * .3 * (spin + 1)); g.scale(k, k); piece(739, s > 0 ? 0 : 426, 426, 426, 213, 213); g.restore(); };
+  const far = along[2] > 0 ? 1 : -1;
+  piece(0, 0, 739, 767, 367, 56); ball(far); g.save(); g.rotate(lean); g.scale(1, Math.hypot(along[0], along[1])); piece(1165, 0, 213, 360, 106, 186); g.restore(); ball(-far);
 }
 
 // ---- Light on the dome: stars, their ways, the lines, the lecturer's arrow ----
@@ -142,60 +105,71 @@ function sky(t, hour, [cx, cy, s], out) {
     const x = at[0] + 16 + Math.sin(t * 5.1) * 2.6 + Math.sin(t * 8.7) * 1.2, y = at[1] + 18 + Math.cos(t * 4.3) * 2.4; g.save(); g.translate(x, y); g.rotate(-.72); g.scale(1.15, 1.15); g.globalAlpha = seen; g.filter = "blur(1.1px)"; g.fillStyle = "rgb(255,196,104)"; g.beginPath(); [[0, 0], [15, 24], [5, 21], [5, 58], [-5, 58], [-5, 21], [-15, 24]].forEach(([a, b], i) => g[i ? "lineTo" : "moveTo"](a, b)); g.closePath(); g.fill(); g.filter = "none"; g.restore();
   }
 }
-// Card, windows, and whoever is at home. The canvas keeps what covers in alpha.
-function skyline(t, [cx, cy, s], house) {
-  const g = front; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 1920, 1080); g.setTransform(s, 0, 0, s, 960 - cx * s, 540 - cy * s);
-  g.fillStyle = "#040406"; g.beginPath(); outline.forEach(([az, up], i) => { const [x, y] = ground(az, up); g[i ? "lineTo" : "moveTo"](x, y); }); g.lineTo(200, 140); g.lineTo(-200, 140); g.closePath(); g.fill();
-  // At night the houses are one black shape; close to, a little less black than the ground.
-  if (s > 14) { g.globalAlpha = soft((s - 14) / 20); for (const [i, h] of HOUSES.entries()) if (Math.abs(h.az - 16) < 45) { g.fillStyle = ["#0a0a10", "#0d0d14", "#08080c"][i % 3]; quad(g, h.az, 0, h.wide - .03, h.tall); } g.globalAlpha = 1; }
-  for (const w of WINDOWS) if (!w.clear && true) {
-    const v = soft((t - w.on) / .12) * (1 - .92 * house); if (v < .02) { if (s > 20 && Math.abs(w.az - 16) < 36) { g.fillStyle = "#14141c"; quad(g, w.az, w.up, w.wide, w.tall); } continue; }
-    g.globalAlpha = v; g.fillStyle = ["#ffcf7a", "#ffbf63", "#ffe0a2", "#f7b45e"][Math.floor(w.seed * 4)]; quad(g, w.az, w.up, w.wide, w.tall); if (s > 20) { g.fillStyle = "rgba(60,30,8,.55)"; quad(g, w.az + w.wide * .47, w.up, w.wide * .07, w.tall); if (w.seed > .55) { g.fillStyle = "rgba(255,240,205,.8)"; quad(g, w.az, w.up + w.tall * .62, w.wide, w.tall * .38); } } g.globalAlpha = 1;
-  }
-  const v = soft((t - 1.2) / .4) * (1 - .92 * house); g.globalAlpha = v; g.fillStyle = "#ffd183"; quad(g, HOME.az, HOME.up, .52, .62); g.globalAlpha = 1;
-  { const body = (az, tall) => { const [x, y] = ground(az, HOME.up); g.fillStyle = "#1a0f09"; g.beginPath(); g.ellipse(x, y - tall, .062, .075, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(x - .125, y); g.quadraticCurveTo(x - .12, y - tall + .09, x, y - tall + .07); g.quadraticCurveTo(x + .12, y - tall + .09, x + .125, y); g.closePath(); g.fill(); };
-    const came = soft((t - 47.2) / .8); body(HOME.az + mix(.27, .17, came), .40); if (came > 0) { g.save(); const [x, y] = ground(HOME.az, HOME.up); g.beginPath(); g.rect(x, y - .62, .52, .62); g.clip(); body(HOME.az + mix(.75, .36, came), .36); g.restore(); } }
-  g.setTransform(1, 0, 0, 1, 0, 0);
+// Whoever is at home stands in front of the lamp, and in the morning somebody comes to stand beside them.
+function people(t, [cx, cy, s]) {
+  const g = front, [x0, y0] = ground(HOME.az, HOME.up); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 1920, 1080); g.setTransform(s, 0, 0, s, 960 - cx * s, 540 - cy * s);
+  const body = (across, tall) => { const x = x0 + across; g.fillStyle = "#1a0f09"; g.beginPath(); g.ellipse(x, y0 - tall, .062, .075, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(x - .125, y0); g.quadraticCurveTo(x - .12, y0 - tall + .09, x, y0 - tall + .07); g.quadraticCurveTo(x + .12, y0 - tall + .09, x + .125, y0); g.closePath(); g.fill(); };
+  const came = soft((t - 47.2) / .8); g.save(); g.beginPath(); g.rect(x0 + .03, y0 - HOME.size, HOME.size - .06, HOME.size - .04); g.clip(); body(mix(.29, .18, came), .37); if (came > 0) body(mix(.80, .38, came), .33); g.restore();
 }
 
 const picture = stage.shader(document.getElementById("dome"), `
-    uniform sampler2D light, front, machine;
-    uniform vec3 cam; uniform float t, seed, hour, dusk, house, blurred, fade, star;
-    const float R = .01745329;
+    uniform sampler2D light, front, machine, street, side, streetWindows, sideWindows, panels, hall, milkyway;
+    uniform vec3 cam; uniform float t, seed, dusk, house, blurred, fade, star, home;
+    const float R = .01745329; const vec2 HOME = vec2(${HOME.az + HOME.size / 2}, ${HOME.up + HOME.size / 2});
     float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
-    float fbm(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 6; i++) { s += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.; a *= .5; } return s; }
     vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+    // There and back again, so that a picture that goes round the dome has no seam.
+    vec2 fold(vec2 x) { return 1. - abs(fract(x * .5) * 2. - 1.); }
+    float wake(float far, float seed_) { return smoothstep(0., .12, t - 43.2 - far * .115 - seed_ * .8); }
+
+    // One row of houses from from degrees on: 50 pixels a degree, its foot so many pixels from the top. The picture has a lamp behind nearly every window;
+    // a second one holds a number for each window, and by that and the way from home it is known when the lamp goes on. Until then there is dark glass.
+    void row(sampler2D houses, sampler2D windows, vec2 size, float foot, float from, float flip, vec2 dir, float soft_, inout vec3 c, inout vec3 glow) {
+      vec2 px = vec2((dir.x - from) * 50., foot - dir.y * 50.); if (px.x < 0. || px.x > size.x || px.y < -60.) return; if (flip > 0.) px.x = size.x - px.x; vec2 uv = px / size;
+      float lod = max(0., log2(50. / cam.z)), far = length((dir - HOME) * vec2(1., 1.4)); vec4 h = textureLod(houses, vec2(uv.x, min(uv.y, .995)), lod); float at_ = texelFetch(windows, ivec2(px * vec2(1, step(px.y, size.y))), 0).r, pane = step(.05, at_) * step(uv.y, 1.), on = wake(far, at_);
+      vec2 mine = abs(dir - HOME); if (from == -9.8 && max(mine.x, mine.y) < .34) on = home; on *= 1. - .93 * house;
+      vec3 p = lin(h.rgb), wall = p * mix(vec3(.13, .15, .20) * (.7 + dusk), vec3(1.55, 1.5, 1.42), house); p = mix(wall, vec3(.0022, .0026, .0034) + vec3(.0035, .0072, .0125) * smoothstep(.06, .30, p.r) * (1. + dusk) + p * .10 * house, pane) + p * pane * on * 1.35;
+      float ends = min(px.x, size.x - px.x), a = uv.y < 0. ? 0. : h.a * smoothstep(0., soft_, ends) * (1. - smoothstep(size.y - 24., size.y - 4., px.y)); c = mix(c, p, a);
+      vec3 near_ = textureLod(houses, uv, 5.).rgb, wide = textureLod(houses, uv, 6.5).rgb; glow += vec3(1., .55, .2) * (max(near_.r - near_.b, 0.) * .10 + max(wide.r - wide.b, 0.) * .10) * wake(far, .5) * smoothstep(-60., 0., px.y) * (1. - smoothstep(foot - 60., foot + 20., px.y)) * smoothstep(0., 80., ends);
+    }
+
     void main() {
       vec2 px = at * vec2(1920, 1080), p = cam.xy + (px - vec2(960, 540)) / cam.z;
       // From the flat disc back to a direction: how far round from the pole, then how high over the ground.
       float r = length(p) * R, H = atan(-p.x, -p.y), dec = 1.5707963 - r, lat = ${LATITUDE}. * R;
       float sh = sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(H), up = asin(clamp(sh, -1., 1.)) / R, az = atan(-cos(dec) * sin(H), (sin(dec) - sh * sin(lat)) / cos(lat)) / R;
-      // The sky: black, a glow over the roofs, and the Milky Way going round with the stars.
-      float low = exp(-max(up, 0.) / 7.), mid = exp(-max(up, 0.) / 24.);
+      // The sky: black, a glow over the roofs, and the Milky Way, a photograph laid along its own circle, going round with the stars.
+      float low = exp(-max(up, 0.) / 10.), mid = exp(-max(up, 0.) / 24.);
       vec3 c = vec3(.0026, .0042, .0105) + vec3(.012, .019, .046) * mid * (.30 + dusk) + vec3(.30, .125, .038) * low * (.07 + dusk * 1.3) + vec3(.10, .035, .02) * mid * dusk;
-      float ra = star - H / 0.2617994, ga = (ra - 12.857) * .2617994, sb = sin(dec) * sin(27.13 * R) + cos(dec) * cos(27.13 * R) * cos(ga), b = asin(clamp(sb, -1., 1.)) / R;
-      vec2 q = (90. - dec / R) * vec2(cos(ra * .2617994), sin(ra * .2617994)); float cloud = fbm(q * .13 + 40.), dust = smoothstep(.42, .66, fbm(q * .10 + 70.)) * exp(-b * b / 60.);
-      float way = exp(-b * b / 150.) * (.35 + 1.1 * cloud) * (1. - .72 * dust); c += vec3(.0135, .0150, .0235) * way * (1. - dusk) * smoothstep(-2., 16., up);
+      float ga = (star - H / 0.2617994 - 12.857) * .2617994, sb = sin(dec) * sin(27.13 * R) + cos(dec) * cos(27.13 * R) * cos(ga), b = asin(clamp(sb, -1., 1.)) / R, l = 122.93 - atan(cos(dec) * sin(ga), sin(dec) * cos(27.13 * R) - cos(dec) * sin(27.13 * R) * cos(ga)) / R;
+      if (abs(b) < 21.) c += lin(textureLod(milkyway, vec2(fold(vec2(l / 90. + .35)).x, .5 - b / 42.), 0.).rgb) * vec3(.055, .060, .078) * (1. - dusk) * smoothstep(-2., 16., up);
       c += pow(texture(light, at).rgb, vec3(1.7)) * 1.5 * mix(.25, 1., smoothstep(1., 9., up));
-      // The dome is a white ceiling after all: panels, seams, and a cornice behind the roofs.
-      float ring = abs(fract(up / 11.25) - .5) * 11.25, rib = abs(fract(az / 15. + .5 * step(.5, fract(up / 22.5))) - .5) * 15. * cos(up * R);
-      float seam = smoothstep(.16 , .0, 5.625 - ring) * .10 + smoothstep(.16, .0, 7.5 * cos(up * R) - rib) * .10, holes = smoothstep(.62, .8, noise(vec2(az * cos(up * R), up) * 11.)) * .03;
-      vec3 plain = vec3(.64, .60, .52) * (.62 + .30 * exp(-up / 30.) + .10 * sin(az * R + 1.)) * (1. - seam - holes) * (.97 + .06 * fbm(vec2(az, up) * .08)); c = mix(c * (1. - seam * .5), plain, house);
+      // The dome is a white ceiling after all: sheets of painted metal, 15 degrees by 11, fewer of them near the top.
+      vec3 sheet = lin(textureLod(panels, fold(vec2(az * (up > 56.25 ? .5 : 1.) / 30. + .75, up / 22.5 + .25)), max(0., log2(27. / cam.z))).rgb / .745);
+      vec3 plain = vec3(.64, .60, .52) * (.62 + .30 * exp(-up / 30.) + .10 * sin(az * R + 1.)) * mix(vec3(1), sheet, .85); c = mix(c * mix(vec3(1), sheet, .2), plain, house);
       // Its shadow falls on the ceiling when the lights go up.
       float shadow = 0.; for (int i = 0; i < 10; i++) { float a = float(i) * 2.4; shadow += textureLod(machine, (at - vec2(.565, .30)) / 1.75 + vec2(.5) + vec2(.255, .12) + vec2(cos(a), sin(a)) * sqrt(float(i) / 10.) * vec2(.012, .021), 2.).a * .1; } c *= 1. - shadow * house * .34 * smoothstep(3., 1., blurred / 1.2);
-      vec4 f = texture(front, at); vec3 fc = lin(f.rgb / max(f.a, .001)); vec3 glow = lin(textureLod(front, at, 3.5).rgb) * .55 + lin(textureLod(front, at, 5.5).rgb) * .7; c = mix(c, fc * (fc.r > .2 ? 1.25 : 1.), f.a) + glow * (1. - house) * .8;
-      vec4 m = vec4(0); if (blurred < 40.) { for (int i = 0; i < 12; i++) { float a = float(i) * 2.4 + hash(px) * 6.; m += texture(machine, at + vec2(cos(a), sin(a)) * sqrt((float(i) + .5) / 12.) * blurred / vec2(1920, 1080)); } m /= 12.; }
-      c = mix(c, lin(m.rgb / max(m.a, .001)) * 1.2, m.a);
+      // Under the horizon there is a hall, and nobody sees it until then: panelling and seats.
+      if (up < .4) { vec2 q = fold(vec2(az / 70. + .5, 0)); c = mix(c, lin(textureLod(hall, vec2(q.x, clamp(-up / 26., 0., .995)), max(0., log2(24. / cam.z))).rgb) * vec3(1.5, 1.4, 1.25) * house * smoothstep(.4, -1.6, up), smoothstep(.4, .0, up)); }
+      vec3 glow = vec3(0); vec2 dir = vec2(az, up), S = vec2(2091, 471), B = vec2(2091, 563);
+      row(side, sideWindows, S, 431., 104.5, 0., dir, 1., c, glow); row(side, sideWindows, S, 431., -124.6, 0., dir, 1., c, glow); row(street, streetWindows, B, 523., 66.6, 1., dir, 60., c, glow); row(street, streetWindows, B, 523., -86.2, 1., dir, 60., c, glow);
+      row(side, sideWindows, S, 431., 28.4, 0., dir, 1., c, glow); row(side, sideWindows, S, 431., -46.9, 0., dir, 1., c, glow); row(street, streetWindows, B, 523., -9.8, 0., dir, 60., c, glow);
+      c += (glow + vec3(1., .55, .2) * home * .035 * exp(-dot(dir - HOME, dir - HOME) * 1.1)) * (1. - house);
+      vec4 f = texture(front, at); c = mix(c, lin(f.rgb / max(f.a, .001)), f.a);
+      // The machine stands in the middle of the hall, close to us: black, but for the glow behind the roofs along its edges.
+      vec4 m = vec4(0); if (blurred < 40.) { for (int i = 0; i < 12; i++) { float a = float(i) * 2.4 + hash(px) * 6.; m += texture(machine, at + vec2(cos(a), sin(a)) * sqrt((float(i) + .5) / 12.) * blurred / vec2(1920, 1080)); } m /= 12.;
+        float edge = m.a * pow(1. - textureLod(machine, at, 3.2).a, 1.6); vec3 iron = lin(m.rgb / max(m.a, .001)); c = mix(c, iron * mix(vec3(.10, .085, .08), vec3(.95, .91, .85), house) + vec3(.55, .24, .10) * edge * mix(.03 + .13 * dusk, .02, house), m.a); }
       c *= 1. - .42 * pow(length((at - .5) * vec2(1.1, 1.)), 2.) * 1.5; c *= fade;
-      float grain = hash(px + seed * 1.3) + hash(px * .7 + seed * 2.1) - 1.; c = pow(max(c, 0.), vec3(1. / 2.2)); c += grain * (.012 + .030 * c * (1. - c)); colour = vec4(c, 1);
+      float grain = hash(px + seed * 1.3) + hash(px * .7 + seed * 2.1) - 1. + 1.5 * (noise(px * .52 + seed * 7.) - .5); c = pow(max(c, 0.), vec3(1. / 2.2)); c += grain * (.010 + .026 * c * (1. - c)); colour = vec4(c, 1);
     }`);
 
 const says = document.getElementById("says");
-stage.draw((time) => {
+stage.draw(async (time) => {
+  await ready;
   const f = Math.round(time * 24), t = f / 24 + 1e-4, hour = clock(t), cam = camera(t), house = soft((t - 50.9) / 2.4), dusk = 1.0 * (1 - soft((t - .8) / 6.5));
-  sky(t, hour, cam, 1 - soft((t - 50.7) / 1.4)); skyline(t, cam, house); const away = (cam[2] / WIDE[2]) ** 1.15; machine(hour, house, away);
-  picture({ light: light.canvas, front: front.canvas, machine: near.canvas, cam, t, seed: f % 991, hour, dusk, house, blurred: mix(2.6, 1.2, house) * away, star: STAR_TIME + (hour - FIRST) * 1.00274, fade: soft(t / 1.2) * soft((END - t) / .9) });
+  sky(t, hour, cam, 1 - soft((t - 50.7) / 1.4)); people(t, cam); const away = (cam[2] / WIDE[2]) ** 1.15; machine(hour, away);
+  picture({ ...pictures, light: light.canvas, front: front.canvas, machine: near.canvas, cam, t, seed: f % 991, dusk, house, home: soft((t - 1.2) / .4), blurred: mix(2.6, 1.2, house) * away, star: STAR_TIME + (hour - FIRST) * 1.00274, fade: soft(t / 1.2) * soft((END - t) / .9) });
   const line = SAYS.find(([a, b]) => t >= a && t < b), over = HOURS.find(([h]) => hour >= h && hour < h + 1.1);
-  says.textContent = line?.[2] ?? (t > NIGHT[0] && t < NIGHT[1] && over ? over[1] : ""); says.style.color = house > .5 && cam[2] > 99 ? "#1b1814" : "";
+  says.textContent = line?.[2] ?? (t > NIGHT[0] && t < NIGHT[1] && over ? over[1] : "");
 });
