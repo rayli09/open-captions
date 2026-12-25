@@ -31,7 +31,8 @@ oc words in.mp4 words.json
 oc burn in.mp4 out.mp4 words.json --style tiktok_pop
 ```
 
-Want a subtitle file instead? `oc make words.json captions.srt` (or `.vtt`).
+Want a subtitle file instead? `oc make words.json captions.srt` (or `.vtt`, or `.json` for the
+cards, if another program is to draw them).
 
 `words` listens with the speech recognition in macOS 26. Anywhere else, bring word times
 from a tool such as Whisper:
@@ -78,6 +79,9 @@ the player. Notes stay in the folder, in `play-notes.json`, and never reach the 
 
 No footage at all? `oc stage shot --size 1920x1080 --length 20 --fps 30` starts from nothing, for
 films a page draws from first to last. `play`, `see`, `check` and `render` work the same.
+
+A shot from Blender, or any other 3D tool? `oc layer shot robot frames/ --at 2` puts a render with a
+see-through background into the page, so words can go behind it or in front.
 
 A film about a website? `oc grab https://example.com site` takes a public page apart into files:
 sharp pictures of each part, wide and as on a phone, the logos, icons, pictures and fonts, the

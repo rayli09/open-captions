@@ -6,6 +6,7 @@ use std::process::Command;
 use open_captions::words::Word;
 use open_captions_stage::check::{self, check};
 use open_captions_stage::clip::DRAFT;
+use open_captions_stage::layer::{bring, Brought};
 use open_captions_stage::page::{frames, render};
 use open_captions_stage::video::{self, Quality};
 use open_captions_stage::{Footage, Page, Shutter, Stage};
@@ -711,6 +712,64 @@ fn a_stage_keeps_its_page() {
         (again.frames, again.layers()),
         (9, vec!["plate".to_string()])
     );
+}
+
+#[test]
+fn a_render_from_elsewhere_is_a_layer() {
+    let (stage, folder) = blank(
+        "layer",
+        "<body style='margin:0; background:#00f'><canvas data-layer=robot></canvas>
+         <script>stage.draw(() => {})</script>",
+    );
+    // Five frames of a red square on nothing, numbered from 1 as Blender does.
+    let made = folder.0.join("made");
+    std::fs::create_dir_all(&made).unwrap();
+    let mut square = image::RgbaImage::new(320, 180);
+    for (x, y, p) in square.enumerate_pixels_mut() {
+        if x < 100 && y < 100 {
+            *p = image::Rgba([255, 0, 0, 255]);
+        }
+    }
+    for n in 1..=5 {
+        square.save(made.join(format!("robot_{n:04}.png"))).unwrap();
+    }
+    let video = folder.0.join("made.mov");
+    let status = Command::new("ffmpeg")
+        .args(["-v", "error", "-framerate", "30", "-i"])
+        .arg(made.join("robot_%04d.png"))
+        .args(["-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le"])
+        .args(["-vf", "scale=out_color_matrix=bt709", "-colorspace", "bt709"])
+        .arg(&video)
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let (red, blue) = ([255, 0, 0], [0, 0, 255]);
+    for render in [&made, &video] {
+        let brought = bring(&stage, "robot", render, 0.1).unwrap();
+        assert_eq!(brought, Brought { first: 3, end: 8, left_over: 0, clear: true });
+        let mut page = Page::open(&stage, "index.html").unwrap();
+        let mut at = |frame, x| page.frame(frame, Shutter::OFF).unwrap().get_pixel(x, 50).0;
+        let near = |seen: [u8; 3], told: [u8; 3]| {
+            assert!(seen.iter().zip(told).all(|(a, b)| a.abs_diff(b) < 6), "{seen:?} {told:?}");
+        };
+        near(at(2, 50), blue);
+        near(at(3, 50), red);
+        near(at(7, 50), red);
+        near(at(7, 200), blue);
+        near(at(8, 50), blue);
+    }
+    let late = bring(&stage, "robot", &made, 0.4).unwrap();
+    assert_eq!((late.end, late.left_over), (15, 2));
+
+    // What cannot be brought in leaves the layer as it was.
+    std::fs::remove_file(made.join("robot_0003.png")).unwrap();
+    assert!(bring(&stage, "robot", &made, 0.0).unwrap_err().contains("each frame needs one"));
+    let small = folder.0.join("small");
+    std::fs::create_dir_all(&small).unwrap();
+    image::RgbaImage::new(32, 18).save(small.join("1.png")).unwrap();
+    assert!(bring(&stage, "robot", &small, 0.0).unwrap_err().contains("320x180"));
+    assert!(bring(&stage, "../out", &made, 0.0).is_err());
+    assert_eq!(stage.layers(), ["robot"]);
 }
 
 #[test]

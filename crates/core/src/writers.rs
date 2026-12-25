@@ -1,4 +1,4 @@
-//! Timed words out as SRT and WebVTT.
+//! Timed words out as SRT and WebVTT, or as the cards they make, for another program to draw.
 
 use crate::grouping::{spans, word_text, wrap_indices, Shown};
 use crate::styles::Style;
@@ -58,4 +58,13 @@ pub fn vtt(said: &[Word], style: &Style) -> Result<String, String> {
     let cues = spans(said, style)?;
     let cues = cues.iter().map(|card| format!("\n{}", cue(card, style, '.')));
     Ok(format!("WEBVTT\n{}", cues.collect::<String>()))
+}
+
+/// The cards, each with its words as they print and the second it goes off.
+pub fn grouped(words: &[Word], style: &Style) -> Result<Vec<Shown>, String> {
+    let mut shown = spans(words, style)?;
+    for word in shown.iter_mut().flat_map(|card| &mut card.words) {
+        word.text = word_text(&word.text, style);
+    }
+    Ok(shown)
 }

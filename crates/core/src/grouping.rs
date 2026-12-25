@@ -1,5 +1,7 @@
 //! Grouping timed words into caption cards that read well at a glance.
 
+use serde::Serialize;
+
 use crate::styles::Style;
 use crate::words::Word;
 
@@ -83,7 +85,7 @@ pub fn cards(said: &[Word], style: &Style) -> Vec<Vec<Word>> {
     out
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Shown {
     pub words: Vec<Word>,
     pub end: f64,

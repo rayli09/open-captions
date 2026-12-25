@@ -19,6 +19,7 @@ pub mod guard;
 #[cfg(target_os = "macos")]
 mod hands;
 pub mod hear;
+pub mod layer;
 pub mod letters;
 pub mod live;
 pub mod look;

@@ -20,6 +20,10 @@ impl Info {
     pub fn fps(&self) -> f64 {
         rate(&self.rate).unwrap_or(30.0)
     }
+
+    pub(crate) fn matrix(&self) -> &'static str {
+        self.matrix
+    }
 }
 
 /// `30000/1001` as a number.

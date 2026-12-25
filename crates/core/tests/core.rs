@@ -1,7 +1,7 @@
 use open_captions::grouping::{cards, spans};
 use open_captions::styles::{presets, Style};
 use open_captions::words::Word;
-use open_captions::writers::{srt, vtt};
+use open_captions::writers::{grouped, srt, vtt};
 
 fn w(text: &str, start: f64, end: f64) -> Word {
     Word::new(text, start, end).unwrap()
@@ -67,4 +67,13 @@ fn presets_keep_the_house_finish() {
             assert!(s.blur > s.outline_width, "{name}: hard edge");
         }
     }
+}
+
+#[test]
+fn cards_for_another_program() {
+    let said = [w("Look,", 0.0, 0.4), w("up.", 0.5, 0.9), w("Again", 3.0, 3.4)];
+    let cards = grouped(&said, &Style { upper: true, ..Style::default() }).unwrap();
+    let texts = |n: usize| cards[n].words.iter().map(|w| w.text.as_str()).collect::<Vec<_>>();
+    assert_eq!((texts(0), texts(1)), (vec!["LOOK", "UP"], vec!["AGAIN"]));
+    assert!((cards[0].end - 1.25).abs() < 1e-9 && cards[1].words[0].start == 3.0);
 }

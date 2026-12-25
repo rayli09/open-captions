@@ -20,7 +20,7 @@ use open_captions_stage::speech;
 use open_captions_stage::video::Quality;
 use open_captions_stage::viewer::{self, Missed};
 use open_captions_stage::{
-    captions, cut, fonts, grab, guard, letters, matte, page, probe, room, track, Shutter, Stage,
+    captions, cut, fonts, grab, guard, layer, letters, matte, page, probe, room, track, Shutter, Stage,
 };
 
 use crate::away;
@@ -198,6 +198,23 @@ pub enum Tools {
         /// The cut-outs to take away. Default: every one
         #[arg(long, value_delimiter = ',')]
         people: Option<Vec<String>>,
+    },
+    /// A render from Blender or any other tool, as a layer the page can use
+    ///
+    /// For 3D, or anything a page cannot draw: words can then go behind it, or in front.
+    /// Render it at the size and frame rate of the stage, on a see-through background, as
+    /// PNG frames or a ProRes 4444 video. Before and after it the layer is clear. In the
+    /// page: <canvas data-layer="NAME">. If the stage has people cut out too, tell `room`
+    /// and `track` which layers they are, or they take this one for a person.
+    Layer {
+        dir: PathBuf,
+        /// What the page calls it
+        name: String,
+        /// A folder of numbered PNGs, or a video
+        render: PathBuf,
+        /// When it starts, in seconds
+        #[arg(long, default_value_t = 0.0)]
+        at: f64,
     },
     /// Follow the camera, or one thing, so words can stay fixed to it
     ///
@@ -651,6 +668,24 @@ pub fn run(tool: Tools) -> Result<(), String> {
                 hidden.guessed * 100.0
             );
             println!("{}", stage.layer(room::NAME).display());
+            Ok(())
+        }
+        Tools::Layer { dir, name, render, at } => {
+            let stage = Stage::open(&dir)?;
+            let brought = layer::bring(&stage, &name, &render, at)?;
+            print!(
+                "{}: {:.2}-{:.2}s",
+                stage.layer(&name).display(),
+                f64::from(brought.first) / stage.fps(),
+                f64::from(brought.end) / stage.fps()
+            );
+            if brought.left_over > 0 {
+                print!(", and {} frames more than fit", brought.left_over);
+            }
+            if !brought.clear {
+                print!(", nothing in it see-through: it hides what is under it");
+            }
+            println!();
             Ok(())
         }
         Tools::Track {

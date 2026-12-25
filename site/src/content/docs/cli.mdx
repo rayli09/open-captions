@@ -20,14 +20,17 @@ Words JSON in, subtitle file out. The output suffix picks the writer.
 ```bash
 oc make words.json captions.srt
 oc make words.json captions.vtt --style plain
+oc make words.json cards.json
 ```
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
 | `words` (positional) | — | JSON file: `[{"text": "Hello", "start": 0.0, "end": 1.0}]` |
-| `out` (positional) | — | Output path. Suffix must be `.srt` or `.vtt` |
+| `out` (positional) | — | Output path. Suffix must be `.srt`, `.vtt` or `.json` |
 | `--style` | `default` | Any name `oc styles` lists |
 | `--width` / `--height` | 1080 / 1920 | Frame size, for the presets sized from it |
+
+The `.json` holds the cards, for another program to draw: `[{"words": [{"text", "start", "end"}], "end": 1.4}]`. A card shows from its first word on and goes off at its `end`.
 
 ## styles
 

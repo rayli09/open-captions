@@ -11,7 +11,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 use open_captions::styles::{preset, presets};
 use open_captions::words::Word;
-use open_captions::writers::{srt, vtt};
+use open_captions::writers::{grouped, srt, vtt};
 
 #[derive(Parser)]
 #[command(name = "oc", about = "Timed-word captions for video")]
@@ -24,7 +24,10 @@ struct Cli {
 enum Commands {
     #[command(flatten)]
     Tools(stage::Tools),
-    /// Words JSON -> .srt or .vtt file
+    /// Words JSON -> .srt or .vtt file, or .json: the cards, for another program to draw
+    ///
+    /// The JSON is [{"words": [{"text", "start", "end"}], "end": 1.4}]: a card shows from
+    /// its first word on, and goes off at its end.
     Make {
         /// JSON: [{"text": "...", "start": 0.0, "end": 1.0}]
         words: PathBuf,
@@ -95,7 +98,9 @@ fn run() -> Result<(), String> {
             let text = match suffix {
                 "srt" => srt(&parsed, &preset)?,
                 "vtt" => vtt(&parsed, &preset)?,
-                other => return Err(format!("unknown output suffix .{}: use .srt or .vtt", other)),
+                "json" => serde_json::to_string_pretty(&grouped(&parsed, &preset)?)
+                    .map_err(|e| e.to_string())?,
+                other => return Err(format!("unknown output suffix .{}: use .srt, .vtt or .json", other)),
             };
             std::fs::write(&out, text).map_err(|e| format!("writing {:?}: {}", out, e))?;
             println!("{}", out.display());

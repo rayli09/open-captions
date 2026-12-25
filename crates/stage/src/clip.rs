@@ -1,5 +1,5 @@
 //! The stage folder: `stage.json`, the page, and `layers/<name>/<frame>.png` for
-//! what was cut out of the clip. The clip itself is read where it is.
+//! what was cut out of the clip or made elsewhere. The clip itself is read where it is.
 
 use std::path::{Path, PathBuf};
 

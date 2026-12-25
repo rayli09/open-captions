@@ -2,7 +2,7 @@
 name = "open-captions-core"
 version = "0.2.0"
 edition = "2021"
-description = "Timed words, the cards they are grouped into, caption looks, and SRT and VTT files"
+description = "Timed words, the cards they are grouped into, caption looks, and SRT, VTT and JSON files"
 license = "MIT"
 
 [lib]
