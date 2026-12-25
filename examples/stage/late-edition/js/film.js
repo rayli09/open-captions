@@ -93,32 +93,30 @@ function plan(ed, n) {
 }
 const PAGES = EDITIONS.map(plan);
 
-// ---- The picture: roofs, a cloud, and behind it the moon. ----
-function sky(moon, w, h, k) {
-  const g = sheet(w * k, h * k); g.scale(k * w / 480, k * w / 480); const hh = h * 480 / w, X = 318, Y = 100;
-  const back = g.createLinearGradient(0, 0, 0, hh); back.addColorStop(0, "#2c2c2c"); back.addColorStop(1, "#6e6e6e"); g.fillStyle = back; g.fillRect(0, 0, 480, hh);
-  if (moon) { const glow = g.createRadialGradient(X, Y, 30, X, Y, 170); glow.addColorStop(0, `rgb(255 255 255 / ${.55 * moon})`); glow.addColorStop(1, "transparent"); g.fillStyle = glow; g.fillRect(0, 0, 480, hh); }
-  g.fillStyle = "#fff"; g.globalAlpha = clamp(moon * 1.4); g.beginPath(); g.arc(X, Y, 50, 0, TAU); g.fill(); g.fillStyle = "#b5b5b5"; for (const [x, y, r] of [[-14, -16, 12], [12, -8, 9], [-6, 12, 14], [20, 18, 8], [-28, 6, 6], [4, -32, 6]]) { g.filter = "blur(4px)"; g.beginPath(); g.arc(X + x, Y + y, r, 0, TAU); g.fill(); } g.globalAlpha = 1;
-  // The cloud moves off to the right, edition by edition.
-  let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; const go = 150 * moon ** 2.2; for (let i = 0; i < 46; i++) { const x = X - 95 + 200 * r() + go, y = Y - 30 + 72 * r() + go * .1, q = 22 + 24 * r(); g.filter = `blur(${7 + 5 * r()}px)`; const v = 74 + 40 * r() + 55 * moon * clamp(1 - Math.abs(x - X) / 90); g.fillStyle = `rgb(${v} ${v} ${v} / .8)`; g.beginPath(); g.ellipse(x, y, q * 1.4, q * .8, 0, 0, TAU); g.fill(); }
-  for (let i = 0; i < 16; i++) { g.filter = "blur(9px)"; g.fillStyle = "rgb(120 120 120 / .28)"; g.beginPath(); g.ellipse(480 * r(), 40 + 150 * r(), 60, 8, 0, 0, TAU); g.fill(); } g.filter = "none";
-  // Roofs, a tower, the bakery with its ladder.
-  const base = hh; g.fillStyle = "#050505"; const roof = (x, w, y, up) => { g.beginPath(); g.moveTo(x - 6, base - y); g.lineTo(x + w / 2, base - y - up); g.lineTo(x + w + 6, base - y); g.lineTo(x + w, base - y); g.lineTo(x + w, base); g.lineTo(x, base); g.lineTo(x, base - y); g.fill(); };
-  for (const a of [[-20, 90, 52, 34], [62, 74, 70, 30], [128, 40, 128, 62], [160, 96, 48, 36], [250, 70, 62, 26], [312, 104, 44, 40], [408, 90, 66, 34]]) roof(...a); for (const [x, y] of [[20, 78], [96, 98], [196, 82], [340, 74], [386, 70], [446, 96]]) g.fillRect(x, base - y - 12, 11, 30);
-  g.fillStyle = "#e8e8e8"; g.beginPath(); g.arc(148, base - 112, 9, 0, TAU); g.fill(); for (const [x, y] of [[14, 30], [86, 44], [196, 24], [276, 38], [346, 22], [362, 22], [440, 42]]) g.fillRect(x, base - y, 9, 12);
-  g.strokeStyle = "#0a0a0a"; g.lineWidth = 2; g.save(); g.translate(424, base - 84); g.rotate(.14); for (const x of [0, 11]) { g.beginPath(); g.moveTo(x, 40); g.lineTo(x, -62); g.stroke(); } for (let y = 30; y > -60; y -= 9) { g.beginPath(); g.moveTo(0, y); g.lineTo(11, y); g.stroke(); } g.restore();
+// ---- The pictures, see assets/credits.json: the table, the paper and the metal, and for the front pages a town, a cloud and the moon. ----
+const load = (name) => { const p = new Image(); p.src = `assets/pictures/${name}.webp`; return p; };
+const pictures = Object.fromEntries(["stone", "newsprint", "lead", "town", "cloud", "moon"].map((n) => [n, load(n)])), ready = Promise.all(Object.values(pictures).map((p) => p.decode()));
+
+// ---- The press photograph: the town, behind it the moon, and before the moon the cloud. ----
+function sky(moon, w, h) {
+  const g = sheet(w, h); g.scale(w / 480, w / 480); const hh = h * 480 / w, X = 318, Y = 100, { town, cloud, moon: disc } = pictures;
+  g.drawImage(town, 0, 0, 480, hh);
+  if (moon) { const glow = g.createRadialGradient(X, Y, 30, X, Y, 190); glow.addColorStop(0, `rgb(255 255 255 / ${.5 * moon})`); glow.addColorStop(1, "transparent"); g.fillStyle = glow; g.fillRect(0, 0, 480, 200); }
+  g.save(); g.globalAlpha = clamp(moon * 1.4); g.beginPath(); g.arc(X, Y, 49, 0, TAU); g.clip(); g.filter = "brightness(1.5) contrast(1.15)"; g.drawImage(disc, X - 50, Y - 50, 100, 100); g.restore();
+  // The cloud moves off to the right, edition by edition, and is the brighter the more moon there is behind it.
+  g.save(); g.filter = `blur(${3 * (1 - moon)}px) contrast(${.45 + .5 * moon}) brightness(${.82 + .13 * moon})`; g.drawImage(cloud, X - 150 + 172 * moon ** 2.2, Y - 88 + 18 * moon, 284, 164); g.restore();
   return g.canvas;
 }
 // As dots, at 45 degrees.
 function dots(g, { x, y, w, h, moon, n }, k) {
-  const q = .5, small = sheet(w * q, h * q); small.drawImage(sky(moon, w, h, 2), 0, 0, w * q, h * q); const d = small.getImageData(0, 0, small.canvas.width, small.canvas.height).data, C = 4.3, a = Math.SQRT1_2;
+  const q = 1, small = sheet(w * q, h * q); small.drawImage(sky(moon, w * 2, h * 2), 0, 0, w * q, h * q); const d = small.getImageData(0, 0, small.canvas.width, small.canvas.height).data, C = 4, a = Math.SQRT1_2;
   g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = "#000"; g.beginPath();
   for (let i = -220; i < 220; i++) for (let j = -220; j < 220; j++) { const px = (i * a - j * a) * C + w / 2, py = (i * a + j * a) * C + h / 2; if (px < -4 || py < -4 || px > w + 4 || py > h + 4) continue; const at = (Math.min(small.canvas.height - 1, Math.max(0, py * q | 0)) * small.canvas.width + Math.min(small.canvas.width - 1, Math.max(0, px * q | 0))) * 4, dark = 1 - (d[at] / 255) ** .8; const r = C * Math.sqrt(dark) * .74; g.moveTo(x + px + r, y + py); g.arc(x + px, y + py, r, 0, TAU); }
   g.fill(); if (n === 1) { g.fillStyle = "#fff"; g.translate(x + w * .52, y + h * .56); g.rotate(-.7); g.fillRect(0, -4, 62, 8); g.beginPath(); g.moveTo(58, -15); g.lineTo(88, 0); g.lineTo(58, 15); g.fill(); } g.restore();
 }
 
 // ---- Printed: black on white, two dots to a unit. ----
-const INK = 2, prints = PAGES.map((p) => { const g = sheet(W * INK, H * INK); g.scale(INK, INK); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.fillStyle = "#000"; print(g, p); p.pics.forEach((q) => dots(g, q)); return g.canvas; });
+const INK = 2, printed = () => PAGES.map((p) => { const g = sheet(W * INK, H * INK); g.scale(INK, INK); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.fillStyle = "#000"; print(g, p); p.pics.forEach((q) => dots(g, q)); return g.canvas; });
 function print(g, p) { for (const [x, y, w, h] of p.rules) g.fillRect(x, y, w, h); for (const { s, font, x, y, fit } of p.text) { g.font = font; g.wordSpacing = `${fit ?? 0}px`; g.fillText(s, x, y); } g.wordSpacing = "0px"; for (const { s, font, x, y } of p.sorts) { g.font = font; g.fillText(s, x, y); } }
 // The few lines that are read from very near, once more and larger.
 const FINE = [colX(4), 1180, 326, 220], fine = sheet(FINE[2] * 7, FINE[3] * 7); fine.scale(7, 7); fine.translate(-FINE[0], -FINE[1]); fine.fillStyle = "#fff"; fine.fillRect(FINE[0], FINE[1], 999, 999); fine.fillStyle = "#000"; print(fine, PAGES[4]);
@@ -151,7 +149,7 @@ function headline(n, where) {
 const raw = Object.assign(document.createElement("canvas"), { width: 1920, height: 1080 });
 const look = stage.shader(raw, `
     uniform vec3 eye, right, up, ahead; uniform float wide, focus, lens, t, lamp, moon, press, bare, frontier, frontierHead, rough; uniform vec4 roller;
-    uniform sampler2D metal, stick, p0, p1, p2, p3, p4, fine; uniform vec2 curve[33]; uniform float has; uniform vec4 place; uniform vec2 turned; uniform float alongY, which; uniform vec4 papers[5]; uniform float lean[5]; uniform vec4 hide; uniform vec2 hideX;
+    uniform sampler2D metal, stick, p0, p1, p2, p3, p4, fine, stone, newsprint, lead; uniform vec2 curve[33]; uniform float has; uniform vec4 place; uniform vec2 turned; uniform float alongY, which; uniform vec4 papers[5]; uniform float lean[5]; uniform vec4 hide; uniform vec2 hideX;
     const float HIGH = ${HIGH}., W = ${W}., H = ${H}.;
     uniform vec2 lampAt;
     #define LAMP vec3(lampAt, 1700.)
@@ -159,6 +157,8 @@ const look = stage.shader(raw, `
     float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
     float fbm(vec2 p) { return noise(p) * .5 + noise(p * 2.03 + 9.) * .27 + noise(p * 4.1 + 3.) * .15 + noise(p * 8.3) * .08; }
     float pixel;                                                          // how wide a pixel is at distance one
+    // A photograph of a surface, so many units wide. It joins onto itself. As light, with 1 for its middle tone.
+    vec3 photo(sampler2D s, vec2 p, float across, float dist, float middle) { vec2 size = vec2(textureSize(s, 0)); return pow(textureLod(s, fract(vec2(p.x, p.y * size.x / size.y) / across), max(0., log2(dist * pixel * size.x / across))).rgb / middle, vec3(2.2)); }
     const vec4 STICK = vec4(${PAD}., ${TOP - 10}., W, ${TALL}.);
     vec4 stuff(vec2 p, float lod) {                                       // the metal, at a place on the table
       vec2 s = (p - STICK.xy) / STICK.zw; if (all(greaterThan(s, vec2(0))) && all(lessThan(s, vec2(1)))) return textureLod(stick, s, lod + .68);
@@ -181,7 +181,7 @@ const look = stage.shader(raw, `
     float hitPaper(int i, vec3 o, vec3 d, out vec2 uv, out vec3 n) { vec4 q = papers[i]; if (q.w < 0.) return -1.; o -= vec3(q.xyz); o.xy = spin(o.xy, lean[i]); vec3 e = d; e.xy = spin(e.xy, lean[i]); vec3 a = -o / e, b = (vec3(W, ${FOLD}., 6.) - o) / e, m = min(a, b), M = max(a, b); float s = max(m.x, max(m.y, m.z)), to = min(M.x, min(M.y, M.z)); if (s > to || s < .01) return -1.; vec3 p = o + e * s; uv = p.xy; n = s == m.z ? vec3(0, 0, 1) : s == m.x ? vec3(-sign(e.x), 0, 0) : vec3(0, -sign(e.y), 0);
       if (n.z > .5) { float r = smoothstep(${FOLD}. - 16., ${FOLD}., p.y); n = normalize(vec3(.05 * (noise(p.xy * .012 + float(i) * 7.) - .5) - smoothstep(20., 0., p.x) * .3, r * r * 1.2 + .06 * (noise(p.xy * .010 + 40. + float(i)) - .5), 1)); } else uv = vec2(-1., p.z); n.xy = spin(n.xy, -lean[i]); return s; }
     float hitRoller(vec3 o, vec3 d, out vec3 n) { if (roller.w <= 0.) return -1.; vec2 q = vec2(o.x - roller.x, o.z - roller.z), e = d.xz; float a = dot(e, e), b = dot(q, e), c = dot(q, q) - roller.w * roller.w, k = b * b - a * c; if (k < 0.) return -1.; float s = (-b - sqrt(k)) / a; float y = o.y + d.y * s; if (s < .01 || y < -30. || y > ${H + 30}.) return -1.; n = vec3((q + e * s) / roller.w, 0).xzy; return s; }
-    float ink(float i, vec2 p, float lod) { vec2 q = p / vec2(W, H); if (i == hide.w && p.y > hide.x && p.y < hide.y && p.x > hideX.x && p.x < hideX.y) return 0.; if (i > 3.5) { vec2 f = (p - vec2(${FINE[0]}, ${FINE[1]})) / vec2(${FINE[2]}, ${FINE[3]}); if (all(greaterThan(f, vec2(0))) && all(lessThan(f, vec2(1)))) return 1. - textureLod(fine, f, lod + 1.8).r; return 1. - textureLod(p4, q, lod).r; }
+    float ink(float i, vec2 p, float lod) { vec2 q = p / vec2(W, H); if (i == hide.w && p.y > hide.x && p.y < hide.y && p.x > hideX.x && p.x < hideX.y) return 0.; if (i > 3.5) { vec2 f = (p - vec2(${FINE[0]}, ${FINE[1]})) / vec2(${FINE[2]}, ${FINE[3]}); if (all(greaterThan(f, vec2(0))) && all(lessThan(f, vec2(1)))) return 1. - textureLod(fine, f, lod + 1.).r; return 1. - textureLod(p4, q, lod).r; }
       return 1. - (i < .5 ? textureLod(p0, q, lod).r : i < 1.5 ? textureLod(p1, q, lod).r : i < 2.5 ? textureLod(p2, q, lod).r : textureLod(p3, q, lod).r); }
     // Is anything between a point and a light?
     float free(vec3 p, vec3 to, float jog) { vec3 d = to - p; float far = length(d); d /= far; vec2 uv; vec3 n; float s;
@@ -200,15 +200,15 @@ const look = stage.shader(raw, `
       s = hitRoller(o, d, m); if (s > 0. && s < best) { best = s; id = 4; n = m; }
       vec3 p = o + d * best; lod = max(0., log2(best * pixel * 2.) - .6);
       vec3 diff = vec3(0), f0 = vec3(.04); float r = .5, cavity = 1.;
-      if (id == 0) { float w = fbm(p.xy * .0022), k = fbm(p.xy * .03 + 3.), scratch = smoothstep(.80, .97, noise(spin(p.xy, .3) * vec2(.35, .0035))) + smoothstep(.84, .97, noise(spin(p.xy, -1.1) * vec2(.30, .004) + 40.)) + .7 * smoothstep(.86, .97, noise(spin(p.xy, 1.9) * vec2(.4, .005) + 80.)); diff = vec3(.030, .034, .036) * (.7 + .6 * w); f0 = vec3(.085, .092, .098) * (.75 + .3 * k + .2 * w + .5 * scratch); r = .50 + .14 * w - .10 * scratch; n = normalize(vec3((noise(p.xy * .021) - .5) * .035, (noise(p.xy * .021 + 7.) - .5) * .035, 1)); float stain = smoothstep(.60, .80, fbm(p.xy * .0035 + 21.)); diff *= 1. - .35 * stain; f0 *= 1. - .35 * stain;
+      if (id == 0) { vec3 c = photo(stone, p.xy + vec2(1290., 840.), 2900., best, .41); float k = min(c.g, 3.); diff = vec3(.028, .031, .033) * c; f0 = vec3(.074, .080, .084) * min(c, vec3(3.)); r = .56 - .10 * smoothstep(.8, 2., k) + .14 * smoothstep(.7, .3, k); n = normalize(vec3((noise(p.xy * .021) - .5) * .03, (noise(p.xy * .021 + 7.) - .5) * .03, 1));
         vec2 e = max(max(-p.xy - vec2(0, ${PAD}.), p.xy - vec2(${FW}., ${H + PAD}.)), 0.); cavity = mix(.35, 1., smoothstep(0., 60., length(e))); }
-      if (id == 1) { vec4 c = stuff(p.xy, lod); float e = max(.35, best * pixel * .8), l2 = max(lod - .3, 0.); vec2 g = vec2(high(p.xy - vec2(e, 0), l2) - high(p.xy + vec2(e, 0), l2), high(p.xy - vec2(0, e), l2) - high(p.xy + vec2(0, e), l2)) / (2. * e); float wear = fbm(p.xy * .07), fineN = fbm(p.xy * vec2(.5, .09));
-        n = normalize(vec3(g + (vec2(noise(p.xy * vec2(.45, .05)), noise(p.xy * vec2(.05, .45) + 31.)) - .5) * .045 + (vec2(noise(p.xy * .02 + 3.), noise(p.xy * .02 + 17.)) - .5) * .05, 1.)); bool head = p.y > STICK.y && p.y < STICK.y + STICK.w && p.x > STICK.x && p.x < STICK.x + STICK.z; float face = smoothstep(.45, .8, c.g), front = head ? frontierHead : frontier, wet = smoothstep(front - 8., front + 8., p.x) ; cavity = smoothstep(.25, .9, c.r) * .9 + .1;
+      if (id == 1) { vec4 c = stuff(p.xy, lod); float e = max(.35, best * pixel * .8), l2 = max(lod - .3, 0.); vec2 g = vec2(high(p.xy - vec2(e, 0), l2) - high(p.xy + vec2(e, 0), l2), high(p.xy - vec2(0, e), l2) - high(p.xy + vec2(0, e), l2)) / (2. * e); float a = c.b > .75 ? 420. : 300.; vec3 worn = photo(lead, p.xy, a, best, .62); vec2 e2 = vec2(max(.35, best * pixel), 0); vec2 cut = vec2(photo(lead, p.xy - e2.xy, a, best, .62).g - photo(lead, p.xy + e2.xy, a, best, .62).g, photo(lead, p.xy - e2.yx, a, best, .62).g - photo(lead, p.xy + e2.yx, a, best, .62).g); float wear = clamp(worn.g * .55, 0., 1.), fineN = clamp(1.1 - worn.g * .6, 0., 1.);
+        n = normalize(vec3(g + cut * .16 + (vec2(noise(p.xy * .02 + 3.), noise(p.xy * .02 + 17.)) - .5) * .05, 1.)); bool head = p.y > STICK.y && p.y < STICK.y + STICK.w && p.x > STICK.x && p.x < STICK.x + STICK.z; float face = smoothstep(.45, .8, c.g), front = head ? frontierHead : frontier, wet = smoothstep(front - 8., front + 8., p.x) ; cavity = smoothstep(.25, .9, c.r) * .9 + .1;
         if (c.b > .75) { f0 = vec3(.86, .47, .30) * mix(.10, 1., lamp); r = .32; diff = vec3(.05, .02, .012) * mix(.4, 1., lamp); } else if (c.b > .37) { f0 = vec3(.04); r = .7; diff = vec3(.16, .095, .05) * (.7 + .6 * noise(p.yx * vec2(.4, .03))); } else if (c.b > .12) { f0 = vec3(.42, .43, .44); r = .34 + .12 * wear; diff = vec3(.03); } else { f0 = vec3(.50, .51, .53) * (.5 + .7 * wear); r = .42 + .1 * fineN; diff = vec3(.05); }
         if (c.b < .12 || c.b > .75) { vec3 shine = c.b > .75 ? vec3(.62, .33, .21) : vec3(.88, .88, .86) * (.75 + .3 * fineN) * (head ? 1. : .42); f0 = mix(f0, shine, face * (1. - wet)); r = mix(r, .31 + .06 * fineN, face); float grime = smoothstep(.35, .7, wear) * (1. - face); f0 *= 1. - .5 * grime; f0 = mix(f0, vec3(.045), face * wet); diff = mix(diff, vec3(.006), face * wet); r = mix(r, .22, face * wet); } }
       if (id == 2 || id == 3) { vec2 q = uv; float side = 1., i = index; if (id == 2) { i = which; side = dot(n, d) < 0. ? 1. : -1.; if (alongY < .5) { side = -side; q.x = W - uv.x; } if (dot(n, d) > 0.) n = -n; }
-        float fibre = fbm(q * .35 + i * 17.), big = fbm(q * .012 + i * 5.); vec3 stock = vec3(.70, .655, .55) * (.90 + .10 * fibre + .12 * (big - .5)); stock *= 1. - .05 * smoothstep(.55, .9, noise(q * vec2(.5, .8) + 8.)); f0 = vec3(.03); r = .7;
-        if (uv.x < 0.) { diff = stock * (.45 + .5 * step(.5, fract(uv.y * .66))); } else { float k = id == 2 && bare > .5 ? 0. : ink(i, q, lod); k = 1. - pow(1. - k, 1.7); float dry = smoothstep(.10, .42, noise(q * 1.3) * .35 + fbm(q * .45 + 9.) * .4); vec3 black = vec3(.022, .021, .022) * (1. + .8 * (1. - dry)); float show = side > 0. ? k * mix(.92, 1., dry) : .0; if (side < 0.) stock *= 1. - .10 * ink(i, q, lod + 2.5) * press; diff = mix(stock, black, show); r = mix(r, .55, show); f0 *= .3;
+        vec3 pulp = photo(newsprint, q + i * 137., 430., best, .67); pulp = mix(vec3(pulp.g), pulp, .45); float big = fbm(q * .012 + i * 5.); vec3 stock = vec3(.70, .650, .555) * mix(vec3(1), pulp, .85) * (.95 + .14 * (big - .5)); f0 = vec3(.03); r = .7;
+        if (uv.x < 0.) { diff = stock * (.45 + .5 * step(.5, fract(uv.y * .66))); } else { float k = id == 2 && bare > .5 ? 0. : ink(i, q, lod); k = 1. - pow(1. - k, 1.7); float dry = smoothstep(.10, .42, noise(q * 1.3) * .35 + fbm(q * .45 + 9.) * .4 + (pulp.g - 1.) * .5); vec3 black = vec3(.022, .021, .022) * (1. + .8 * (1. - dry)); float show = side > 0. ? k * mix(.92, 1., dry) : .0; if (side < 0.) stock *= 1. - .10 * ink(i, q, lod + 2.5) * press; diff = mix(stock, black, show); r = mix(r, .55, show); f0 *= .3;
           if (id == 2 && side < 0. && press > 0.) { float e = 1.6; vec2 w = p.xy; n = normalize(n + press * .045 * vec3(high(w - vec2(e, 0), 2.2) - high(w + vec2(e, 0), 2.2), high(w - vec2(0, e), 2.2) - high(w + vec2(0, e), 2.2), 0)); }
           n = normalize(n + .05 * vec3(noise(q * .5) - .5, noise(q * .5 + 9.) - .5, 0)); if (id == 2 && alongY > .5) { float f = abs(uv.y - ${FOLD}.); diff *= 1. - .16 * smoothstep(5., 0., f); } } }
       if (id == 4) { diff = vec3(.008); f0 = vec3(.05); r = .20 + .1 * noise(vec2(p.y * .2, atan(n.x, n.z) * 9.)); }
@@ -225,10 +225,10 @@ const look = stage.shader(raw, `
       vec3 c = sum / float(N); colour = vec4(pow(c / (1. + c) , vec3(1. / 2.2)), 1); }`);
 // The camera's film: glow round the lights, tone, grain, darker corners.
 const film = stage.shader(document.getElementById("film"), `
-    uniform sampler2D raw; uniform float t, cool; float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    uniform sampler2D raw; uniform float t, veil; float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     vec3 lin(vec3 c) { c = pow(c, vec3(2.2)); return c / max(1. - c, .02); }
     float grain(vec2 p) { p += floor(t * 24. + .01) * vec2(37., 91.); return (hash(p) + hash(p + .5 + 7.) + hash(floor(p * .5)) * 1.2) / 3.2 - .5; }
-    void main() { vec2 px = at * vec2(1920., 1080.); vec3 c = lin(texture(raw, at).rgb); vec3 g = vec3(0); for (int i = 3; i < 7; i++) g += lin(textureLod(raw, at, float(i)).rgb) * .25; c = mix(c, g, .07) + max(g - .5, 0.) * vec3(.16, .07, .03);
+    void main() { vec2 px = at * vec2(1920., 1080.); vec3 c = lin(texture(raw, at).rgb); vec3 g = vec3(0); for (int i = 3; i < 7; i++) g += lin(textureLod(raw, at, float(i)).rgb) * .25; c = mix(c, g, .07 * veil) + max(g - .5, 0.) * vec3(.16, .07, .03) * veil;
       vec2 v = (at - .5) * vec2(1.25, 1.); c *= 1. - .55 * smoothstep(.25, .9, length(v)); c *= 1.7; c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); c = pow(clamp(c, 0., 1.), vec3(1. / 2.2)); float y = dot(c, vec3(.3, .6, .1)); c = mix(vec3(y), c, .92); c = c * .965 + vec3(.012, .013, .015); c += grain(px) * (.030 + .045 * y * (1. - y) * 4.) ; colour = vec4(c, 1); }`);
 
 // ---- The sheet, bent: points along it, from the angle it has at each. ----
@@ -269,9 +269,10 @@ const setting = (t) => SETTING.findLast((s) => t >= (s.n ? [0, AT.set2, AT.set3,
 const READ = EDITIONS.map((ed, n) => { const all = PAGES[n].sorts; return { n, words: (ed.head ?? [ed.small]).join(" "), x: [EDGE - 6, Math.max(...all.map((s) => s.x + s.w)) + 6], y0: Math.min(...all.map((s) => s.y - s.cap)) - 4, y1: Math.max(...all.map((s) => s.y)) + 4, from: [AT.down, ...LAND.slice(1)][n], to: [AT.fold, AT.set3, AT.set4, AT.drop5 - .5, AT.open][n] }; });
 READ.push({ n: 4, words: SORRY.join(" "), x: [PAGES[4].sorry[0] - 3, W], y0: PAGES[4].sorry[1] + 8, y1: PAGES[4].sorry[1] + 94, from: AT.close + .75, to: AT.off });
 let wasMetal = -1, first = true;
-stage.draw((t) => {
+stage.draw(async (t) => {
+  await ready;
   const s = setting(t), n = s.n, fresh = {}, frame = Math.floor(t * 24 + .001) / 24;
-  if (first) { prints.forEach((c, i) => { fresh[`p${i}`] = c; }); fresh.fine = fine.canvas; first = false; }
+  if (first) { printed().forEach((c, i) => { fresh[`p${i}`] = c; }); fresh.fine = fine.canvas; fresh.stone = pictures.stone; fresh.newsprint = pictures.newsprint; fresh.lead = pictures.lead; first = false; }
   if (n !== wasMetal) { fresh.metal = forme(n); wasMetal = n; wasStick = ""; }
   if (headline(n, (_, i) => { const left = arrives(n, i) - t; return left <= 0 ? {} : { dx: left > .3 ? 9e3 : 1100 * (left / .3) ** 1.6 }; })) fresh.stick = stick.canvas;
   // The view.
@@ -284,11 +285,13 @@ stage.draw((t) => {
   else if (t >= AT.open) { has = 1; alongY = 1; which = 4; place = [PILE[4][0], PILE[4][1], 4 * 6 + 2, 0]; turned = [Math.cos(PILE[4][2]), Math.sin(PILE[4][2])]; curve = fold(1 - part(t, AT.open, AT.opened, gentle)); }
   // On the way down to the small type the focus comes after the camera, as a hand does it. It also keeps lines of type that race past from flickering.
   const hunting = part(t, AT.close - 2.7, AT.close - 2.1) * part(t, AT.close + .5, AT.close - .1);
+  // Near the paper there is less light, so the lines that race past do not flash. Once the camera is there the glow goes too, or it washes out the small type.
+  const after = 1 - part(t, AT.off + .3, AT.off + 1.8), near = part(t, AT.opened + 1.4, AT.close - 1.2, gentle) * after, still = part(t, AT.close - .5, AT.close + .5, gentle) * after;
   const all = lying(t), roll = part(t, AT.inked - .15, AT.over - .05, (x) => clamp(x)), rolls = roll > 0 && roll < 1;
   const front = t < AT.over ? 1300 - 1700 * roll : -400;
   // What `check` measures: the headline that is being read, which it takes away to see what it changes.
   const read = READ.findLast((q) => t >= q.from && t < q.to); let hide = [0, 0, 0, -9]; const hideX = read?.x ?? [0, 0]; if (read) { hide = [read.y0, read.y1, 0, read.n]; stage.says(read.words, () => { hide = [0, 0, 0, -9]; }); }
-  look({ ...fresh, eye: [c.x + off[0] * c.far, c.y + off[1] * c.far + shake, c.z + off[2] * c.far], right: [Math.cos(a), -Math.sin(a), 0], up: [-Math.sin(a) * Math.sin(e), -Math.cos(a) * Math.sin(e), Math.cos(e)], ahead: off.map((v) => -v), wide: WIDE, focus: hunting ? stage.keys(t - .42 * hunting, VIEW).far : c.far, lens: c.lens + 7 * hunting, t, lamp: t < AT.off ? 1 : .0 + Math.exp(-(t - AT.off) * 22), moon: .16 * part(t, AT.off + .3, AT.off + 1.8) + .84 * part(t, AT.cloud, AT.cloud + 1.8), lampAt: stage.keys(t, [[AT.drop3, [-620, -260]], [AT.drop4 - .55, [-1100, 100]], [AT.drop4 - .5, [-1100, 100]], [AT.drop5 - .55, [-1100, 100]], [AT.drop5 - .5, [-560, 620]], [AT.opened, [-560, 620]], [AT.opened + 2.6, [-300, 1300]]]), rough: 0,
+  look({ ...fresh, eye: [c.x + off[0] * c.far, c.y + off[1] * c.far + shake, c.z + off[2] * c.far], right: [Math.cos(a), -Math.sin(a), 0], up: [-Math.sin(a) * Math.sin(e), -Math.cos(a) * Math.sin(e), Math.cos(e)], ahead: off.map((v) => -v), wide: WIDE, focus: hunting ? stage.keys(t - .42 * hunting, VIEW).far : c.far, lens: c.lens + 11 * hunting, t, lamp: (1 - .24 * near) * (t < AT.off ? 1 : Math.exp(-(t - AT.off) * 22)), moon: .16 * part(t, AT.off + .3, AT.off + 1.8) + .84 * part(t, AT.cloud, AT.cloud + 1.8), lampAt: stage.keys(t, [[AT.drop3, [-620, -260]], [AT.drop4 - .55, [-1100, 100]], [AT.drop4 - .5, [-1100, 100]], [AT.drop5 - .55, [-1100, 100]], [AT.drop5 - .5, [-560, 620]], [AT.opened, [-560, 620]], [AT.opened + 2.6, [-300, 1300]]]), rough: 0,
     press: t >= AT.press && t < AT.fold ? 1 : 0, bare: t < AT.press ? 1 : 0, frontier: n ? -400 : front, frontierHead: n ? 9e3 : front, roller: [front, 0, HIGH + 74, rolls ? 74 : -1], curve, has, place, turned, alongY, which, papers: all.map((p) => p.slice(0, 4)), lean: all.map((p) => p[4]), hide, hideX });
-  film({ raw, t, cool: 0 });
+  film({ raw, t, veil: 1 - .85 * still });
 });

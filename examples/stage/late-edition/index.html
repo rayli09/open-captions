@@ -22,11 +22,18 @@
   shadows, a real lens, and at the end only the moon through a window. Each frame looks from five places in the lens, others
   in each part of the exposure, so render it with motion blur: --shutter 180 --samples 12. Stills need that too, or they are grainy.
 
+  Surfaces are photographs, and only surfaces: the table with its scratches, ink and the ring of a can, newsprint with
+  splinters of wood in it, worn metal for the lead and the copper (`photo`). Each was divided by its own blur, so that
+  the only light is the lamp of the film, and made to join onto itself. A picture gives colour, shine and
+  roughness at once: where the steel is scratched it is brighter and smoother, where ink dried it is dull. Ink takes less well
+  where the pulp is low. The press photograph is three pictures, a town, the moon and a cloud (`sky`), so that the cloud can move off from edition to
+  edition; `dots` makes it a coarse halftone, and the same dots stand in the copper. Letters, rules and pages stay code.
+
   Sound, made by the page: lead knocks on lead at the moment each letter arrives, lower for a larger one; roller, paper, a
   church bell and a walking bass, which stops when the lamp goes out.
-  Town, paper, people and news are invented. No footage. Fonts, all with macOS: Superclarendon,
-  Bodoni 72, Big Caslon, Times New Roman. 1920x1080, 24 a second. The clip gives only the length:
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 1176 silent.mp4
+  Town, paper, people and news are invented, and the photograph of the town is generated. No footage. Fonts, all with macOS: Superclarendon,
+  Bodoni 72, Big Caslon, Times New Roman. 1920x1080, 24 a second. Needs a graphics card:
+    oc stage shot --size 1920x1080 --length 49 --fps 24
   After "Farewell, Etaoin Shrdlu" (David Loeb Weiss, 1978), the last night of hot metal at The New York
   Times: the page of lead in its steel frame on the stone, blue and copper picture plates, a glint that slides over the
   type (12:54 and 15:48). There a mould is made and curved plates print on a rotary press; here one

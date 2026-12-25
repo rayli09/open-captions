@@ -74,7 +74,7 @@ comment alone.
 | [after-midnight](after-midnight) | A night of neon: pictures held and smeared like long exposures, coloured light on people and room, flat cards with letters too big for them, a small white subtitle |
 | [same-clay](same-clay) | One lump of clay, in two colours, is pressed into BAD, NOT BAD, ALMOST and at last GOOD; nothing is added, and how far the colours have run together shows how often it was tried; needs no footage; the page makes its own sound |
 | [now-here](now-here) | Real type, set backwards, prints WE ARE NOWHERE; one blank piece of metal is dropped in and it prints WE ARE NOW HERE, and that piece is the only one that leaves no mark; needs no footage; the page makes its own sound |
-| [late-edition](late-edition) | A small newspaper loses the moon: five front pages are set in metal, printed, folded and piled up, the headline shrinks from edition to edition, and the truth is four lines at the foot of the last; the page makes its own sound; needs no footage |
+| [late-edition](late-edition) | A small newspaper loses the moon: five front pages are set in metal, printed, folded and piled up on a photographed table, the headline shrinks from edition to edition, and the truth is four lines at the foot of the last; the page makes its own sound; needs no footage |
 | [lit-by-sound](lit-by-sound) | Captions for people who do not hear: a kitchen at night has no light but its sounds, and each lights the place it comes from, for as long as it lasts and as bright as it is loud; when the fridge stops, it is black; needs no footage; the page makes its own sound |
 | [said](said) | Ink falls into clear water, is the word SAID for two seconds and spreads until nobody can read it; you cannot take it back, and then the film runs backwards; needs no footage; the page makes its own sound |
 | [spinning-a-yarn](spinning-a-yarn) | A conversation of which only the sound exists: whoever speaks, their yarn writes the words, bigger when loud, higher when the voice is, and whoever listens lays a picture of it underneath; a laugh is loops by both, a cut in the recording is a seam in the cloth; for podcasts and calls; cut with its `cut.json` |
@@ -797,6 +797,8 @@ Small pieces that work in any design.
   lens, the lamp and the moment, added up: `now-here`, `PASSES`.
 - One list of letters, printed and cast: the ink on the paper and the raised metal, back to front, come from
   the same plan, so they cannot disagree: `late-edition`, `plan`, `print` and `forme`.
+- One photograph of a surface gives colour, shine and roughness at once, its own light divided out first; and a press
+  picture in three layers, town, cloud and moon, turned into a coarse halftone on paper and in copper: `late-edition`, `photo` and `dots`.
 - Paper that turns over and folds, as one line of points with a length that never changes: `late-edition`,
   `leaf` and `fold`.
 - Real light in a room for the price of a photograph: if camera and room stand still, work out the light of
