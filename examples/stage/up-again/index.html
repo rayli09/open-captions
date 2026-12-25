@@ -3,29 +3,30 @@
 <!--
   For: launch, title | Told by: change, reveal | Look: real, type | Needs: nothing
   An opening of six seconds for somebody who does not give up, on old black and white film. A fuse burns; a rocket is there, first only as black and
-  white, for one picture as a negative, and then out of focus and found. Three looks into the workshop, a quarter of a second each: the drill, the pump wheel
-  on its own plans, a block of bores in the dark. The rocket once more and nearer, until the lower edge of its fire is the edge of a planet, and the rocket a
+  white, for one picture as a negative, and then out of focus and found. Three looks into the workshop, a quarter of a second each: a machine in the barrel of
+  a rocket, a pump wheel on its plans, an engine block in the dark. The rocket once more and nearer, until the lower edge of its fire is the edge of a planet, and the rocket a
   speck on two threads of light. The word flies past as large as the picture and stops beside the speck, small, like a label: "again".
   Suits one word that has earned its place: a second version, a comeback, a team that ships. Not a product that has to be explained.
   Why it works: everything is loud until the word, and the word is quiet. The picture that was all fire is suddenly far away, and nothing cuts there:
   one bright edge runs through both. The three cuts say what "again" costs; the plans carry a list, No. 7 lost at 12 s, No. 8 lost at 41 s, that nobody has time to read.
-  Change first: `WORD`, then `CUTS`, which holds the film: every cut lies on a beat of 14 pictures. The rocket is `rocket` in the shaders, its paint is in `climb`.
+  Change first: `WORD`, then `CUTS`, which holds the film: every cut lies on a beat of 14 pictures. Then the pictures in `assets/pictures`.
   Another subject needs only its own bright edge in the last picture before the turn: `MID` and `ROUND` are the circle it has to lie on.
 
-  Craft: the same camera over every shot makes one reel of them: focus, halo, grain, dust, a scratch, a gate that is not quite still (`CAMERA`).
-  The fire is no light in the picture, it is the film burnt through, 2.4 where white is 1; `soft` and the halo do the rest.
+  Craft: the pictures came first, the code after. The rocket, the machine and the planet are photographs; the wheel, the block and the fire, of which there was no free
+  picture, are generated; the fuse, the plans and the threads of exhaust are drawn. The page used to be drawn throughout, and every surface gave it away.
+  One camera over all of them makes one reel: focus, halo, grain, dust, a scratch, a gate that is not quite still (`CAMERA`). All pictures are greys, lit to match by `gain` alone.
+  Rocket (`climb`): one cut-out, straight up, 2669 pixels long, enough for the nearest shot; the same one is the speck beside the word.
+  Fire (`plume`): a clip on black, its pictures in one sheet. The same sheet, later, wider and grey, is the smoke behind it, and mirrored it is the second launch.
+  Film sees fire as more than white, 2.4 where white is 1; the halo does the rest, and its light falls on the foot of the rocket, or that looks pasted on.
+  Planet (`world`): the edge of the Earth was unrolled into a straight strip, so that the page can bend it to the circle the turn needs and let it drift.
   The turn: outside the planet it goes dark first, inside the bright band the rocket is lost last (`into`).
   Grain: measured, not guessed. Clumps about 4 pixels across, strongest in the mid-greys, none in burnt white and hardly any in black (`GRAIN`); fine even noise over all looks like a computer.
-  Focus: each point says how far out of focus it is (`lens`), so a wheel has one sharp part; nothing has an edge harder than 2 pixels.
-  The rocket's skin (`climb`): sheets of slightly different white, seams that are nearly closed, rivets, ribs, hoops, frost, soot from below. Few long streaks: many of them look like wood.
-  The fire has round heads and a soft edge (`puffs`); threads of noise look like smoke from a cigarette. The bench is drawn flat, but every rod is five greys with a pale rim, and far tools are blurred.
-  The rocket beside the word is the same body, a thirtieth of the size. The smoke may not run faster than it does, or `check` counts its flicker as flashes.
+  The smoke may not run faster than it does, or `check` counts its flicker as flashes.
   Sound (`stage.score`): a drum on every beat and a gate that clacks at every cut; the roar stops in the workshop; at the word there is no air any more, only one low chord.
-  Fonts: Helvetica Neue comes with macOS. 1920x1080, 6 s at 30 a second. Needs no footage and a graphics card: half a second a picture.
+  Fonts: Helvetica Neue comes with macOS. 1920x1080, 6 s at 30 a second. Needs no footage and a graphics card: a third of a second a picture.
     oc stage shot --size 1920x1080 --length 6
-  Invented: the rocket, its numbers and its list. With real pictures it gets better still: photographs that are free to use take the place of `launch`, `bench` or `world`,
-  as a texture, and go through the same `CAMERA`.
-  After a film of four seconds by Cobi (@wrkin_cobi, December 2026): launch, workshop, planet and one tiny word, and the order of the cuts. Every picture, the story and the sound are this page's own.
+  Invented: the story, the numbers and the list on the plans. The real rocket flew, and arrived.
+  After a film of four seconds by Cobi (@wrkin_cobi, December 2026): launch, workshop, planet and one tiny word, and the order of the cuts. The pictures, the story and the sound are this page's own.
 -->
 <style>
   body { margin: 0; overflow: hidden; background: #000; }

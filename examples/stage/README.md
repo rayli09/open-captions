@@ -159,7 +159,7 @@ comment alone.
 | [drew-this](drew-this) | A trailer for a whole reel of finished work: title cards that look like a page nobody has styled, "A web page drew this.", and each click on the blue link is a cut to the next shot, faster and faster; needs the videos of thirteen of these pages, cut with its `cut.json` |
 | [somebody-should](somebody-should) | A launch film for a thing with which people who cannot program make a small app: the name is written by its own rolling o, one line says what it is, and one goes in through the o; eight questions a word at a time over things from very near, whose last word drips, runs over, hops, ripens or is forgotten; a planet that is a pea on the kitchen floor; two dozen worlds from nearer still (milk as ice, a biscuit as a dry lake, a bus route as a town at night), each with the name of the tool somebody made there; "Somebody should fix that." until somebody did; every picture drawn from heights with one light; the page makes its own sound; needs no footage; no film made yet, sound not measured |
 | [say-it-then-turn-it](say-it-then-turn-it) | A launch film for a tool that makes things and then gives you dials for them: one button becomes the box one types in, the paper turns to night at the word "Dark", and a chart of the sky over Whitby on 23 January 1991 puts itself together; the hour, the size of the names and night or paper are turned from very near and the whole picture answers; a tide clock in six paints, a folded sheet with two plates like old lithographs, a slide whose bars fall to beans, a menu of ways out; then thirty-six finished works on one wall, some of them still moving, which stands on a mantelpiece, which is the mark; one camera without a cut that stands still where there is something to see; the page makes its own sound; needs no footage and a graphics card |
-| [up-again](up-again) | An opening of six seconds on old black and white film: a fuse, a rocket out of focus and then found, three looks into the workshop, and the lower edge of the fire becomes the edge of a planet; one word flies past as large as the picture and stops beside the far-off rocket as a label, "again"; the page makes its own sound; needs no footage |
+| [up-again](up-again) | An opening of six seconds on old black and white film: a fuse, a rocket out of focus and then found, three looks into the workshop, and the lower edge of the fire becomes the edge of a planet; real photographs and generated pictures under one camera; one word flies past as large as the picture and stops beside the far-off rocket as a label, "again"; the page makes its own sound; needs no footage |
 
 ## Tricks to lift out
 
@@ -1168,8 +1168,12 @@ Small pieces that work in any design.
   `say-it-then-turn-it`, `STEPS` and `finish`.
 - Slopes without steps: noise added and a flat tone taken off again, two draws for the whole picture:
   `say-it-then-turn-it`, `noise`.
-- Fire as film sees it: more than white, with a soft torn edge, mist squeezed out of the air in front and smoke along the hull:
-  `up-again`, `launch`.
+- Photographs and generated pictures that pass for one reel: all in greys, lit to match by one number each, then the
+  same lens, halo and grain over all: `up-again`, `gain` and `CAMERA`.
+- Fire from a clip on black, all its pictures in one sheet; later, wider and grey the same sheet is the smoke. Its light
+  has to fall on whatever stands in front of it: `up-again`, `plume` and `launch`.
+- A photographed horizon that follows any curve and drifts: unrolled into a straight strip first, bent by the page:
+  `up-again`, `world`.
 - The first look at a thing as pure black and white, then one negative, then grey and out of focus: `up-again`, `crush`.
 
 **Exact detail, for flat looks**

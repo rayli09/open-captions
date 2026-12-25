@@ -91,7 +91,7 @@ These were the real mistakes, and what fixed them:
 | Woven flowers like blobs | Noise cut at a level, hoping for a motif | Draw the motif, then sample it thread by thread |
 | Stains like pixels | `hash(floor(p))` used as a speck | Round specks of many sizes |
 | Feathers like a toy | Units too big | Count them in the reference, match the count |
-| Painted metal like planks of wood | Many long streaks along it | Sheets of slightly different white, seams, rivets, a few broad stains (`up-again`, `climb`) |
+| Painted metal like planks of wood | Many long streaks along it | Sheets of slightly different white, seams, rivets, a few broad stains |
 | Fire like cigarette smoke, or like a map | Threads of `fbm`; a hard cut through noise | Round heads with creases (`puffs`), an edge now soft, now less so |
 | Same specks on every paper | Same noise at the same place | A different offset per material (`SEED`) |
 | Felt, blueprint, cut paper: a texture filling a shape | It has a surface, but no place, no air and nothing happening | Give the world a far ground and a near one, and one small thing that is alive in it (`life`): a fox, an ant, a needle |
@@ -186,12 +186,10 @@ picture, and light only where the word's own light would fall.
 
 ## The limit
 
-Reach it last: if a real picture of the thing can be had, start from that, and use this guide's camera pass to tie
-the pictures together.
+If a real picture of the thing can be had, start there: [real assets](real-assets.md). This guide's camera pass
+then ties the pictures together.
 
 Code gets closest where light and noise do the work: a horizon, snow, embers, a disc, a
 lit dial, the moon, a screen. Cloth, glaze and cut paper that fill the frame give
-themselves away. When a reference uses real photographs and the match must
-be exact, use photographs licensed for it. Cut them to the same shape and give them to
-`film` as `lit`, skipping the first two passes, so that they share one lens, one tone and
-one grain with everything else. (Not tried here yet.)
+themselves away: there a photograph wins at once. Skip the first two passes for it and give
+it to `film` as `lit`, so that it shares one lens, one tone and one grain with everything else.

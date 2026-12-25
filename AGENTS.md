@@ -18,6 +18,8 @@ type that lives in the shot. All Rust; Chrome draws, ffmpeg reads and writes.
   picture of the looks
 - `examples/stage/` — finished pages, to learn from; its README indexes them and
   the tricks inside
+- `docs/real-assets.md` — read before a film with things in it: find, generate and prepare
+  pictures first, animate after
 - `docs/realistic-detail.md` — read before rebuilding a filmed or photographed
   reference, or when a drawn page needs real texture, light or film grain
 - `site/` — the documentation site (Astro)
