@@ -92,95 +92,88 @@ single.fillRect(-HW * EM, -HH * EM, 2 * HW * EM, 2 * HH * EM); single.fillStyle 
 
 // A steel rule.
 const [rule, mark] = sheet(); mark.fillStyle = "#fff"; mark.fillRect(0, 2.2 * EM, rule.width, 5.2 * EM); mark.fillStyle = "#000";
-for (let i = 0; i < 160; i++) { const long = i % 10 ? i % 5 ? .62 : .95 : 1.4; mark.fillRect((.4 + i * .1) * EM - 2.5, 2.2 * EM, 5, long * EM); }
+for (let i = 0; i < 160; i++) { const long = i % 10 ? i % 5 ? .62 : .95 : 1.4; mark.fillRect((.4 + i * .1) * EM - 3.5, 2.2 * EM, 7, long * EM); }
 mark.font = `500 ${.66 * EM}px "Helvetica Neue"`; for (let i = 0; i < 16; i++) mark.fillText(i, (.4 + i) * EM + 14, 4.22 * EM);
 
 // What shows through the hole: the sheet under it, written on in pencil.
 const [below, lead] = paper(1024, 512), NONE = paper(4, 4)[0];
 
-// ---- The shot: paper as a surface with height, one steel or wooden thing, one lamp, one real lens ----
+// ---- The pictures: paper, steel, wood and tools, each photographed alone under one lamp from the upper left. See assets/credits.json. ----
+const load = (name) => { const p = new Image(); p.src = `assets/pictures/${name}.webp`; return p; };
+const pictures = Object.fromEntries(["paper", "lit", "steel", "edges", "bench", "blade", "pencil", "pin", "scriber"].map((n) => [n, load(n)])), ready = Promise.all(Object.values(pictures).map((p) => p.decode()));
+// The tools: where in the picture the point is, and how long the picture is, in letters.
+const TOOLS = { blade: [.475, .997, 6.2], pencil: [.4975, .997, 5], pin: [.536, .997, 1.95], scriber: [.5276, .997, 5.6] };
+
+// ---- The shot: photographs laid out on a table, or stood on their point, under one lamp and one real lens ----
 const shot = Object.assign(document.createElement("canvas"), { width: 1920, height: 1080 });
 const shoot = stage.shader(shot, `
-    uniform sampler2D top, under; uniform vec3 eye, look, lamp, tip, dir, warm; uniform float roll, zoom, lens, focus, bend, depth, seed, glow, cutTo, slide, power; uniform int stuff, floor_, tool; uniform vec4 hole; uniform vec2 pins[6];
-    const float PI = 3.14159265;
+    uniform sampler2D top, under, paper, lit, stuffed, bench, tool; uniform vec3 eye, look, lamp, tip, dir, warm, point; uniform float roll, zoom, lens, focus, bend, depth, seed, glow, cutTo, slide, power, shine, wide; uniform int stuff, floor_, many; uniform vec4 hole; uniform vec2 pins[6];
     float h1(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 43.7); }
     float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
-    float fbm(vec2 p) { return n2(p) * .53 + n2(p * 2.13 + 7.) * .27 + n2(p * 4.37 + 3.) * .2; }
     mat2 turn(float a) { return mat2(cos(a), -sin(a), sin(a), cos(a)); }
+
+    // A photograph as light, so and so many letters wide. Paper goes on past its edge from the other side, everything else as in a mirror.
+    vec3 photo(sampler2D s, vec2 p, float across, float px, bool again) { vec2 size = vec2(textureSize(s, 0)), uv = vec2(p.x, -p.y * size.x / size.y) / across; if (again) uv = fract(uv); else uv = 1. - abs(mod(uv, 2.) - 1.); return pow(textureLod(s, uv, max(0., log2(px * size.x / across))).rgb, vec3(2.2)); }
 
     vec4 print(vec2 p) { vec2 uv = vec2(p.x / 16., -p.y / 10.); if (any(lessThan(uv, vec2(0))) || any(greaterThan(uv, vec2(1)))) return stuff == 0 && depth < .9 ? vec4(1) : vec4(0); return textureLod(top, uv, 0.); }
     float seg(vec2 p, vec2 a, vec2 b) { p -= a; b -= a; return length(p - b * clamp(dot(p, b) / dot(b, b), 0., 1.)); }
     float slit(vec2 p) { if (cutTo <= 0.) return 9.; float d = min(seg(p, hole.xw, hole.xy), seg(p, hole.xw, hole.zw)); return min(d, seg(p, hole.xy, vec2(max(hole.x + .001, cutTo), hole.y))); }
-    float page(float y, float x) { return y * 9. + .5 * n2(vec2(x * .3, y * .7)) + .12 * n2(vec2(x * 2., y * 3.)); }
-    float high(vec2 p) {
-      if (stuff == 1) return 0.;
-      if (stuff == 2) { float k = page(p.y, p.x), id = floor(k), f = fract(k); return h1(vec2(id, 3.)) * .22 + .1 * n2(vec2(p.x * .5, id * 7.)) - .3 * pow(abs(f - .5) * 2., 6.); }
-      float h = bend * (n2(p * .23 + 4.) - .5) + bend * .16 * (n2(p * .9 + 1.) - .5);
-      if (cutTo > 0.) h += .1 * exp(-slit(p) * 5.);
-      return h;
-    }
-    float fine(vec2 p) { return stuff == 1 ? .0016 * n2(vec2(p.x * 2., p.y * 150.)) : stuff == 2 ? .012 * fbm(vec2(p.x * 9., p.y * 60.)) : .0075 * fbm(p * 13.) + .004 * n2(turn(.7) * p * vec2(20, 110)) + .0035 * n2(turn(-.5) * p * vec2(120, 18)); }
-    vec3 bump(vec2 p) { vec2 e = vec2(.012, 0); float c = high(p) + fine(p); return normalize(vec3(c - high(p + e.xy) - fine(p + e.xy), c - high(p + e.yx) - fine(p + e.yx), e.x)); }
+    // Paper lies in waves, and lifts where it has been cut. Its fibres are in the photograph.
+    float high(vec2 p) { if (stuff > 0) return 0.; float h = bend * (n2(p * .23 + 4.) - .5) + bend * .16 * (n2(p * .9 + 1.) - .5); if (cutTo > 0.) h += .1 * exp(-slit(p) * 5.); return h; }
+    vec3 slope(vec2 p) { vec2 e = vec2(.03, 0); float c = high(p); return normalize(vec3(c - high(p + e.xy), c - high(p + e.yx), e.x)); }
 
-    // The tools stand with their tip at the origin and their length along z.
-    mat3 stand() { vec3 w = normalize(dir), u = normalize(cross(vec3(0, 1, .01), w)); return mat3(u, cross(w, u), w); }
-    float blade(vec3 p) { // a flat blade, one straight back and one long bevel to the edge
-      float body = max(max(-p.x - .0, p.x - .74), max(-p.z + p.x * 1.55, p.z - 7.)); float thick = .035 * smoothstep(0., .2, min(p.x + .012, (p.z - p.x * 1.55) * .54 + .004)) + .001;
-      float d = max(body * .54, abs(p.y) - thick), back = max(max(abs(p.x - .37) - .5, abs(p.y) - .16), 4.4 - p.z); return min(d * .8, back);
+    // A tool is a cut-out that stands on its point along dir and turns to whoever looks: the lens, or the lamp for the shadow. Gives its colour, and how far away it is.
+    vec4 stand(vec3 from, vec3 ray, vec3 foot, vec3 w, float px, out float t) {
+      vec3 u = normalize(cross(ray, w)), n = cross(u, w); t = dot(foot - from, n) / dot(ray, n); vec3 q = from + ray * t - foot; float tall = point.z;
+      vec2 uv = vec2(point.x + dot(q, u) / (tall * wide), point.y - dot(q, w) / tall); if (t < 0. || any(lessThan(uv, vec2(.004))) || any(greaterThan(uv, vec2(.998)))) return vec4(0);
+      return textureLod(tool, uv, max(0., log2(px * t * float(textureSize(tool, 0).y) / tall)));
     }
-    float needle(vec3 p) { float r = .066 * smoothstep(-.02, 2.2, p.z) + .003; return max(length(p.xy) - r, -p.z) * .8; }
-    float pencil(vec3 p) { float a = atan(p.y, p.x), hex = cos(mod(a + PI / 6., PI / 3.) - PI / 6.) * length(p.xy); return max(max(length(p.xy) - .03 - p.z * .235, hex - .52), -p.z) * .9; }
-    float pin(vec3 p) { float d = 9.; for (int i = 0; i < 6; i++) { vec3 q = p - vec3(pins[i], 0); q.xy -= q.z * vec2(.22, .1) * (h1(pins[i]) - .2); d = min(d, max(length(q.xy) - .026, q.z - 1.5)); d = min(d, length(q - vec3(0, 0, 1.5)) - .15); } return d * .9; }
-    float thing(vec3 p) { if (tool == 4) return pin(p); vec3 q = (p - tip) * stand(); return tool == 1 ? blade(q) : tool == 2 ? needle(q) : pencil(q); }
-    vec3 facing(vec3 p) { vec2 e = vec2(.002, 0); float d = thing(p); return normalize(vec3(thing(p + e.xyy), thing(p + e.yxy), thing(p + e.yyx)) - d); }
-
-    // What polished steel sees: a dark room, a pale wall, a long lamp and its little brother.
-    vec3 room(vec3 r) { vec3 l = normalize(lamp); float a = smoothstep(.72, .97, dot(r, l)), b = smoothstep(.06, .0, abs(r.x + .35)) * smoothstep(.1, .6, r.z); return vec3(.012, .014, .015) + vec3(.3, .32, .3) * smoothstep(-.75, .1, r.y) * smoothstep(.95, .1, r.y) * smoothstep(-.9, .3, r.x) + warm * (a * 1.9 + b * .5) + vec3(.05, .06, .06) * smoothstep(-.1, .9, r.z); }
+    vec3 lean(vec2 at_) { return normalize(vec3(vec2(-.22, -.1) * (h1(at_) - .2) * -1., 1.)); }
+    vec4 things(vec3 from, vec3 ray, float px, out float t) {
+      if (many == 0) return stand(from, ray, tip, normalize(dir), px, t);
+      vec4 sum = vec4(0); t = 1e5; for (int i = 0; i < 6; i++) { float s; vec4 c = stand(from, ray, vec3(pins[i], -.05), lean(pins[i]), px, s); if (c.a > .02) { sum = mix(sum, c, c.a); sum.a = max(sum.a, c.a); t = min(t, s); } } return sum;
+    }
 
     float shade(vec3 p, vec3 l, float own) {
       vec2 away = p.xy - look.xy; float s = mix(.16, 1., exp(-dot(away, away) * .16));
-      if (own > .5) { for (int i = 1; i <= 5; i++) { vec3 q = p + l * (float(i) * .11); s *= 1. - .6 * smoothstep(.0, .05, high(q.xy) - q.z - .004); } }
+      if (own > .5) { if (stuff == 0) for (int i = 1; i <= 5; i++) { vec3 q = p + l * (float(i) * .11); s *= 1. - .6 * smoothstep(.0, .05, high(q.xy) - q.z - .004); } }
       else { float k = (high(p.xy) - p.z) / l.z; vec2 q = p.xy + l.xy * k; float m = print(q).a; if (stuff == 0) m *= step(.02, slit(q)); s *= 1. - m; }
-      if (tool > 0) { float t = .03; for (int i = 0; i < 18; i++) { float d = thing(p + l * t); if (d < .004) { s = 0.; break; } t += max(d, .02); if (t > 5.) break; } }
+      if (point.z > 0.) { float t; s *= 1. - things(p, l, .004, t).a; }
       return s;
     }
 
+    vec3 table(vec3 p, vec3 to, float px) {
+      vec3 l = normalize(to - p); if (floor_ == 1) { vec3 k = photo(lit, p.xy + 3., 9., px, false); return vec3(1.25, .9, .5) * glow * (.62 + .75 * k.g); }
+      float falls = shade(p, l, 0.);
+      if (floor_ == 2) { // the next sheet, and pencil that only takes on the top of the fibres
+        vec3 k = mix(vec3(.30, .28, .25), photo(paper, p.xy * vec2(-1, 1) + 2.3, 9., px, true), .62) * 2.75; vec2 q = (p.xy - hole.xy) / (hole.zw - hole.xy); float a = texture(under, vec2(q.x, 1. - q.y + slide)).a; a *= smoothstep(.18, .5, k.g * .62 + a * .34 - .22);
+        return mix(k * vec3(.92, .94, .9), vec3(.05, .052, .056) + .05 * k, a * .96) * (l.z * .86 * falls * power * warm + .03); }
+      return photo(bench, turn(.3) * p.xy + vec2(1.7, .4), 11., px, false) * vec3(.62, .60, .56) * (l.z * falls * power * warm + .012);
+    }
+
     vec3 trace(vec3 ro, vec3 rd, vec2 r) {
-      // the sheet
-      float t = -ro.z / rd.z; for (int i = 0; i < 5; i++) t = mix(t, (high(ro.xy + rd.xy * t) - ro.z) / rd.z, .85);
-      vec3 p = ro + rd * t; vec4 m = print(p.xy + (stuff == 0 ? (vec2(n2(p.xy * 90.), n2(p.xy * 90. + 9.)) - .5) * .006 : vec2(0))); float open = slit(p.xy);
-      bool on = m.a > .5 && open > .014; float at_ = on ? t : (-depth - ro.z) / rd.z;
-      // the thing on it
-      bool hit = false; float s = 0.;
-      if (tool > 0) { s = tool == 4 ? max(0., (1.8 - ro.z) / rd.z) : max(0., (tip.z + 5.5 - ro.z) / rd.z); for (int i = 0; i < 56; i++) { float d = thing(ro + rd * s); if (d < .0016) { hit = true; break; } s += d; if (s > at_) break; } }
-      vec3 to = lamp + vec3(r - .5, 0) * vec2(2.4, 0).xxy, c;
-      if (hit) {
-        p = ro + rd * s; vec3 n = facing(p), q = tool == 4 ? p : (p - tip) * stand(), l = normalize(to - p); float d = max(0., dot(n, l));
-        bool wood = tool == 3 && q.z > .62, paint = tool == 3 && length(q.xy) > .46 && q.z > 1.6;
-        if (wood) { float g = fbm(vec2(atan(q.y, q.x) * 6., q.z * 1.4)); c = (paint ? vec3(.045, .04, .035) : vec3(.42, .29, .17) * (.55 + .7 * g)) * (d * power * warm + .02) + (paint ? room(reflect(rd, n)) * .25 : vec3(0)); }
-        else if (tool == 4 && p.z > 1.33) { c = vec3(.5, .02, .015) * (d * power * warm + .02) + room(reflect(rd, n)) * .35; }
-        else { n = normalize(n + .05 * (vec3(n2(q.xz * vec2(30, 300)), n2(q.zx * vec2(260, 20)), .5) - .5)); float dirt = fbm(q.xz * vec2(9, 5)); c = room(reflect(rd, n)) * (tool == 3 ? .22 : mix(1., .35, smoothstep(.5, .75, dirt))) * (tool == 3 ? vec3(.8, .85, .95) : vec3(1, .97, .9)); c += vec3(.05, .025, .01) * smoothstep(.6, .8, dirt) * d * power; }
-        return c;
-      }
+      float px = 1. / (1080. * zoom), t = -ro.z / rd.z; for (int i = 0; i < 5; i++) t = mix(t, (high(ro.xy + rd.xy * t) - ro.z) / rd.z, .85);
+      vec3 p = ro + rd * t, to = lamp + vec3(r - .5, 0) * vec2(2.4, 0).xxy, c; vec2 u = p.xy; vec3 stuffs = stuff == 0 ? mix(vec3(.30, .28, .25), photo(paper, u + 1.1, 7.6, px * t, true), .72) * 2.7 : vec3(0);
+      // The ink ran along the fibres, and so did the knife.
+      float tooth = stuffs.g - .72; vec2 off = (vec2(n2(u * 34.), n2(u * 34. + 9.)) - .5) * .02 + tooth * vec2(.016, -.012);
+      vec4 m = print(u + (stuff == 0 ? off * .45 : vec2(0))); float open = slit(u + off * .25); bool on = m.a > .5 && open > .012; float at_ = on ? t : (-depth - ro.z) / rd.z;
       if (on) {
-        vec3 n = bump(p.xy), l = normalize(to - p); float d = max(0., dot(n, l)) * shade(p + n * .012, l, 1.), dark = 1. - m.r / max(m.a, .01); if (stuff == 0) { vec4 k = print(p.xy + (vec2(n2(p.xy * 38.), n2(p.xy * 38. + 9.)) - .5) * .015); if (k.a > .9) dark = 1. - k.r / k.a; }
-        if (stuff == 1) { n = normalize(vec3(.05 * (n2(p.xy * vec2(3, 190.)) - .5), .16 * (n2(p.xy * vec2(1.3, 230.)) - .5), 1)); float rust = smoothstep(.56, .74, fbm(p.xy * vec2(.9, 1.5) + 3.)) , wear = fbm(p.xy * 7.); c = room(reflect(rd, n)) * vec3(.9, .92, .9) + vec3(.2, .2, .185) * d * power * .7; c = mix(c, vec3(.09, .05, .025) * d * power, rust * (.4 + .5 * wear)); c *= mix(1., .06, dark * smoothstep(.2, .4, wear)); float e = 1. - print(p.xy + vec2(0, .05)).a; return c * (.4 + .6 * shade(p + vec3(0, 0, .01), l, 1.)) + e * warm * .35; }
-        if (stuff == 2) { float k = page(p.y, p.x), id = floor(k), f = abs(fract(k) - .5) * 2.; vec3 base = mix(vec3(.6, .53, .4), vec3(.8, .75, .62), h1(vec2(id, 8.))) * (.72 + .5 * fbm(vec2(p.x * 3., id * 5.))); c = base * (d * power * warm + .012) * (1. - smoothstep(.55, 1., f) * .97); float stain = smoothstep(.55, .7, fbm(p.xy * .5 + 8.)); return c * mix(vec3(1), vec3(.55, .4, .28), stain); }
-        float fibre = n2(turn(.7) * p.xy * vec2(9, 60)) * n2(turn(-.4) * p.xy * vec2(50, 8)), age = fbm(p.xy * .42 + 2.);
-        vec3 base = mix(vec3(.8, .77, .68), vec3(.6, .53, .41), smoothstep(.35, .8, age)) * (.82 + .26 * fibre) * (1. - .22 * smoothstep(.62, .8, fbm(p.xy * 2.6 + 5.)));
-        float bite = .82 + .3 * n2(p.xy * 30.); base = mix(base, vec3(.035, .032, .03), smoothstep(.3, .62, dark * bite));
-        // a cut edge is pale: the inside of the paper
-        vec2 e = vec2(.028, 0); float rim = 1. - min(min(print(p.xy + e.xy).a, print(p.xy - e.xy).a), min(print(p.xy + e.yx).a, print(p.xy - e.yx).a)); rim = max(rim, smoothstep(.05, .016, open));
-        base = mix(base, vec3(.95, .93, .86), rim * .75);
-        c = base * (d * power * warm + .012 * vec3(.8, 1, 1));
-        c += base * glow * vec3(1, .74, .42) * (.05 + .5 * exp(-3.2 * length(max(abs(p.xy - (hole.xy + hole.zw) / 2.) - (hole.zw - hole.xy) / 2., 0.)))) * (.6 + .8 * fibre) * (1. - dark * .8);
-        return c;
-      }
-      p = ro + rd * at_; vec3 l = normalize(to - p);
-      if (floor_ == 1) { float g = .82 + .25 * fbm(p.xy * 1.4 + seed); return vec3(1.25, .9, .5) * glow * g; }
-      float lit = shade(p, l, 0.);
-      if (floor_ == 2) { vec2 q = (p.xy - hole.xy) / (hole.zw - hole.xy); vec4 w = texture(under, vec2(q.x, 1. - q.y + slide)); float g = n2(p.xy * 60.) * .6 + n2(p.xy * 130.) * .4; float a = w.a * smoothstep(.2, .62, g + w.a * .42); vec3 base = vec3(.78, .75, .67) * (.86 + .22 * fbm(p.xy * 12.)); return mix(base, vec3(.06, .062, .07), a) * (l.z * .9 * lit * power * warm + .03); }
-      float g = fbm(p.xy * 6.); vec3 n = normalize(vec3(.5 * (n2(p.xy * 22.) - .5), .5 * (n2(p.xy * 22. + 5.) - .5), 1)); return vec3(.03, .031, .029) * (.5 + g) * (max(0., dot(n, l)) * lit * power * warm + .01);
+        vec3 n = slope(u), l = normalize(to - p); float lies = shade(p + n * .012, l, 1.), d = max(0., dot(n, l)) * lies;
+        if (stuff == 1) { // steel: the marks are cut in, filled with black, and catch the lamp on their lower lip
+          float dark = 1. - m.r / max(m.a, .01), lip = max(0., dark - (1. - print(u + vec2(-.006, .007)).r)), rub = n2(u * 9.) * .6 + n2(u * vec2(5., 60.)) * .4; vec3 k = photo(stuffed, u - vec2(5.05, -2.2), 6.6, px * t, false);
+          c = k * power * 1.1 * (.35 + .65 * lies); c = mix(c, vec3(.012, .012, .011) * (1. + 6. * k), dark * smoothstep(.16, .30, rub)); c += lip * vec3(.12, .115, .10) * lies; c += (1. - print(u + vec2(0, .035)).a) * vec3(.42, .38, .3); }
+        else if (stuff == 2) c = pow(photo(stuffed, u - vec2(3.35, -2.5), 5.45, px * t, false), vec3(.75)) * power * warm * .21 * lies * (.6 + .5 * l.z);
+        else {
+          vec4 k = print(u + off); float dark = k.a > .9 ? 1. - k.r / k.a : 0.; vec3 through = photo(lit, u + 3., 9., px * t, false);
+          vec3 base = stuffs * vec3(.78, .77, .69) * (.70 + .62 * photo(lit, u * .5 + 1., 9., .03, false).g); base = mix(base, vec3(.016, .015, .015) + .035 * stuffs * stuffs, smoothstep(.34, .62, dark * (.98 - .34 * clamp(-tooth * 2.2, -1., 1.))));
+          // a cut edge is pale: the inside of the paper
+          vec2 e = vec2(.022, 0); float rim = 1. - min(min(print(u + e.xy).a, print(u - e.xy).a), min(print(u + e.yx).a, print(u - e.yx).a)); rim = max(rim, smoothstep(.045, .014, open)); base = mix(base, vec3(.93, .90, .82) * (.5 + .7 * stuffs), rim * .7);
+          c = base * (d * power * warm + .012 * vec3(.8, 1, 1));
+          c += through * 1.25 * glow * vec3(1, .78, .50) * (.03 + .55 * exp(-2.7 * length(max(abs(u - (hole.xy + hole.zw) / 2.) - (hole.zw - hole.xy) / 2., 0.)))) * (1. - dark * .85) * (.45 + .75 * stuffs);
+        }
+      } else { p = ro + rd * at_; c = table(p, to, px * at_); }
+      if (point.z > 0.) { float s; vec4 k = things(ro, rd, px, s); if (k.a > .004 && s < at_) c = mix(c, pow(k.rgb, vec3(2.2)) * power * warm * shine, k.a); }
+      return c;
     }
 
     void main() {
@@ -188,11 +181,11 @@ const shoot = stage.shader(shot, `
       vec3 f = normalize(look - eye), u = normalize(cross(f, vec3(0, 1, .0001))), v = cross(u, f), sum = vec3(0); float far = focus > 0. ? focus : length(look - eye);
       vec3 rd = normalize(f * zoom + u * q.x + v * q.y); vec3 aim = eye + rd * far / dot(rd, f);
       float r0 = h1(gl_FragCoord.xy + seed * 17.3), r1 = h1(gl_FragCoord.yx + seed * 5.1 + 40.);
-      for (int i = 0; i < 22; i++) {
-        float k = (float(i) + r0) / 22., a = float(i) * 2.399963 + r1 * 6.2832; vec2 o = sqrt(k) * vec2(cos(a), sin(a)) * lens;
+      for (int i = 0; i < 28; i++) {
+        float k = (float(i) + r0) / 28., a = float(i) * 2.399963 + r1 * 6.2832; vec2 o = sqrt(k) * vec2(cos(a), sin(a)) * lens;
         vec3 from = eye + u * o.x + v * o.y; sum += min(trace(from, normalize(aim - from), vec2(fract(r1 + float(i) * .618), fract(r0 + float(i) * .7548))), vec3(3));
       }
-      sum /= 22.; colour = vec4(pow(clamp(1. - exp(-sum * 1.25), 0., 1.), vec3(1. / 2.2)), 1);
+      sum /= 28.; colour = vec4(pow(clamp(1. - exp(-sum * 1.25), 0., 1.), vec3(1. / 2.2)), 1);
     }`);
 
 // ---- The film it was shot on ----
@@ -232,15 +225,17 @@ const caps = (text, x, y, size, seed, slip = 1) => {
 };
 
 // ---- The camera, shot by shot ----
-const plain = { top: page, under: NONE, roll: 0, zoom: 2, lens: .16, focus: 0, bend: .6, depth: .3, glow: 0, cutTo: 0, slide: 0, power: 1.35, stuff: 0, floor_: 0, tool: 0, hole: HOLE, tip: [0, 0, 0], dir: [0, 0, 1], warm: [1, .93, .8], lamp: [-3, 5, 2.4], pins: PINS.slice(0, 6).flat() };
+const plain = { top: page, under: NONE, roll: 0, zoom: 2, lens: .16, focus: 0, bend: .6, depth: .3, glow: 0, cutTo: 0, slide: 0, power: 1.35, stuff: 0, stuffed: NONE, floor_: 0, tool: NONE, point: [0, 0, 0], wide: 1, shine: 1, many: 0, hole: HOLE, tip: [0, 0, 0], dir: [0, 0, 1], warm: [1, .93, .8], lamp: [-3, 5, 2.4], pins: PINS.slice(0, 6).flat() };
+// Takes a tool in hand: its picture, its point, and how wide the picture is for its length.
+const hold = (name, shine) => ({ tool: pictures[name], point: TOOLS[name], wide: pictures[name].naturalWidth / pictures[name].naturalHeight, shine });
 const middle = (HOLE[0] + HOLE[2]) / 2;
 const shots = {
   page: (t) => { const x = keys(t, [[0, 2.2], [3, 7.6]]); return { eye: [x - .9, -5.4, 3.1], look: [x + .5, keys(t, [[0, -2.6], [1.4, -1.45, MOVE]]), .1], roll: -.1, zoom: 1.75, lens: .19, lamp: [x - 4.2, 2.6, 1.7], power: 1.75, bend: .75 }; },
-  blade: (t) => { const x = keys(t, [[0, HOLE[0]], [.35, HOLE[0]], [1.95, HOLE[2] - .15, "cubic-bezier(.5, .1, .4, 1)"]]) + .015 * Math.sin(t * 31); return { eye: [x + .6, -5.2, 2.5], look: [x + .25, -1.55, .15], roll: .1, zoom: 2.1, lens: .15, cutTo: x, tool: 1, tip: [x, HOLE[1], -.06], dir: [.55, -.3, .95], lamp: [x - 4, 2.6, 2.6], power: 1.45, bend: .5 }; },
-  pieces: (t) => ({ top: scraps, eye: [keys(t, [[0, 6.2], [2.5, 7.4]]), -7.6, 3.4], look: [keys(t, [[0, 5.4], [2.5, 6.5]]), -2.7, .1], roll: .16, zoom: 1.7, lens: .19, bend: .5, depth: .95, tool: 4, pins: [PINS[1], PINS[2], PINS[4], PINS[6], PINS[7], PINS[9]].flat(), lamp: [1.2, 1.5, 3.2], power: 1.9 }),
+  blade: (t) => { const x = keys(t, [[0, HOLE[0]], [.35, HOLE[0]], [1.95, HOLE[2] - .15, "cubic-bezier(.5, .1, .4, 1)"]]) + .015 * Math.sin(t * 31); return { eye: [x + .6, -5.2, 2.5], look: [x + .25, -1.55, .15], roll: .1, zoom: 2.1, lens: .15, cutTo: x, ...hold("blade", 1.25), tip: [x, HOLE[1], -.06], dir: [.55, -.3, .95], lamp: [x - 4, 2.6, 2.6], power: 1.45, bend: .5 }; },
+  pieces: (t) => ({ top: scraps, eye: [keys(t, [[0, 6.2], [2.5, 7.4]]), -7.6, 3.4], look: [keys(t, [[0, 5.4], [2.5, 6.5]]), -2.7, .1], roll: .16, zoom: 1.7, lens: .19, bend: .5, depth: .95, ...hold("pin", 1.05), many: 1, pins: [PINS[1], PINS[2], PINS[4], PINS[6], PINS[7], PINS[9]].flat(), lamp: [1.2, 1.5, 3.2], power: 1.9 }),
   hole: (t) => ({ top: holed, eye: [middle - .5, keys(t, [[0, -4.7], [2.5, -4.2]]), 3], look: [middle - .6, -1.35, 0], roll: -.07, zoom: 1.7, lens: .12, floor_: 1, depth: .6, glow: keys(t, [[0, .16], [.4, .95, "ease-out"]]) * (1 + .05 * Math.sin(t * 9)), lamp: [middle - 6, 4, 1.4], power: .22 }),
   guess: (t) => {
-    const now = t + 13, n = GUESSES.findLastIndex(([, from]) => now >= from - .5), [word, from, struck] = GUESSES[Math.max(0, n)], W = HOLE[2] - HOLE[0], H = HOLE[3] - HOLE[1], unit = 1024 / W;
+    const now = t + 13, n = GUESSES.findLastIndex(([, from]) => now >= from - .2), [word, from, struck] = GUESSES[Math.max(0, n)], W = HOLE[2] - HOLE[0], H = HOLE[3] - HOLE[1], unit = 1024 / W;
     const s = write(word, 0, 0, .72 * unit, n + 5), x0 = (1024 - s.end) / 2, y0 = 372, lines = s.map((l) => l.map(([a, b]) => [a + x0, b + y0]));
     const cross = [Array.from({ length: 24 }, (_, i) => [x0 + s.end + 40 - (s.end + 70) * i / 23, y0 - 130 + 40 * Math.sin(i * .5) - i * 3])];
     const all = lines.flat(), done = clamp((now - from) / (struck - from - .22)), k = clamp((now - struck) / .3), upto = done * all.length; lead.clearRect(0, 0, 1024, 512); lead.strokeStyle = "#000";
@@ -249,15 +244,16 @@ const shots = {
     const at = k > 0 ? out[Math.min(out.length - 1, Math.floor(k * out.length))] : all[Math.min(all.length - 1, Math.floor(upto))], away = keys(now, [[from - .14, 1], [from, 0, "ease-in"], [struck + .3, 0], [struck + .42, 1, "ease-out"]]);
     // The fingers write: the tip runs along the strokes, the far end only drifts with the line.
     const tip = [HOLE[0] + at[0] / unit + away * .25, HOLE[3] - at[1] / 512 * H - away * .1, -.08 + away * .45], over = keys(now, [[13, .35], [GUESSES[0][2], .62], [14.5, .4], [GUESSES[1][2], .6], [15.7, .38], [GUESSES[2][2], .66]]), hand = [HOLE[0] + W * over + 2.6, -1.35 - 1.75, 3.3];
-    return { top: holed, under: below, floor_: 2, depth: .1, slide: keys(now, [[from - .4, -1], [from - .16, 0, "ease-out"]]), tool: 3, tip, dir: tip.map((v, i) => hand[i] - v),
-      eye: [middle + .35, -4.9, 3.3], look: [middle - .05, -1.32, 0], roll: .06, zoom: 1.95, lens: .13, lamp: [middle - 4.6, 2.2, 3], power: 1.22, bend: .35 };
+    return { top: holed, under: below, floor_: 2, depth: .1, slide: keys(now, [[from - .2, -1], [from - .02, 0, "ease-out"]]), ...hold("pencil", .6), tip, dir: tip.map((v, i) => hand[i] - v),
+      eye: [middle + .35, -4.9, 3.3], look: [middle - .05, -1.32, 0], roll: .06, zoom: 1.95, lens: .13, lamp: [middle - 4.6, 2.2, 3], power: .88, bend: .35 };
   },
-  rule: (t) => { const x = 7.4 + keys(t, [[0, 0], [.9, 0], [1.02, .1, "ease-out"], [1.5, .1], [1.62, .05, "ease-out"], [1.95, .05], [2.05, .07, "ease-out"]]); return { top: rule, stuff: 1, depth: .35, eye: [7.7, -6.6, 2.5], look: [7.6, -2.95, .1], roll: -.09, zoom: 2.2, lens: .13, tool: 2, tip: [x, -3.28, .02], dir: [.75, -.42, .75], lamp: [4.2, 1.6, 2.8], power: 1.3 }; },
-  edges: (t) => { const y = keys(t, [[0, 0], [2.5, 5.2, "cubic-bezier(.3, 0, .7, 1)"]]) - 9; return { stuff: 2, depth: .5, eye: [4.4, y - 1.4, 3], look: [6, y, 0], roll: .22, zoom: 1.7, lens: .17, lamp: [.5, y + 2.5, 1.5], power: 2.1 }; },
+  rule: (t) => { const x = 7.4 + keys(t, [[0, 0], [.9, 0], [1.02, .1, "ease-out"], [1.5, .1], [1.62, .05, "ease-out"], [1.95, .05], [2.05, .07, "ease-out"]]); return { top: rule, stuff: 1, stuffed: pictures.steel, depth: .35, eye: [7.7, -6.6, 2.5], look: [7.6, -2.95, .1], roll: -.09, zoom: 2.2, lens: .13, ...hold("scriber", 1), tip: [x, -3.28, .02], dir: [.75, -.42, .75], lamp: [4.2, 1.6, 2.8], power: 1.3 }; },
+  edges: (t) => { const y = keys(t, [[0, 0], [2.5, 2.4, "cubic-bezier(.3, 0, .7, 1)"]]) - 7.6; return { stuff: 2, stuffed: pictures.edges, depth: .5, eye: [4.4, y - 1.4, 3], look: [6, y, 0], roll: .22, zoom: 1.7, lens: .17, lamp: [.5, y + 2.5, 1.5], power: 2.1 }; },
   word: (t) => { const f = t + 24.5 - DROP, up = f < 0 ? 9 : keys(f, [[0, 2.6], [.17, 0, "ease-in"], [.25, .16, "ease-out"], [.34, 0, "ease-in"]]); return { top: scrap, depth: .1 + up * .8, eye: [6.3 + (f < 0 ? 40 : 0), -6.4, 9.6 + up], look: [6.26 + (f < 0 ? 40 : 0), -4.95, up], roll: .02 + up * .06, zoom: 1.95, lens: .16, focus: 0, bend: .3, lamp: [5.6, -2.2, 2.8], power: keys(t + 24.5, [[24, 1.5], [OUT, 1.5], [OUT + .5, 0, "ease-in"]]) }; },
 };
 
-stage.draw((time) => {
+stage.draw(async (time) => {
+  await ready;
   const frame = Math.floor(time * fps + .01), t = frame / fps, two = Math.floor(frame / 2), shake = (n, m) => (hash(two * 3.7 + n) - .5) * m;
   g.clearRect(0, 0, 1920, 1080); g.fillStyle = g.strokeStyle = "#fff"; let slip = [0, 0, 0, 0];
 
@@ -288,6 +284,6 @@ stage.draw((time) => {
   soft.clearRect(0, 0, 480, 270); soft.filter = "blur(5px)"; soft.drawImage(titles, 0, 0, 480, 270); soft.filter = "none"; shadow.clearRect(0, 0, 240, 135); shadow.filter = "blur(13px)"; for (let i = 0; i < 4; i++) shadow.drawImage(titles, 0, 0, 240, 135); shadow.filter = "none";
 
   const now = SHOTS.find(([from, to]) => t >= from - 1e-4 && t < to - 1e-4);
-  if (now) shoot({ ...plain, ...shots[now[2]](t - now[0]), seed: frame % 211 });
+  if (now) shoot({ ...plain, paper: pictures.paper, lit: pictures.lit, bench: pictures.bench, ...shots[now[2]](t - now[0]), seed: frame % 211 });
   develop({ shot: now ? shot : NONE, titles, haze, dark, frame: frame % 997, light: now ? 1 : 0, red: now?.[2] === "edges" ? keys(t, [[21.75, 0], [21.75, .66]]) : 0, weave: [shake(6, 1.8), shake(7, 2.4)], slip });
 });

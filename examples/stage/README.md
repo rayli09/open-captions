@@ -50,7 +50,7 @@ comment alone.
 | [every-circle](every-circle) | Sixteen round things swap round one black pupil that never moves; needs no footage |
 | [torn-signal](torn-signal) | Twenty unlike pictures on one old screen, whose signal tears at every cut while small typed words stay calm; needs no footage |
 | [one-dot](one-dot) | One dot is the caret, the guesses for the next word, a crowd and the dot of every "i" and "?"; the page makes its own sound; needs no footage |
-| [the-next-word](the-next-word) | Film titles scratched by hand over close-ups of paper, blade, pins, pencil and rule, all drawn by code; the last word of the title is a scrap of paper; the page makes its own sound; needs no footage |
+| [the-next-word](the-next-word) | Film titles scratched by hand over close-ups of paper, blade, pins, pencil and rule, photographs that a drawn lens moves over; the last word of the title is a scrap of paper; the page makes its own sound; needs no footage |
 | [one-table](one-table) | Twelve facts on twelve tiles: the camera flies from one to the next while each acts itself out, and pulls back to a finished poster; needs no footage |
 | [fade-by-hand](fade-by-hand) | A macro lens over an invented lighting desk: one fade is drawn, checked and sent, and then the sun comes up on exactly that curve; needs no footage |
 | [two-inks](two-inks) | One line as seven Swiss posters in red and blue ink, each made out of the one before, every move ending on the beat; the page makes its own sound; needs no footage |
@@ -691,8 +691,9 @@ Small pieces that work in any design.
 - Crop footage into a tile: `loud-tiles`, `data-view`; `quiet-pages`, `data-crop`.
 
 **Light and material**
-- A small ray tracer with a real lens: paper with height and holes, a blade, a needle, a pencil,
-  thin focus and soft shadows from 22 rays a point: `the-next-word`, `shoot`.
+- A small ray tracer with a real lens, looking at photographs: paper with height and holes, thin focus and soft
+  shadows from 28 rays a point: `the-next-word`, `shoot`. Its blade, needle and pencil are cut-outs that turn to the
+  lens, and once more to the lamp for their shadow: `stand`.
 - A film negative after the drawing: tone, words burnt in, the picture printed darker around
   them, scratches that drag a word upwards: `the-next-word`, `develop`.
 - Worlds drawn by code alone that pass for photographs, from snow and embers to the moon:
