@@ -487,7 +487,6 @@ Small pieces that work in any design.
 - Capitals printed twice and slipped, with scratches through them: `the-next-word`, `caps`.
 - Captions that break themselves where a sentence breathes, from the words alone, hardly ever after
   "the" and with two even lines: `footnotes`, `cut` and `lines`.
-- Words that sit on a curve, letter by letter: `one-horizon`, `curved`.
 - Words folded by mirrors that open until they can be read: `kaleidoscope`, `fold` and `pane`.
 - Text and formulas written letter by letter, outline first and then ink: `log-of-a-film`, `write`.
 - Letters that lie on the land while the camera moves, or float just above it with a shadow so that they
@@ -696,10 +695,8 @@ Small pieces that work in any design.
   lens, and once more to the lamp for their shadow: `stand`.
 - A film negative after the drawing: tone, words burnt in, the picture printed darker around
   them, scratches that drag a word upwards: `the-next-word`, `develop`.
-- Worlds drawn by code alone that pass for photographs, from snow and embers to the moon:
-  `one-horizon`, `WORLDS`; and what lives in them, on the same film: `life` and `put`.
-- Make a flat drawing look photographed: give it bumps, then let one low lamp cast
-  the shadows: `one-horizon`, `photo`.
+- Pictures of unlike things that share one line, so that every cut keeps it: trace the edge in each photograph, fit a
+  circle and lay it again on one curve: `one-horizon`, `bent`; and what lives in them, on the same film: `life` and `put`.
 - Shoot the whole frame, words too, on film: shallow focus, red glow round the
   lights, grain that is strongest in the mid-tones: `one-horizon`, `film`.
 - A planet under heaped clouds, from one height map that is searched along the ground from

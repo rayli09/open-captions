@@ -11,31 +11,41 @@
   a cell to a planet at every cut without tiring anyone. Every world fills the frame and
   is a picture of its own in which the curve happens to be, light and dark by turns, and
   the words, small, white and in one place, have nothing left to prove.
-  Change first: `CUTS` and `lines`; picture and sound follow. To add a world, add an entry
-  at the end of `WORLDS` (its place there seeds its paper). Its code is given `d`, how deep
-  under the curve a point lies, `s`, how far along it, and `since`, the seconds since the
-  cut, and sets `base`, a colour. With `flat: true` that is the picture. Without it, it also
-  sets `high`, a height in pixels, `gloss`, where it is wet (`shine` says how much), and
-  `glow_`, where it shines by itself (`glow` for all of it), and `photo` lights it: `sun` is
-  where the lamp stands, `light` how strong it is, `lamp` and `shade` the colours of light
-  and shadow. `soft` is how far out of focus the frame gets above the curve, below it and
-  to the sides, `grain` how much grain it has. Without `moves: true`
-  a world is drawn once and stands still. `life` names the function that draws what lives
-  there on a plain canvas, and `put` stands it on the curve. Photographs cut to the same
-  curve work as well.
-  Craft: `film` shoots every world, with all that lives in it and the words, through one
-  shallow lens on to one grainy stock; that is what makes them one film. Choose worlds that
-  light and noise can make: snow, mist, embers, a screen, a disc. Cloth and cut paper gave
-  themselves away and went. Who lives there is best against the light, nearly black with a
-  bright edge (`fox`, `ant`), and its feet stand still on the ground while it walks (`gait`).
-  Rows of hills are one noise at six depths with mist between them (`dawn`); `ground` lays
-  noise down as land seen across; `garden` is a background far out of focus with no edge
-  anywhere; the letter in the fire is real type (`page`), since made-up letters look made up.
+  Change first: `CUTS` and `lines`; picture and sound follow. To add a world, lay the edge in
+  a picture of it on the curve, as below, and add an entry to `WORLDS`: its `picture`, how far
+  out of focus the frame gets above the curve, below it and to the sides (`soft`), how much
+  grain it has, and its code, which may be no more than `base = photo(p)`. `life` names the
+  function that draws what lives there on a plain canvas, and `put` stands it on the curve.
+
+  Craft: thirteen of the fourteen worlds are pictures, and what moves in them is code. The earth
+  before the sun is a photograph from the space station; the rest was generated, all with the same
+  words for film and light. The heart is drawn: a scan is an interface, and it has to beat.
+  One curve: every picture was asked for with "one shallow arc across the whole width", and none
+  came back with the same one. So each edge was traced (three points by eye, then the strongest
+  edge near them that never jumps), a circle laid through it, and the picture read off along that
+  circle and across it and written down again along ours, a circle of 3100 pixels with its top
+  548 from above. A straight horizon and a round pupil go the same way. Where a picture had too
+  little sky, the sky was pulled longer the further it is from the edge, and softened there. All are
+  2112 x 1188, a tenth more than the frame, so the camera can come nearer and the ground can slide.
+  In the page `bent(s, d)` finds a point so far along the curve and so deep under it, and that moves
+  everything: hills that go by faster the nearer they are and a sky that sinks to a night
+  (`dawn`), a pupil that closes (`iris`), a fire that eats upwards (`ember`), a storm that turns
+  with the earth (`city`). The record stands still in its light, as a real one does: only wear and
+  dust run through it (`record`). The swimmer and the green globes lie on one black plate and are
+  added wherever they are wanted (`one`). The pencil is cut out, and its own outline is its shadow;
+  its lead stays on the tops of the photographed paper, not of an invented one (`tooth`).
+  The sun, the letter, the dial's numbers, the pencil's print and who lives there are drawn. Small
+  animals are best against the light, nearly black with a bright edge (`fox`, `ant`), and their feet
+  stand still on the ground while they walk (`gait`).
+  `film` shoots every world, with all that lives in it and the words, through one shallow lens on to
+  one grainy stock; that is what makes them one film.
   Rhythm: 2.6 s, 1.9, 1.5, then .7 to .9 for eleven worlds, and five seconds of rest. The
   first dawn rises again at the end, so the film can run round.
-  Font: Charter, Futura, American Typewriter, Helvetica Neue (all come with macOS).
+  Fonts: Charter, Futura, American Typewriter, Helvetica Neue (all come with macOS).
     oc stage horizon --size 1920x1080 --length 19.4
   1920x1080 at 30 fps, no clip needed; the sound is made in `stage.score`.
+  Invented: every place, the letter and whoever wrote it, the stations on the dial, the numbers on
+  the scan. Only the earth in `eclipse` was there; its colours and its sun were not. See assets/credits.json.
   After the films with which Anthropic introduced Claude Fable 5.2 and Opus 5.6: one curve
   through many worlds, one walker, a name at the end. The worlds and who lives there are ours.
 -->

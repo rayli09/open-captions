@@ -1,9 +1,10 @@
 # Realistic detail: making a drawn page look photographed
 
 For rebuilding a reference that was shot on camera, or giving something drawn by
-code the texture of a real thing. The worked example is
-[`one-horizon`](../examples/stage/one-horizon): 14 worlds, no footage. Names
-in `code` below are functions in it; copy and change them. For paper, for words over
+code the texture of a real thing. The worked example is `one-horizon`
+[as it was drawn](https://github.com/rayli09/open-captions/tree/0f0067a/examples/stage/one-horizon): 14 worlds, no footage. Names
+in `code` below are functions in that version; copy and change them. Its worlds are
+[photographs now](../examples/stage/one-horizon), and better for it: [real assets](real-assets.md). For paper, for words over
 real footage and for flat, graphic looks the evidence is different: see
 [Other looks](#other-looks).
 
@@ -41,7 +42,7 @@ the rim, ours is a clean band" is.
 Never paint light or wear into the colour by hand: each pass does one job, and every
 material gets the later two for free.
 
-| Pass | In `one-horizon` | Makes |
+| Pass | In the drawn `one-horizon` | Makes |
 |---|---|---|
 | Stuff | `WORLDS`, `make` | A colour (`base`), a height in pixels (`high`), how wet it is (`gloss`) |
 | Light | `photo` | One low lamp: lit slopes, cast shadows, dark hollows, wet glints |
