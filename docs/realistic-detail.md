@@ -186,6 +186,9 @@ picture, and light only where the word's own light would fall.
 
 ## The limit
 
+Reach it last: if a real picture of the thing can be had, start from that, and use this guide's camera pass to tie
+the pictures together.
+
 Code gets closest where light and noise do the work: a horizon, snow, embers, a disc, a
 lit dial, the moon, a screen. Cloth, glaze and cut paper that fill the frame give
 themselves away. When a reference uses real photographs and the match must

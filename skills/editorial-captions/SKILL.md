@@ -29,16 +29,23 @@ of the ready looks, `oc stage --style NAME` and edit its page.
    text". Only then look how a thing was done, in over 130 finished pages:
    `oc examples WORDS`, with the idea or the stuff it is made of, then `oc examples NAME`.
    Borrow a piece, mix several, or make something none of them do.
-3. **Make the page.** Now run what the idea needs: `matte` for words behind
+3. **Gather the real things first**, before any drawing code. List what each shot shows: every place,
+   object, material, cloud and flame. For each that a camera could have seen, get a real one: a photo, a
+   scan, a 3D model, a recording, footage; what nobody photographed can be generated. Code then does what it is
+   best at: type, timing, movement, light, and one lens and one grain over everything, so that the parts look like
+   one film. Draw a thing only where the idea wants it drawn, or no picture of it will do.
+   Files go in `assets/`, each with a line in `assets/credits.json`; check the licence, and get the
+   user's yes before downloading or paying. View each at full size: large enough for its closest shot,
+   lit from the same side as its neighbours.
+   Done when every thing on the list has a file, or a reason to be drawn.
+4. **Make the page.** Now run what the idea needs: `matte` for words behind
    people, `room` for the place without them, `track` for words that stay on a
    wall, or with `--on` on one thing that moves, `letters` for a font's curves as
    shapes, `layer` to bring in a render from Blender or another 3D tool.
    `shot/index.html` explains itself in its comment: any HTML, CSS, SVG,
    canvas or WebGL.
    Music and effects are part of it: `stage.score`.
-   Use real photos, textures, recordings and models wherever they beat drawing the thing.
-   They go in `assets/`, each with a line in `assets/credits.json`; check the licence first.
-4. **See it and fix it**, round after round. Keep `oc play` running in the background
+5. **See it and fix it**, round after round. Keep `oc play` running in the background
    and give the user its link: they watch it move, with sound, as you save. They can
    right-click the picture to leave you a note: `oc play DIR --wait` in the background tells you
    of each, with its frame, its place and a still. Fix it, then `--done N "what you did"`, or
@@ -48,7 +55,7 @@ of the ready looks, `oc stage --style NAME` and edit its page.
    With a reference, `compare` beside it at its own frame rate. If it was filmed or
    photographed, or your page needs real texture, light or grain, follow
    [realistic detail](../../docs/realistic-detail.md).
-5. **Render**, then `see` the video itself, first and last frame included. You cannot
+6. **Render**, then `see` the video itself, first and last frame included. You cannot
    hear the sound: `hear` shows how loud it is, and the user has to listen.
 
 ## What has made results better
