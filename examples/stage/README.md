@@ -47,7 +47,7 @@ comment alone.
 | [one-horizon](one-horizon) | One curve holds still while the world changes at every cut, from a cell to a planet, with something small alive in most; the page makes its own sound; needs no footage |
 | [kaleidoscope](kaleidoscope) | Words unfold between mirrors over fruit, a leaf and a feather, until the pattern is a butterfly; needs no footage |
 | [log-of-a-film](log-of-a-film) | A drawn film that holds itself is unrolled into tiles, tilted and rolled up into a spiral, as a lesson in maths; needs no footage |
-| [every-circle](every-circle) | Sixteen round things swap round one black pupil that never moves; needs no footage |
+| [every-circle](every-circle) | Sixteen round things, photographed, swap round one black pupil that never moves; needs no footage |
 | [torn-signal](torn-signal) | Twenty unlike pictures on one old screen, whose signal tears at every cut while small typed words stay calm; needs no footage |
 | [one-dot](one-dot) | One dot is the caret, the guesses for the next word, a crowd and the dot of every "i" and "?"; the page makes its own sound; needs no footage |
 | [the-next-word](the-next-word) | Film titles scratched by hand over close-ups of paper, blade, pins, pencil and rule, photographs that a drawn lens moves over; the last word of the title is a scrap of paper; the page makes its own sound; needs no footage |
@@ -75,7 +75,7 @@ comment alone.
 | [same-clay](same-clay) | One lump of clay, in two colours, is pressed into BAD, NOT BAD, ALMOST and at last GOOD; nothing is added, and how far the colours have run together shows how often it was tried; needs no footage; the page makes its own sound |
 | [now-here](now-here) | Real type, set backwards, prints WE ARE NOWHERE; one blank piece of metal is dropped in and it prints WE ARE NOW HERE, and that piece is the only one that leaves no mark; needs no footage; the page makes its own sound |
 | [late-edition](late-edition) | A small newspaper loses the moon: five front pages are set in metal, printed, folded and piled up on a photographed table, the headline shrinks from edition to edition, and the truth is four lines at the foot of the last; the page makes its own sound; needs no footage |
-| [lit-by-sound](lit-by-sound) | Captions for people who do not hear: a kitchen at night has no light but its sounds, and each lights the place it comes from, for as long as it lasts and as bright as it is loud; when the fridge stops, it is black; needs no footage; the page makes its own sound |
+| [lit-by-sound](lit-by-sound) | Captions for people who do not hear: a kitchen at night has no light but its sounds, and each lights the place in the photograph it comes from, for as long as it lasts and as bright as it is loud; when the fridge stops, it is black; needs no footage; the page makes its own sound |
 | [said](said) | Ink falls into clear water, is the word SAID for two seconds and spreads until nobody can read it; you cannot take it back, and then the film runs backwards; needs no footage; the page makes its own sound |
 | [spinning-a-yarn](spinning-a-yarn) | A conversation of which only the sound exists: whoever speaks, their yarn writes the words, bigger when loud, higher when the voice is, and whoever listens lays a picture of it underneath; a laugh is loops by both, a cut in the recording is a seam in the cloth; for podcasts and calls; cut with its `cut.json` |
 | [five-more-minutes](five-more-minutes) | Question and answer: a child on a swing asks why, and every WHY is pasted on a sunny brick wall, a photograph, as a wood-type bill, over the last one; the answers are small and calm, sunlight inside the parent's shadow; at dusk the child is the one who is asked; needs no footage; the page makes its own sound |
@@ -735,8 +735,8 @@ Small pieces that work in any design.
   person cut out moment by moment inside the smear: `after-midnight`, `street`.
 - A fixed mesh over digits that race, which puts them behind glass: `racing-clock`.
 - Words exposed into the film itself, under its dust and scratches: `archive-flicker`, `title`.
-- Mirrors that dim, slip and ghost at every turn: `kaleidoscope`, `through` and `seen`. Things on a light table, lit from
-  behind and sharp at one height: its `SPECIMENS`, `photo` and `near`.
+- Mirrors that dim, slip and ghost at every turn: `kaleidoscope`, `through` and `seen`. One photographed beetle that
+  walks: each leg is cut out by a rectangle and swings about its hip: `LEGS`.
 - Ink that creeps into the fibres of its paper, with the back showing through: `paper-strips`, `print`. A lens and a woven
   microphone made in a shader, lit, dirty and sharp at one depth: its `PICTURES`.
 - Black and white where one ink keeps its colour, told from skin by how much violet it has for its
@@ -745,8 +745,8 @@ Small pieces that work in any design.
 - Two printing plates, multiplied only at the end, so type can cross any shape and still be read:
   `two-inks`, `plate` and `bare`.
 - A word that stands among the clouds of a photo and is cleared bit by bit: `one-table`, `weather`.
-- A room of simple shapes with one sun behind the window, haze in its beam, and lamps that turn
-  redder as they are dimmed: `fade-by-hand`, `SET`.
+- One room at night, at dawn and at sunrise, three pictures of the same place, added as light along any curve; haze in
+  the beam, and lamps that turn redder as they are dimmed: `fade-by-hand`, `SET`.
 - Brushed steel from one conic gradient and a few hundred rings: `one-table`, `film`.
 - Lamps that switch on and light the wall around them: `signs-in-the-room`, `lamp`
   and `shine`.
@@ -801,12 +801,9 @@ Small pieces that work in any design.
   picture in three layers, town, cloud and moon, turned into a coarse halftone on paper and in copper: `late-edition`, `photo` and `dots`.
 - Paper that turns over and folds, as one line of points with a length that never changes: `late-edition`,
   `leaf` and `fold`.
-- Real light in a room for the price of a photograph: if camera and room stand still, work out the light of
-  each lamp once, by itself, and make every frame a sum of those pictures: `lit-by-sound`, `light` and `worth`.
-- Clean traced light without losing the chips: neighbours lend each other light, never colour, and chrome only its
-  nearest: `lit-by-sound`, `light`.
-- Words that shine at real depths are mirrored in tiles, tap and water, and go behind the window bars:
-  `lit-by-sound`, `shine`.
+- A photographed room that any sound can light: if camera and room stand still, one picture for each lamp alone, and
+  every frame is their sum: `lit-by-sound`, `show` and `worth`. The lamps were worked out in Blender on plain boxes that fit
+  the photograph: its `room.py`. Kept as the fourth root of the light, or the file loses what is nearly black.
 - Ink without a simulation: three million grains, each with a place in a letter, carried along one flow
   forwards or backwards from the moment they are the word, and only counted: `said`, `FLOW`, `adrift` and
   `develop`.
@@ -868,6 +865,10 @@ Small pieces that work in any design.
   and dry ink has crept into the paper: `one-breath`, `foot`, `inked` and `paper`.
 - One drawing in two worlds: the same code runs twice a frame, once in colour, once in red for lines and green for
   tone, and a shader makes graphite of the second and lets the first in along its hatching: `the-rest-is-a-drawing`, `sheet`.
+- Photographs of sixteen things that share one hole: fit a circle to each hole and each rim, and move everything between
+  along its ray: `every-circle`, `film`.
+- A flat cut-out with depth: a second picture says how far each point is from the edge, so a photographed clock has sides
+  and throws its own shadow: `open-at-nine`, `edge` and `clockAt`.
 - Letters painted on a window let no light through, so they lie as shadows on all that is behind,
   and move with the sun: `open-at-nine`, `pane` and `reach`.
 - Corners that are dark because little sky gets into them: each of a frame's 16 passes also asks one other

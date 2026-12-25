@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <!--
-  For: trailer, launch | Told by: series, change | Look: real, drawn | Needs: nothing
+  For: trailer, launch | Told by: series, change | Look: real | Needs: nothing
   An eye turns into a jet engine, a church window, a dome, a sunflower: sixteen round things
   that all have the same black pupil in the same place. A small line of type sits still under
   them. Then every circle turns out to stand in the pupil of a larger one, four words fill the
@@ -10,22 +10,30 @@
   out the frames in `LINES` and `LOUD` from `stage.cue`.
   Why it works: the pupil never moves, so the eye has nowhere to go and a cut every sixth
   of a second still reads. The type is as calm as the pictures are not.
-  Change first: `LINES`, `LOUD` and `CUTS`. To add a circle, add its name to `WORLDS` and a
-  branch to `make`: at `p` (1 is half the height of the frame) it gives light and a height;
-  `glow` is how much it shines by itself. Photos cut round the same pupil work as well: draw
-  them on `sheet`. For a speaker, put the `subject` layer over it: each circle is a halo.
+  Change first: `LINES`, `LOUD` and `CUTS`. To add a circle, put a picture in `assets/pictures`, black round about, and its
+  name in `WORLDS`. For a speaker, put the `subject` layer over it: each circle is a halo.
+  Pictures: all sixteen are generated photographs, ordered in the same words for film and light: straight on, centred, a black
+  hole in the middle. No two came back with the same hole, so each was laid on to the pupil before it came here: a circle fitted to its
+  hole and one to its rim, and everything between moved in or out along its own ray until the hole is .27 of half the frame
+  (148 points of the 550 that are one unit) and stands in the exact middle. Along the ray nothing shows of that; a plain
+  zoom would have moved the pupil, and the film with it. What was round about went to black, and each got one number for its light.
+  Drawn: the writing round the lens, and the numerals and lines on the brass, which came blank. They are cut in as an engraver
+  does: dark, laid over by multiplying, so that the grain of the metal goes on through them, with a bright edge away from the lamp.
   Craft: a new circle closes in from outside, over six frames, and stops at the pupil; only
   what is outside the pupil swells or turns. All cuts fall on a sixteenth note, 4 frames, and
-  on 2 where it runs fastest. A hit is one white frame and three that fade. Drawing all
-  sixteen once, on one big sheet, is what makes the zoom and the tiles cheap.
-  Safe to watch: twelve cuts a second, but never more than three flashes, which is what can
-  harm people with photosensitive epilepsy. The order does it, not the speed: dark circles stand
-  next to dark ones and bright next to bright, so the light rises and falls only a few times. Any
-  new order, in `CUTS`, `ZOOM` or `LOUD`, has to be measured again.
+  on 2 where it runs fastest. A hit is one white frame and three that fade. Laying all
+  sixteen once on one big sheet is what makes the zoom and the tiles cheap.
+  Safe to watch: twelve cuts a second, but never more than three flashes in one, which is what can
+  harm people with photosensitive epilepsy. In the cuts the order does it, not the speed: dark circles stand
+  next to dark ones and bright next to bright, so the light rises and falls only a few times. In the zoom every bright
+  ring that runs past is a flash, so it draws six circles and not ten, and the dark ones where it is fastest; the wall of
+  tiles flickers as it shrinks, so it stands in the dark until the eye is there. It is close to the limit: run `oc check` on the finished film
+  after any new order in `CUTS`, `ZOOM` or `LOUD`, or a lighter picture.
   Fonts: Hoefler Text, Impact (both come with macOS). 1920x1080, 24 fps, shutter 180, samples 12.
   The clip only gives the length and the music, 90 beats a minute with hits at 1.33 s, 11.33 s
   and 14.33 s:
     ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -i music.wav -t 18 circle.mp4
+  Invented: every picture. None of these things exists: no such eye, city, church or eclipse.
   Words: Emerson, "Circles" (1841). After an edit by @tkisrage, made with Claude.
 -->
 <style>

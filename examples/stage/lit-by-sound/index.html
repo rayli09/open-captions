@@ -14,20 +14,23 @@
   after that its own sound is enough: mmmm, tk. A voice next door is dim, one in the hall fills
   the door, your own whisper is thin and close. Wrong notes are red.
   Change first: the times at the top (`DRIPS`, `TAKES`, `TRAIN`, `RAIN`), `NAMES` (what each sound is called, where, how long),
-  then `BOXES` (the room, in metres) and `LIGHTS` (a patch that shines for each sound). `worth` says how
-  bright each patch is now, `write` draws the words, `stage.score` makes the sound from the same times.
-  Craft: the room is ray traced, but only once, and lived in (`stuff`): paint chipped down to an older coat, tiles by the hand, water in the
-  wood. Every mark is dark until a sound finds it. The camera stands still, so the light of each sound is
-  worked out by itself (`light`, 28 rays a point, three times round the room, then cleaned) and kept as a picture. A
-  frame is then only a sum: this much of the fridge, that much of the tap. So real light, with soft
-  shadows and colour thrown back by the walls, costs as little as a photograph. The words are looked at
-  afresh in every frame: they stand at real depths, go behind the glazing bars, and are mirrored in the
-  tiles, the tap and the water. The train is eleven patches one after the other.
-  To make it from nothing: give your room a list of boxes, one patch of light where each sound is, one
+  then the pictures, and `PLACES`: where in them the words stand. `worth` says how bright each patch of light is now,
+  `write` draws the words, `stage.score` makes the sound from the same times.
+  Craft: the kitchen is a photograph, and it is there 24 times, in exact register: once for each patch of light, with every other lamp off.
+  Light adds up, so a frame is only a sum: this much of the fridge, that much of the tap (`show`). The pictures are kept in white
+  light, as its fourth root, or the file would lose what is nearly black; `show` turns them back into light before it adds, and `PEAK` and `worth` give strength and colour.
+  How they were made: a kitchen was ordered as a photograph, then the same one lit evenly, with no shadows, by an image model that keeps every
+  edge in place; what shadow was left on the walls was painted out. Asked for one lamp in the dark, such a model stays too timid, or
+  moves things. So the light is worked out: the room was built again in Blender from plain boxes, each corner given as a place in the
+  picture and a depth, which makes it fit its own photograph; the photograph was thrown onto the boxes from the camera, and the room rendered once
+  for each patch (`room.py`). The boxes give the shadows, the train's window running over the floor and the shine on wax and enamel; the photograph gives everything one looks at.
+  The tap from near is a photograph of its own, lit by a glow in code; the drop, its rings on the water and the rain out of focus are drawn.
+  Words are code: they stand behind the glazing bars (`PANES`), in the doorway, and once more on the waxed floor below it.
+  To make it from nothing: one evenly lit picture of your room, a list of boxes that fits it, one patch where each sound is, one
   picture for each patch, and turn each up and down with its sound. Nothing else may give light.
   Not a stand-in for plain captions: offer those as well, for anybody who wants all words in one place.
   Layers: the page alone, no footage. Font: Gill Sans, which comes with macOS. 1920x1080, 30 a second, no
-  motion blur. The first picture of each browser takes some seconds, as it works out the light.
+  motion blur. Needs a graphics card with room for 200 MB of pictures.
   The clip gives the three spoken lines, and any voices will do:
     say -v Moira -r 150 -o a.aiff "Are you still up?"; say -v Whisper -r 150 -o b.aiff "Just thirsty."
     say -v Moira -r 135 -o c.aiff "Good night, then."
@@ -37,12 +40,12 @@
   say what a sound is like, and the rain scene of "Notes on Blindness" (2016), where rain gives a dark
   kitchen its shape. The brackets and the idea of rain come from there; the room, the light and the
   words are this page's own.
+  Invented: the kitchen. It was generated, and nobody lives there.
 -->
 <style>
   body { margin: 0; overflow: hidden; background: #000; }
   canvas { position: absolute; inset: 0; }
 </style>
 <canvas id="film" width="1920" height="1080"></canvas>
-<script src="js/shaders.js"></script>
 <script src="js/film.js"></script>
 <script src="js/sound.js"></script>

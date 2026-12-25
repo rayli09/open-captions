@@ -170,6 +170,7 @@ function shoot(d, t, { at: [x, y], away, yaw = 0, pitch = 0, roll = 0, focus, op
   for (const [ctx, draw] of [[lowG, board], [highG, raised]]) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 3840, 2160); ctx.setTransform(scale, 0, 0, scale, -left * scale, -top * scale); g = ctx; draw(d); }
   lens({ low, high, eye, right, up, ahead, view: [left, top, scale], size: [BW, BH], lamp: lamp ?? focus, focus: far, open, raise: mix(16, 3, press), k, turn: (t * stage.fps % 1) * 5.1, dusk, t, seed: seed(t) });
 }
+const load = (name) => { const p = new Image(); p.src = `assets/pictures/${name}.jpg`; return p; }, ROOM = Object.fromEntries(["night", "dawn", "sunrise"].map((n) => [n, load(n)])), room = Promise.all(Object.values(ROOM).map((p) => p.decode()));
 const small = new OffscreenCanvas(960, 540), large = new OffscreenCanvas(W, H), little = stage.shader(small, SET), kitchen = stage.shader(large, SET);
 
 // ---------------------------------------------------------------- the shots
@@ -196,21 +197,19 @@ function line(text, s, last) {
 
 // One grain for all the pictures that make a frame: it keeps the dark from breaking into blocks.
 const seed = (t) => Math.floor(t * stage.fps + .01) % 251 * .173;
-// Each of the pictures that make one frame looks past the pixels by another fraction, which smooths every edge.
-const nudge = (t, w, h) => { const n = Math.round((t * stage.fps % 1) * 97); return [((n * .7549) % 1 - .5) / w, ((n * .5698) % 1 - .5) / h]; };
 
 stage.draw(async (t) => {
-  await Promise.all([document.fonts.load(`500 20px ${SANS}`), document.fonts.load(`600 20px ${SANS}`), document.fonts.load(`600 40px ${BIG}`)]);
+  await Promise.all([room, document.fonts.load(`500 20px ${SANS}`), document.fonts.load(`600 20px ${SANS}`), document.fonts.load(`600 40px ${BIG}`)]);
   const now = Math.floor(t * stage.fps + .01) / stage.fps, shot = SHOTS.find((s) => now >= s.from && now < s.to) ?? SHOTS.at(-1), d = desk(now), p = (t - shot.from) / (shot.to - shot.from);
   film.setTransform(1, 0, 0, 1, 0, 0);
   if (shot.words) return line(shot.words, t - shot.from, shot.last);
   if (shot.set) {
-    const e = desk(t); kitchen({ on: e.lit, bulb: 1, t, nudge: nudge(t, W, H), seed: seed(t) }); const grow = 1 + .035 * p; film.drawImage(large, W / 2 - W / 2 * grow, H / 2 - H / 2 * grow, W * grow, H * grow);
+    const e = desk(t); kitchen({ ...ROOM, on: e.lit, bulb: 1, t, seed: seed(t) }); const grow = 1 + .035 * p; film.drawImage(large, W / 2 - W / 2 * grow, H / 2 - H / 2 * grow, W * grow, H * grow);
     // The same curve, and how far along it we are.
-    const x = 96, y = 832, w = 460, h = 132, X = (s) => x + w * s, Y = (v) => y + h * (1 - v), c = e.curve; const veil = film.createLinearGradient(0, 700, 0, H); veil.addColorStop(0, "rgb(4 4 6 / 0)"); veil.addColorStop(1, "rgb(4 4 6 / .72)"); film.fillStyle = veil; film.fillRect(0, 700, W, H - 700);
+    const x = 96, y = 832, w = 460, h = 132, X = (s) => x + w * s, Y = (v) => y + h * (1 - v), c = e.curve; const veil = film.createLinearGradient(0, 700, 0, H); veil.addColorStop(0, "rgb(4 4 6 / 0)"); veil.addColorStop(1, "rgb(4 4 6 / .42)"); film.fillStyle = veil; film.fillRect(0, 700, W, H - 700);
     film.lineWidth = 2.5; const path = new Path2D(`M${X(0)} ${Y(0)}C${X(c[0])} ${Y(c[1])} ${X(c[2])} ${Y(c[3])} ${X(1)} ${Y(1)}`); film.strokeStyle = "rgb(255 255 255 / .35)"; film.stroke(path); const u = e.time / e.length; film.save(); film.beginPath(); film.rect(0, 0, X(u), H); film.clip(); film.strokeStyle = "#fff"; film.lineWidth = 3.5; film.stroke(path); film.restore(); film.fillStyle = "#fff"; film.beginPath(); film.arc(X(u), Y(e.on), 8, 0, TAU); film.fill();
     g = film; const k = desk(now); say(`${k.time.toFixed(1)} s`, W - 250, 964, 44, "#fff", { weight: 600, family: BIG, align: "right" }); say(`${Math.round(k.on * 100)}%`, W - 96, 964, 44, "#fff", { weight: 600, family: BIG, align: "right" }); return;
   }
   // The set in the corner of the board, only where the board is seen.
-  little({ on: d.lit, bulb: d.bulb, t: now, nudge: nudge(t, 960, 540), seed: seed(t) }); shoot(d, t, shot.look(clamp(p), t)); film.drawImage(glass, 0, 0);
+  little({ ...ROOM, on: d.lit, bulb: d.bulb, t: now, seed: seed(t) }); shoot(d, t, shot.look(clamp(p), t)); film.drawImage(glass, 0, 0);
 });

@@ -1,51 +1,23 @@
-// ---------------------------------------------------------------- the set: a kitchen, and a sun behind its window
+// ---------------------------------------------------------------- the set: one room photographed three times, by its bulb, by the dawn and by the sun
 
 const SET = `
-    uniform float on, bulb, t, seed; uniform vec2 nudge;
+    uniform sampler2D night, dawn, sunrise; uniform float on, bulb, t, seed;
     float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float noise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
     float fbm(vec2 p) { float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.7; a *= .5; } return v; }
     vec3 kelvin(float k) { k /= 100.; vec3 c = vec3(1., clamp((99.47 * log(k) - 161.1) / 255., 0., 1.), k <= 19. ? 0. : clamp((138.5 * log(k - 10.) - 305.) / 255., 0., 1.)); return pow(c, vec3(2.2)); }
-    float box(vec3 p, vec3 b, float r) { vec3 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.) - r; }
-    float rod(vec3 p, vec3 a, vec3 b, float r) { vec3 q = p - a, e = b - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0., 1.)) - r; }
-    float both(float a, float b, float k) { float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
-    const vec3 TABLE = vec3(.95, 0., 2.1), CHAIR = vec3(-.55, 0., 2.35), BULB = vec3(.95, 2.02, 2.1); const vec4 PANE = vec4(-1.25, 1.95, .82, .98);
-    // x: how far, y: what it is. 1 wood, 2 enamel, 3 the shade of the lamp, 4 cloth
-    vec2 scene(vec3 p) {
-      vec3 q = p - TABLE; float wood = box(q - vec3(0., .75, 0.), vec3(.86, .022, .46), .012); wood = min(wood, box(q - vec3(0., .68, 0.), vec3(.76, .045, .37), .006)); vec3 l = vec3(abs(q.x) - .74, q.y - .36, abs(q.z) - .35); wood = min(wood, box(l, vec3(.026 + .008 * q.y, .37, .026 + .008 * q.y), .008));
-      vec3 c = p - CHAIR; float a = .5; c.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * c.xz; wood = min(wood, box(c - vec3(0., .45, 0.), vec3(.215, .017, .205), .014)); vec3 f = vec3(abs(c.x) - .185, c.y - .22, c.z - .175); wood = min(wood, box(f, vec3(.016, .23, .016), .012)); vec3 bk = vec3(abs(c.x) - .19, c.y - .47, c.z + .185 + .1 * max(0., c.y - .45)); wood = min(wood, box(bk, vec3(.015, .47, .015), .012)); vec3 sl = c; sl.z += .185 + .1 * max(0., c.y - .45); wood = min(wood, min(box(sl - vec3(0., .88, 0.), vec3(.19, .042, .01), .008), box(sl - vec3(0., .72, 0.), vec3(.19, .026, .009), .008)));
-      vec3 e = p - TABLE - vec3(-.12, .775, -.02); float body = length(e * vec3(1., 1.08, 1.) - vec3(0., .098, 0.)) - .118; body = max(body, -e.y); body = both(body, length(vec3(e.x, (e.y - .205) * 2.2, e.z)) - .062, .03); body = min(body, length(e - vec3(0., .25, 0.)) - .016); body = both(body, rod(e, vec3(-.08, .09, 0.), vec3(-.185, .185, 0.), .017), .02); vec2 h = vec2(length((e.xy - vec2(0., .19)) * vec2(1., .82)) - .118, e.z); body = min(body, e.y > .19 ? length(h) - .009 : 1.);
-      vec3 m = p - TABLE - vec3(-.5, .775, .15); float mug = max(length(m.xz) - .042, abs(m.y - .048) - .048); mug = max(mug, -max(length(m.xz) - .036, .012 - m.y)); mug = min(mug, max(length(vec2(length(m.xy - vec2(.05, .05)) - .026, m.z)) - .007, 0.04 - length(m.xz))); body = min(body, mug);
-      vec3 s = p - BULB - vec3(0., .06, 0.); float cone = abs(length(s.xz) - mix(.2, .035, clamp((s.y + .06) / .17, 0., 1.))) * .75 - .004; cone = max(cone, abs(s.y - .025) - .085); cone = min(cone, max(length(s.xz) - .0045, .1 - s.y));
-      vec3 w = p - vec3(PANE.x, PANE.y, 0.); float frame = box(vec3(abs(w.x) - PANE.z - .045, w.y, w.z - .02), vec3(.05, PANE.w + .1, .045), .008); frame = min(frame, box(vec3(w.x, abs(w.y) - PANE.w - .045, w.z - .02), vec3(PANE.z + .09, .05, .045), .008)); frame = min(frame, box(w - vec3(0., -PANE.w - .1, .08), vec3(PANE.z + .15, .022, .13), .008)); frame = min(frame, box(w, vec3(.02, PANE.w, .022), .004)); frame = min(frame, box(vec3(w.x, abs(w.y) - PANE.w / 3., w.z), vec3(PANE.z, .016, .02), .004));
-      wood = min(wood, frame); vec2 r = vec2(wood, 1.); if (body < r.x) r = vec2(body, 2.); if (cone < r.x) r = vec2(cone, 3.); return r;
-    }
-    // How much of the lamp behind the window reaches a point: 1 through a pane, 0 behind wall or bars.
-    float through(vec3 p, vec3 l) { float d = -p.z / l.z; vec2 q = (p + l * d).xy - PANE.xy; float s = .012 + .02 * d; vec2 e = smoothstep(-s, s, PANE.zw - abs(q)); float bars = smoothstep(.02 - s * .7, .02 + s, abs(q.x)) * smoothstep(.016 - s * .7, .016 + s, abs(abs(q.y) - PANE.w / 3.)); return e.x * e.y * bars; }
-    vec3 outside(vec2 q, vec3 low, vec3 high) { float y = (q.y - PANE.y) / PANE.w; vec3 c = mix(low * vec3(1.25, .95, .8), high, smoothstep(-.75, 1.1, y)); float cl = smoothstep(.48, .75, fbm(q * vec2(1.1, 4.2) + vec2(t * .01, 3.))); c = mix(c, low * 1.1 + high * .25, cl * .6 * smoothstep(1.2, -.2, y)); float d = length((q - PANE.xy - vec2(-.3, -.42)) * vec2(1., 1.)); c += low * vec3(1.4, 1., .7) * .5 * exp(-d * d * 5.) + (low * 2.4 + vec3(0., .5, .8) * dot(low, vec3(.4)) * on) * smoothstep(.135, .125, d); float hill = -.62 + .1 * noise(vec2(q.x * 2.1 + 4., 1.)) + .03 * noise(vec2(q.x * 14., 2.)); return mix(c * .16 * vec3(.8, .75, .8), c, smoothstep(hill - .008, hill + .008, y)); }
-    float shade(vec3 p, vec3 l, float far) { float d = .02, s = 1.; for (int i = 0; i < 22; i++) { float h = scene(p + l * d).x; s = min(s, 14. * h / d); d += clamp(h, .012, .16); if (s < .01 || d > far) break; } return clamp(s, 0., 1.); }
+    // Light adds up, but only as light: every picture is first turned back into it.
+    vec3 light_(sampler2D it) { return pow(texture(it, at).rgb, vec3(2.2)); }
     void main() {
       // Half on the desk is a quarter of the light; a dimmed filament glows redder.
-      float light = on * on; vec3 sun = kelvin(3200. * pow(max(light, .002), .124)) * light * 7.5, low = kelvin(max(1100., 2000. * pow(max(light, .002), .124))) * light * 2.3, high = vec3(.34, .52, 1.) * (.36 * light * .8 + .006) + low * .06, fill = kelvin(2700.) * light * .085 + vec3(.25, .4, 1.) * .011;
-      float dim = mix(.45, .2, on) * bulb; vec3 glow = kelvin(max(1200., 2400. * pow(max(dim * dim, .002), .124))) * dim * dim * 3.4;
-      vec3 eye = vec3(.15, 1.86, 8.4), ahead = normalize(vec3(-.08, 1.22, 0.) - eye), right = normalize(cross(ahead, vec3(0., 1., 0.))), up = cross(right, ahead), L = normalize(vec3(-.66, .47, -1.)); vec2 s = (at + nudge - .5) * vec2(16. / 9., -1.) * .47; vec3 dir = normalize(ahead + right * s.x + up * s.y);
-      float far = min(dir.y < 0. ? -eye.y / dir.y : 1e5, -eye.z / dir.z), d = 4.4; vec2 hit = vec2(0.); bool thing = false; for (int i = 0; i < 90; i++) { hit = scene(eye + dir * d); if (hit.x < .0008 * d) { thing = true; break; } d += hit.x * .85; if (d > far) break; } if (!thing || d > far) { d = far; thing = false; }
-      vec3 p = eye + dir * d, n, base, c = vec3(0.); float gloss = 0., spread = .05; bool open = false;
-      if (thing) { vec2 e = vec2(.0015, 0.); n = normalize(vec3(scene(p + e.xyy).x - scene(p - e.xyy).x, scene(p + e.yxy).x - scene(p - e.yxy).x, scene(p + e.yyx).x - scene(p - e.yyx).x)); if (hit.y < 1.5) { float g = fbm(vec2(p.x * 3. + p.z * 2., (p.y + p.z) * 40.)); base = p.z < .3 ? vec3(.5, .48, .43) : mix(vec3(.2, .1, .045), vec3(.32, .17, .08), g); gloss = .05; } else if (hit.y < 2.5) { base = p.x > TABLE.x - .4 ? vec3(.04, .2, .25) : vec3(.62, .58, .5); gloss = .09; spread = .02; } else { base = vec3(.05, .09, .07); gloss = .05; } }
-      else if (p.y < .002) { n = vec3(0., 1., 0.); float plank = floor(p.x / .17), g = fbm(vec2(p.x * 26. + plank * 7., p.z * 1.6 + plank * 3.)); base = mix(vec3(.13, .075, .04), vec3(.25, .15, .085), g * .8 + .35 * hash(vec2(plank, floor(p.z / 1.9 + hash(vec2(plank, 3.)) * 5.)))); base *= 1. - .7 * smoothstep(.012, .004, abs(fract(p.x / .17) - .5) > .49 ? 0. : 1.); gloss = .12; spread = .05 + .03 * g; }
-      else { vec2 q = abs(p.xy - PANE.xy); open = q.x < PANE.z && q.y < PANE.w; n = vec3(0., 0., 1.); float stripe = smoothstep(.46, .5, abs(fract(p.x / .3) - .5)); base = mix(vec3(.23, .27, .24), vec3(.2, .235, .21), stripe) * (.86 + .28 * fbm(p.xy * 3.)); if (p.y < .96) base = vec3(.33, .32, .285) * (.9 + .2 * fbm(p.xy * vec2(9., 2.))) * mix(.35, 1., smoothstep(.0, .012, abs(fract(p.x / .16) - .5) * .16)); if (abs(p.y - .97) < .02) base = vec3(.45, .43, .38) * (p.y > .97 ? 1.1 : .55); if (p.y < .14) base = vec3(.36, .35, .31); }
-      if (open) c = outside(p.xy, low, high);
-      else {
-        float nl = max(dot(n, L), 0.); if (nl > 0. && p.z > .01) c += base * sun * nl * through(p, L) * shade(p + n * .004, L, max(.3, (p.z - .08) / -L.z));
-        // The window is itself a soft lamp, and what the sun strikes on the floor lights the room from below.
-        vec3 w = vec3(PANE.xy, 0.) - p; float wd = length(w); w /= wd; float sky = max(0., -w.z) * max(0., dot(n, w) * .8 + .2) / (1. + wd * wd * .7); c += base * (low * .9 + high) * sky * 1.5; vec3 b = vec3(.1, 0., 2.6) - p; float bd = length(b); c += base * sun * vec3(.3, .16, .08) * max(0., dot(n, b / bd) * .7 + .3) / (1. + bd * bd * .8) * .5;
-        float open2 = 1.; if (p.y < .002) { vec3 q = p - TABLE; open2 *= 1. - .5 * smoothstep(1.1, .3, length(q.xz * vec2(1., 1.4))); q = p - CHAIR; open2 *= 1. - .5 * smoothstep(.42, .1, length(q.xz)); } c += base * fill * open2 * (.6 + .4 * n.y + .3 * n.z);
-        vec3 g = BULB - p; float gd = length(g); g /= gd; float cone = smoothstep(.35, .72, g.y); c += base * glow * max(dot(n, g), 0.) / (.12 + gd * gd) * .62 * cone * (gd > .3 ? shade(p + n * .004, g, gd - .22) : 1.); c += base * glow * .012;
-        if (thing && hit.y > 2.5 && n.y < .15 && length(p.xz - BULB.xz) < .19 && dot(n, vec3(p.x - BULB.x, 0., p.z - BULB.z)) < 0.) c += glow * .5;
-        vec3 r = reflect(dir, n); if (r.z < 0.) { vec2 q = (p + r * (-p.z / r.z)).xy; float sf = spread * (1. + p.z); vec2 e = smoothstep(vec2(-sf * 1.4, -sf * 5.), vec2(sf * 1.4, sf * 5.), PANE.zw - abs(q - PANE.xy)); c += (low * 1.2 + high) * e.x * e.y * gloss * (1. + 5. * pow(1. - max(0., dot(-dir, n)), 5.)); }
-      }
-      float bulbs = length(cross(BULB - vec3(0., .02, 0.) - eye, dir)); if (d > 6.1) c += glow * (smoothstep(.034, .026, bulbs) * 2.4 + .0009 / (.0022 + bulbs * bulbs) + .02 * exp(-bulbs * 3.));
-      // Haze, so that the beams can be seen in the air.
-      float grain = hash(at * 977. + fract(t) * 7.); vec3 air = vec3(0.); float stepz = (min(d, 8.4) - 3.6) / 34.; for (int i = 0; i < 34; i++) { vec3 q = eye + dir * (3.6 + stepz * (float(i) + grain)); if (q.z < .02) break; float den = .55 + .9 * fbm(q.xy * 1.3 + vec2(q.z - t * .06, t * .03)); air += sun * through(q, L) * den * exp(.12 * -q.z) * stepz * .034; }
-      c += air; c *= 1. - .55 * dot(at - .5, at - .5); c = 1. - exp(-c * 1.35); colour = vec4(pow(max(c, 0.), vec3(1. / 2.2)) + (hash(at * 1931. + seed) - .5) * .022, 1);
+      float light = on * on, dim = mix(.45, .2, on) * bulb / .45, cool = max(light, .004); vec2 pane = smoothstep(vec2(.246, .12), vec2(.25, .13), at) * smoothstep(vec2(.42, .60), vec2(.416, .59), at); float glass = pane.x * pane.y;
+      vec3 red = kelvin(3200. * pow(cool, .124)) / kelvin(3200.); red /= dot(red, vec3(.35, .55, .1)) * .6 + .4; red = mix(red, vec3(1), .55 * smoothstep(.45, .1, at.y) * glass);
+      vec3 sun = light_(sunrise) * red * light * mix(vec3(1.46, 1.2, .90), vec3(1.18, 1.12, 1.08), glass);
+      // The air is not still: haze drifts through the beam, and a little dust.
+      float beam = smoothstep(.40, .47, at.x) * smoothstep(.86, .66, at.x) * smoothstep(.10, .24, at.y) * smoothstep(.90, .70, at.y); vec2 q = at * vec2(16. / 9., 1.);
+      sun *= 1. + .55 * beam * (fbm(q * 3.1 + vec2(-t * .05, t * .035)) - .47);
+      for (int i = 0; i < 34; i++) { float n = float(i); vec2 m = vec2(.44 + .34 * hash(vec2(n, 1.)), .24 + .50 * hash(vec2(n, 2.))) + .012 * vec2(sin(t * .21 + n * 2.), cos(t * .17 + n * 3.)) + vec2(.0016, .0011) * t; float far = hash(vec2(n, 3.)), size = mix(.0011, .0026, far); sun += vec3(1., .80, .52) * light * mix(.16, .05, far) * smoothstep(size, size * .3, length((at - m) * vec2(16. / 9., 1.))) * smoothstep(-.02, .06, m.y - .16 - (m.x - .44) * .62); }
+      vec3 c = sun + light_(dawn) * mix(vec3(1.5, .72, .62), vec3(1), min(1., on * 2.)) * 1.15 * on * (1. - light) + light_(night) * mix(dim * dim, .35 + .65 * dim, glass) * (1. - light);
+      float most = max(c.r, max(c.g, c.b)); if (most > .8) c *= (.8 + .2 * (1. - exp(-(most - .8) / .2))) / most;
+      colour = vec4(pow(max(c, 0.), vec3(1. / 2.2)) + (hash(at * 1931. + seed) - .5) * .022, 1);
     }`;
