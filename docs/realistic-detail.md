@@ -179,7 +179,7 @@ picture, and light only where the word's own light would fall.
   - A tiny glint is taken for a speck and cleaned away: make it wider.
   - Up to six Chromes draw a film, and each would make ready for itself, all on one
     graphics card. What takes a second or more goes into `stage.once`: one makes it, the
-    others get it (`lit-by-sound`, `lightOf`; `the-fan-in-the-basement`, `bake`).
+    others get it (`the-fan-in-the-basement`, `bake`).
   Put old and new side by side at several moments, small lights and shaded sides first.
 - While you work on a heavy page, `see` and `render` with `--draft`: a quarter of the points, the
   same layout. Judge grain, fine edges and small type on the whole picture. WebGL of your

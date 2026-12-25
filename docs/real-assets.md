@@ -31,6 +31,12 @@ person or product.
 - Describe it as a photograph: camera and film, where the one lamp stands, what is in focus, wear,
   the background. Name what must not be there: people, logos, readable words.
 - Order all pictures of a film with the same words for film and light. They then match before any grading.
+- One place in several lights or weathers: order one, then each other as an edit of it. They stay close enough to fade
+  into each other (`one-word-a-day`). Edits are timid with light and keep old shadows; where a lamp has to be exact,
+  order the place in even light and work the lamps out: `lit-by-sound`, `room.py`.
+- Things to be cut out: ask for a transparent background, whole, with a wide empty margin.
+- Models ignore exact sizes, angles and even spacing, and fill faces of clocks and pages with nonsense. Order dials
+  and paper empty, put type on in code, and fit the rest in preparation.
 - Fire, smoke, water, dust: ask for a clip, camera locked, on pure black. Black adds itself to a
   picture without a cut-out. Use what is clean of it: the first second is often the effect
   starting up, and the edges of the frame go wrong first.
@@ -45,6 +51,10 @@ Keep originals out of the repository; `assets/` gets only what the page uses, sm
   Against a flat, wrong colour every fault shows. Save as WebP with alpha.
 - **Clean**: paint over emblems, names, flags and faces that the story does not need.
 - **Greys**: weigh red, green and blue so that the subject parts from what is behind it. Film was never one mix.
+- **Its own light**: divide a surface by a strong blur of itself, and lamp and shade are gone; the page then lights it.
+  Extend a surface by fading edges over each other: mirrored, its folds turn into a kaleidoscope.
+- **Fit** things that share a line across cuts, a rim, a pupil, a horizon: trace it, fit a circle, move the picture onto it
+  (`every-circle`, `one-horizon`).
 - **Unroll** what is curved, such as a horizon, into a straight strip; the page can bend it anywhere.
 - **Clips**: 20 to 40 pictures in one sheet, sampled by number. Mirrored, later or larger it is a second one.
 - One line each in `assets/credits.json`: file, title with what was changed, by, from, licence.
@@ -57,5 +67,9 @@ Keep originals out of the repository; `assets/` gets only what the page uses, sm
 - Things in one shot light each other. Without the glow of the fire on it, the rocket is a sticker.
 - Look for straight edges where a picture ends. They show in the soft and dark frames, not in the bright ones.
 - Move the camera a little on every still: nearer, a drift, a gate that shakes.
+
+- Photographs have harder contrasts than drawings. Fast cuts, pans and rushing lines that were calm may flash now, and
+  thin words fade into them: `oc check` again, and expect to darken, slow or soften.
+- `see` never runs the sound. If a drawn thing gave the score its notes, listen again.
 
 Done when a still of every shot, seen beside the others, could be from the same camera.
