@@ -91,6 +91,8 @@ These were the real mistakes, and what fixed them:
 | Woven flowers like blobs | Noise cut at a level, hoping for a motif | Draw the motif, then sample it thread by thread |
 | Stains like pixels | `hash(floor(p))` used as a speck | Round specks of many sizes |
 | Feathers like a toy | Units too big | Count them in the reference, match the count |
+| Painted metal like planks of wood | Many long streaks along it | Sheets of slightly different white, seams, rivets, a few broad stains (`up-again`, `climb`) |
+| Fire like cigarette smoke, or like a map | Threads of `fbm`; a hard cut through noise | Round heads with creases (`puffs`), an edge now soft, now less so |
 | Same specks on every paper | Same noise at the same place | A different offset per material (`SEED`) |
 | Felt, blueprint, cut paper: a texture filling a shape | It has a surface, but no place, no air and nothing happening | Give the world a far ground and a near one, and one small thing that is alive in it (`life`): a fox, an ant, a needle |
 | Snow like sea, hills like clouds | Noise laid on the screen | Lay it on the ground and look along it: `ground` |
@@ -107,6 +109,14 @@ without the reference beside it.
 
 ### 4. Judge the finished video, not the page
 
+- Measure grain instead of judging it by eye. In flat patches of 128 pixels of the reference and of
+  your **rendered** file, take off the local mean (17 x 17) and compare, at the same brightness, how strong
+  the rest is and how alike neighbours 1, 2, 3, 4 and 6 pixels apart are. For `up-again` the reference had
+  .89 .69 .46 .24 -.02 (clumps about 4 pixels wide), 1.6 of 255 at grey 44, 3.3 at 60, 4.3 at 100, 5.3 at 137
+  and under .5 above 230 and below 12. Grain that is finer, or as strong in black and white as between, is what
+  makes a picture look computed.
+- A lens blur that turns its rays by chance at every point adds a fine noise of its own. Send the same
+  rays from every point, and enough of them (`up-again`, `CAMERA`).
 - Crop the **rendered** file at one pixel for one pixel. Compression eats grain first:
   what looked right in `see` had almost gone in the MP4, and the grain had to go up by
   about three quarters. In dark, quiet pictures plain `render` can lose it all:
