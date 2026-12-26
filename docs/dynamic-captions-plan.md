@@ -42,7 +42,7 @@ Done means both:
 
 | Tool | Gives the agent | Status |
 |---|---|---|
-| `words` | What is said, when each word starts and ends, and which words the engine was unsure of | Works on macOS 26, with Apple's speech engine: under 2 s for a 77 s clip, on the Mac itself. Elsewhere, bring the JSON |
+| `words` | What is said, when each word starts and ends, and which words the engine was unsure of | Works on macOS 26, with Apple's speech engine: under 2 s for a 77 s clip, on the Mac itself. On Linux with whisper.cpp |
 | `hear` | Loudness over time, sudden starts, quiet stretches, the start, loudness and pitch of each word | Works. Words that run together may have no start of their own |
 | `cut` | Pieces of clips and still pictures joined into one, by a list; another picture over the same sound; slower or faster at the same pitch; dissolves, also from and to black; the words moved along, and those a cut goes through | Works, to the frame. Slow motion repeats frames, it makes no new ones. Slowed to 0.4, a voice comes about 0.02 s early |
 | `look` | Shot cuts, faces, people, writing already in the picture, and areas that stay free, with their brightness, detail and colour | Works, on a Mac |

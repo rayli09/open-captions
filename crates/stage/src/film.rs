@@ -7,6 +7,7 @@ use std::ops::Range;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
+use std::thread::ScopedJoinHandle;
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use image::{imageops, RgbImage};
@@ -15,8 +16,8 @@ use serde_json::{json, Value};
 use crate::chrome::{ended, ALIVE};
 use crate::clip::Stage;
 use crate::footage::Footage;
-use crate::page::{begin, broken, hands, surely, told, Page, LOST};
-use crate::video::Scratch;
+use crate::page::{begin, broken, hands, surely, told, Page, Shutter, LOST};
+use crate::video::{remade, Scratch};
 
 /// Where Chrome finds `film.html`.
 pub(crate) const PATH: &str = "/__film";
@@ -31,10 +32,13 @@ const ALIKE: u8 = 10;
 const QUANTIZER: u32 = 22;
 
 /// Frames one Chrome encodes at a time. The first of them stands alone.
-const GROUP: u32 = 60;
+const GROUP: u32 = if cfg!(target_os = "macos") { 60 } else { 30 };
 
-/// Moments at which the film is held against the screen, shared among the Chromes.
-const LOOKS: u32 = 6;
+/// Moments at which the film is held against the screen, shared among the Chromes. A short
+/// one gets fewer: each is drawn twice more, which takes long where drawing does.
+fn looks(count: u32) -> u32 {
+    (count / 30).clamp(2, 6)
+}
 
 /// The film of these frames of a page without its sound, and the page's faults. None if this page cannot be
 /// filmed, or this computer cannot do it: then its pictures have to be taken one by one.
@@ -43,9 +47,10 @@ pub(crate) fn film(
     stage: &Stage,
     name: &str,
     part: &Range<u32>,
+    shutter: Shutter,
     progress: &mut impl FnMut(u32) -> Result<(), String>,
 ) -> Result<Option<(Scratch, Vec<String>)>, String> {
-    match shoot(stage, name, part, progress) {
+    match shoot(stage, name, part, shutter, progress) {
         Ok(done) => Ok(Some(done)),
         Err(e) if [NO_CHIP, UNLIKE, LOST].contains(&e.as_str()) || ended(&e) => Ok(None),
         Err(e) => Err(e),
@@ -56,6 +61,7 @@ fn shoot(
     stage: &Stage,
     name: &str,
     part: &Range<u32>,
+    shutter: Shutter,
     progress: &mut impl FnMut(u32) -> Result<(), String>,
 ) -> Result<(Scratch, Vec<String>), String> {
     let video = Scratch::new("h264");
@@ -65,6 +71,7 @@ fn shoot(
     let hands = hands(runs as usize) as u32;
     let footage = &Arc::new(Footage::open(stage)?);
     let next = &AtomicU32::new(0);
+    let all = looks(count);
     let open = &|| {
         let mut page = Page::on(stage, name, footage)?;
         page.enter(name, true)?;
@@ -80,8 +87,8 @@ fn shoot(
             starts.push(start);
             let (ready, sender) = (ready.clone(), sender.clone());
             workers.push(s.spawn(move || {
-                let looks = (hand..LOOKS).step_by(hands as usize);
-                let looks = looks.map(|n| part.start + count * (2 * n + 1) / (2 * LOOKS));
+                let looks = (hand..all).step_by(hands as usize);
+                let looks = looks.map(|n| part.start + count * (2 * n + 1) / (2 * all));
                 let open_bare = || Page::on(stage, name, footage);
                 let opened = begin(open_bare, |page| page.fits(name, looks.clone()));
                 let mut page = match opened {
@@ -94,7 +101,7 @@ fn shoot(
                 let _ = ready.send(Ok(()));
                 // Nobody starts before all have looked: a run may take long, for nothing.
                 if started.recv().is_ok() {
-                    work(&mut page, open, part, next, &sender);
+                    work(&mut page, open, part, shutter, next, &sender);
                 }
                 (page.faults(), page.console())
             }));
@@ -123,21 +130,44 @@ fn work(
     page: &mut Page,
     open: impl Fn() -> Result<Page, String>,
     part: &Range<u32>,
+    shutter: Shutter,
     next: &AtomicU32,
     sender: &Sender<Part>,
 ) {
-    loop {
-        let run = next.fetch_add(1, Ordering::Relaxed);
-        let from = part.start + run * GROUP;
-        if from >= part.end {
-            return;
+    std::thread::scope(|s| {
+        let mut remaking: Option<ScopedJoinHandle<()>> = None;
+        loop {
+            let run = next.fetch_add(1, Ordering::Relaxed);
+            let from = part.start + run * GROUP;
+            if from >= part.end {
+                return;
+            }
+            let frames = || from..(from + GROUP).min(part.end);
+            let made = surely(page, &open, |page| page.encoded(frames(), shutter));
+            // One at a time, so that ffmpeg never falls far behind.
+            if let Some(before) = remaking.take() {
+                let _ = before.join();
+            }
+            match made {
+                Ok(frames) if !page.chip => {
+                    let (sender, stage) = (sender.clone(), page.stage.clone());
+                    // Chrome goes on drawing meanwhile.
+                    remaking = Some(s.spawn(move || {
+                        let side = |points: u32| (f64::from(points) * stage.scale).ceil() as u32 & !1;
+                        let size = (side(stage.width), side(stage.height));
+                        let made = remade(&frames, size, &stage.rate);
+                        let _ = sender.send(made.map(|made| (run, made)));
+                    }));
+                }
+                made => {
+                    let failed = made.is_err();
+                    if sender.send(made.map(|made| (run, made))).is_err() || failed {
+                        return;
+                    }
+                }
+            }
         }
-        let made = surely(page, &open, |page| page.encoded(from..(from + GROUP).min(part.end)));
-        let failed = made.is_err();
-        if sender.send(made.map(|made| (run, made))).is_err() || failed {
-            return;
-        }
-    }
+    });
 }
 
 /// Writes the runs in order, as they come.
@@ -171,7 +201,10 @@ impl Page {
         self.chrome.goto(PATH)?;
         let name = json!(format!("/{name}"));
         match self.chrome.run(&format!("__open({name}, {without})"))? {
-            Value::Bool(true) => Ok(()),
+            Value::String(way) => {
+                self.chip = way == "chip";
+                Ok(())
+            }
             _ => Err(NO_CHIP.to_string()),
         }
     }
@@ -214,12 +247,13 @@ impl Page {
         Ok(())
     }
 
-    /// One run of frames as finished video.
-    fn encoded(&mut self, Range { start: from, end: to }: Range<u32>) -> Result<Vec<u8>, String> {
+    /// One run of frames as finished video, or as what `remade` finishes.
+    fn encoded(&mut self, Range { start: from, end: to }: Range<u32>, shutter: Shutter) -> Result<Vec<u8>, String> {
         let fps = self.stage.fps();
+        let shutter = json!({"open": shutter.open() / fps, "samples": shutter.samples});
         let video = self
             .chrome
-            .run(&format!("__encode({from}, {to}, {fps}, {QUANTIZER})"))
+            .run(&format!("__encode({from}, {to}, {fps}, {QUANTIZER}, {shutter})"))
             .map_err(|e| format!("in frames {from} to {to}: {e}"))?;
         if video.is_null() {
             return Err(NO_CHIP.to_string());
@@ -250,6 +284,25 @@ mod tests {
     use std::time::Duration;
 
     #[test]
+    fn blur_is_the_same_as_from_single_pictures() {
+        let folder = Scratch::new("stage");
+        let stage = Stage::blank(&folder.0, (64, 64), 1.0, "30", &[]).unwrap();
+        let page = "<style>body { margin: 0; background: #123 } div { width: 32px; height: 64px; background: #fc8 }</style>
+            <div></div><script>stage.draw((t) => { document.querySelector('div').style.transform = `translateX(${t * 240}px)`; })</script>";
+        std::fs::write(stage.dir.join("index.html"), page).unwrap();
+        let shutter = Shutter { angle: 360.0, samples: 4 };
+        let mut page = Page::open(&stage, "index.html").unwrap();
+        let shown = page.frame(3, shutter).unwrap();
+        assert_ne!(shown, page.frame(3, Shutter::OFF).unwrap());
+        page.enter("index.html", true).unwrap();
+        let blurred = "expose(3 / 30, { open: 1 / 30, samples: 4 }).then(() => new Promise((done) => film.toBlob(done))).then(text)";
+        let own = decoded(&page.chrome.run(blurred).unwrap()).unwrap();
+        let own = image::load_from_memory(&own).unwrap().to_rgb8();
+        assert!(own.iter().zip(shown.iter()).all(|(a, b)| a.abs_diff(*b) <= 1));
+        std::fs::remove_dir_all(&folder.0).unwrap();
+    }
+
+    #[test]
     fn many_slow_frames_are_not_a_page_that_hangs() {
         let folder = Scratch::new("stage");
         let stage = Stage::blank(&folder.0, (64, 64), 1.0, "30", &[]).unwrap();
@@ -259,7 +312,7 @@ mod tests {
             let mut page = Page::open(&stage, "index.html").unwrap();
             page.enter("index.html", true).unwrap();
             page.chrome.patience = Duration::from_secs(3);
-            page.encoded(0..20)
+            page.encoded(0..20, Shutter::OFF)
         };
         assert!(slow("setTimeout(done, 300)").is_ok());
         let hangs = slow("stage.frame < 9 && done()").unwrap_err();

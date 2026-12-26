@@ -37,6 +37,8 @@ pub mod video;
 pub mod viewer;
 #[cfg(target_os = "macos")]
 mod vision;
+#[cfg(any(test, not(target_os = "macos")))]
+mod whisper;
 
 pub use clip::Stage;
 pub use footage::Footage;

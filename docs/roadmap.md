@@ -13,7 +13,8 @@ Plan: [dynamic-captions-plan.md](dynamic-captions-plan.md).
 - [x] Library: more than fifty finished pages to learn from, and a skill that teaches the tools
 - [ ] Phase 3: range test ran, five different results with no code change; waiting for the verdict
 - [x] Phase 4: examples published; every look is a page, and the ASS engine, Python package and browser demo are deleted
-- [ ] `words` off the Mac, and before macOS 26: times must still be supplied
+- [x] `words` on Linux, by whisper.cpp
+- [ ] `words` before macOS 26: times must still be supplied
 - [ ] Deferred, phase 5: any object, any machine (SAM), and more cut-out tuning
 
 ## Later / decisions pending

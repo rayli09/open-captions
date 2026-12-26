@@ -32,16 +32,18 @@ pub enum Tools {
     ///
     /// Also prints it, a line for each sentence or breath, with (?) after a word the
     /// engine was unsure of. Names and jargon are often misheard, sure or not, and
-    /// numbers become digits: read it through and correct the JSON. Needs
-    /// macOS 26; anywhere else, bring the times from any speech model.
+    /// numbers become digits: read it through and correct the JSON. On a Mac it needs
+    /// macOS 26. Elsewhere it needs `whisper-cli` from whisper.cpp, and
+    /// OPEN_CAPTIONS_WHISPER_MODEL can name a model's file to use instead of the small one.
     Words {
         clip: PathBuf,
         /// The JSON to write: [{"text": "...", "start": 0.0, "end": 1.0}]
         out: PathBuf,
-        /// Such as de-DE. An unknown one lists those that are known
+        /// Such as de-DE. On a Mac an unknown one lists those that are known; elsewhere `auto`
+        /// lets the model tell
         #[arg(long, default_value = "en-US")]
         language: String,
-        /// Let macOS fetch the language's model if it is missing
+        /// Fetch the speech model if it is missing
         #[arg(long)]
         download: bool,
     },

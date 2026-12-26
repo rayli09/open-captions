@@ -19,6 +19,8 @@
 
 You need [Rust](https://rustup.rs), Chrome and `ffmpeg`. On a Mac you also need Xcode 26 or later,
 and `npx playwright install chromium-headless-shell` gets a Chrome that stays out of the Dock.
+On Linux without a graphics card, install Mesa too (`mesa-vulkan-drivers`, or `mesa-vulkan-swrast` on
+Alpine): `oc` finds it, and heavy 3D takes a second a frame instead of minutes.
 
 ```bash
 cargo install --git https://github.com/rayli09/open-captions open-captions-cli
@@ -34,8 +36,9 @@ oc burn in.mp4 out.mp4 words.json --style tiktok_pop
 Want a subtitle file instead? `oc make words.json captions.srt` (or `.vtt`, or `.json` for the
 cards, if another program is to draw them).
 
-`words` listens with the speech recognition in macOS 26. Anywhere else, bring word times
-from a tool such as Whisper:
+`words` listens with the speech recognition in macOS 26. On Linux it uses `whisper-cli` from
+[whisper.cpp](https://github.com/ggml-org/whisper.cpp), and `--download` fetches the model once.
+You can also bring word times from any other tool:
 
 ```json
 [{"text": "Hello", "start": 0.0, "end": 0.4}, {"text": "there.", "start": 0.4, "end": 0.9}]

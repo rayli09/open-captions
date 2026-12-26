@@ -427,6 +427,33 @@ pub(crate) fn join(
     finished(ffmpeg)
 }
 
+/// The VP9 frames of `film.html` as H.264 that stands alone, for `join`.
+pub(crate) fn remade(frames: &[u8], (width, height): (u32, u32), rate: &str) -> Result<Vec<u8>, String> {
+    let (vp9, h264) = (Scratch::new("ivf"), Scratch::new("h264"));
+    let (top, bottom) = rate.split_once('/').unwrap_or((rate, "1"));
+    let [top, bottom] = [top, bottom].map(|n| n.parse::<u32>().unwrap_or(1).to_le_bytes());
+    let [width, height] = [width, height].map(|n| (n as u16).to_le_bytes());
+    let head = [
+        &b"DKIF\0\0\x20\0VP90"[..], &width, &height, &top, &bottom, &[0; 8], frames,
+    ]
+    .concat();
+    std::fs::write(&vp9.0, head).map_err(|e| format!("writing the frames: {e}"))?;
+    let mut ffmpeg = Command::new("ffmpeg");
+    ffmpeg
+        .args(["-y", "-v", "error", "-nostdin", "-f", "ivf", "-i"])
+        .arg(&vp9.0)
+        // Chrome uses the full range of a screen.
+        .args(["-vf", "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p"])
+        .args(Quality::Fast.encoder())
+        // `join` gives the frames their times in the order they are stored.
+        .args(["-bf", "0", "-fps_mode", "passthrough"])
+        .args(["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"])
+        .args(["-f", "h264"])
+        .arg(&h264.0);
+    finished(ffmpeg)?;
+    std::fs::read(&h264.0).map_err(|e| format!("reading the video: {e}"))
+}
+
 fn finished(mut ffmpeg: Command) -> Result<(), String> {
     let done = ffmpeg
         .status()
