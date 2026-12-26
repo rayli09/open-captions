@@ -32,6 +32,8 @@ const STRIDE: u32 = 8;
 /// from the two: the share of the picture that is in one and not in the other. In the middle
 /// they are then about a tenth as far off, seen on people who walk and film themselves.
 const ALIKE: f64 = 0.015;
+/// A place this far off in brightness, 0 to 255, is something that neither side shows.
+const NEW: f32 = 25.0;
 
 pub(crate) struct People {
     session: Session,
@@ -124,7 +126,8 @@ impl Matter for People {
 }
 
 /// Fills in the frames between two: made from the two if one is like the other once it is
-/// moved, or else the middle one is looked at, and so on in both halves.
+/// moved, and nothing shows up between them that is in neither. Or else the middle one is
+/// looked at, and so on in both halves.
 fn between(
     known: &mut BTreeMap<u32, GrayImage>,
     views: &[View],
@@ -137,15 +140,22 @@ fn between(
     }
     let start = known.keys().next().copied().unwrap_or(from);
     let view = |n: u32| &views[(n - start) as usize];
-    let moved = |n: u32, to: u32| {
-        let flow = Flow::between(view(to), view(n));
-        let matte = flow.fetch(&known[&n]);
-        let miss = sized(&flow.miss(view(to), view(n)), matte.width(), matte.height());
-        (matte, miss)
-    };
-    if apart(&moved(from, to).0, &known[&to]) <= ALIKE {
+    let flow = |n: u32, to: u32| Flow::between(view(to), view(n));
+    if apart(&flow(from, to).fetch(&known[&from]), &known[&to]) <= ALIKE {
+        // None if too much of the picture is in neither.
         let make = |n: u32| {
-            let ((mut mixed, miss), (next, next_miss)) = (moved(from, n), moved(to, n));
+            let sides = [from, to].map(|side| {
+                let flow = flow(side, n);
+                let miss = flow.miss(view(n), view(side));
+                (flow.fetch(&known[&side]), miss)
+            });
+            let [(mut mixed, miss), (next, next_miss)] = sides;
+            let new = miss.iter().zip(next_miss.iter()).filter(|(a, b)| a.min(**b) > NEW).count();
+            if new as f64 > ALIKE * miss.len() as f64 {
+                return None;
+            }
+            let (w, h) = mixed.dimensions();
+            let (miss, next_miss) = (sized(&miss, w, h), sized(&next_miss, w, h));
             let (near, next_near) = ((to - n) as f32, (n - from) as f32);
             // What comes into view is in one of the two only: that one follows the picture.
             let trust = |near: f32, miss: f32| near / (1.0 + miss).powi(2);
@@ -154,15 +164,17 @@ fn between(
                 let (one, other) = (trust(near, *miss), trust(next_near, *next_miss));
                 *v = ((f32::from(*v) * one + f32::from(*next) * other) / (one + other)).round() as u8;
             }
-            (n, mixed)
+            Some((n, mixed))
         };
         let make = &make;
-        let made: Vec<(u32, GrayImage)> = std::thread::scope(|s| {
+        let made: Option<Vec<(u32, GrayImage)>> = std::thread::scope(|s| {
             let hands: Vec<_> = (from + 1..to).map(|n| s.spawn(move || make(n))).collect();
-            hands.into_iter().flat_map(|hand| hand.join()).collect()
+            hands.into_iter().map(|hand| hand.join().ok().flatten()).collect()
         });
-        known.extend(made);
-        return Ok(());
+        if let Some(made) = made {
+            known.extend(made);
+            return Ok(());
+        }
     }
     let middle = from.midpoint(to);
     known.insert(middle, look(middle)?);
@@ -211,6 +223,13 @@ mod tests {
         assert_eq!(fill(|_| 200), (0.0, vec![]));
         let (worst, looked) = fill(|n| 200 + 2 * n);
         assert!(looked.is_empty() && worst < 0.01, "{worst} {looked:?}");
+    }
+
+    #[test]
+    fn who_is_there_for_a_moment_only_is_seen() {
+        // Out of the picture at both ends.
+        let (worst, looked) = fill(|n| if (3..6).contains(&n) { 200 } else { 900 });
+        assert!(looked.contains(&4) && worst < 0.01, "{worst} {looked:?}");
     }
 
     #[test]
