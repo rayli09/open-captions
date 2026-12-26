@@ -34,6 +34,8 @@ person or product.
 - One place in several lights or weathers: order one, then each other as an edit of it. They stay close enough to fade
   into each other (`one-word-a-day`). Edits are timid with light and keep old shadows; where a lamp has to be exact,
   order the place in even light and work the lamps out: `lit-by-sound`, `room.py`.
+- A thing before and after (milk at the rim, milk running over): the after as an edit of the before. A front in code
+  then wipes one over the other: `somebody-should`, `boiling`.
 - Things to be cut out: ask for a transparent background, whole, with a wide empty margin.
 - Models ignore exact sizes, angles and even spacing, and fill faces of clocks and pages with nonsense. Order dials
   and paper empty, put type on in code, and fit the rest in preparation.
@@ -62,6 +64,8 @@ Keep originals out of the repository; `assets/` gets only what the page uses, sm
 ## 5. Make them one film
 
 - Bring all to the same black, white and contrast first, each by one number.
+- A picture has been printed once. Under a film look with its own curve, take some of that back first, or it turns to soot:
+  `light` in `somebody-should`.
 - One lens, halo and grain over everything, last: `CAMERA` in `up-again`,
   or `film` in [realistic detail](realistic-detail.md).
 - Things in one shot light each other. Without the glow of the fire on it, the rocket is a sticker.

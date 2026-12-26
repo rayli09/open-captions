@@ -17,15 +17,18 @@
   Time: 30 frames a second, and everything sits on nines, a pulse is two of them. A picture and a word never change on the
   same frame inside a question, so the eye has always one of them to hold on to. All of it is in `plan`, which says for a frame
   which pictures are needed, how they are looked at and which words lie on them; no more than two are ever drawn.
-  Pictures: nothing is filmed and no ray is followed. A picture is one function, `thing`, which says for a point how high
-  it stands, what it is made of (`COL`, `ROUGH`, `COAT`) and how far out of focus it is (`FAR`, negative: before the focus). `picture` then does the same for all:
-  the slope from the heights, one lamp that falls unevenly, a shadow found by walking over the heights, hollows, and a lens (`LAMP`, `LENS`).
-  What makes them look filmed, in this order: something out of focus in front and something behind; the thing larger than the frame; most of the frame in
-  shade; what is polished, wet or glass is not lit at all but shows the room (`env`, `mirrored`), and a drop shows it upside down; dirt and wear on everything.
+  Pictures: forty-four photographs, all generated with the same words for film, lens and light, so they match before any grading
+  (`assets/credits.json`); what moves in them is a few lines of code each (`PICTURES`). Most need one small thing, by bending where the
+  photograph is read: water turns (`drain`), cream and dye go on spreading (`stir`), each flame flickers by itself (`burner`), a sheen crosses a record.
+  Three do more. `boiling` is two photographs, the second an edit of the first: it comes down over the first behind a front, and the word rides on the front
+  (`headAt`). `street` has a second one, a bus on black, laid behind the drops and growing with its distance. `pea` is one floor by night and by day, and a nearer
+  picture takes over inside the dive. The falling drop in `tap` is drawn, and shows the photograph upside down.
+  What makes them one film, in this order: something out of focus in front and something behind; the thing larger than the frame; most of the frame in
+  shade; dirt and wear on everything. A photograph has been printed once already, so `light` takes some of that back before `FILM` prints it again.
+  Pale ones are held down (`by`), or a white word is lost in them.
   Dark and pale take turns: a question that stays in one dark picture drags, so it goes to a second or third one, two of them in daylight and one lit from inside (`stain`, `soil`, `sign`).
-  The run goes nearer still, until the thing is a landscape: a skin of milk is ice, a biscuit is a dry lake, a bus route is a town at night. There it is mostly
-  light from behind, `exp(-soak * thickness)` with another `soak` for each colour, or light alone (`GLOW`), and no lamp. Beware of a whole object on a table: it looks modelled.
-  A still thing is kept, and a live one (`live`) is drawn afresh for its frame. `now` is the time from the middle of a picture's own moment.
+  The run goes nearer still, until the thing is a landscape: a skin of milk is a glacier, a biscuit is a dry lake, a bus route is a town at night.
+  Beware of a whole object on a table: it looks like a catalogue. `now` is the time from the middle of a picture's own moment.
   One film (`FILM`): all pictures, the paper and the words go through one lens and one print: cold lifted blacks, warm lights that stop before white, colour that
   stays deep only in the middle tones, light that spills round bright places, soft dark corners, one grain, a gate that is not quite still.
   There is one white ink; the film holds the picture back round a word as far as it is bright there (`shade`, `held`).
@@ -37,12 +40,14 @@
   Sound: made here out of two things, something rubbed and something struck; one true sound for each question, four seconds of
   a refrigerator, one more voice every few pictures in the run. A second compressor is the lid. It is not measured and nobody has heard it.
 
-  Honest: no film has been made from this page yet, and `oc check` has not seen it; it was looked at in single frames. By the
-  code there are never more than two cuts in a second, and in the run bright and dark change places at most twice in one; the bus ends in one bright frame-filling light, once. The product, its tools and all names are invented.
+  Honest: no film has been made from this page yet; it was looked at in single frames and by `oc check`. It never flashes more than three times in a second, and every word at rest
+  stands clear of its picture (3 to 1 or better). The bus ends in one bright light that fills the frame, once.
+  The product, its tools and all names are invented, and nothing in the pictures exists.
   Needs: no footage, no net; WebGL 2 with float targets. 1920x1080, 62 s, 30 frames a second. Fonts: Optima, Menlo and, for the
   names, faces that come with a Mac.
     oc stage shot --size 1920x1080 --length 62
-  After the short films in which a maker of tools for everybody shows what everybody made: a question a beat, a breath, then a run.
+  After Anthropic's short film in which a question comes a beat at a time and then a run of things people made, studied with the help of
+  github.com/hridaya423/revids, which takes such films apart. No picture, sound or line of code is from either.
 -->
 <style>
   body { margin: 0; overflow: hidden; background: #dcd9c9; }

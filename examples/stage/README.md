@@ -141,7 +141,7 @@ comment alone.
 | [spent-on-the-servers](spent-on-the-servers) | A launch film for cheap cloud storage, as the trailer of an epic: "BOXROOM, CLOUD STORAGE" over mountains at sunrise, "EVERY FILE" over the sea at night, "FOR EVER" over a planet, "FOR TWO EUROS"; then one step back, and the black bars are a card with a slot, the title stands on a sheet of film, and behind it are old invoices, cotton wool, a bin bag, a stapler and a tangerine; the light goes on, "This film cost 58 cents. The rest went on the servers.", the bill adds up, and in the last shot the planet has been lunch; one traced scene and one lamp for all of it; the page makes its own sound; needs no footage and a graphics card |
 | [you-slept-through-it](you-slept-through-it) | A launch film for an on-call agent: a bedside table at night, a phone on its stand, a glass of water, spectacles and the edge of a quilt that breathes; "If the site breaks tonight, Eiderdown gets up. You don't."; from 02:14 to 02:26 the phone says that the checkout is down, why, that it is mended, and that somebody has bought an umbrella, and each message throws a net of light through the water in its own colour; the snoring stops once; then the sun comes through the same glass, and you slept through the alarm too; glass, water and light are traced; needs no footage; the page makes its own sound |
 | [tuned-to-lena](tuned-to-lena) | A launch film for a radio that gets only the family: on the lit glass stand Lena, Tom, the twins, Aunt Bea and the dentist, set out by their kilometres from Grandma's armchair; she turns the knob through hiss and whistles ("I lost the tooth. It's in the soup."), and late in the evening, where no name stands, somebody breathes, and the name comes up: Ida, 3 days; the words are light behind the speaker cloth, smeared and doubled until she is on the station; the page makes its own sound, without a voice; needs no footage; no film made of this version, sound measured only in an older draft |
-| [somebody-should](somebody-should) | A launch film for a thing with which people who cannot program make a small app: the name is written by its own rolling o, one line says what it is, and one goes in through the o; eight questions a word at a time over things from very near, whose last word drips, runs over, hops, ripens or is forgotten; a planet that is a pea on the kitchen floor; two dozen worlds from nearer still (milk as ice, a biscuit as a dry lake, a bus route as a town at night), each with the name of the tool somebody made there; "Somebody should fix that." until somebody did; every picture drawn from heights with one light; the page makes its own sound; needs no footage; no film made yet, sound not measured |
+| [somebody-should](somebody-should) | A launch film for a thing with which people who cannot program make a small app: the name is written by its own rolling o, one line says what it is, and one goes in through the o; eight questions a word at a time over things from very near, whose last word drips, runs over, hops, ripens or is forgotten; a planet that is a pea on the kitchen floor; two dozen worlds from nearer still (milk as a glacier, a biscuit as a dry lake, a bus route as a town at night), each with the name of the tool somebody made there; "Somebody should fix that." until somebody did; forty-four photographs in `assets/`, generated as one film, and what moves in them is code; the page makes its own sound; needs no footage; no film made yet, sound not measured |
 | [say-it-then-turn-it](say-it-then-turn-it) | A launch film for a tool that makes things and then gives you dials for them: one button becomes the box one types in, the paper turns to night at the word "Dark", and a chart of the sky over Whitby on 23 January 1991 puts itself together; the hour, the size of the names and night or paper are turned from very near and the whole picture answers; a tide clock in six paints, a folded sheet with two plates like old lithographs, a slide whose bars fall to beans, a menu of ways out; then thirty-six finished works on one wall, some of them still moving, which stands on a mantelpiece, which is the mark; one camera without a cut that stands still where there is something to see; the page makes its own sound; needs no footage and a graphics card |
 | [up-again](up-again) | An opening of six seconds on old black and white film: a fuse, a rocket out of focus and then found, three looks into the workshop, and the lower edge of the fire becomes the edge of a planet; real photographs and generated pictures under one camera; one word flies past as large as the picture and stops beside the far-off rocket as a label, "again"; the page makes its own sound; needs no footage |
 
@@ -1072,19 +1072,17 @@ Small pieces that work in any design.
 - The lit dial of an old radio: print, pointer and painted board one behind another, met by one straight ray,
   with shadows from the bulbs and a glass that is brighter at its edge: `tuned-to-lena`, `glass`, `dialled` and
   `lamps`.
-- A film look for drawn pictures in one pass, over pictures, paper and words alike: lifted cold blacks, a warm
+- A film look in one pass, over photographs, paper and words alike: lifted cold blacks, a warm
   shoulder, colour deep only in the middle tones, light spilling round bright places, soft corners, grain of
   three sizes, a gate that is not quite still: `somebody-should`, `FILM`.
-- Chrome, pearl, varnish and drops: not lit, but showing a room with a window that is one small function; in a
-  drop it stands upside down: `somebody-should`, `env`, `mirrored`, `beads` (rain with the whole street in each
-  drop: `street`).
-- Worlds from very near without following a ray: a function says how high a point stands, what it is made of and
-  how far out of focus it is; slope, shadow, hollows and lens come from that. Light from behind is `exp(-soak *
-  thickness)` with another `soak` for each colour, so thin goes orange and thick goes red by itself:
-  `somebody-should`, `picture`, `LAMP`, `LENS`; to copy: `orange`, `jam`, `milk`, `onion`.
-- Dry earth, rust on enamel, a lit timetable behind rain, all pale: `somebody-should`, `soil`, `stain`, `sign`.
-- Old things that look photographed: worn on every edge, dirt in the grooves, crazed varnish, a narrow black
-  shade where wood meets wood, and the nearest one out of focus and cut by the frame: `somebody-should`, `four`.
+- Life in a photograph by bending where it is read: water turns, cream and dye spread, every flame flickers by
+  itself and the iron does not: `somebody-should`, `drain`, `coffee`, `drum`, `burner` and `stir`.
+- Something that happens to a photograph: a second one, ordered as an edit of the first, comes down over it behind
+  a front, and a word rides on the front: `somebody-should`, `boiling` and `headAt`.
+- A thing on black laid into another photograph, behind the drops on its window and nearer all the time, with its
+  lamps on the wet road: `somebody-should`, `street`.
+- One photograph by night and by day, and a dive in which a nearer one takes over: `somebody-should`, `pea`.
+- A drawn drop that swells, lets go and shows the photograph behind it upside down: `somebody-should`, `tap`.
 - Colour lithographs without a scan: reliefs under one lamp, parted into four inks a little out of register, the
   three colours almost flat and only the black with the grain of the stone (grain in all four looks like noise
   from near): `say-it-then-turn-it`, `RELIEF`, `LAMP` and `PRINT`.
