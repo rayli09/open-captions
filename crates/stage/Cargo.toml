@@ -16,3 +16,7 @@ open-captions-core = { path = "../core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ttf-parser = "0.25"
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+# Cuts people out. The library itself is found when it is needed, not built in.
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["api-17", "load-dynamic", "std"] }

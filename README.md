@@ -103,7 +103,9 @@ Have a second Mac? Set `OPEN_CAPTIONS_ON=HOST`, and `render`, `burn` and `check`
 the two has room first. It needs `ffmpeg` and an ssh login without a password; `oc` sends the rest,
 your fonts included. `--on HOST` uses that Mac alone, `--on ''` only this one.
 
-`matte` needs a Mac. There are more tools for finding faces and free space,
+`look` needs a Mac. On Linux, `matte` needs [ONNX Runtime](https://github.com/microsoft/onnxruntime/releases)
+(the package `onnxruntime`, or its path in `ORT_DYLIB_PATH`), a model that `--download` fetches, and about
+7 GB of memory. There are more tools for finding faces and free space,
 following the camera and matching a reference: see `oc --help`.
 
 [Over 130 finished pages](examples/stage) show what is possible. Each is a folder: the page, its code

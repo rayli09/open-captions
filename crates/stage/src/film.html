@@ -88,12 +88,14 @@
   const points = async () => {
     const frame = new VideoFrame(film, { timestamp: 0 });
     // As it is, if that is in red, green and blue: a change of format takes longer.
-    const as = /^(RGB|BGR)/.test(frame.format) ? {} : { format: "RGBX", colorSpace: "srgb" };
-    const { codedWidth, codedHeight } = frame, all = new Uint8Array(frame.allocationSize(as));
+    const as = /^(RGB|BGR)[AX]$/.test(frame.format) ? {} : { format: "RGBX", colorSpace: "srgb" };
+    // Only the part in view is copied: a graphics card may keep more around it.
+    const { width: codedWidth, height: codedHeight } = frame.visibleRect;
+    const colorSpace = as.format ? undefined : frame.colorSpace, all = new Uint8Array(frame.allocationSize(as));
     const layout = await frame.copyTo(all, as);
     const { format = frame.format } = as;
     frame.close();
-    return { all, how: { format, codedWidth, codedHeight, layout, timestamp: 0 } };
+    return { all, how: { format, codedWidth, codedHeight, layout, colorSpace, timestamp: 0 } };
   };
   const same = (a, b) => {
     for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;

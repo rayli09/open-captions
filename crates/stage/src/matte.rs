@@ -12,42 +12,86 @@ use crate::footage::Footage;
 /// The matte may be any size; 255 is subject.
 pub trait Matter {
     fn matte(&mut self, frame: &RgbImage) -> Result<GrayImage, String>;
+
+    /// Before a frame of a stage is asked for: a chance to look at later ones too.
+    fn ahead(
+        &mut self,
+        _frame: u32,
+        _frames: u32,
+        _read: &dyn Fn(u32) -> Result<RgbImage, String>,
+    ) -> Result<(), String> {
+        Ok(())
+    }
 }
 
-/// The people in the picture, found on this Mac by Apple Vision. With `pick`,
-/// only the one at that point of the first frame, followed from there.
-#[cfg(target_os = "macos")]
-pub fn people(pick: Option<[u32; 2]>) -> Result<Box<dyn Matter>, String> {
-    let people = crate::vision::People::new();
+/// The people in the picture: found by Apple Vision on a Mac, and elsewhere by a model
+/// that `download` lets it fetch. With `pick`, only the one at that point of the first
+/// frame, followed from there.
+pub fn people(pick: Option<[u32; 2]>, download: bool) -> Result<Box<dyn Matter>, String> {
+    #[cfg(target_os = "macos")]
+    let people = {
+        let _ = download;
+        crate::vision::People::new()
+    };
+    #[cfg(not(target_os = "macos"))]
+    let people = crate::cutout::People::new(download)?;
     Ok(match pick {
         None => Box::new(people),
         Some(point) => Box::new(One {
-            people,
+            people: Box::new(people),
             point,
             last: None,
         }),
     })
 }
 
+/// Each person in a picture, or each separate part of its matte, with a number of its own.
+#[cfg(target_os = "macos")]
+fn who(frame: &RgbImage, _: &GrayImage) -> Result<GrayImage, String> {
+    crate::vision::who(frame)
+}
+
 #[cfg(not(target_os = "macos"))]
-pub fn people(_: Option<[u32; 2]>) -> Result<Box<dyn Matter>, String> {
-    Err("finding people needs a Mac for now".to_string())
+fn who(_: &RgbImage, matte: &GrayImage) -> Result<GrayImage, String> {
+    Ok(parts(matte))
+}
+
+/// The separate parts of a matte, numbered on a small grid. People who touch are one.
+#[cfg(any(test, not(target_os = "macos")))]
+fn parts(matte: &GrayImage) -> GrayImage {
+    let w = 192;
+    let h = (w * matte.height() / matte.width()).max(1);
+    let small = image::imageops::resize(matte, w, h, FilterType::Triangle);
+    let mut seen = vec![false; small.len()];
+    let mut found = Vec::new();
+    for start in 0..small.len() {
+        if small.as_raw()[start] > 127 && !seen[start] {
+            let solid = |at: usize| small.as_raw()[at] > 127;
+            found.push(spread(start, w as usize, h as usize, &mut seen, solid));
+        }
+    }
+    found.sort_by_key(|part| std::cmp::Reverse(part.len()));
+    let mut out = GrayImage::new(w, h);
+    for (n, part) in (1..=255u8).zip(found) {
+        for at in part {
+            out.as_mut()[at] = n;
+        }
+    }
+    out
 }
 
 /// One person among several.
-#[cfg(target_os = "macos")]
 struct One {
-    people: crate::vision::People,
+    people: Box<dyn Matter>,
     point: [u32; 2],
     /// Where they were in the frame before, on the grid of `who`.
     last: Option<Vec<bool>>,
 }
 
-#[cfg(target_os = "macos")]
 impl Matter for One {
     fn matte(&mut self, frame: &RgbImage) -> Result<GrayImage, String> {
         let mut matte = self.people.matte(frame)?;
-        let who = crate::vision::who(frame)?;
+        let who = who(frame, &matte)?;
         let [x, y] = self.point;
         let label = match &self.last {
             None => {
@@ -75,6 +119,15 @@ impl Matter for One {
             *v = (u16::from(*v) * u16::from(*part) / 255) as u8;
         }
         Ok(matte)
+    }
+
+    fn ahead(
+        &mut self,
+        frame: u32,
+        frames: u32,
+        read: &dyn Fn(u32) -> Result<RgbImage, String>,
+    ) -> Result<(), String> {
+        self.people.ahead(frame, frames, read)
     }
 }
 
@@ -138,6 +191,7 @@ pub fn cut(
     let mut read = 0;
     for frame in 0..stage.frames {
         while read < stage.frames.min(frame + NEAR as u32 + 1) {
+            matter.ahead(read, stage.frames, &|n| footage.picture(n))?;
             let picture = footage.picture(read)?;
             let matte = full(&matter.matte(&picture)?, picture.dimensions());
             seen.push_back(Seen::new(picture, matte));

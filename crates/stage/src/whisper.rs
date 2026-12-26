@@ -1,27 +1,31 @@
 //! Words heard by whisper.cpp, where the system has no speech recognition of its own.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 use open_captions::words::Word;
 use serde_json::Value;
 
+use crate::models::Model;
 use crate::speech::Heard;
 use crate::video::Scratch;
 
-/// Which model file to use instead of our own.
-const MODEL: &str = "OPEN_CAPTIONS_WHISPER_MODEL";
-/// Knows a hundred languages, and is quick without a graphics card.
-const OURS: &str = "ggml-small-q5_1.bin";
-const FROM: &str = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main";
-const SUM: &str = "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb";
+const MODEL: Model = Model {
+    what: "speech model",
+    chosen: "OPEN_CAPTIONS_WHISPER_MODEL",
+    // Knows a hundred languages, and is quick without a graphics card.
+    name: "ggml-small-q5_1.bin",
+    from: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin",
+    sum: "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
+    size: "190 MB",
+};
 /// Samples a second in what Whisper hears.
 const RATE: usize = 16_000;
 /// The model looks at the end of a word this many seconds before it, measured on words whose times are known.
 const EARLY: f64 = 0.06;
 
 pub(crate) fn hear(sound: &Path, language: &str, download: bool) -> Result<Vec<Heard>, String> {
-    let model = model(download)?;
+    let model = MODEL.file(download)?;
     let out = Scratch::new("json");
     let cores = std::thread::available_parallelism().map_or(4, |n| n.get());
     let done = Command::new("whisper-cli")
@@ -51,40 +55,6 @@ pub(crate) fn hear(sound: &Path, language: &str, download: bool) -> Result<Vec<H
     let samples = wav.get(44..).unwrap_or(&[]).as_chunks::<2>().0;
     let samples: Vec<f32> = samples.iter().map(|b| f32::from(i16::from_le_bytes(*b))).collect();
     Ok(timed(words(&json)?, &quiet(&samples)))
-}
-
-/// The model's file, fetched if it is ours, missing, and `download` allows it.
-fn model(download: bool) -> Result<PathBuf, String> {
-    if let Some(path) = std::env::var_os(MODEL) {
-        return Ok(PathBuf::from(path));
-    }
-    let home = std::env::var_os("HOME").ok_or("no HOME to keep the speech model in")?;
-    let dir = Path::new(&home).join(".cache/open-captions");
-    let file = dir.join(OURS);
-    if file.is_file() {
-        return Ok(file);
-    }
-    if !download {
-        return Err(format!(
-            "the speech model is missing: --download fetches it (190 MB), or set {MODEL} to a Whisper model's file"
-        ));
-    }
-    std::fs::create_dir_all(&dir).map_err(|e| format!("creating {}: {e}", dir.display()))?;
-    let part = dir.join(format!("{OURS}.{}", std::process::id()));
-    let fetched = Command::new("curl")
-        .args(["-fsSL", "-o"])
-        .arg(&part)
-        .arg(format!("{FROM}/{OURS}"))
-        .status()
-        .map_err(|e| format!("running curl: {e}"));
-    let sum = Command::new("sha256sum").arg(&part).output();
-    let whole = sum.is_ok_and(|sum| sum.stdout.starts_with(SUM.as_bytes()));
-    if fetched?.success() && whole {
-        std::fs::rename(&part, &file).map_err(|e| format!("keeping the speech model: {e}"))?;
-        return Ok(file);
-    }
-    let _ = std::fs::remove_file(&part);
-    Err(format!("could not fetch the speech model from {FROM}/{OURS}"))
 }
 
 /// What whisper.cpp calls the model in a file such as `ggml-large-v3-turbo-q5_0.bin`.

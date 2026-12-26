@@ -214,14 +214,19 @@ struct Open {
 }
 
 const CELLS: u32 = 48;
+const NEEDS_A_MAC: &str = "finding faces and writing needs a Mac for now";
 
 impl Open {
     fn new(first: u32, end: u32, step: u32, times: (f64, f64)) -> Result<Self, String> {
+        // Before the model that cuts people out is asked for, which would not be enough.
+        if cfg!(not(target_os = "macos")) {
+            return Err(NEEDS_A_MAC.to_string());
+        }
         Ok(Self {
             first,
             middle: first + (end - 1 - first) / 2 / step * step,
             times,
-            matter: matte::people(None)?,
+            matter: matte::people(None, false)?,
             grid: (0, 0),
             taken: Vec::new(),
             cells: Vec::new(),
@@ -415,7 +420,7 @@ fn find(picture: &RgbImage, reading: bool) -> Result<String, String> {
 
 #[cfg(not(target_os = "macos"))]
 fn find(_: &RgbImage, _: bool) -> Result<String, String> {
-    Err("finding faces and writing needs a Mac for now".to_string())
+    Err(NEEDS_A_MAC.to_string())
 }
 
 /// The box around everything solid in a matte.

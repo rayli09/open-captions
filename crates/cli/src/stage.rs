@@ -189,6 +189,11 @@ pub enum Tools {
         /// Without it, everyone
         #[arg(long, value_parser = numbers::<u32, 2>)]
         pick: Option<[u32; 2]>,
+        /// Fetch the model that finds people if it is missing (224 MB). A Mac needs none.
+        /// Elsewhere it takes ONNX Runtime, about 7 GB of memory and, on four cores, one
+        /// to four seconds a frame
+        #[arg(long)]
+        download: bool,
     },
     /// The footage without its people, as the layer `room`
     ///
@@ -674,11 +679,11 @@ pub fn run(tool: Tools) -> Result<(), String> {
             from,
             to,
         } => hear(&source, &page, from, to),
-        Tools::Matte { dir, name, pick } => {
+        Tools::Matte { dir, name, pick, download } => {
             let stage = Stage::open(&dir)?;
             let pieces = matte::cut(
                 &stage,
-                matte::people(pick)?.as_mut(),
+                matte::people(pick, download)?.as_mut(),
                 &name,
                 progress(stage.frames),
             )?;
