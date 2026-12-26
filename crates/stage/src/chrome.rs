@@ -202,11 +202,14 @@ impl Chrome {
                 "--enable-blink-features=CanvasDrawElement",
                 // The build without windows leaves the graphics card alone unless told.
                 "--enable-gpu",
-                // Pictures are asked for, not timed: no waiting for a screen.
-                "--disable-gpu-vsync",
-                "--disable-frame-rate-limit",
                 "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
             ])
+            // Pictures are asked for, not timed: no waiting for a screen. A page from the web
+            // would only draw itself over and over.
+            .args(match server {
+                Some(_) => &["--disable-gpu-vsync", "--disable-frame-rate-limit"][..],
+                None => &[],
+            })
             .args(flags)
             .arg("about:blank")
             .stdin(Stdio::piped())
