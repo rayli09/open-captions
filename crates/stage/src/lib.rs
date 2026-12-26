@@ -4,6 +4,7 @@
 //! ordinary web page. The page may draw anything; this crate gives it exact
 //! time, shows its frames and renders them to video.
 
+pub mod blind;
 pub mod captions;
 pub mod check;
 pub mod chrome;

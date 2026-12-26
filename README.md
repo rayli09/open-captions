@@ -92,6 +92,10 @@ Cutting comes first: `oc cut cut.json clip.mp4` trims, reorders and joins clips 
 short list, slower or faster and with dissolves where you want them, and moves the word times
 along. Music and sound effects go in the page, timed like everything else.
 
+Two versions, and no idea which is better? `oc blind` deals videos to judges, as sheets of frames and words under
+names that tell nothing, and `oc tally` counts their answers. The [improve-videos skill](skills/improve-videos/SKILL.md)
+turns that into rounds that make your agent's video skills better, and says what such judges can't tell.
+
 Have a second Mac? Set `OPEN_CAPTIONS_ON=HOST`, and `render`, `burn` and `check` go to whichever of
 the two has room first. It needs `ffmpeg` and an ssh login without a password; `oc` sends the rest,
 your fonts included. `--on HOST` uses that Mac alone, `--on ''` only this one.
@@ -114,6 +118,7 @@ oc stage shot --size 1920x1080 --length 26 --example monday-by-itself
 [Documentation](https://open-captions-docs.rdotli.workers.dev) ·
 [Example pages](examples/stage) ·
 [Agent skill](skills/editorial-captions/SKILL.md) ·
+[Improving skills](skills/improve-videos/SKILL.md) ·
 [Working on the code](AGENTS.md)
 
 MIT license. Photo in the pictures: [Picsum 1019](https://picsum.photos/id/1019/info).
