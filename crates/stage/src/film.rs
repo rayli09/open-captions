@@ -73,51 +73,53 @@ fn shoot(
     let next = &AtomicU32::new(0);
     let all = looks(count);
     let open = &|| {
-        let mut page = Page::on(stage, name, footage)?;
+        let mut page = Page::before(stage, name, footage)?;
         page.enter(name, true)?;
         Ok(page)
     };
     std::thread::scope(|s| {
-        let (ready, all_ready) = channel();
+        let (tell, verdict) = channel();
         let (sender, parts) = channel();
-        let mut starts = Vec::new();
-        let mut workers = Vec::new();
-        for hand in 0..hands {
-            let (start, started) = channel::<()>();
-            starts.push(start);
-            let (ready, sender) = (ready.clone(), sender.clone());
-            workers.push(s.spawn(move || {
-                let looks = (hand..all).step_by(hands as usize);
-                let looks = looks.map(|n| part.start + count * (2 * n + 1) / (2 * all));
-                let open_bare = || Page::on(stage, name, footage);
-                let opened = begin(open_bare, |page| page.fits(name, looks.clone()));
-                let mut page = match opened {
-                    Ok((page, ())) => page,
-                    Err(e) => {
-                        let _ = ready.send(Err(e));
-                        return Default::default();
-                    }
-                };
-                let _ = ready.send(Ok(()));
-                // Nobody starts before all have looked: a run may take long, for nothing.
-                if started.recv().is_ok() {
-                    work(&mut page, open, part, shutter, next, &sender);
+        // One holds the film against the screen. The others film meanwhile, for nothing if it
+        // turns out that the two differ.
+        let checks = |tell: Sender<Result<(), String>>, sender: Sender<Part>| {
+            let looks = (0..all).map(|n| part.start + count * (2 * n + 1) / (2 * all));
+            let opened = begin(|| Page::on(stage, name, footage), |page| page.fits(name, looks.clone()));
+            let mut page = match opened {
+                Ok((page, ())) => page,
+                Err(e) => {
+                    next.store(runs, Ordering::Relaxed);
+                    let _ = sender.send(Err(e.clone()));
+                    let _ = tell.send(Err(e));
+                    return Default::default();
                 }
+            };
+            let _ = tell.send(Ok(()));
+            work(&mut page, open, part, shutter, next, &sender);
+            (page.faults(), page.console())
+        };
+        let films = |sender: Sender<Part>| match begin(open, |_| Ok(())) {
+            Ok((mut page, ())) => {
+                work(&mut page, open, part, shutter, next, &sender);
                 (page.faults(), page.console())
-            }));
+            }
+            Err(e) => {
+                let _ = sender.send(Err(e));
+                Default::default()
+            }
+        };
+        let mut workers = Vec::new();
+        for _ in 1..hands {
+            let sender = sender.clone();
+            workers.push(s.spawn(move || films(sender)));
         }
-        drop((ready, sender));
-        all_ready
-            .iter()
-            .take(starts.len())
-            .collect::<Result<(), String>>()?;
-        for start in starts {
-            let _ = start.send(());
-        }
+        workers.push(s.spawn(move || checks(tell, sender)));
         let done = gather(count, &parts, &mut file, progress);
         if done.is_err() {
             next.store(runs, Ordering::Relaxed);
         }
+        // It says best what is wrong with a page.
+        verdict.recv().unwrap_or_else(|_| Err("a page stopped early".to_string()))?;
         done?;
         Ok((video, told(workers).0))
     })

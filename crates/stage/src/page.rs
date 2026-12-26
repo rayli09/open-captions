@@ -85,6 +85,13 @@ impl Page {
 
     /// Opens a page on footage that other pages read too.
     pub(crate) fn on(stage: &Stage, name: &str, footage: &Arc<Footage>) -> Result<Self, String> {
+        let mut page = Self::before(stage, name, footage)?;
+        page.chrome.goto(&format!("/{name}"))?;
+        Ok(page)
+    }
+
+    /// A Chrome that is ready for the page and has not opened it yet.
+    pub(crate) fn before(stage: &Stage, name: &str, footage: &Arc<Footage>) -> Result<Self, String> {
         if !stage.dir.join(name).is_file() {
             return Err(format!("no {name} in {}", stage.dir.display()));
         }
@@ -97,7 +104,6 @@ impl Page {
             "Page.addScriptToEvaluateOnNewDocument",
             json!({"source": script}),
         )?;
-        chrome.goto(&format!("/{name}"))?;
         Ok(Self {
             chrome,
             stage: stage.clone(),
@@ -309,10 +315,12 @@ pub(crate) fn begin<T>(
     Ok((page, done))
 }
 
-/// How many Chromes work side by side when there is this much to share.
+/// How many Chromes work side by side when there is this much to share. A computer with many
+/// cores and a large card may do better with more than ours: OPEN_CAPTIONS_CHROMES says so.
 pub(crate) fn hands(pieces: usize) -> usize {
-    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
-    cores.div_ceil(2).min(6).min(pieces)
+    let asked = std::env::var("OPEN_CAPTIONS_CHROMES").ok().and_then(|n| n.parse().ok());
+    let ours = || std::thread::available_parallelism().map_or(1, |n| n.get()).div_ceil(2).min(6);
+    asked.filter(|n| *n > 0).unwrap_or_else(ours).min(pieces)
 }
 
 /// What the pages of these Chromes had to say.
