@@ -70,6 +70,8 @@ table, about to say something interesting, is not an opening yet.
 - Look in your own script for the picture you'd describe to a friend. It is usually sitting in the middle. Start there and go on from
   there. Stopping to explain how we got here spends what it earned.
 - Let words and picture say different things. If both say it, one is wasted.
+- **Let the viewer know more than the person does.** A man complains that strangers keep bringing him cats, and the white one he lost is asleep on the fridge behind him. Whoever sees it has to stay
+  until he does, and whoever doesn't gets a surprise. One caution: it has to be in the picture from the first second, and nobody may point at it.
 - Finish "I need to see what happens with ...". If you can't, you have introduced a topic, not a situation. Then keep the answer back until
   late, or trade it for a better question.
 

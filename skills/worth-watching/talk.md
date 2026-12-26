@@ -30,6 +30,8 @@ Short lines with weight on each are how a stage play sounds. People run on, and 
 
 - **One person telling us what happened to them** was the shape that worked when we filmed three. It beat the careful script on "would be watched to the end" and on
   talk; an office argument and a dare at the kitchen table, just as quick, lost to it on the first. That is one ad each, so a hint and not a rule.
+- **Better still, let it be going wrong now.** The next one we made in that shape kept the plain talk and added a problem that grows while the person speaks: a wrong cat, a cat that came by train, the doorbell, a
+  rabbit. Four of four judges preferred it to the chair story. A sketch for three people with a song, chosen by strangers on paper, won 8 of 18 choices against the chair story over six cuts.
 - **Each sentence changes the situation:** she's selling a chair, she wants it on LinkedIn, it took a minute, I said it took all day, somebody bought it, it's my uncle. Put "and then"
   or "but" between them. Where neither fits, the story is standing still.
 - **Start with the odd fact,** not with how it came about: "This chair is on LinkedIn." The version that began "So my mom found out what I do for work" lost to it.
