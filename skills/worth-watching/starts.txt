@@ -68,7 +68,7 @@ a rule: nobody speaks
 a rule: one take, no cuts
 a rule: only one side of a phone call
 a rule: we never see the person's face
-a rule: it all happens in a parked car
+a rule: it all happens in a queue
 a rule: the camera belongs to someone in the scene
 a rule: only two pictures, back and forth
 a rule: the product arrives before anyone wants it

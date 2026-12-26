@@ -3,7 +3,7 @@
 You have notes about a product and one odd starting point. Don't look at other videos, examples or the rest of this folder: what you see first is what you'd make.
 
 1. Write down the three ideas anybody would have for this product, and throw them away with everything like them. Also gone: somebody caught out by a
-   screen, two people in a parked car, a sceptic won over, a founder at a messy desk. We keep coming back to those.
+   screen, two people in a parked car, a sceptic won over, a founder at a messy desk, a death to make it matter. We keep coming back to those.
 2. Use the starting point to find a situation far from the product's own world. It needn't show in the end. It's a way out of the first thought.
 3. Go on until you have five that share no situation, people or reason to keep watching. One of them should make you slightly nervous to show.
 
