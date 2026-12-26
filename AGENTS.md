@@ -22,6 +22,8 @@ type that lives in the shot. All Rust; Chrome draws, ffmpeg reads and writes.
   pictures first, animate after
 - `docs/realistic-detail.md` — read before rebuilding a filmed or photographed
   reference, or when a drawn page needs real texture, light or film grain
+- `skills/worth-watching/` — finding an idea, writing it and planning the cut, in passes by fresh agents;
+  `docs/why-people-watch.md` has the study of real videos behind it
 - `skills/improve-videos/` — how the skills that make videos get better: rounds, blind judges (`oc blind`, `oc tally`,
   `crates/stage/src/blind.rs`), and what the judges can't tell
 - `site/` — the documentation site (Astro)

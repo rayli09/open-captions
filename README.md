@@ -121,6 +121,7 @@ oc stage shot --size 1920x1080 --length 26 --example monday-by-itself
 [Documentation](https://open-captions-docs.rdotli.workers.dev) ·
 [Example pages](examples/stage) ·
 [Agent skill](skills/editorial-captions/SKILL.md) ·
+[Ideas and scripts](skills/worth-watching/SKILL.md) ·
 [Improving skills](skills/improve-videos/SKILL.md) ·
 [Working on the code](AGENTS.md)
 
