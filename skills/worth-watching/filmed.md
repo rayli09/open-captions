@@ -42,7 +42,7 @@ Checked in December 2026, a few takes each. Try again when models change.
   Film a longer story in parts that start from the same picture. The jumps look like a creator's own cuts.
 - Then tighten: cut nearly every silence to 0.15 seconds, come a little closer on every other piece, and bring the parts to one loudness. They came back up to 8 dB apart.
 - With two people it sometimes gives a line to the wrong one. Check who is on screen for each line, and film two takes.
-- **Film the first ten seconds of several ideas** before the whole of any. It costs a few cents each, and paper can't tell you how somebody will say it.
+- **Film the first ten seconds of several ideas** before the whole of any. It costs about 20 cents each, and paper can't tell you how somebody will say it.
 - A small part of the product's screen, above or beside a person who goes on acting, holds better than a screen that takes over half the picture.
 - **Measure what you can't hear.** `oc words` gives every word its time: add up the gaps over 0.3 seconds, and count the words between them. Compare with the table in [talk.md](talk.md).
 - Order the pictures first, in one light, from one place. A plain description of an ordinary room beats a list of realistic details.

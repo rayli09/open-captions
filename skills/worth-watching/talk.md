@@ -29,7 +29,7 @@ was for said "it feels like a script". So we measured the sound of 15 videos peo
 Short lines with weight on each are how a stage play sounds. People run on, and stop only where it means something: before the bad news, or when they are caught.
 
 - **One person telling us what happened to them** was the shape that worked when we filmed three. It beat the careful script on "would be watched to the end" and on
-  talk; an office argument and a dare at the kitchen table, just as quick, did not. That is one ad each, so a hint and not a rule.
+  talk; an office argument and a dare at the kitchen table, just as quick, lost to it on the first. That is one ad each, so a hint and not a rule.
 - **Each sentence changes the situation:** she's selling a chair, she wants it on LinkedIn, it took a minute, I said it took all day, somebody bought it, it's my uncle. Put "and then"
   or "but" between them. Where neither fits, the story is standing still.
 - **Start with the odd fact,** not with how it came about: "This chair is on LinkedIn." The version that began "So my mom found out what I do for work" lost to it.
