@@ -180,15 +180,19 @@ pub enum Tools {
     /// Cut the people out of a stage's footage, as a layer the page can use
     ///
     /// Look at the result over a plain colour: hands that move fast can be lost.
+    /// With `--from` and `--for`, only the moments that need it: run it once for each. What was
+    /// cut out before stays, and elsewhere the layer is clear.
     Matte {
         dir: PathBuf,
         /// The new layer's name
         #[arg(long, default_value = "subject")]
         name: String,
-        /// Only the person at this point of the first frame: x,y in pixels.
+        /// Only the person at this point of the first frame, or of the part: x,y in pixels.
         /// Without it, everyone
         #[arg(long, value_parser = numbers::<u32, 2>)]
         pick: Option<[u32; 2]>,
+        #[command(flatten)]
+        part: Part,
         /// Fetch the model that finds people if it is missing (224 MB). A Mac needs none.
         /// Elsewhere it takes ONNX Runtime, about 7 GB of memory and, on four cores, one
         /// to four seconds a frame
@@ -456,7 +460,7 @@ pub enum Tools {
     },
 }
 
-/// The part of a film to render.
+/// The part of a film to work on.
 #[derive(Args, Default)]
 pub struct Part {
     /// Start here, in seconds
@@ -679,13 +683,16 @@ pub fn run(tool: Tools) -> Result<(), String> {
             from,
             to,
         } => hear(&source, &page, from, to),
-        Tools::Matte { dir, name, pick, download } => {
+        Tools::Matte { dir, name, pick, part, download } => {
             let stage = Stage::open(&dir)?;
+            let part = part.frames(&stage)?;
+            let frames = part.len() as u32;
             let pieces = matte::cut(
                 &stage,
                 matte::people(pick, download)?.as_mut(),
                 &name,
-                progress(stage.frames),
+                part,
+                progress(frames),
             )?;
             for piece in pieces {
                 println!(

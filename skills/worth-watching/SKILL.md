@@ -50,7 +50,7 @@ wrote a line can't hear it. It is all text, so it costs next to nothing next to 
    somebody act on it? Change as little of the rest as you can.
 6. **Listen to the lines,** with [lines.md](lines.md), and touch nothing else. Written speech only, never what a real person said on a recording. In our test this pass made
    talk more natural in seven of eight scripts, where adding the same advice to the writer's guide changed nothing.
-7. **Read it cold,** below. When video models will make it, read [filmed.md](filmed.md) before ordering anything, film the openings of two or three scripts first, and only finish the one that
+7. **Read it cold,** below. When a founder tells it to the camera, read [founder.md](founder.md) before writing. When video models will make it, read [filmed.md](filmed.md) before ordering anything, film the openings of two or three scripts first, and only finish the one that
    holds.
 
 Working alone, do the passes one after another, and at pass 3 be strict about "seen before".

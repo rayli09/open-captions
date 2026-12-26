@@ -1,6 +1,7 @@
 //! Cut-outs: a soft matte per frame, turned into a layer with clean edges.
 
 use std::collections::VecDeque;
+use std::ops::Range;
 
 use image::imageops::FilterType;
 use image::{GrayImage, RgbImage, RgbaImage};
@@ -166,11 +167,13 @@ fn territory(who: &GrayImage, label: Option<u8>) -> GrayImage {
     })
 }
 
-/// Cuts the subject out of every frame into a new layer.
+/// Cuts the subject out of these frames into a layer. Others that were cut out before stay,
+/// and the rest are clear.
 pub fn cut(
     stage: &Stage,
     matter: &mut dyn Matter,
     name: &str,
+    part: Range<u32>,
     mut progress: impl FnMut(u32),
 ) -> Result<Vec<Piece>, String> {
     if ["plate", crate::room::NAME].contains(&name)
@@ -188,19 +191,20 @@ pub fn cut(
     std::fs::create_dir_all(&layer).map_err(|e| format!("creating {}: {e}", layer.display()))?;
     let mut pieces = Vec::new();
     let mut seen: VecDeque<Seen> = VecDeque::new();
-    let mut read = 0;
-    for frame in 0..stage.frames {
-        while read < stage.frames.min(frame + NEAR as u32 + 1) {
-            matter.ahead(read, stage.frames, &|n| footage.picture(n))?;
+    let mut read = part.start;
+    for frame in part.clone() {
+        while read < part.end.min(frame + NEAR as u32 + 1) {
+            matter.ahead(read, part.end, &|n| footage.picture(n))?;
             let picture = footage.picture(read)?;
             let matte = full(&matter.matte(&picture)?, picture.dimensions());
             seen.push_back(Seen::new(picture, matte));
             read += 1;
         }
-        if frame > NEAR as u32 {
+        let done = frame - part.start;
+        if done > NEAR as u32 {
             seen.pop_front();
         }
-        let now = NEAR.min(frame as usize);
+        let now = NEAR.min(done as usize);
         let matte = steady(seen.make_contiguous(), now);
         let picture = &seen[now].picture;
         track(&mut pieces, islands(&matte), frame, picture.dimensions());
@@ -208,8 +212,9 @@ pub fn cut(
         lift(picture, &matte)
             .save(&path)
             .map_err(|e| format!("writing {}: {e}", path.display()))?;
-        progress(frame + 1);
+        progress(done + 1);
     }
+    crate::layer::clear_rest(stage, &layer)?;
     pieces.sort_by(|a, b| b.share.total_cmp(&a.share));
     Ok(pieces)
 }

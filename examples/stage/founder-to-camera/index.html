@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: voice | Look: type, real | Needs: cutout
+  A launch film in which the founder tells you, straight into the lens, what is wrong and what they made. "Your company
+  wiki is lying to you": the words stand behind her head, and then a wood chipper really eats the binders and the
+  sentence with them. Two facts, close up why it matters now, a story from the side, the product beside her while she
+  explains it with her hands, one full page, what to do, and a joke after the machine has stopped.
+  Suits software with somebody behind it who has an opinion: a new company, a big release, a price or a promise.
+  Why it works: the claim is over in two seconds and is done to real things, so nobody has to be told it matters.
+  Then every sentence is the reason for the next one, and one face carries it.
+  Change first: `SUB` (what is said, when), the claim in `one` and `line`, `HER` (where words stand behind her), the
+  panels from "the polite agent" on, `logo`, and `O`, the one colour, which belongs to the machine and to every
+  correction. The pen stroke is this product's own habit, putting right what is out of date. Find your product's.
+  Who speaks: the customer's own clip, or a person made by a model. How to film either one, and get talk instead of
+  reading, is in `skills/worth-watching/founder.md`. If the person is made, `note` says so all the way through.
+  Craft: large words only when she says something worth a poster, small captions the rest of the time, never both. Words
+  and panels go where the picture leaves room, so shoot her small and central for words behind, on the left third
+  for panels beside. `her` lays her cut-out over them in the plate's own colours. On the white page the text turns dark.
+  The voice is one track laid under the cuts; music drops where consonants are and stops for the joke.
+  Fonts: Schibsted Grotesk, in `assets`. 1920x1080, 24 fps, 58 s, no motion blur. Four cores render six frames a second
+  or so. The footage, with her voice in it, and `sounds/music.mp3` aren't here: without them it is quiet.
+    oc stage DIR cut.mp4 --example founder-to-camera
+    oc matte DIR --download --from 0 --for 1.2       (again for 6.4 to 11.1, 18.2 to 19.5 and 32.9 to 36.9)
+  After the launch films of 2026 in which a founder talks to the camera (Rox, Parallax, Bunkerhill Health): only the
+  way of telling is theirs.
+-->
+<style>
+  @font-face { font-family: Schib; src: url(assets/fonts/schibsted-grotesk-latin-wght-normal.woff2); font-weight: 400 900; }
+  * { box-sizing: border-box; }
+  body { margin: 0; overflow: hidden; background: #111; font-family: Schib; color: #fff; --o: #ff6b1c; -webkit-font-smoothing: antialiased; }
+  .full { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  .abs { position: absolute; white-space: nowrap; }
+  .big { font-weight: 600; letter-spacing: -.045em; line-height: 1; text-shadow: 0 2px 40px #0006; }
+  #sub { left: 0; right: 0; bottom: 62px; text-align: center; font-weight: 500; font-size: 40px; letter-spacing: -.01em; text-shadow: 0 1px 3px #000a, 0 0 26px #000c; }
+  #note { right: 44px; top: 34px; font-size: 26px; font-weight: 500; opacity: .88; text-shadow: 0 1px 6px #000a; }
+  .name b { display: block; font-weight: 600; font-size: 44px; letter-spacing: -.025em; line-height: 1.15; } .name { font-size: 27px; font-weight: 450; text-shadow: 0 1px 14px #000b; }
+  svg { position: absolute; overflow: visible; }
+  .pen { fill: none; stroke: var(--o); stroke-linecap: round; stroke-linejoin: round; }
+  .card { background: #f7f5f0; color: #1b1c19; border-radius: 20px; box-shadow: 0 30px 80px #0009, 0 2px 0 #fff8 inset; }
+</style>
+<canvas class="full" data-layer="plate"></canvas>
+<div id="back" class="full"></div>
+<canvas id="her" class="full" width="1920" height="1080"></canvas>
+<div id="front" class="full"></div>
+<div id="sub" class="abs"></div>
+<div id="note" class="abs">Invented company. The people are AI-generated.</div>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

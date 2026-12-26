@@ -70,15 +70,7 @@ fn fill(stage: &Stage, render: &Path, first: u32, layer: &Path) -> Result<Brough
         decode(stage, render, first, layer)?
     };
     let end = first + count.min(room);
-    let (width, height) = stage.footage;
-    let nothing = layer.join("nothing.png");
-    RgbaImage::new(width, height)
-        .save(&nothing)
-        .map_err(|e| format!("writing {}: {e}", nothing.display()))?;
-    for frame in (0..first).chain(end..stage.frames) {
-        copy(&nothing, &frame_file(layer, frame))?;
-    }
-    std::fs::remove_file(&nothing).map_err(|e| format!("clearing {}: {e}", nothing.display()))?;
+    clear_rest(stage, layer)?;
     let middle = frame_file(layer, first + (end - first) / 2);
     let picture =
         image::open(&middle).map_err(|e| format!("reading {}: {e}", middle.display()))?;
@@ -88,6 +80,24 @@ fn fill(stage: &Stage, render: &Path, first: u32, layer: &Path) -> Result<Brough
         left_over: count.saturating_sub(room),
         clear: picture.to_rgba8().pixels().any(|p| p.0[3] < 255),
     })
+}
+
+/// Gives every frame that a layer lacks a picture with nothing in it.
+pub(crate) fn clear_rest(stage: &Stage, layer: &Path) -> Result<(), String> {
+    let missing = (0..stage.frames).map(|n| frame_file(layer, n)).filter(|file| !file.exists());
+    let missing: Vec<_> = missing.collect();
+    if missing.is_empty() {
+        return Ok(());
+    }
+    let (width, height) = stage.footage;
+    let nothing = layer.join("nothing.png");
+    RgbaImage::new(width, height)
+        .save(&nothing)
+        .map_err(|e| format!("writing {}: {e}", nothing.display()))?;
+    for file in missing {
+        copy(&nothing, &file)?;
+    }
+    std::fs::remove_file(&nothing).map_err(|e| format!("clearing {}: {e}", nothing.display()))
 }
 
 fn copy(from: &Path, to: &Path) -> Result<(), String> {
