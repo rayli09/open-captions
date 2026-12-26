@@ -48,7 +48,9 @@ wrote a line can't hear it. It is all text, so it costs next to nothing next to 
 4. **Write both,** with [talk.md](talk.md), and let a fresh agent say which it would watch to the end.
 5. **Go over it for proof,** with [proof.md](proof.md) and nothing else on your mind: does the product cause the turn, do we see it happen, does
    somebody act on it? Change as little of the rest as you can.
-6. **Read it cold,** below. When video models will make it, read [filmed.md](filmed.md) before ordering anything.
+6. **Listen to the lines,** with [lines.md](lines.md), and touch nothing else. Written speech only, never what a real person said on a recording. In our test this pass made
+   talk more natural in seven of eight scripts, where adding the same advice to the writer's guide changed nothing.
+7. **Read it cold,** below. When video models will make it, read [filmed.md](filmed.md) before ordering anything.
 
 Working alone, do the passes one after another, and at pass 3 be strict about "seen before".
 
