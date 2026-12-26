@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series, reveal | Look: real, screen | Needs: nothing
+  A launch film for an app that reads what customers write in. "My eyes." Then thirty more messages, and 1,204 people.
+  "What do they want?" Eight heaps of small things answer, one letter each: dice, acorns, raspberries, keys, marbles,
+  oat loops, daisies and eyes sort themselves into D, A, R, K, M, O, D, E, each sooner than the last. The app says the
+  same with numbers, on a screen so white that it hums. One click, and the film itself goes dark; two by two, those who
+  asked open their eyes. The name, and one more message: "Thank you! Is there a light mode?"
+  Suits software that finds the one answer in a great many things: feedback, search, research, support, logs.
+  Why it works: the blanks make it a guessing game, and one wants to be right before the next heap is. The answer is
+  then done to the film and not only said.
+  Change first: `WORD` and `HEAPS` (which things, how many, when; every heap begins with its letter), `LETTERS` (the
+  messages), `ROWS` and `QUOTES` (the screen), `T`. If the answer is another one, change what the click does as well.
+  A new thing is one entry in `KINDS` (how far a point is from it, and its colour) and one in `GROUNDS`.
+  Craft: every thing is a solid found by the shader inside its own small square, so dice roll and marbles turn under
+  one sun, which has its own view for the shadows. `fill` spreads things evenly inside a letter; keys are laid by hand.
+  Each heap has the noise of its things, and the notes struck are spelt too: D, A, and at the end D, E.
+  Fonts: Bricolage Grotesque, in `assets`. 1920x1080, 60 fps, 31 s, no motion blur. No graphics card needed: the
+  heaps take about 30 s for a second of film on four cores, the rest much less.
+  Needs no footage, and makes its own sound (`stage.score`):
+    oc stage DIR --size 1920x1080 --length 31 --fps 60
+  After Anthropic's film for Claude Fable 5 (2026), things that sort themselves into one figure: only that idea is
+  theirs. For ants that sort letters see `many-small-hands`.
+-->
+<style>
+  @font-face { font-family: Say; src: url(assets/fonts/bricolage-grotesque-latin-wght-normal.woff2); font-weight: 400 800; }
+  html, body { margin: 0; background: #000; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="heap" width="1920" height="1080"></canvas>
+<canvas id="over" width="1920" height="1080"></canvas>
+<script src="js/things.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
