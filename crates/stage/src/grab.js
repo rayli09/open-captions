@@ -45,6 +45,16 @@
     }).map((img) => new Promise((done) => { img.addEventListener("load", done); img.addEventListener("error", done); }))]),
   ]).then(() => true);
 
+  // Something in view is on its way to where it will stay. What runs in a loop never gets there.
+  const arriving = () => document.getAnimations().some((it) => {
+    const { endTime } = it.effect?.getComputedTiming() ?? {};
+    if (it.playState !== "running" || !(it.timeline instanceof DocumentTimeline) || !(endTime < 1e4)) return false;
+    const { top, bottom } = it.effect.target?.getBoundingClientRect() ?? {};
+    return bottom > 0 && top < innerHeight;
+  });
+
+  const rest = () => dispatchEvent(new Event("oc-rest"));
+
   // --- What lies over the page ---
 
   const NO = [
@@ -467,5 +477,5 @@
     return Promise.race([new Promise((done) => setTimeout(done, 8000)), Promise.all(all)]).then(() => sizes);
   }
 
-  window.__grab = { extent, go, loaded, clear, bars, sections, section, texts, pictures, drawings, colours, films, about, ask, said: () => said };
+  window.__grab = { extent, go, loaded, arriving, rest, clear, bars, sections, section, texts, pictures, drawings, colours, films, about, ask, said: () => said };
 })();
