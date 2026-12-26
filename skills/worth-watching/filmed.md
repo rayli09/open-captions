@@ -8,7 +8,7 @@ to leave before the story starts.
 Seen by judges in our own ads, and named by viewers of others':
 
 - rooms where every bit of mess is evenly lit and nicely spread; gold window light on every face
-- people cast like a stock photograph, alone, facing the lens
+- people cast like a stock photograph, facing the lens with nothing to tell
 - a delighted face at a phone, held too long
 - a screen pasted in without glare, or in another light than the hand
 - lines with no overlap, no breath and no pause; no sound of the room, or a different one in each shot
@@ -35,7 +35,16 @@ Checked in December 2026, a few takes each. Try again when models change.
 - They carry straight faces, low and tired voices, animals, one person doing one simple thing, odd places and impossible sizes. They struggle with a feeling that changes
   mid-word, overlapping talk, shouting, long work with the hands, and reading anything.
 - So put the turn in the words or in the cut, let one person stay flat while the situation goes mad, and make each reaction its own take.
-- Ask for 5 to 8 seconds with **one physical change in the middle**, and keep the take whole. It gives you a shot that can run.
+- For something that happens, ask for 5 to 8 seconds with **one physical change in the middle**, and keep the take whole. It gives you a shot that can run.
+- **For somebody who talks,** give the whole speech as one paragraph of running sentences, no times beside the lines, and say how they talk: "fast, one thought tumbling into the next, starts to speak
+  in the very first instant". Muse Video 2.0 then reached 230 to 300 words a minute at once. Lines with times beside them come back as a play, with a silence after each.
+- Ask for 9 to 14 seconds and up to 45 words a take. With 130 words in 30 seconds it mixed up the lines after about 14, and with more time than words it makes up some at the start.
+  Film a longer story in parts that start from the same picture. The jumps look like a creator's own cuts.
+- Then tighten: cut nearly every silence to 0.15 seconds, come a little closer on every other piece, and bring the parts to one loudness. They came back up to 8 dB apart.
+- With two people it sometimes gives a line to the wrong one. Check who is on screen for each line, and film two takes.
+- **Film the first ten seconds of several ideas** before the whole of any. It costs a few cents each, and paper can't tell you how somebody will say it.
+- A small part of the product's screen, above or beside a person who goes on acting, holds better than a screen that takes over half the picture.
+- **Measure what you can't hear.** `oc words` gives every word its time: add up the gaps over 0.3 seconds, and count the words between them. Compare with the table in [talk.md](talk.md).
 - Order the pictures first, in one light, from one place. A plain description of an ordinary room beats a list of realistic details.
 - Plan to film again: about one clip in four in our first three ads was replaced after the first cut.
 - For UGC, Muse Video 2.0 acted most freely and moved most like a phone, at 720p. The sharper models we tried hardly moved the camera.
