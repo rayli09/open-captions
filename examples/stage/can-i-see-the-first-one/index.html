@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series, change | Look: real, screen | Needs: nothing
+  A launch film for software that keeps every version of a design. A carton of oat drink stands in a studio, and
+  beside it a client writes: "Can the name be bigger?" "Bigger." "My wife finds it very blue." "Can it pop?" Each
+  remark is obeyed to the letter: the name runs round the corner, blue turns orange, the sun jumps out on a spring,
+  a cow comes up on oat milk, Legal prints all of it full, and the carton is round. "Hm. Can I see the first one?"
+  Everything runs back, version 1 is approved, the name is Nevertheless, and he is typing again.
+  Suits software with a history or a review: design, writing, code, approvals.
+  Why it works: one object, one change at a time, and each is a joke one gets without sound. The row of small
+  versions is the product, and it fills up while one watches something else.
+  Change first: `SAID` (who says what and when, and which version it leads to; the sound uses it too), `LOOK` (a
+  version is six numbers), `label` (all that is printed) and `T` (the end). For another object write another
+  `carton` in the shader, and keep `art`, which wraps the print round it.
+  Craft: the carton is traced by one shader, with soft shadows and four looks only where an outline or small print
+  needs them; the print is an ordinary canvas. The carton flinches before every change. The tune gets one thing
+  more with each version and loses them all on the way back.
+  Fonts: Bricolage Grotesque and Instrument Sans, in `assets`. 1920x1080, 60 fps, 34 s, no motion blur. No graphics
+  card needed: about 18 s for a second of film on four cores.
+  Needs no footage, and makes its own sound (`stage.score`):
+    oc stage DIR --size 1920x1080 --length 34 --fps 60
+  After Google's film for Nano Banana 3 (2026), one thing and one visible change at a time: only that idea is theirs.
+-->
+<style>
+  @font-face { font-family: Label; src: url(assets/fonts/bricolage-grotesque-latin-wght-normal.woff2); font-weight: 200 800; }
+  @font-face { font-family: Talk; src: url(assets/fonts/instrument-sans-latin-wght-normal.woff2); font-weight: 400 700; }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="studio" width="1920" height="1080"></canvas>
+<canvas id="talk" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
