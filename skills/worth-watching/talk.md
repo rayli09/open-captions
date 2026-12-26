@@ -11,8 +11,29 @@ happened" is empty, there is no scene yet.
 Then collect ten things only this person would notice, from the real product, its help pages, its reviews, the complaints. "This big leaf isn't cheap"
 persuades because you'd have to have looked at the flowers.
 
-Let them talk for 250 words without the product's name, with somebody interrupting. Keep the best 60 or fewer, the odd ones above all. Then delete
-whatever the picture already says. If you are stuck, write the same scene for three different people and see who comes alive.
+Let them talk for 250 words without the product's name, with somebody interrupting. Keep the best, the odd ones above all: about three words for each second
+somebody is talking, so 90 to 110 for 35 seconds. Then delete whatever the picture already says. If you are stuck, write the same scene for three different
+people and see who comes alive.
+
+## Somebody tells us, or we watch a play
+
+Our most careful script had 61 words in 38 seconds, in lines of three or four words with a silence after each. Every line passed the tests below, and the person it
+was for said "it feels like a script". So we measured the sound of 15 videos people liked, next to four ads of ours (December 2026):
+
+| | Liked videos | Our ads |
+| --- | --- | --- |
+| Silent | 1 to 24% of the time, two at 31 and 35% | 52 to 74% |
+| Words said before a pause | 9 to 52, one never stops | about 3 |
+| Words a minute while talking | 210 to 300 | 140 to 210 |
+
+Short lines with weight on each are how a stage play sounds. People run on, and stop only where it means something: before the bad news, or when they are caught.
+
+- **One person telling us what happened to them** was the shape that worked when we filmed three. It beat the careful script on "would be watched to the end" and on
+  talk; an office argument and a dare at the kitchen table, just as quick, lost to it on the first. That is one ad each, so a hint and not a rule.
+- **Each sentence changes the situation:** she's selling a chair, she wants it on LinkedIn, it took a minute, I said it took all day, somebody bought it, it's my uncle. Put "and then"
+  or "but" between them. Where neither fits, the story is standing still.
+- **Start with the odd fact,** not with how it came about: "This chair is on LinkedIn." The version that began "So my mom found out what I do for work" lost to it.
+- **Let the last line be seen** as well as heard: the uncle who bought it waves from next door.
 
 ## What to listen for
 
@@ -27,7 +48,9 @@ whatever the picture already says. If you are stuck, write the same scene for th
 ## Where it breaks
 
 In ad after ad by good creators, the voice is alive until the company begins to speak: "...matches you with relevant jobs and lets you see salary information on
-millions of listings". You can hear the brief. Three ways round it:
+millions of listings". You can hear the brief. We filmed three stories, and in 23 of 24 viewings the judge would have left at the second somebody said what the product does, even in one half
+sentence of a good story: "because I use PubNio, you write it one time and it goes out on all of them". With "So I put it on all of them" and the real screen above his head, the
+same story was preferred 2 to 0. Ways round it:
 
 - Make the fact something that happens. Not "you only pay for posts that go live" but "Facebook failed." "Did they charge you?" "No." "Then who cares."
 - Give it to someone with a reason to talk like that: the boss is listening, they're showing off, they are paid to say it and hate it.

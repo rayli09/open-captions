@@ -90,5 +90,6 @@ Measured on 26 December 2026 with 29 real videos by five software companies, ele
 
 So it finds faults, and tells better from worse where the difference is plain. **It can't tell what will go viral**, and must never be
 quoted for that. Views on real videos are partly paid for, too. It sees stills and reads words: it never hears a voice, a joke's timing or a
-bad mix, and sees movement only as jumps. Once videos are published, how many viewers stay after three seconds and to the end
+bad mix, and sees movement only as jumps. So measure the sound beside a video people liked: `oc words`, then the share
+of silence and the words said before each pause ([talk.md](../worth-watching/talk.md) has what we found). Our ads passed the judges on talk while half of them was silence. Once videos are published, how many viewers stay after three seconds and to the end
 is the judge that counts. Check this table again when the model behind the judges changes.
