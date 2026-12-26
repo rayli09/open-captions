@@ -51,11 +51,11 @@ impl People {
             .build()
             .map_err(|e| format!("starting ONNX Runtime: {e}"))?;
         let open = || -> ort::Result<Session> {
-            Ok(Session::builder(&engine)?
+            Session::builder(&engine)?
                 // It would keep nearly twice as much memory, and be no faster.
                 .with_execution_providers([ep::CPU::default().with_arena_allocator(false).build()])?
                 .with_memory_pattern(false)?
-                .commit_from_file(&model)?)
+                .commit_from_file(&model)
         };
         let session = open().map_err(|e| format!("reading {}: {e}", model.display()))?;
         Ok(Self { session, ready: VecDeque::new(), last: None })
