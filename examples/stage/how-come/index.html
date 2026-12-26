@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series, reveal | Look: chart, drawn | Needs: nothing
+  A launch film for charts one can ask. On a yellow page a black line draws one Saturday of ice cream: 312 cones.
+  "How come?" The line stays exactly where it is, and on every beat it is the edge of something else: a ridge at
+  dusk, knitting, a dune, a melon, a whale, a cat, a wave, a roller coaster. Three pictures are held, and they are
+  the reasons: the sun came out, the ferry came in, and a gull, whose back and head the line has been all along.
+  Then the chart again with its three reasons. "And without the gull?" Now the line moves, for the first time: 402.
+  The name, and the gull sits down on it.
+  Suits software that explains something: numbers, logs, health, money, anything with one well-known shape.
+  Why it works: the eye holds on to what does not move, so that cuts five times a second stay easy to watch. The
+  shape is learnt in the first two seconds and is worth a joke in every one after that.
+  Change first: `saturday` (the line; the shader has the same in `line`), `BURSTS` (which pictures, and which one is
+  held), `HELD` (what is said there), `ASK` and `T`. A new picture is one more branch in the shader, and `guests` is
+  what sits on the line. For another ending change `gullless`.
+  Craft: the distance to the line is worked out once and kept in a texture, so rind, wool, foam and fur are as thick
+  down the cliff as on the flat. Grain and a little flicker in the pictures, almost none on the chart. The line is
+  heard too: while it is drawn, every note is as high as it stands.
+  Fonts: Gabarito, in `assets`. 1920x1080, 60 fps, 29 s, no motion blur. No graphics card needed: about 20 s for a
+  second of film on four cores.
+  Needs no footage, and makes its own sound (`stage.score`):
+    oc stage DIR --size 1920x1080 --length 29 --fps 60
+  After Anthropic's film for Claude Opus 5.6 (2026), one curve that stays while everything changes: only that idea
+  is theirs. For photographs under one line see `one-horizon`.
+-->
+<style>
+  @font-face { font-family: Say; src: url(assets/fonts/gabarito-latin-wght-normal.woff2); font-weight: 400 900; }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="pictures" width="1920" height="1080"></canvas>
+<canvas id="over" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
