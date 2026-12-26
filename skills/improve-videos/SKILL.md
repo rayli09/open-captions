@@ -57,7 +57,7 @@ who finds a winner there is guessing.
 
 ## What the judge is good for
 
-Measured on 26 December 2026 with 29 real videos by five software companies, ten of our own, and 16 judges. Our ten were AI-made.
+Measured on 26 December 2026 with 29 real videos by five software companies, eleven of our own, and 16 judges. Ours were all AI-made.
 
 | Asked | Result |
 | --- | --- |
