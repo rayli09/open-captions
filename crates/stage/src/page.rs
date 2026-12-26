@@ -35,6 +35,11 @@ impl Shutter {
         angle: 0.0,
         samples: 1,
     };
+
+    /// How much of a frame it is open.
+    pub(crate) fn open(self) -> f64 {
+        (self.angle / 360.0).clamp(0.0, 1.0)
+    }
 }
 
 pub struct Page {
@@ -43,6 +48,8 @@ pub struct Page {
     /// What was drawn last over footage that is not in the page.
     patch: Arc<Option<Patch>>,
     hand: Hand,
+    /// Whether a video chip makes the film: see `film.html`.
+    pub(crate) chip: bool,
 }
 
 impl Drop for Page {
@@ -96,6 +103,7 @@ impl Page {
             stage: stage.clone(),
             patch: Arc::default(),
             hand,
+            chip: false,
         })
     }
 
@@ -198,7 +206,7 @@ impl Page {
         if shutter.angle <= 0.0 || shutter.samples < 2 {
             return Ok(first);
         }
-        let open = step * (shutter.angle / 360.0).min(1.0);
+        let open = step * shutter.open();
         let gap = open / f64::from(shutter.samples);
         let last = self.shot(start + gap * f64::from(shutter.samples - 1))?;
         // Nothing moved while the shutter was open.
@@ -408,7 +416,7 @@ pub fn render(
     let stage = &Stage { scale, ..stage.clone() };
     let size = [stage.width, stage.height].map(|side| (f64::from(side) * scale).ceil() as u32);
     let size = (size[0], size[1]);
-    if sharp && quality == Quality::Fast && !over {
+    if quality == Quality::Fast && !(sharp && over) {
         let heard = OnceLock::new();
         let film = std::thread::scope(|s| {
             s.spawn(|| {
@@ -417,7 +425,7 @@ pub fn render(
                     Ok((sound.flatten(), made))
                 }));
             });
-            film(stage, name, &part, &mut |done| {
+            film(stage, name, &part, shutter, &mut |done| {
                 progress(done);
                 // Nobody waits for the last picture to hear that the sound is wrong.
                 heard.get().map_or(Ok(()), |made| made.as_ref().map(|_| ()).map_err(String::clone))

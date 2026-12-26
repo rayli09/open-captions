@@ -36,6 +36,11 @@
 
   const how = { codec: "avc1.640033", width: film.width, height: film.height,
     hardwareAcceleration: "prefer-hardware", bitrateMode: "quantizer", avc: { format: "annexb" } };
+  // Without a video chip, the frames leave Chrome as VP9 that hardly loses anything, for
+  // `Remade` to make the film of. Chrome's own software for H.264 wipes grain away.
+  const soft = { codec: "vp09.00.51.08", width: film.width, height: film.height,
+    hardwareAcceleration: "prefer-software", bitrateMode: "quantizer", latencyMode: "realtime" };
+  let chip = true;
   let address = "", without = true;
   const load = async () => {
     await new Promise((done) => {
@@ -51,13 +56,14 @@
   // Gives whether this Chrome and this computer can do it.
   window.__open = async (name, bare) => {
     if (!pen.drawElementImage || !film.requestPaint || !window.VideoEncoder) return false;
-    if (!(await VideoEncoder.isConfigSupported(how)).supported) return false;
+    chip = (await VideoEncoder.isConfigSupported(how)).supported;
+    if (!chip && !(await VideoEncoder.isConfigSupported(soft)).supported) return false;
     address = name;
     without = bare;
     film.append(page);
     document.body.append(film);
     await load();
-    return true;
+    return chip ? "chip" : "soft";
   };
   window.__lost = () => page.contentWindow.__lost();
 
@@ -73,6 +79,48 @@
     });
     // Many frames are one call, and a busy graphics card may need long for each.
     __alive("");
+  }
+  // The picture of a moment, or of all the time from it on that a shutter is `open`: looked
+  // at `samples` times and averaged in light, as `Page::frame` does it.
+  const LIGHTS = Uint16Array.from({ length: 256 }, (_, v) => 65535 * (v <= 10 ? v / 3294.6 : ((v / 255 + .055) / 1.055) ** 2.4) + .5);
+  const SCREEN = Uint8Array.from({ length: 65536 }, (_, l) => 255 * (l <= 205 ? l / 65535 * 12.92 : 1.055 * (l / 65535) ** (1 / 2.4) - .055) + .5);
+  let sums = null;
+  const points = async () => {
+    const frame = new VideoFrame(film, { timestamp: 0 });
+    // As it is, if that is in red, green and blue: a change of format takes longer.
+    const as = /^(RGB|BGR)/.test(frame.format) ? {} : { format: "RGBX", colorSpace: "srgb" };
+    const { codedWidth, codedHeight } = frame, all = new Uint8Array(frame.allocationSize(as));
+    const layout = await frame.copyTo(all, as);
+    const { format = frame.format } = as;
+    frame.close();
+    return { all, how: { format, codedWidth, codedHeight, layout, timestamp: 0 } };
+  };
+  const same = (a, b) => {
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  };
+  const add = (all) => { for (let i = 0; i < all.length; i++) sums[i] += LIGHTS[all[i]]; };
+  async function expose(time, { open, samples }) {
+    await draw(time);
+    if (!open || samples < 2) return;
+    const gap = open / samples, first = await points();
+    await draw(time + gap * (samples - 1));
+    const last = await points();
+    // Nothing moved while the shutter was open.
+    if (same(first.all, last.all)) return;
+    sums ??= new Uint32Array(first.all.length);
+    sums.fill(0);
+    add(first.all);
+    add(last.all);
+    for (let k = 1; k < samples - 1; k++) {
+      await draw(time + gap * k);
+      add((await points()).all);
+    }
+    const { all, how } = first;
+    for (let i = 0; i < all.length; i++) all[i] = SCREEN[Math.round(sums[i] / samples)];
+    const blurred = new VideoFrame(all, how);
+    pen.drawImage(blurred, 0, 0);
+    blurred.close();
   }
   const text = async (blob) => new Uint8Array(await blob.arrayBuffer()).toBase64();
   window.__film = async (time) => {
@@ -100,17 +148,19 @@
   // Frames `from` up to `to` as H.264 that stands alone. Null if the chip gave up.
   // A graphics card that is short of memory leaves a frame empty and says nothing: what is
   // not empty when it is drawn once more was not meant to be.
-  window.__encode = async (from, to, fps, quantizer) => {
+  window.__encode = async (from, to, fps, quantizer, shutter) => {
+    // Blur needs to read what was drawn. Where that fails, pictures are taken one by one.
+    if (shutter.open && !await points().then(() => true, () => false)) return null;
     let spoilt;
     for (let tries = 0; tries < 3; tries++) {
-      const first = copies(to - from), video = await encode(from, to, fps, quantizer, first);
+      const first = copies(to - from), video = await encode(from, to, fps, quantizer, shutter, first);
       if (!video) return null;
       const empty = [];
       for (let n = from; n < to; n++) if (first.empty(n - from)) empty.push(n);
       if (!empty.length) return text(video);
       const second = copies(empty.length);
       for (const [k, n] of empty.entries()) {
-        await draw(n / fps);
+        await expose(n / fps, shutter);
         second.take(k);
       }
       spoilt = empty.find((n, k) => !second.empty(k));
@@ -118,25 +168,28 @@
     }
     throw new Error(`frame ${spoilt} came out empty three times, and not when drawn alone: does this page, or other work, ask too much of the graphics card?`);
   };
+  const SOFT = 6;
   let encoder = null, parts = [], failed = false;
-  async function encode(from, to, fps, quantizer, seen) {
+  async function encode(from, to, fps, quantizer, shutter, seen) {
     if (!encoder) {
       encoder = new VideoEncoder({
         output(part) {
           const bytes = new Uint8Array(part.byteLength);
           part.copyTo(bytes);
+          // Each frame says how long it is, and which.
+          if (!chip) parts.push(new Uint32Array([bytes.length, parts.length / 2, 0]));
           parts.push(bytes);
         },
         error() { failed = true; },
       });
-      encoder.configure({ ...how, framerate: fps });
+      encoder.configure({ ...chip ? how : soft, framerate: fps });
     }
     for (let n = from; n < to && !failed; n++) {
-      await draw(n / fps);
+      await expose(n / fps, shutter);
       if (failed) break;
       seen.take(n - from);
       const frame = new VideoFrame(film, { timestamp: Math.round(n * 1e6 / fps) });
-      encoder.encode(frame, { keyFrame: n === from, avc: { quantizer } });
+      encoder.encode(frame, { keyFrame: n === from, ...chip ? { avc: { quantizer } } : { vp9: { quantizer: SOFT } } });
       frame.close();
       while (encoder.encodeQueueSize > 6 && !failed) await new Promise((done) => encoder.addEventListener("dequeue", done, { once: true }));
     }

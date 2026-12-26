@@ -33,7 +33,9 @@ type that lives in the shot. All Rust; Chrome draws, ffmpeg reads and writes.
 - `cargo run --release -p open-captions-cli -- --help`
 
 Rendering is fast because a page that says `data-under` never sees the footage and
-is drawn only when it changes, and every other page is encoded inside Chrome (`film.html`).
+is drawn only when it changes, and every other page is encoded inside Chrome (`film.html`), motion
+blur too. Where there is no video chip, frames leave Chrome as VP9 and ffmpeg makes the film of
+them; where there is no graphics card, `by_processor` in `chrome.rs` has Mesa draw.
 After touching `page.rs`, `film.rs`, `over.rs`, `film.html` or `stage.js`,
 time a 60 s 1080x1920 `burn`: 8 to 14 s on an M2 Max.
 

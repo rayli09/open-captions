@@ -2,6 +2,7 @@
 //! come out. The only place it can reach is the stage's own server or, for `grab`,
 //! what a guarded way out lets through.
 
+use std::fs::File;
 use std::io::{BufRead, BufReader, Write};
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -172,12 +173,17 @@ impl Chrome {
             COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ));
         // Chrome reads its pipe from descriptor 3 and writes to 4.
-        let mut child = Command::new("sh")
+        let mut shell = Command::new("sh");
+        shell
             .args([
                 "-c",
                 r#"exec "$0" "$@" 3<&0 4>&1 </dev/null >/dev/null 2>&1"#,
             ])
-            .arg(find()?)
+            .arg(find()?);
+        if cfg!(target_os = "linux") && !has_card() {
+            by_processor(&mut shell);
+        }
+        let mut child = shell
             .args(["--headless=new", "--remote-debugging-pipe"])
             .arg(format!("--user-data-dir={}", profile.display()))
             .args([
@@ -561,6 +567,52 @@ impl Drop for Chrome {
         let _ = self.child.wait();
         let _ = std::fs::remove_dir_all(&self.profile);
     }
+}
+
+/// Whether this Linux computer has a graphics card that we may use.
+fn has_card() -> bool {
+    let usable = |path: &Path| File::options().read(true).write(true).open(path).is_ok();
+    let cards = std::fs::read_dir("/dev/dri").into_iter().flatten().flatten();
+    cards
+        .map(|card| card.path())
+        .filter(|path| path.file_name().is_some_and(|name| name.as_encoded_bytes().starts_with(b"renderD")))
+        .chain(["/dev/nvidiactl", "/dev/dxg"].map(PathBuf::from))
+        .any(|path| usable(&path))
+}
+
+/// Has the processor draw. Left alone, Chrome looks for a card first: its graphics process
+/// ends a few times, which we take for a card that fails, and wait for.
+/// Mesa compiles each shader for speed and Chrome's own SwiftShader does not: heavy 3D takes
+/// a second a frame instead of minutes.
+fn by_processor(chrome: &mut Command) {
+    let set = ["VK_DRIVER_FILES", "VK_ICD_FILENAMES"];
+    let chosen = set.iter().any(|name| std::env::var_os(name).is_some());
+    let mesa = if chosen { None } else { mesa() };
+    if !chosen && mesa.is_none() {
+        chrome.args(["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]);
+        return;
+    }
+    if let Some(driver) = mesa {
+        chrome.env("VK_DRIVER_FILES", &driver).env("VK_ICD_FILENAMES", &driver);
+    }
+    chrome.args([
+        "--use-gl=angle",
+        "--use-angle=vulkan",
+        "--enable-features=Vulkan",
+        "--disable-vulkan-surface",
+        "--ignore-gpu-blocklist",
+        // Otherwise 2D canvases come out empty.
+        "--disable-gpu-compositing",
+    ]);
+}
+
+/// Where Mesa says how to draw with the processor, if it is installed.
+fn mesa() -> Option<PathBuf> {
+    ["/etc", "/usr/local/share", "/usr/share"]
+        .iter()
+        .filter_map(|dir| std::fs::read_dir(Path::new(dir).join("vulkan/icd.d")).ok())
+        .flat_map(|dir| dir.flatten().map(|file| file.path()))
+        .find(|path| path.file_name().is_some_and(|name| name.as_encoded_bytes().starts_with(b"lvp_icd")))
 }
 
 /// How often this Mac's graphics card has been reset, by whatever program.
