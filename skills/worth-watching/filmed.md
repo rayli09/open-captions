@@ -40,6 +40,7 @@ Checked in December 2026, a few takes each. Try again when models change.
   in the very first instant". Muse Video 2.0 then reached 230 to 300 words a minute at once. Lines with times beside them come back as a play, with a silence after each.
 - Ask for 9 to 14 seconds and up to 45 words a take. With 130 words in 30 seconds it mixed up the lines after about 14, and with more time than words it makes up some at the start.
   Film a longer story in parts that start from the same picture. The jumps look like a creator's own cuts.
+- For a founder in a launch film, who may leave a silence and isn't racing, see [founder.md](founder.md).
 - Then tighten: cut nearly every silence to 0.15 seconds, come a little closer on every other piece, and bring the parts to one loudness. They came back up to 8 dB apart.
 - With two people it sometimes gives a line to the wrong one. Check who is on screen for each line, and film two takes.
 - **Film the first ten seconds of several ideas** before the whole of any. It costs about 20 cents each, and paper can't tell you how somebody will say it.
