@@ -1027,8 +1027,11 @@ fn take_apart(link: &str, dir: &Path) -> Result<(), String> {
     few("logos", files(&found.logos));
     few("icons", files(&found.icons));
     few("pictures", files(&found.pictures));
-    let videos = found.videos.iter().map(|v| v.from.clone()).collect();
-    few("videos, not saved", videos);
+    let (saved, left): (Vec<_>, Vec<_>) = found.videos.iter().partition(|v| v.file.is_some());
+    few("videos", saved.iter().filter_map(|v| v.file.clone()).collect());
+    if !left.is_empty() {
+        few("videos, not saved", left.iter().map(|v| v.from.clone()).collect());
+    }
     let fonts = found.fonts.iter();
     let fonts = fonts.map(|f| format!("{} {} {}", f.family, f.weight, f.style));
     few("fonts", fonts.collect());
