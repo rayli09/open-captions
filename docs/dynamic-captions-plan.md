@@ -46,7 +46,7 @@ Done means both:
 | `hear` | Loudness over time, sudden starts, quiet stretches, the start, loudness and pitch of each word | Works. Words that run together may have no start of their own |
 | `cut` | Pieces of clips and still pictures joined into one, by a list; another picture over the same sound; slower or faster at the same pitch; dissolves, also from and to black; the words moved along, and those a cut goes through | Works, to the frame. Slow motion repeats frames, it makes no new ones. Slowed to 0.4, a voice comes about 0.02 s early |
 | `look` | Shot cuts, faces, people, writing already in the picture, and areas that stay free, with their brightness, detail and colour | Works, on a Mac |
-| `matte` | Soft cut-outs of a person or a named object, as layers, and a list of the separate pieces it caught | Works for people, on macOS 14 or later; `--pick x,y` keeps one of several. Most hands and dark cloth hold. Furniture beside a person can come and go, and a very fast hand can drop for a few frames |
+| `matte` | Soft cut-outs of a person or a named object, as layers, and a list of the separate pieces it caught | Works for people, on macOS 14 or later and on Linux; `--pick x,y` keeps one of several. Most hands and dark cloth hold. Furniture beside a person can come and go, and a very fast hand can drop for a few frames |
 | `room` | The footage without its cut-outs, from moments when nobody stood there | Works. What was always hidden is guessed as a smooth blur, and it says how much that is. About 0.15 s per 1080p frame |
 | `layer` | A render from Blender or any other tool, as a layer: words go behind it or in front, on footage or without any | Works for numbered PNGs and for video, see-through as ProRes 4444. It must have the size of the stage |
 | `track` | How the background moves, so words stay on a wall; with `--on`, how one thing moves, so they stay on a jacket or a cup | Works for flat or distant backgrounds, and for things with some pattern that shift, turn and come closer, within one shot. When a hand hides the thing it is carried straight over the gap, and `track` says when |
@@ -116,6 +116,7 @@ a different job called matting. So picking and edges are separate.
 | Job | Choice | Notes |
 |---|---|---|
 | People, on a Mac | Apple Vision | Built in. A soft person matte, its holes filled from the mask of things in front, hands restored from the hand finder, and flicker evened out over neighbouring frames. About 0.46 s per 1080p frame on an M2 Max, including file access. |
+| People, on Linux | BiRefNet lite, by ONNX Runtime | MIT. Cleaner than MODNet, U2-Net, ISNet and RobustVideoMatting on clips people film of themselves. 7 to 8 s a look on four cores and about 6 GB of memory, so only every eighth frame is looked at, or more where movement cannot be followed; the ones between are moved there by optical flow. |
 | Pick anything by name | SAM 3.1 (March 2026) | Text or clicks, follows through video. Custom Meta licence, gated weights, officially needs an NVIDIA GPU; Mac ports are community-made. |
 | Tested, not used | BiRefNet HR matting | MIT, and runs from Rust with ONNX Runtime. 31 s per frame on the processor, Core ML could not compile it, and it lost the same hands. Slightly finer hair. |
 | Not usable by default | MatAnyone 2, RobustVideoMatting | Non-commercial, and GPL-3.0. |

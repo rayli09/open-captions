@@ -11,7 +11,11 @@ pub mod chrome;
 pub mod clip;
 pub mod compare;
 pub mod cut;
+#[cfg(not(target_os = "macos"))]
+mod cutout;
 mod film;
+#[cfg(not(target_os = "macos"))]
+mod flow;
 pub mod flash;
 pub mod fonts;
 pub mod footage;
@@ -25,6 +29,8 @@ pub mod letters;
 pub mod live;
 pub mod look;
 pub mod matte;
+#[cfg(any(test, not(target_os = "macos")))]
+mod models;
 pub mod notes;
 mod once;
 pub(crate) mod over;
