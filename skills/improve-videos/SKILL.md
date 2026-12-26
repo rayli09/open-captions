@@ -19,10 +19,29 @@ skill helps all that follow.
 3. **Change one thing.** Write it as a reason and an example, not as a number or a duty: "open on the picture you would describe
    to a friend", never "three cuts in two seconds". Each round also takes out a rule that no longer earns its place.
 4. **Try it on paper first.** Script and first picture for every brief, old skill and new, each written by an agent that
-   sees only its own version. That costs next to nothing. Film only what won there.
+   sees only its own version. That costs next to nothing. Film only what won there. Ideas come first: next section.
 5. **Film two or three** of the briefs, and judge them against the last versions.
 6. **Keep or go back**, below. Write the round down either way: gap, change, counts, cost, decision. An idea that lost is
    worth as much as one that won, so nobody tries it again.
+
+## New ideas, before climbing
+
+Rounds make a video better at what it already is. They never find a different one, so look widely first.
+
+- **Several agents, each from its own starting point,** who don't see each other's work: the user's most shameful moment, a comic
+  reversal, a trade or ritual that has nothing to do with the product, everything an advert must never do. Change the starting points
+  from round to round.
+- Each first writes down the three ideas anybody would have, throws them away with everything like them, and then finds five.
+  An idea is a sentence someone could retell, and its first three seconds.
+- **Different viewers pick,** blind, with [ideas](judges/ideas.md): not one critic three times, but say a student, a shopkeeper and a
+  founder. Mix in a few clichés on purpose. If one gets picked, the judging rewards the faultless, not the fresh: fix that first.
+- Write the best two for each brief as scripts and let a fresh agent choose. A good idea often dies in the script.
+- **Show the person the risky one** too, the idea the viewers most expect to split a room, even if it didn't win.
+
+In the first round of this (26 December 2026, eight briefs, 184 ideas), unrelated trades gave 40 of the ideas and 34 of the 72 picks. Our
+usual way gave 16 ideas and 1 pick, the planted clichés none. As scripts, the fresh ideas won only 5 of 8 at first, because their openings
+had to be worked out. Told that the first second must be plain and only what happens next a mystery, they won 6 of 8, but showed the product less
+clearly than the old way in 5. So: fresh ideas are cheap to get, and what they lose on the way is clarity and the product.
 
 ## Judging
 
@@ -38,6 +57,8 @@ of products it can't connect to you. Cover labels such as "AI-generated" on all 
 
 | Question sheet | List | Answers |
 | --- | --- | --- |
+| [ideas](judges/ideas.md) | a text, numbered, shuffled for each viewer | which they want to see, what they have seen before, which is risky |
+| [scripts](judges/scripts.md) | a text of pairs, sides swapped for the second judge | the same as whole, on paper |
 | [hook](judges/hook.md) | pairs, `--until 3` | which opening stops a thumb, and what it leaves open |
 | [whole](judges/whole.md) | pairs | which gets watched to the end, which looks filmed, and why |
 | [cutaways](judges/cutaways.md) | single clips | which shots are there for the sake of it, and where the flow breaks |
