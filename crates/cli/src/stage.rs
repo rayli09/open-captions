@@ -20,7 +20,7 @@ use open_captions_stage::speech;
 use open_captions_stage::video::Quality;
 use open_captions_stage::viewer::{self, Missed};
 use open_captions_stage::{
-    captions, cut, fonts, grab, guard, layer, letters, matte, page, probe, room, track, Shutter, Stage,
+    blind, captions, cut, fonts, grab, guard, layer, letters, matte, page, probe, room, track, Shutter, Stage,
 };
 
 use crate::away;
@@ -265,6 +265,43 @@ pub enum Tools {
         columns: u32,
         #[command(flatten)]
         size: Size,
+    },
+    /// Deal videos to judges who must not know whose they are, to find out which is better
+    ///
+    /// The list is JSON, its files named from the folder it is in. A clip is judged by itself,
+    /// two in brackets are a choice between them:
+    ///
+    ///   [{"clip": "a.mp4", "words": "a.json"},
+    ///    [{"clip": "old.mp4", "words": "old.json"}, {"clip": "new.mp4", "words": "new.json"}]]
+    ///
+    /// Each judge gets a folder, DIR/judge-1 and so on: for every clip a sheet of small
+    /// pictures (the first 3 seconds every 0.3 s, then about one a second) and a text with
+    /// their times and what is said. A clip alone is called 01; a pair 01-left and 01-right,
+    /// the other way round for every second judge. The order differs too. DIR/key.json says
+    /// what is what: keep it from the judges. They answer in DIR/judge-1.json, and `tally`
+    /// reads that. How to ask them is in skills/improve-videos.
+    #[command(verbatim_doc_comment)]
+    Blind {
+        list: PathBuf,
+        /// A new folder
+        dir: PathBuf,
+        #[arg(long, default_value_t = 2)]
+        judges: usize,
+        /// Only the first so many seconds, to judge an opening alone
+        #[arg(long)]
+        until: Option<f64>,
+        /// Cover this part of every picture, such as where a label says who made it:
+        /// x,y,width,height, each from 0 to 1. Can be given more than once
+        #[arg(long, value_parser = numbers::<f64, 4>)]
+        cover: Vec<[f64; 4]>,
+    },
+    /// What the judges of `blind` answered, with the names of the clips put back
+    ///
+    /// An answer is JSON, {"01": {"stop": "left", "why": "..."}}. Every question answered
+    /// with left or right is counted for the clip that was there.
+    Tally {
+        /// The folder `blind` made
+        dir: PathBuf,
     },
     /// Read colours and places off a page or a video, frame by frame
     ///
@@ -768,6 +805,29 @@ pub fn run(tool: Tools) -> Result<(), String> {
                 println!("{}", row.join("  "));
             }
             save(&sheet, &out)
+        }
+        Tools::Blind { list, dir, judges, until, cover } => {
+            let raw = std::fs::read(&list).map_err(|e| format!("reading {}: {e}", list.display()))?;
+            let items: Vec<blind::Item> =
+                serde_json::from_slice(&raw).map_err(|e| format!("reading {}: {e}", list.display()))?;
+            let root = list.parent().unwrap_or(Path::new(""));
+            blind::deal(&items, root, &dir, judges, until, &cover)?;
+            println!("{}", dir.display());
+            Ok(())
+        }
+        Tools::Tally { dir } => {
+            let told = blind::tally(&dir)?;
+            for ((question, a, b), chosen) in &told.choices {
+                let count = |clip: &str| chosen.iter().filter(|(_, c)| c == clip).count();
+                println!("{question}: {a} {} - {} {b}", count(a), count(b));
+            }
+            for (clip, answers) in &told.answers {
+                println!("\n{clip}");
+                for (judge, said) in answers {
+                    println!("  {judge}  {said}");
+                }
+            }
+            Ok(())
         }
         Tools::Compare {
             ours,
