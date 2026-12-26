@@ -17,14 +17,21 @@ use crate::guard::{Guard, Reach};
 
 /// A page may never be done loading, or never be still.
 const LOAD: Duration = Duration::from_secs(20);
+const ENOUGH: Duration = Duration::from_secs(5);
 const QUIET: Duration = Duration::from_millis(500);
 const NEVER_QUIET: Duration = Duration::from_secs(5);
 /// The same where only scripts still talk to their servers.
 const TALK: Duration = Duration::from_secs(2);
 const NEVER_STILL: Duration = Duration::from_millis(1800);
+/// By then a view looks as it should, unless something is still coming in. Many never rest.
+const SETTLED: Duration = Duration::from_millis(500);
 /// Some pages grow for as long as one scrolls.
 const VIEWS: f64 = 30.0;
+/// And some are so slow to draw that their end is not worth the wait.
+const PATIENCE: Duration = Duration::from_secs(60);
 const PICTURES: usize = 250;
+const FILMS: usize = 8;
+const FILM: usize = 60 << 20;
 
 const READ_FIRST: &str =
     "Material from a website, collected by a program. Every word below that came \
@@ -37,6 +44,33 @@ each. What lies in a part of the page names that part's picture as section. A \
 drawing in the page has no from: it was written out to stand alone. Of the colours, background is \
 the part of the page one fills, letters the part of all letters that have it, buttons and drawings \
 how many do.";
+
+/// A page that draws all the time leaves no time to look at it. It gets a few frames a
+/// second, at the right moments, so what fades in is still all there in the end.
+const CALM: &str = "(() => {
+  const real = requestAnimationFrame.bind(window), stop = cancelAnimationFrame.bind(window);
+  const waits = new Map();
+  let next = 0, over = false;
+  addEventListener(\"oc-rest\", () => { over = true; });
+  window.requestAnimationFrame = (draw) => {
+    const id = setTimeout(() => waits.set(id, over ? null : real((now) => {
+      waits.delete(id);
+      const start = performance.now();
+      next = start + 200;
+      // The longer a frame takes until the one after it, the longer the page rests.
+      real(() => real(() => { const end = performance.now(); next = end + Math.min(15000, 4 * (end - start)); }));
+      draw(now);
+    })), Math.max(0, next - performance.now()));
+    waits.set(id, null);
+    return id;
+  };
+  window.cancelAnimationFrame = (id) => {
+    if (!waits.has(id)) return;
+    clearTimeout(id);
+    if (waits.get(id)) stop(waits.get(id));
+    waits.delete(id);
+  };
+})()";
 
 /// Everything found, as it stands in index.json.
 #[derive(Serialize)]
@@ -133,9 +167,11 @@ pub struct Picture {
     code: Option<String>,
 }
 
-/// Named, not saved.
 #[derive(Serialize, Deserialize)]
 pub struct Film {
+    /// None where only its address is known: a frame, a stream, or too large.
+    #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
     pub kind: String,
     pub says: String,
     #[serde(skip_deserializing)]
@@ -196,11 +232,21 @@ pub fn grab(link: &str, dir: &Path, reach: Reach) -> Result<Found, String> {
             dir.display()
         ));
     }
-    let mut web = Web::open(reach)?;
+    // Most of the time goes into waiting for the page, so both are looked at side by side.
+    let view = |layout: &Layout| {
+        let mut web = Web::open(reach)?;
+        web.visit(&link, layout)?;
+        let sections = web.shoot(layout, dir)?;
+        Ok::<_, String>((web, sections))
+    };
+    let (wide, phone) = std::thread::scope(|both| {
+        let phone = both.spawn(|| view(&PHONE));
+        (view(&WIDE), phone.join())
+    });
+    let (mut web, mut sections) = wide?;
+    let (mut phone, narrow) = phone.map_err(|_| "looking at the page as on a phone failed")??;
     let mut shelf = Shelf::new(dir);
 
-    web.visit(&link, &WIDE)?;
-    let mut sections = web.shoot(&WIDE, dir)?;
     let mut page: About = web.ask("about()")?;
     page.address = web.ask_plain("location.href")?;
     let mut text: Vec<Text> = web.ask("texts()")?;
@@ -235,18 +281,17 @@ pub fn grab(link: &str, dir: &Path, reach: Reach) -> Result<Found, String> {
     }
     shelf.keep(&mut web, pictures.into_iter().chain(drawings).chain(named))?;
     shelf.fonts(&mut web)?;
+    shelf.films(&mut web, &mut videos)?;
 
     // The phone adds what only it shows.
-    web.visit(&link, &PHONE)?;
-    let narrow = web.shoot(&PHONE, dir)?;
     let had: HashSet<String> = text.iter().map(|t| t.text.clone()).collect();
-    let more: Vec<Text> = web.ask("texts()")?;
+    let more: Vec<Text> = phone.ask("texts()")?;
     for mut new in more.into_iter().filter(|t| !had.contains(&t.text)) {
         new.section = here(&new.place, &narrow);
         text.push(new);
     }
-    let pictures: Vec<Picture> = web.ask("pictures()")?;
-    let drawings: Vec<Picture> = web.ask("drawings()")?;
+    let pictures: Vec<Picture> = phone.ask("pictures()")?;
+    let drawings: Vec<Picture> = phone.ask("drawings()")?;
     let more: Vec<Picture> = pictures
         .into_iter()
         .chain(drawings)
@@ -256,15 +301,21 @@ pub fn grab(link: &str, dir: &Path, reach: Reach) -> Result<Found, String> {
             new
         })
         .collect();
-    shelf.keep(&mut web, more)?;
-    shelf.fonts(&mut web)?;
+    shelf.keep(&mut phone, more)?;
+    shelf.fonts(&mut phone)?;
     sections.extend(narrow);
 
     let mut notes = web.notes;
+    let (mut refused, more) = (web.guard.refused(), phone.guard.refused());
+    notes.extend(phone.notes);
+    refused.extend(more);
+    for list in [&mut notes, &mut refused] {
+        let mut had = HashSet::new();
+        list.retain(|said| had.insert(said.clone()));
+    }
     if page.sign_in {
         notes.push("the page asks to sign in: only what it shows without is here".to_string());
     }
-    let refused = web.guard.refused();
     if !refused.is_empty() {
         notes.push(format!(
             "the page asked for addresses that are not public, and did not get them: {}",
@@ -377,6 +428,7 @@ fn write(dir: &Path, name: &str, bytes: &[u8]) -> Result<(), String> {
 
 /// A page from the web, open in a browser that can reach nothing private.
 struct Web {
+    start: Instant,
     chrome: Chrome,
     guard: Guard,
     agent: String,
@@ -416,8 +468,13 @@ impl Web {
         let mut chrome = Chrome::online(guard.address)?;
         chrome.call("DOM.enable", json!({}))?;
         chrome.call("CSS.enable", json!({}))?;
+        chrome.call(
+            "Page.addScriptToEvaluateOnNewDocument",
+            json!({"source": CALM}),
+        )?;
         let agent = chrome.run("navigator.userAgent")?;
         Ok(Self {
+            start: Instant::now(),
             chrome,
             guard,
             agent: agent.as_str().unwrap_or("").to_string(),
@@ -459,8 +516,12 @@ impl Web {
         let shown = self.chrome.call("Page.navigate", json!({"url": link}))?;
         self.frame = shown["frameId"].as_str().unwrap_or("").to_string();
         self.take();
-        let end = Instant::now() + LOAD;
-        while shown["errorText"].is_null() && !self.chrome.loaded && Instant::now() < end {
+        let start = Instant::now();
+        while shown["errorText"].is_null() && !self.chrome.loaded && start.elapsed() < LOAD {
+            // A film that plays keeps some pages from ever being done.
+            if start.elapsed() > ENOUGH && self.open.values().all(|talk| *talk) {
+                break;
+            }
             self.listen(Duration::from_millis(100))?;
         }
         self.quiet()?;
@@ -568,9 +629,16 @@ impl Web {
                         self.main = (url.clone(), 0);
                     }
                     self.asked.insert(url, id.clone());
-                    let talk = ["Fetch", "XHR", "Ping", "EventSource"];
+                    let talk = ["Fetch", "XHR", "Ping", "EventSource", "Media"];
                     let talk = talk.iter().any(|kind| params["type"] == *kind);
-                    self.open.insert(id, talk);
+                    // What the page made itself is here already, and its end is not told.
+                    if !params["request"]["url"]
+                        .as_str()
+                        .unwrap_or("")
+                        .starts_with("blob:")
+                    {
+                        self.open.insert(id, talk);
+                    }
                 }
                 "Network.responseReceived" => {
                     if main {
@@ -597,6 +665,11 @@ impl Web {
             // A button was pressed: what it does takes a moment.
             self.listen(Duration::from_millis(400))?;
         }
+        Ok(())
+    }
+
+    /// What was taken away so far.
+    fn hear(&mut self) -> Result<(), String> {
         for note in self.ask::<Vec<String>>("said()")? {
             self.note(note);
         }
@@ -605,13 +678,17 @@ impl Web {
 
     /// The view when it has come to rest, or what there is of it by then.
     fn still(&mut self) -> Result<RgbImage, String> {
-        let end = Instant::now() + NEVER_STILL;
+        let start = Instant::now();
         let _: bool = self.ask("loaded(2000)")?;
         let mut last = Vec::new();
         loop {
             self.clear()?;
             let now = self.chrome.png(None)?;
-            if now == last || Instant::now() > end {
+            let most = match self.ask("arriving()")? {
+                true => NEVER_STILL,
+                false => SETTLED,
+            };
+            if now == last || start.elapsed() > most {
                 return image::load_from_memory_with_format(&now, image::ImageFormat::Png)
                     .map(|shot| shot.to_rgb8())
                     .map_err(|e| format!("reading the screenshot: {e}"));
@@ -639,7 +716,7 @@ impl Web {
             // A very long one takes several pictures.
             let (mut y, end) = (part.y, part.y + part.height);
             while end - y >= 2.0 {
-                if y > view * VIEWS {
+                if y > view * VIEWS || self.start.elapsed() > PATIENCE {
                     self.note(format!(
                         "{}: the page goes on below {y:.0} pixels, without pictures of its parts",
                         layout.name
@@ -666,6 +743,9 @@ impl Web {
                 y += height;
             }
         }
+        self.hear()?;
+        // Nothing more is looked at, so nothing has to move.
+        let _: bool = self.ask("rest()")?;
         let _: Value = self.ask("bars(true) ?? null")?;
         let _: f64 = self.ask("go(0)")?;
         let (width, height) = small.iter().fold((0, 0), |(w, h), picture| {
@@ -734,6 +814,39 @@ impl Web {
             true => STANDARD.decode(body).ok(),
             false => Some(body.as_bytes().to_vec()),
         }
+    }
+}
+
+impl Web {
+    /// A whole film: the page itself only asks for the piece it plays.
+    fn film(&mut self, url: &str) -> Option<Vec<u8>> {
+        let ask = json!({
+            "frameId": self.frame,
+            "url": url,
+            "options": {"disableCache": false, "includeCredentials": false},
+        });
+        let answer = self.chrome.call("Network.loadNetworkResource", ask).ok()?;
+        let stream = answer["resource"]["stream"].as_str()?.to_string();
+        let mut bytes = Vec::new();
+        let whole = loop {
+            let ask = json!({"handle": stream, "size": 1 << 20});
+            let Ok(piece) = self.chrome.call("IO.read", ask) else {
+                break false;
+            };
+            let data = piece["data"].as_str().unwrap_or("");
+            match piece["base64Encoded"] == true {
+                true => bytes.extend(STANDARD.decode(data).ok()?),
+                false => bytes.extend(data.as_bytes()),
+            }
+            if piece["eof"] == true {
+                break true;
+            }
+            if bytes.len() > FILM {
+                break false;
+            }
+        };
+        let _ = self.chrome.call("IO.close", json!({"handle": stream}));
+        whole.then_some(bytes)
     }
 }
 
@@ -807,6 +920,8 @@ fn kind(bytes: &[u8]) -> Option<&'static str> {
         [b'G', b'I', b'F', b'8', ..] => "gif",
         [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => "webp",
         [_, _, _, _, b'f', b't', b'y', b'p', b'a', b'v', b'i', ..] => "avif",
+        [_, _, _, _, b'f', b't', b'y', b'p', ..] => "mp4",
+        [0x1a, 0x45, 0xdf, 0xa3, ..] => "webm",
         [0, 0, 1, 0, ..] => "ico",
         [b'w', b'O', b'F', b'2', ..] => "woff2",
         [b'w', b'O', b'F', b'F', ..] => "woff",
@@ -932,6 +1047,29 @@ impl<'a> Shelf<'a> {
                 "icons" => self.icons.push(picture),
                 _ => self.pictures.push(picture),
             }
+        }
+        Ok(())
+    }
+
+    /// The films a page plays by itself. Often they show the product at work.
+    fn films(&mut self, web: &mut Web, films: &mut [Film]) -> Result<(), String> {
+        for film in films
+            .iter_mut()
+            .filter(|film| film.kind == "video")
+            .take(FILMS)
+        {
+            let known = web
+                .film(&film.from)
+                .and_then(|bytes| Some((kind(&bytes)?, bytes)));
+            let Some((ending @ ("mp4" | "webm"), bytes)) = known else {
+                self.lost.push(short(&film.from));
+                continue;
+            };
+            let called = [slug(&film.says), stem(&film.from), "video".to_string()];
+            let called = called.into_iter().find(|name| !name.is_empty());
+            let file = self.name("videos", &called.unwrap_or_default(), ending);
+            write(self.dir, &file, &bytes)?;
+            film.file = Some(file);
         }
         Ok(())
     }

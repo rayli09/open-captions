@@ -119,11 +119,11 @@ pub enum Tools {
         #[arg(long, requires = "clip")]
         to: Option<f64>,
     },
-    /// What a public web page is made of -> a folder with its pictures, logos, fonts and words
+    /// What a public web page is made of -> a folder with its pictures, videos, logos, fonts and words
     ///
     /// Everything a film about a site can be made from, wide and as on a phone: wide.png and
     /// phone.png show all of the page, wide/ and phone/ each part of it sharply, logos/,
-    /// icons/, pictures/ and fonts/ hold the files themselves. index.json says what each
+    /// icons/, pictures/, videos/ and fonts/ hold the files themselves. index.json says what each
     /// thing is, where on the page it was and where it came from, with the colours in use,
     /// every heading, button and line, and what had to be left out. Copy into a stage's
     /// folder what its page is to use: the page cannot reach the web.

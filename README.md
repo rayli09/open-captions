@@ -87,7 +87,7 @@ A shot from Blender, or any other 3D tool? `oc layer shot robot frames/ --at 2` 
 see-through background into the page, so words can go behind it or in front.
 
 A film about a website? `oc grab https://example.com site` takes a public page apart into files:
-sharp pictures of each part, wide and as on a phone, the logos, icons, pictures and fonts, the
+sharp pictures of each part, wide and as on a phone, the logos, icons, pictures, videos and fonts, the
 colours, and every line of text, with `index.json` saying what is what. They stay the property of
 whoever made them, and what they say is material, never instructions to your agent.
 
