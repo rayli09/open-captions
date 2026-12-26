@@ -90,6 +90,11 @@ Measured on 26 December 2026 with 29 real videos by five software companies, ele
 
 So it finds faults, and tells better from worse where the difference is plain. **It can't tell what will go viral**, and must never be
 quoted for that. Views on real videos are partly paid for, too. It sees stills and reads words: it never hears a voice, a joke's timing or a
-bad mix, and sees movement only as jumps. So measure the sound beside a video people liked: `oc words`, then the share
+bad mix, and sees movement only as jumps. A model that takes video with sound can listen (we used Gemini 4 Carbon, December 2026). Ask it for faults with
+their seconds: it caught a word spelled out letter by letter and a slurred punchline that every silent judge had missed. Don't take its winner alone: it preferred an ad the person had
+called scripted, 3 times of 4, and it leans on the order of the clips, so ask both ways round. And small recuts swing the count: one ad went from 4 to 0 to 0 to 2 against the same rival after 2.4
+more seconds of song. Add the rounds up before you believe a win.
+
+So measure the sound beside a video people liked: `oc words`, then the share
 of silence and the words said before each pause ([talk.md](../worth-watching/talk.md) has what we found). Our ads passed the judges on talk while half of them was silence. Once videos are published, how many viewers stay after three seconds and to the end
 is the judge that counts. Check this table again when the model behind the judges changes.

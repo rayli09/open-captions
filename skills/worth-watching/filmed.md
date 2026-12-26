@@ -42,6 +42,10 @@ Checked in December 2026, a few takes each. Try again when models change.
   Film a longer story in parts that start from the same picture. The jumps look like a creator's own cuts.
 - For a founder in a launch film, who may leave a silence and isn't racing, see [founder.md](founder.md).
 - Then tighten: cut nearly every silence to 0.15 seconds, come a little closer on every other piece, and bring the parts to one loudness. They came back up to 8 dB apart.
+- **Keep it to low, dry, ordinary speech.** Singing, a crowd and shouting gave the model away in most takes of one ad, and mixing didn't save it. A word in capitals can come back
+  spelled out, "E-N-D", and a word stretched on the page is sung wrong. Write lines plainly and put the feeling in the description.
+- **Something alive in the picture** does a lot for little: cats on the counter, a rabbit under an arm. Animals moved well, and gave the person a reason to look away from the lens.
+- Give the best first take as the reference voice for the later parts. Look at the face in every take too: one of ours came back with a different man.
 - With two people it sometimes gives a line to the wrong one. Check who is on screen for each line, and film two takes.
 - **Film the first ten seconds of several ideas** before the whole of any. It costs about 20 cents each, and paper can't tell you how somebody will say it.
 - A small part of the product's screen, above or beside a person who goes on acting, holds better than a screen that takes over half the picture.
