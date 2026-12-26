@@ -440,11 +440,15 @@ pub(crate) fn remade(frames: &[u8], (width, height): (u32, u32), rate: &str) -> 
     std::fs::write(&vp9.0, head).map_err(|e| format!("writing the frames: {e}"))?;
     let mut ffmpeg = Command::new("ffmpeg");
     ffmpeg
-        .args(["-y", "-v", "error", "-nostdin", "-f", "ivf", "-i"])
+        .args(["-y", "-v", "error", "-nostdin", "-filter_threads", "1"])
+        // Several run at once, for a few frames each. Left alone, each starts threads for all
+        // cores, and with many of those the threads take longer than the frames.
+        .args(["-threads", "4", "-f", "ivf", "-i"])
         .arg(&vp9.0)
         // Chrome uses the full range of a screen.
         .args(["-vf", "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p"])
         .args(Quality::Fast.encoder())
+        .args(["-threads", "4"])
         // `join` gives the frames their times in the order they are stored.
         .args(["-bf", "0", "-fps_mode", "passthrough"])
         .args(["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"])
