@@ -1,0 +1,318 @@
+// ---------------------------------------------------------------- when things happen, in seconds
+
+const T = {
+  drag: 1.5, drop: 3.1, oven: 3.25, day: 5.75,                       // the oven's time is pulled earlier
+  second: 6.7, pick: 8.35, turn: 10.0,                    // loaf becomes bun; the sign
+  third: 13.0, ask: 14.9, sent: 15.1, types: 16.0, back: 17.2,
+  list: 20.0, last: 21.3, out: 23.2, dark: 24.5,          // everything is one page; lights out
+  when: 25.2, opens: 26.3, say: 27.6,
+};
+
+// ---------------------------------------------------------------- small helpers
+
+const W = 1920, H = 1080;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, p) => a + (b - a) * p;
+const ramp = (t, a, b) => clamp((t - a) / (b - a));
+const soft = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };
+const settle = (x) => x <= 0 ? 0 : 1 - Math.exp(-7 * x) * (1 + 7 * x);
+const spring = (x, wild = 9, calm = 6) => x <= 0 ? 0 : 1 - Math.exp(-calm * x) * Math.cos(wild * x);
+const press = (t, at) => at === undefined ? 0 : soft(ramp(t, at - .09, at)) * (1 - settle((t - at - .05) * 5));
+
+const INK = [91, 24, 32], CREAM = [255, 243, 220], BUTTER = [244, 184, 52], TOMATO = [214, 58, 38], LAMP = [255, 226, 176];
+
+// ---------------------------------------------------------------- the canvases the light falls on
+
+const sheet = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c.getContext("2d"); };
+const ink = sheet(W, H), emit = sheet(W, H), low = sheet(W / 2, H / 2), high = sheet(W / 4, H / 4), shade = sheet(W / 2, H / 2), glow = sheet(W / 8, H / 8);
+// The same drawing is done four times: what colour a thing has, what light it gives off, and
+// the shadow of flat things and of those that stand further from the wall.
+let g = ink, mode = "ink", sun = [10, 14];
+const css = (c, a = 1) => `rgba(${c.map(Math.round).join()},${a})`;
+const paint = (c, own = 0, a = 1) => mode === "ink" ? css(c, a) : mode === "emit" ? css(c.map((v) => v * own), a) : css([0, 0, 0], a);
+function lifted(height, tall, draw) {
+  if (mode === "low" && tall || mode === "high" && !tall) return;
+  g.save(); if (mode === "low" || mode === "high") g.translate(sun[0] * height, sun[1] * height); draw(); g.restore();
+}
+function box(x, y, w, h, r, fill) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); }
+
+// ---------------------------------------------------------------- setting a sentence
+
+const face = (size) => `${size}px Young`, ruler = sheet(8, 8);
+const wide = (text, size) => { ruler.font = face(200); ruler.letterSpacing = "-3px"; return ruler.measureText(text).width / 200 * size; };
+// Words are plain; ["below 4°", "if"] is a button that says when, ["…", "do"] one that says what.
+const LINES = {
+  oven: [["When", "it’s", ["below 4°", "if"], ","], ["start", "the", "oven", "at", ["4:10", "do", "5:00"], "."]],
+  sign: [["When", "the", "last", ["bun", "if", "loaf"], "goes,"], [["turn the sign", "do"], "."]],
+  ask: [["When", ["Edith", "if"], "isn’t", "in,"], [["ask after her", "do"], "."]],
+  lock: [["When", "we", ["lock up", "if"], ","], [["lights out", "do"], "."]],
+};
+const PAD = .27;
+function set(name, x, y, size, lead) {
+  const out = []; let at = x, row = y;
+  LINES[name].forEach((line, i) => {
+    if (i && lead) { at = x; row += lead; }
+    line.forEach((word, j) => {
+      const button = Array.isArray(word), text = button ? word[0] : word, tight = /^[,.]$/.test(text);
+      if (!tight && (j || i && !lead)) at += size * .27;
+      const w = wide(text, size) + (button ? size * PAD * 2 : 0);
+      out.push({ id: `${name}.${i}.${j}`, text, was: button ? word[2] : undefined, kind: button ? word[1] : "", x: at + (tight ? size * .03 : 0), y: row, size, w });
+      at += w;
+    });
+  });
+  return out;
+}
+const X = 130, SIZE = 136, TOP = 420, LEAD = 206;
+
+// One word or button. `up` is how far it has come out of the wall, 0 to 1; `lit` its own light.
+function word(k, { up = () => 1, lit = 0, down = 0, own = 0, label, shift = 0, roll } = {}) {
+  const { x, y, size, w, text, kind } = k, s = size / 142;
+  if (kind) {
+    const p = up(0); if (p <= 0) return;
+    const h = size * 1.18, top = y - size * .925, deep = 11 * s, sink = down * deep * .85, colour = kind === "if" ? BUTTER : TOMATO, r = size * .29;
+    const cx = x + w / 2, cy = top + h / 2, z = mix(.82, 1, p), a = clamp(p * 1.6);
+    const glowing = Math.max(own, lit * .8);
+    lifted(1.15 * s * p * (1 - down * .6), false, () => {
+      g.globalAlpha *= a; g.translate(cx + shift, cy); g.scale(z, z); g.translate(-cx, -cy);
+      box(x, top + deep, w, h, r, paint(colour.map((v) => v * .56), glowing));             // its side
+      g.translate(0, sink);
+      let fill = paint(colour, glowing);
+      if (mode === "ink" || mode === "emit") { const f = g.createLinearGradient(0, top, 0, top + h); f.addColorStop(0, paint(colour.map((v) => mix(v, 255, .2)), glowing)); f.addColorStop(.35, paint(colour, glowing)); f.addColorStop(1, paint(colour.map((v) => v * .9), glowing)); fill = f; }
+      box(x, top, w, h, r, fill);
+      if (mode === "ink" || mode === "emit") {                                                            // the glaze
+        g.save(); g.beginPath(); g.roundRect(x, top, w, h, r); g.clip();
+        g.lineWidth = 5 * s; g.strokeStyle = paint([255, 250, 235], glowing, .5); g.beginPath(); g.roundRect(x + 1.5 * s, top + 2.5 * s, w - 3 * s, h + 30 * s, r); g.stroke();
+        g.fillStyle = paint(kind === "if" ? INK : CREAM, Math.max(own, lit * (kind === "if" ? .3 : 1.1)));
+        g.font = face(size); g.letterSpacing = `${-size * .015}px`;
+        const show = label ?? text, dx = x + (w - wide(show, size)) / 2;
+        if (roll) { const [from, to, q] = roll; g.fillText(from, x + (w - wide(from, size)) / 2, y - q * h); g.fillText(to, x + (w - wide(to, size)) / 2, y + (1 - q) * h); }
+        else g.fillText(show, dx, y);
+        g.restore();
+      }
+    });
+    return;
+  }
+  [...text].forEach((c, i) => {
+    const p = up(i); if (p <= 0) return;
+    const left = x + wide(text.slice(0, i + 1), size) - wide(c, size), mid = left + wide(c, size) / 2, z = mix(.8, 1, p);
+    lifted(.42 * s * p, false, () => {
+      g.globalAlpha *= clamp(p * 1.7); g.translate(mid, y - size * .3); g.scale(z, z); g.translate(-mid, -(y - size * .3));
+      g.font = face(size); g.letterSpacing = "0px";
+      const on = typeof lit === "function" ? lit(i) : lit;
+      if (mode === "ink") { g.fillStyle = css(INK.map((v, n) => v * .5)); g.fillText(c, left, y + 3 * s); }
+      g.fillStyle = mode === "emit" ? css(LAMP.map((v, n) => v * on + INK[n] * own)) : paint(INK); g.fillText(c, left, y);
+    });
+  });
+}
+
+// A sentence comes out of the wall word by word, and goes back into it.
+const arrive = (t, at, n) => (i) => { const x = t - at - n * .07 - i * .014; return x <= 0 ? 0 : spring(x * 1.5, 7, 6.5); };
+const leave = (t, at, n) => (i) => 1 - soft((t - at - n * .025 - i * .006) / .2);
+function sentence(t, name, from, to, extra = {}) {
+  if (t < from - .01 || t > to + .75) return;
+  set(name, X, TOP, SIZE, LEAD).forEach((k, n) => {
+    if (k.text === "When") return;
+    const come = from < 0 ? () => 1 : arrive(t, from + .16, n), go = leave(t, to, n);
+    word(k, { up: (i) => come(i) * go(i), ...extra.all, ...extra[k.id] });
+  });
+}
+
+// ---------------------------------------------------------------- the sign, the messages, the page
+
+const NAIL = [1510, 566];
+function sign(t) {
+  const come = settle((t - T.second - .5) * 2.4), go = soft((t - T.third) / .35), up = come * (1 - go); if (up <= .001) return;
+  const since = t - T.turn - .12, turn = since < 0 ? 0 : Math.PI * (1 - Math.exp(-3.6 * since) * Math.cos(5.2 * since));
+  const sway = (since > 0 ? .055 * Math.exp(-1.5 * since) * Math.sin(6.4 * since) : 0) + .05 * Math.exp(-2.4 * Math.max(0, t - T.second - .5)) * Math.sin(6.4 * (t - T.second - .5));
+  const c = Math.cos(turn), back = c < 0, w = 500, h = 214, drop = 96;
+  lifted(2.1, true, () => {
+    g.globalAlpha *= clamp(up * 2); g.translate(NAIL[0], NAIL[1] - (1 - up) * 26); g.rotate(sway);
+    const edge = (u, v) => { const z = u * Math.sin(turn), k = 1 / (1 + z / 1900); return [u * c * k, drop + h / 2 + (v - h / 2) * k]; };
+    g.lineWidth = 5; g.strokeStyle = paint([70, 44, 34]); for (const u of [-w * .4, w * .4]) { g.beginPath(); g.moveTo(0, 0); g.lineTo(...edge(u, 8)); g.stroke(); }
+    // In upright strips, so that the near side is taller than the far one.
+    const N = 40, art = mode === "ink" ? (back ? SIGNS.gone : SIGNS.open) : null;
+    for (let i = 0; i < N; i++) {
+      const u0 = -w / 2 + w * i / N, u1 = u0 + w / N, [a, top] = edge(u0, 0), [b, down] = edge(u1, h), x = Math.min(a, b), wd = Math.abs(b - a) + .7;
+      if (mode === "ink") { const n = back ? N - 1 - i : i; g.drawImage(art, n * art.width / N, 0, art.width / N, art.height, x, top, wd, down - top); }
+      else { g.fillStyle = mode === "emit" ? "#000" : "#000"; g.fillRect(x, top, wd, down - top); }
+    }
+    if (mode === "ink") { g.globalAlpha *= .3 * Math.abs(Math.sin(turn)); g.fillStyle = back ? "#000" : "#fff"; g.fillRect(Math.min(edge(-w / 2, 0)[0], edge(w / 2, 0)[0]), drop, Math.abs(w * c), h); }
+  });
+  lifted(.3, false, () => { g.globalAlpha *= clamp(up * 2); g.beginPath(); g.arc(NAIL[0], NAIL[1], 10, 0, 7); g.fillStyle = paint([150, 104, 48]); g.fill(); g.beginPath(); g.arc(NAIL[0] - 3, NAIL[1] - 3, 3.5, 0, 7); g.fillStyle = paint([250, 220, 160]); if (mode === "ink") g.fill(); });
+}
+const SIGNS = {};
+function letterSign(ground, letter, big, small) {
+  const c = sheet(1000, 428); c.fillStyle = css(ground); c.beginPath(); c.roundRect(0, 0, 1000, 428, 46); c.fill();
+  const f = c.createLinearGradient(0, 0, 0, 428); f.addColorStop(0, "rgba(255,255,255,.22)"); f.addColorStop(.3, "rgba(255,255,255,0)"); f.addColorStop(1, "rgba(0,0,0,.12)"); c.fillStyle = f; c.fill();
+  c.strokeStyle = css(letter); c.lineWidth = 7; c.beginPath(); c.roundRect(24, 24, 952, 380, 28); c.stroke();
+  c.fillStyle = css(letter); c.textAlign = "center"; c.letterSpacing = "-3px"; c.font = "190px Young"; c.fillText(big, 500, 236); c.font = "66px Young"; c.letterSpacing = "0px"; c.fillText(small, 500, 336);
+  return c.canvas;
+}
+
+function bubble(t, at, x, y, text, mine, dots) {
+  const end = soft((t - T.list) / .35), p = spring((t - at) * 1.5, 7, 6.5) * (1 - end); if (t < at || p <= 0) return;
+  const size = 58, full = wide(text, size) + 84, w = dots ? mix(150, full, settle((t - dots) * 4.5)) : full, h = 112, left = mine ? x - w : x;
+  lifted(1.5, true, () => {
+    const ox = mine ? x : x, oy = y + h; g.globalAlpha *= clamp(p * 1.8); g.translate(ox, oy); g.scale(mix(.7, 1, p), mix(.7, 1, p)); g.translate(-ox, -oy);
+    const c = mine ? TOMATO : CREAM; g.beginPath(); g.roundRect(left, y, w, h, mine ? [46, 46, 12, 46] : [46, 46, 46, 12]); g.fillStyle = paint(c, .16); g.fill();
+    if (mode !== "ink" && mode !== "emit") return;
+    if (dots && t < dots + .12) for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(left + 49 + i * 26, y + h / 2 - 7 * Math.max(0, Math.sin((t - at) * 8 - i * .9)), 8, 0, 7); g.fillStyle = paint(INK, .1, .6 * (1 - ramp(t, dots, dots + .12))); g.fill(); }
+    const show = dots ? ramp(t, dots + .1, dots + .3) : 1; g.save(); g.beginPath(); g.rect(left, y, w, h); g.clip();
+    g.font = face(size); g.letterSpacing = `${-size * .015}px`; g.fillStyle = paint(mine ? CREAM : INK, .16, show); g.fillText(text, left + 42, y + 76); g.restore();
+  });
+}
+
+const ROWS = [["oven", "4:10"], ["sign", "11:32"], ["ask", "15:20"], ["lock", ""]];
+const PAGE = { x: 200, y: 112, w: 1520, h: 840 }, ROW = (i) => PAGE.y + 304 + i * 142;
+const dies = (i) => T.out + .3 + i * .22;               // the lamps go off one row after another
+const lamp = (t, at) => t < at ? 1 : t < at + .05 ? .25 : t < at + .09 ? .7 : Math.exp(-(t - at - .09) * 16) * .5;
+function page(t) {
+  const p = settle((t - T.list) * 1.9); if (t < T.list || t > T.when) return;
+  const y = (1 - p) * 1080, all = lamp(t, dies(4));
+  lifted(2.2, true, () => {
+    g.translate(0, y); const { x, y: top, w, h } = PAGE;
+    box(x, top, w, h, 34, paint(mode === "ink" ? CREAM.map((v) => v * .72) : CREAM, .8 * all));
+    if (mode !== "ink" && mode !== "emit") return;
+    g.fillStyle = paint(INK, .8 * all); g.font = face(54); g.letterSpacing = "-1px"; g.fillText("Tilda’s Bakery", x + 78, top + 122);
+    g.font = "500 32px Small"; g.letterSpacing = "0px"; g.textAlign = "right"; g.fillStyle = paint(INK, .8 * all, .62); g.fillText("Tuesday", x + w - 78, top + 118); g.textAlign = "left";
+    ROWS.forEach(([, ran], i) => {
+      const own = lamp(t, dies(i)), line = ROW(i);
+      g.fillStyle = paint(INK, .8 * all, .13); g.fillRect(x + 78, line - 92, w - 156, 2);
+      const show = settle((t - T.list - .75 - i * .1) * 3), done = i < 3 ? 1 : ramp(t, T.out, T.out + .08);
+      g.textAlign = "right"; g.fillStyle = paint(INK, .8 * all, .62 * show); g.fillText(ran || (t < T.out ? "tonight" : "21:00"), x + w - 124, line - 6); g.textAlign = "left";
+      g.beginPath(); g.arc(x + w - 90, line - 15, 9, 0, 7); g.fillStyle = paint(done ? [70, 142, 84] : [190, 176, 156], own * .9, show); g.fill();
+    });
+  });
+  // The sentences: the one just seen flies to its line, the others are there already.
+  ROWS.forEach(([name], i) => {
+    const small = set(name, PAGE.x + 78, ROW(i), 50, 0), large = set(name, X, TOP, SIZE, LEAD), early = arrive(t, T.list + .62 + i * .12, 0), own = .8 * lamp(t, dies(i));
+    small.forEach((k, n) => {
+      let up = () => 1, dy = 0;
+      if (name === "ask") { const q = soft((t - T.list - n * .018) / .85), b = large[n]; const second = b.y > TOP, lead = second ? soft((t - T.list - n * .018) / .6) : q, late = second ? soft((t - T.list - .22 - n * .018) / .75) : q; k.x = mix(b.x, k.x, lead); k.y = mix(b.y, k.y, late) + (second ? 95 * Math.sin(Math.PI * late) : 0); for (const v of ["size", "w"]) k[v] = mix(b[v], k[v], lead); dy = 0; }
+      else if (name !== "lock") { up = early; dy = 0; } else up = arrive(t, T.last, n);
+      const down = k.id === "lock.1.0" ? press(t, T.out) : 0;
+      word({ ...k, y: k.y + dy }, { up, own: name === "ask" ? own * soft((t - T.list) / .7) : own, down });
+    });
+  });
+}
+
+// ---------------------------------------------------------------- the name
+
+function name(t) {
+  // "When" never moves until the end: every sentence hangs on it. Then it opens.
+  const open = settle((t - T.opens) * 2.1), grow = soft((t - T.opens + .1) / 1.1), z = mix(SIZE, 262, grow);
+  const full = wide("Whereupon", 262), x = mix(X, (W - full) / 2, grow), y = mix(TOP, 590, grow);
+  const on = t < T.second + .1 ? lamp(t, T.day) : t < T.when ? 0 : flicker(t - T.when);
+  const hidden = t > T.list && t < T.when - .02; if (hidden) return;
+  const a = wide("Whe", z), gap = wide("Whereupo", z) - wide("Whe", z);
+  word({ x, y, size: z, text: "Whe", kind: "" }, { lit: on });
+  [..."reupo"].forEach((c, i) => {
+    const at = T.opens + .28 + i * .07, p = spring((t - at) * 1.6, 7, 6.5), here = x + wide("Whe" + "reupo".slice(0, i + 1), z) - wide(c, z);
+    if (t > at) word({ x: here, y, size: z, text: c, kind: "" }, { up: () => p, lit: flicker(t - at) });
+  });
+  word({ x: x + a + gap * open, y, size: z, text: "n", kind: "" }, { lit: on });
+  if (t > T.say) { const s = 78, text = "Say when."; word({ x: (W - wide(text, s)) / 2, y: 748, size: s, text, kind: "" }, { up: (i) => spring((t - T.say - i * .03) * 1.6, 7, 6.5), lit: .92 }); }
+}
+const flicker = (x) => x < 0 ? 0 : x < .05 ? .8 : x < .1 ? .1 : x < .15 ? .6 : x < .19 ? .3 : 1;
+
+// ---------------------------------------------------------------- what each button does
+
+const TIMES = ["5:00", "4:50", "4:40", "4:30", "4:20", "4:10"];
+function things(t) {
+  const pull = soft((t - T.drag - .1) / (T.drop - T.drag - .2)) * 5, step = Math.min(4, Math.floor(pull)), q = soft((pull - step - .25) / .5);
+  const held = soft(ramp(t, T.drag - .1, T.drag)) * (1 - settle((t - T.drop) * 5));
+  if (t < T.second + 1) sentence(t, "oven", -1, T.second, { all: { lit: lamp(t, T.day) }, "oven.1.4": { down: held, shift: -20 * soft((t - T.drag) / (T.drop - T.drag)) * (1 - spring((t - T.drop) * 1.4, 8, 6)), roll: [TIMES[step], TIMES[step + 1], q] } });
+  if (t > T.second && t < T.third + 1) sentence(t, "sign", T.second, T.third, { "sign.0.3": { down: press(t, T.pick), roll: ["loaf", "bun", soft((t - T.pick - .05) / .32)] }, "sign.1.0": { down: press(t, T.turn) } });
+  if (t > T.third && t < T.list) sentence(t, "ask", T.third, 99, { "ask.1.0": { down: press(t, T.ask) } });
+  sign(t);
+  bubble(t, T.sent, 1790, 716, "Hello Edith, it’s the bakery. All well?", true);
+  bubble(t, T.types, 820, 862, "New hip! Could you send two?", false, T.back);
+  g.save(); g.globalAlpha = 1 - ramp(t, T.dark + .1, T.when - .15); page(t); g.restore();
+  name(t);
+}
+
+// ---------------------------------------------------------------- the hand
+
+const HAND = [[0, 1500, 1160], [.35, 1500, 1160], [T.drag - .15, 1570, 640, 1], [T.drag, 1570, 640], [T.drop, 1470, 640], [T.drop + .5, 1470, 640], [4.9, 1290, 900], [T.second + .8, 1290, 900], [T.pick - .15, 1310, 428], [T.pick + .35, 1310, 428], [T.turn - .15, 860, 610], [T.turn + .3, 860, 610], [T.turn + 1.5, 930, 860], [T.third + .9, 930, 860], [T.ask - .15, 830, 612], [T.ask + .3, 830, 612], [T.ask + 1.4, 560, 850], [T.list + .3, 560, 850], [T.last + .2, 1150, 990], [T.last + .6, 1150, 990], [T.out - .2, 890, ROW(3) - 2], [T.out + 1.2, 890, ROW(3) - 2]];
+const TAPS = [T.pick, T.turn, T.ask, T.out], pen = document.getElementById("hand").getContext("2d");
+function hand(t) {
+  pen.clearRect(0, 0, W, H); const gone = ramp(t, T.dark - .35, T.dark - .1); if (gone >= 1) return;
+  let i = HAND.findLastIndex((k) => k[0] <= t), a = HAND[i], b = HAND[Math.min(i + 1, HAND.length - 1)], p = b === a ? 0 : soft(ramp(t, a[0], b[0]));
+  const x = mix(a[1], b[1], p), far = Math.hypot(b[1] - a[1], b[2] - a[2]), y = mix(a[2], b[2], p) - Math.sin(Math.PI * p) * far * .05;
+  const held = soft(ramp(t, T.drag - .1, T.drag)) * (1 - soft(ramp(t, T.drop, T.drop + .12))), down = Math.max(held, ...TAPS.map((at) => press(t, at)));
+  pen.save(); pen.globalAlpha = 1 - gone; pen.translate(x, y); pen.scale(2.7 - .3 * down, 2.7 - .3 * down);
+  pen.beginPath(); [[0, 0], [0, 17.2], [4.1, 13.4], [6.9, 19.7], [9.9, 18.4], [7.2, 12.2], [12.6, 11.8]].forEach((q, n) => n ? pen.lineTo(...q) : pen.moveTo(...q)); pen.closePath();
+  pen.shadowColor = "rgba(20,5,10,.4)"; pen.shadowBlur = 14 - 6 * down; pen.shadowOffsetY = 8 - 4 * down; pen.shadowOffsetX = 4; pen.lineJoin = "round"; pen.lineWidth = 2.6; pen.strokeStyle = "#fffaf0"; pen.stroke(); pen.shadowColor = "transparent"; pen.fillStyle = "#2a0f14"; pen.fill(); pen.restore();
+}
+
+// ---------------------------------------------------------------- the wall and its light
+
+// Plaster, worked out once: slow swells, trowel strokes and a fine tooth.
+const plaster = (() => {
+  const c = sheet(W, H), img = c.createImageData(W, H); let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const grid = Float32Array.from({ length: 65536 }, rnd), at = (x, y) => grid[(x & 255) + (y & 255) * 256];
+  const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return mix(mix(at(i, j), at(i + 1, j), a), mix(at(i, j + 1), at(i + 1, j + 1), a), b); };
+  for (let y = 0, n = 0; y < H; y++) for (let x = 0; x < W; x++, n += 4) {
+    const big = noise(x / 310, y / 260), bend = noise(x / 900 + 9, y / 900) * 4, a = x * Math.cos(bend) + y * Math.sin(bend), b = y * Math.cos(bend) - x * Math.sin(bend);
+    const h = big * .5 + noise(a / 150, b / 26) * .07 + noise(a / 60 + 7, b / 9) * .025 + noise(x / 60, y / 54) * .2 + noise(x / 7, y / 7) * .08 + noise(x / 2.3, y / 2.3) * .06;
+    img.data[n] = h * 255; img.data[n + 1] = noise(x / 520 + 40, y / 390) * 255; img.data[n + 2] = (h * 255 % 1) * 255; img.data[n + 3] = 255;
+  }
+  c.putImageData(img, 0, 0); return c.canvas;
+})();
+const light = stage.shader(document.getElementById("room"), `
+  uniform sampler2D wall, ink, emit, shade, glow; uniform float air_r, air_g, air_b, sun_r, sun_g, sun_b, wx, wy, lean, softly, oven, now;
+  vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+  float tall(vec2 p) { vec4 w = texture(wall, p); return w.r + w.b / 255.; }
+  float band(float x, float a, float b, float s) { return smoothstep(a - s, a + s, x) * (1. - smoothstep(b - s, b + s, x)); }
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  void main() {
+    vec2 px = at * vec2(1920, 1080), e = vec2(1.5) / vec2(1920, 1080);
+    vec2 slope = vec2(tall(at + vec2(e.x, 0)) - tall(at - vec2(e.x, 0)), tall(at + vec2(0, e.y)) - tall(at - vec2(0, e.y)));
+    // The sun through a shop window: three panes by two, softer the further it has come.
+    vec2 q = px - vec2(wx, wy); q.x += q.y * lean; q.y += q.x * .10;
+    float s = softly * (1. + .5 * at.x), panes = (band(q.x, 0., 470., s) + band(q.x, 505., 975., s) + band(q.x, 1010., 1480., s)) * (band(q.y, 0., 380., s) + band(q.y, 412., 1000., s));
+    vec3 sun = vec3(sun_r, sun_g, sun_b) * panes, air = vec3(air_r, air_g, air_b) * (1.08 - .3 * length((at - vec2(.35, .35)) * vec2(1, .8)));
+    float flame = .9 + .06 * sin(now * 9.1) + .05 * sin(now * 15.7 + 1.) + .04 * sin(now * 23.3);
+    vec2 o = (px - vec2(1240, 1230)) / vec2(1500, 760); vec3 fire = vec3(1., .33, .07) * oven * flame * exp(-dot(o, o) * 2.6) * 1.5;
+    float dark = texture(shade, at).a;
+    float rake = clamp(1. - dot(slope, vec2(5.5, 4.)), .5, 1.6), under = clamp(1. + slope.y * 11., .4, 1.8);
+    vec4 w = texture(wall, at);
+    vec3 paint = vec3(.60, .70, .50) * (.93 + .12 * w.g) * (.94 + .12 * w.r);
+    vec3 halo = lin(texture(glow, at).rgb) ;
+    vec3 c = paint * (air * (1. - .45 * dark) + sun * rake * (1. - .93 * dark) + fire * under * (1. - .3 * dark) + halo * 1.15 * (1. + .5 * slope.y));
+    vec4 i = texture(ink, at); vec4 l = texture(emit, at);
+    vec3 thing = i.a > .001 ? lin(i.rgb / i.a) : vec3(0), own = l.a > .001 ? lin(l.rgb / l.a) : vec3(0);
+    c = mix(c, thing * (air * 1.08 + sun * 1.1 + fire * .8) + own * 1.12, i.a);
+    c = c * (1. + c * .12) / (1. + c * .42) * 1.22;
+    c = pow(max(c, 0.), vec3(1. / 2.2)) + (hash(px + fract(now * 7.13) * 91.) - .5) * .016;
+    colour = vec4(c, 1);
+  }`);
+
+//            time            air                sun                window x, y, lean, blur   shadow
+const DAY = [[0, [.026, .038, .092], [.022, .036, .085], 60, 330, .75, 46, [6, 10]],
+  [4.3, [.028, .040, .096], [.022, .036, .085], 60, 330, .75, 46, [6, 10]],
+  [6.6, [.30, .30, .40], [.92, .42, .26], 120, 250, .62, 34, [20, 8]],
+  [8.6, [.56, .58, .56], [.62, .55, .42], 210, 110, .40, 20, [16, 12]],
+  [12.8, [.58, .60, .58], [.62, .54, .40], 250, 70, .30, 18, [14, 14]],
+  [14.6, [.46, .42, .42], [.92, .60, .30], 330, 60, .02, 24, [8, 16]],
+  [19.8, [.36, .31, .37], [.86, .42, .17], 430, 90, -.24, 32, [-4, 17]],
+  [22.0, [.115, .105, .19], [.10, .03, .02], 520, 190, -.5, 46, [-6, 16]],
+  [T.out, [.075, .078, .15], [0, 0, 0], 540, 210, -.5, 46, [-6, 16]],
+  [T.dark, [.008, .010, .022], [.004, .006, .014], 540, 210, -.5, 46, [-6, 14]], [40, [.008, .010, .022], [.004, .006, .014], 540, 210, -.5, 46, [0, 12]]];
+function hour(t) {
+  let i = DAY.findLastIndex((k) => k[0] <= t), a = DAY[i], b = DAY[i + 1], p = ramp(t, a[0], b[0]), of = (u, v) => Array.isArray(u) ? u.map((x, n) => mix(x, v[n], p)) : mix(u, v, p);
+  return a.map((u, n) => of(u, b[n]));
+}
+
+stage.draw(async (t) => {
+  await document.fonts.load("80px Young"); await document.fonts.load("500 32px Small");
+  SIGNS.open ??= letterSign(CREAM, INK, "Open", "come in, it’s warm"); SIGNS.gone ??= letterSign(INK, CREAM, "All gone", "back at six");
+  const [, air, sunlight, wx, wy, lean, softly, dir] = hour(t); sun = dir;
+  for (const [c, m, k] of [[ink, "ink", 1], [emit, "emit", 1], [low, "low", .5], [high, "high", .25]]) { g = c; mode = m; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(k, 0, 0, k, 0, 0); things(t); }
+  shade.clearRect(0, 0, W, H); shade.filter = "blur(2.6px)"; shade.globalAlpha = .9; shade.drawImage(low.canvas, 0, 0); shade.filter = "blur(11px)"; shade.globalAlpha = .75; shade.drawImage(high.canvas, 0, 0, W / 2, H / 2); shade.filter = "none"; shade.globalAlpha = 1;
+  const paged = ramp(t, T.list, T.list + .5) * (1 - ramp(t, T.dark, T.when)); glow.globalCompositeOperation = "source-over"; glow.fillStyle = "#000"; glow.fillRect(0, 0, W, H); glow.globalCompositeOperation = "lighter";
+  for (const [b, a] of [[3, .6 * (1 - .8 * paged)], [11, .55 * (1 - .6 * paged)], [30, .5]]) { glow.filter = `blur(${b}px)`; glow.globalAlpha = a; glow.drawImage(emit.canvas, 0, 0, W / 8, H / 8); }
+  glow.filter = "none"; glow.globalAlpha = 1;
+  const oven = soft((t - T.oven) / .9) * (1 - soft((t - 6.2) / 2)) + .5 * Math.exp(-(((t - T.oven - .16) / .1) ** 2));
+  light({ wall: plaster, ink: ink.canvas, emit: emit.canvas, shade: shade.canvas, glow: glow.canvas, air_r: air[0], air_g: air[1], air_b: air[2], sun_r: sunlight[0], sun_g: sunlight[1], sun_b: sunlight[2], wx, wy, lean, softly, oven, now: t });
+  hand(t);
+});

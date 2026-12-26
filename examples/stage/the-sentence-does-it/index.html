@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series, acting | Look: type, screen, light | Needs: nothing
+  A launch film for an app whose rules are plain sentences. The sentences are letters on a bakery wall, and
+  what one can change in them is a real button. "When it's below 4°, start the oven at 5:00.": the time is
+  dragged to 4:10 and the oven glows. "When the last bun goes, turn the sign.": the sign turns. "When Edith
+  isn't in, ask after her.": somebody does. A day goes by in the light of the shop window, then all of them are
+  one page, "lights out" puts out everything, and the word that every sentence hung on opens up: When, Whereupon.
+  Suits software that does things for people: rules, reminders, bookings, home, support.
+  Why it works: the interface is the script. Nothing is explained, one reads a sentence, somebody presses a word
+  in it, and it is so. "When" never moves until the end, so that the name is a surprise and yet was always there.
+  Change first: `LINES` (yellow buttons say when, red ones say what), `T` (every time in the film, which the sound
+  uses too), what each red button sets off (`sign`, `bubble`, the oven in `stage.draw`) and `DAY`. For another
+  name, find one that begins and ends with a word of the sentences, or let the last scene do something else.
+  Craft: everything is drawn four times by the same functions, as colour, as its own light, and as the shadow of
+  flat and of raised things, and one shader puts it on the plaster: window light with soft bars, the oven raking
+  up from below, lamps that shine on the wall. The buttons are never lit by hand.
+  Fonts: Young Serif and Instrument Sans, in `assets`. 1920x1080, 60 fps, 30 s, no motion blur. No graphics card
+  needed: about 18 s for a second of film on four cores.
+  Needs no footage, and makes its own sound (`stage.score`):
+    oc stage DIR --size 1920x1080 --length 30 --fps 60
+  After Cursor's film for Origin (2026), where buttons stand in the sentences: only that idea is theirs.
+-->
+<style>
+  @font-face { font-family: Young; src: url(assets/fonts/young-serif-latin-400-normal.woff2); }
+  @font-face { font-family: Small; src: url(assets/fonts/instrument-sans-latin-wght-normal.woff2); font-weight: 400 700; }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="room" width="1920" height="1080"></canvas>
+<canvas id="hand" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
