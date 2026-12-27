@@ -31,27 +31,28 @@ stage.score(async (audio) => {
   const pad = (t, notes, long, loud = .03) => { for (const n of notes) for (const d of [-.06, .06]) voice(wave("triangle", t, hz(n + d)), t, long, loud, { attack: Math.min(.5, long * .2), send: .5, pan: d * 9, through: filter("lowpass", 700) }); };
   const press = (t, pan = 0) => { voice(air(), t, .010, .26, { pan, send: .06, through: filter("bandpass", 2400, 1.6) }); voice(air(), t + .07, .008, .13, { pan, send: .06, through: filter("bandpass", 3300, 1.6) }); };
 
-  // The band, on the beat of the cuts (150 a minute). It plays from the first cut, thins out over the screen, stops at the
+  // The band, on the beat of the cuts (180 a minute). It plays from the first cuts through the screen, stops for a breath at the
   // click and opens up in the major with the answer. A finished track of your own goes on the same times.
-  const PARTS = { start: 3.6, thin: 11.2, stop: T.send, open: T.open, home: T.back };
+  const PARTS = { start: 4 * BEAT, stop: T.send, open: T.open, home: T.back };
   const LOW = [33, 33, 29, 31], GLAD = [36, 36, 41, 43], CHORDS = [[57, 60, 64, 69], [57, 60, 64, 72], [53, 57, 60, 69], [55, 59, 62, 71]], BRIGHT = [[60, 64, 67, 72], [60, 64, 67, 76], [60, 65, 69, 77], [59, 62, 67, 74]], ORDER = [0, 2, 1, 3, 2, 1, 3, 2];
-  const tune = (from, till, chords, low) => { for (let i = 0, t = from; t < till - .01; t = from + ++i * .2) {
+  const tune = (from, till, chords, low) => { for (let i = 0, t = from; t < till - .01; t = from + ++i * BEAT / 2) {
     const bar = Math.floor(i / 8) % 4, step = i % 8, n = chords[bar][ORDER[step]]; key(t, n, low ? .055 : .045, .8); if (step === 3 || step === 6) pluck(t, n + 12, .06, step === 3 ? -.5 : .5, .3);
     if (!low) continue; if (step % 2 === 0) bass(t, low[bar], .4, .15); if (step === 0 || step === 3 || step === 5) kick(t, .42); if (step === 4) voice(air(), t, .1, .18, { send: .3, through: filter("bandpass", 1900, .6) }); hat(t, step % 2 ? .05 : .03);
   } };
-  tune(PARTS.start, PARTS.thin, CHORDS, LOW); tune(PARTS.thin, PARTS.stop, CHORDS); wind(PARTS.open - .8, .8, .06, 300, 2600); tune(PARTS.open, PARTS.home, BRIGHT, GLAD); pad(PARTS.open, [48, 55, 60, 64], 4, .026);
-  bass(PARTS.home, 36, 3, .16); pad(PARTS.home, [48, 55, 60, 64, 67], 4.4, .03); [60, 64, 67, 72, 76, 79].forEach((n, i) => key(PARTS.home + i * .2, n, .07, 2.4));
+  tune(PARTS.start, PARTS.stop, CHORDS, LOW); wind(PARTS.open - .5, .5, .06, 300, 2600); tune(PARTS.open, PARTS.home, BRIGHT, GLAD); pad(PARTS.open, [48, 55, 60, 64], 4, .026);
+  bass(PARTS.home, 36, 3, .16); pad(PARTS.home, [48, 55, 60, 64, 67], 3, .03); [60, 64, 67, 72, 76, 79].forEach((n, i) => key(PARTS.home + i * BEAT / 2, n, .07, 2.4));
 
   // The town at night, a tube lamp that catches, and then every cut a small thing struck, each time another one.
-  wind(0, 3.6, .05, 180, 320); for (const [k, l] of [[0, .3], [.07, .12], [.14, .4]]) voice(air(), T.on + k, .014, l, { send: .4, through: filter("bandpass", 2600, 2) }); voice(wave("sine", T.on + .14, 100), T.on + .14, .7, .05, { attack: .02 });
-  CUTS.slice(1, 11).forEach(([t], i) => touch(t, [2600, 1500, 620, 900, 3000, 1300, 2200, 480, 3600, 700][i], .2, i % 2 ? .3 : -.3));
+  wind(0, 1.4, .05, 180, 320); for (const [k, l] of [[0, .3], [.07, .12], [.14, .4]]) voice(air(), T.on + k, .014, l, { send: .4, through: filter("bandpass", 2600, 2) }); voice(wave("sine", T.on + .14, 100), T.on + .14, .7, .05, { attack: .02 });
+  CUTS.slice(1, 15).forEach(([t], i) => touch(t, [2600, 1500, 620, 900, 3000, 1300, 2200, 480, 3600, 700, 1500, 900, 2600, 1300][i], .2, i % 2 ? .3 : -.3));
   // Wooden drawers, one after the other, and paper.
   const drawer = (t, pan = 0) => { voice(air(), t, .16, .13, { pan, send: .2, attack: .05, through: filter("bandpass", 620, .8) }); voice(wave("sine", t + .13, 170, 80, .06), t + .13, .12, .3, { pan, send: .25 }); };
-  for (let i = 0; i < 4; i++) drawer(9.62 + i * .3, -.6 + i * .4); wind(10.7, .4, .05, 1800, 2600);
+  for (let i = 0; i < 4; i++) drawer(T.labels - .1 + i * .11, -.6 + i * .4); touch(18 * BEAT, 900, .2); wind(18.4 * BEAT, .4, .05, 1800, 2600);
+  SHOTS.slice(1).forEach((s, i) => touch(s.at, [1500, 620, 2600, 900][i], .14));
   // The question, letter by letter, and one press.
   for (let i = 0; i < QUESTION.length; i++) if (QUESTION[i] !== " ") voice(air(), T.ask + (T.asked - T.ask) * i / QUESTION.length, .012, .1 + .05 * random(), { pan: -.2 + .4 * random(), send: .06, through: filter("bandpass", 1700 + random() * 1000, 1.8) });
-  press(T.send); wind(T.fade, .8, .07, 2600, 300);
-  drawer(16.8); wind(17, .5, .05, 1800, 2600); CUTS.filter((c) => c[2]).forEach(([t], i) => press(t + .05, i % 2 ? .3 : -.3));
-  wind(T.back, 5, .05, 180, 300); press(T.off - .02);
-  full.gain.setValueAtTime(1.7, T.end - .5); full.gain.linearRampToValueAtTime(0, T.end);
+  press(T.send); wind(T.fade, .5, .07, 2600, 300);
+  drawer(32 * BEAT - .1); wind(33.5 * BEAT, .5, .05, 1800, 2600); CUTS.filter((c) => c[2]?.alone && !c[2].near).forEach(([t], i) => press(t + .05, i % 2 ? .3 : -.3));
+  wind(T.back, 2.7, .05, 180, 300); press(T.off - .02);
+  full.gain.setValueAtTime(1.7, T.end - .4); full.gain.linearRampToValueAtTime(0, T.end);
 });

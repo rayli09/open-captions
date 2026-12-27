@@ -16,6 +16,7 @@ const FRAGMENT = `#version 300 es
   uniform vec4 sweepA, sweepB; // where a band of light stands, how strong, how wide, its slant
   uniform vec4 lamp;          // x, y, reach, strength
   uniform vec3 paper;
+  uniform vec3 look;          // a nearer shot of the same picture: its middle, seen from the middle of the frame, and how near
   uniform vec4 tilt;          // a filmed screen: how it leans (x, y), how fast it falls out of focus, how large its points are
   uint mixed(uvec2 q) { q = q * 1664525u + 1013904223u; q.x += q.y * 1664525u; q.y += q.x * 1664525u; q ^= q >> 16u; q.x += q.y * 1664525u; return q.x ^ (q.x >> 16u); }
   float hash(vec2 p) { return float(mixed(uvec2(ivec2(floor(p)) + 65536))) / 4294967295.; }
@@ -36,7 +37,7 @@ const FRAGMENT = `#version 300 es
     return c * how.z * (1. + sweep.y * band);
   }
   void main() {
-    vec2 px = at * vec2(1920, 1080), weave = 1.1 * vec2(noise(vec2(frame * .37, 1.)) - .5, noise(vec2(frame * .31, 9.)) - .5), p = px - vec2(960, 540) + weave;
+    vec2 px = at * vec2(1920, 1080), weave = 1.1 * vec2(noise(vec2(frame * .37, 1.)) - .5, noise(vec2(frame * .31, 9.)) - .5), at_ = px - vec2(960, 540) + weave, p = kind > 2.5 ? at_ : at_ / look.z + look.xy;
     vec3 seen; float flat_ = 0.;
     if (kind < .5) { seen = shot(A, a, sweepA, p, 0.); if (much > 0.) seen = mix(seen, shot(B, b, sweepB, p, 0.), much); }
     else if (kind < 1.5) {   // B comes in from the left behind a ragged front
@@ -59,7 +60,7 @@ const FRAGMENT = `#version 300 es
       if (bare < 1.) seen *= mix(1. - .55 * exp(-abs(q.x) / 7.) * clamp(apart / 7., 0., 1.), 1., bare);
     }
     if (lamp.w > 0.) { float d = length((p - lamp.xy) / lamp.z); seen *= 1. + lamp.w * exp(-d * d); }
-    seen *= 1. - (1. - flat_) * .5 * pow(length(p / vec2(1180, 860)), 2.6);
+    seen *= 1. - (1. - flat_) * .5 * pow(length(at_ / vec2(1180, 860)), 2.6);
     seen *= 1. + .02 * (hash(vec2(frame, 3.)) - .5);
     // Words hold the picture back round them, and are printed with it.
     vec2 uw = (px + weave) / vec2(1920, 1080); float near = max(textureLod(words, uw, 5.).a, textureLod(words, uw, 6.5).a * 1.4);
@@ -107,13 +108,13 @@ const picture = (name) => (opened[name] ??= (async () => { const i = new Image()
 // What is written on the film, and what is laid over it.
 const wordsOn = sheet(), W = wordsOn.getContext("2d"), pageOn = sheet(), P = pageOn.getContext("2d");
 const still = { how: [1, 0, 1, 0], sweep: [0, 0, 1, 0] };
-async function print(t, { a, b = a, kind = 0, much = 0, howA = still.how, howB = still.how, sweepA = still.sweep, sweepB = still.sweep, lamp = [0, 0, 1, 0], view = 1, grain = 1, apart = 0, bare = 0, veil = 0, paper = [0, 0, 0], shade = .62, tilt = [0, 0, 0, 1] }) {
+async function print(t, { a, b = a, kind = 0, much = 0, howA = still.how, howB = still.how, sweepA = still.sweep, sweepB = still.sweep, lamp = [0, 0, 1, 0], view = 1, grain = 1, apart = 0, bare = 0, veil = 0, paper = [0, 0, 0], shade = .62, tilt = [0, 0, 0, 1], look = [0, 0, 1] }) {
   await Promise.all([picture(a), picture(b)]);
   bind(0, a, pictures[a]); bind(1, b, pictures[b]); bind(2, "words", wordsOn, true); bind(3, "page", pageOn, true);
   for (const [i, n] of ["A", "B", "words", "page"].entries()) gl.uniform1i(where(n), i);
   for (const [n, v] of Object.entries({ frame: Math.floor(t * stage.fps + .01), view, grain, kind, much, apart, bare, veil, shade })) gl.uniform1f(where(n), v);
   for (const [n, v] of Object.entries({ a: howA, b: howB, sweepA, sweepB, lamp, tilt })) gl.uniform4f(where(n), ...v);
-  gl.uniform3f(where("paper"), ...paper);
+  gl.uniform3f(where("paper"), ...paper); gl.uniform3f(where("look"), ...look);
   gl.viewport(0, 0, 1920, 1080); gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 const wipe = () => { for (const c of [W, P]) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, 1920, 1080); } };

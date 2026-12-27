@@ -16,12 +16,13 @@
   Craft: every picture was ordered as "a regular grid, exactly one of them is different, in the very centre", then moved so
   that the odd one stands at 960, 480. The documents are drawn on the same grid (`file`).
   Words, screens and pictures go through one lens on to one grainy film (`js/print.js`), which this page shares with
-  `it-starts-small` and `one-customer-two-stories`. Cuts sit on beats of .4 s, and the sound on the same numbers.
-  Fonts: Newsreader and Instrument Sans, in `assets`. 1920x1080, 30 fps, 26 s, no motion blur. No graphics card needed: about
+  `it-starts-small` and `one-customer-two-stories`. Cuts sit on beats of a third of a second, 180 a minute, and
+  the sound on the same numbers. Where the story stays in one place, a second, nearer shot of the same picture keeps the pace (`near`).
+  Fonts: Newsreader and Instrument Sans, in `assets`. 1920x1080, 30 fps, 16.34 s, no motion blur. No graphics card needed: about
   30 to 50 s for a second of film on four cores.
   Needs no footage, and plays its own sound (`stage.score`) on an upright piano, plucked violas and a double bass, single
   notes from an open library in `assets/sounds`. The effects are made here:
-    oc stage DIR --size 1920x1080 --length 26 --fps 30
+    oc stage DIR --size 1920x1080 --length 16.34 --fps 30
   The fast cuts between matched pictures, the short lines and the grain are after Anthropic's films for Claude (2025, 2026);
   no picture, sound or word is theirs.
 -->
