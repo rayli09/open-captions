@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: series, change, counting | Look: screen, type | Needs: nothing
+  A fast launch film for an app that builds small apps. A window on a pink desk holds a beekeeper's app. The camera looks at the
+  dock, the menu and the dialog that made it, comes back, and then the window keeps its place while the app in it changes 60 times
+  in 7.4 seconds, first every 0.37 s, at last every 0.1 s: a goose who goes missing, garlic by the moon, Pascale's unicycle. "Every one of
+  these has exactly one user." Suits software with a wide range: builders, templates, plug-ins, integrations.
+  Why it works: the window is the one still thing, so the eye rests while everything else changes. Each app is a small finished
+  world, and a joke about somebody one can picture, so one waits for the next. Range is shown and nobody claims it. And it speeds up.
+  Change first: the apps in `js/people.js`. Each is `make(name, thing, spec)`: a drawing from `js/things.js` in one of four layouts,
+  with its own colours, letters and words. Then the first app and the dialog in `js/apps.js`, and the name at the end of `js/film.js`.
+  Craft: the camera is one table of places and sizes (`CAMERA` in `js/film.js`), with no cuts before the fast part. `ORDER` sorts the
+  apps by how bright they are, because pictures that jump between dark and light ten times a second flash too much for some people:
+  run `oc check` on the finished film after any change to the colours.
+  Sound (`js/sound.js`): a finished tune, quickened from 136 to 150 beats a minute and cut to the length in `band.mp3`, with one plucked
+  note for every cut, so that it runs up a scale as the cuts get quicker. Choose another tune for another product, and cut that.
+  Fonts: fifteen open ones in `assets`, because sixty apps in one typeface look like one app. 1920x1080, 60 fps, 27.6 s, plain
+  canvas, without a graphics card:
+    oc stage DIR --size 1920x1080 --length 27.6333 --fps 60
+  After: Claude's Artifacts as desktop apps, https://x.com/ClaudeDevs/status/2125315491522650299 (10.5M views, 72k likes by
+  2026-12-27). One window stays while the app in it changes, faster and faster. The camera's way and the length of the shots come from
+  there. The apps, the drawings, the words, the product and the music are ours.
+-->
+<style>
+  @font-face { font-family: Say; src: url(assets/fonts/funnel-display.woff2); font-weight: 300 800; }
+  @font-face { font-family: Work; src: url(assets/fonts/figtree.woff2); font-weight: 300 900; }
+  @font-face { font-family: Hive; src: url(assets/fonts/young-serif-latin-400-normal.woff2); }
+  @font-face { font-family: Rind; src: url(assets/fonts/chango.woff2); }
+  @font-face { font-family: Rope; src: url(assets/fonts/martian-mono.woff2); font-weight: 100 800; }
+  @font-face { font-family: Goose; src: url(assets/fonts/caveat-brush.woff2); }
+  @font-face { font-family: Tide; src: url(assets/fonts/newsreader-latin-wght-normal.woff2); font-weight: 200 800; }
+  @font-face { font-family: Dough; src: url(assets/fonts/gabarito-latin-wght-normal.woff2); font-weight: 400 900; }
+  @font-face { font-family: Schib; src: url(assets/fonts/schibsted-grotesk-latin-wght-normal.woff2); font-weight: 400 900; }
+  @font-face { font-family: Lob; src: url(assets/fonts/lobster-two.woff2); }
+  @font-face { font-family: Gal; src: url(assets/fonts/galindo.woff2); }
+  @font-face { font-family: Fam; src: url(assets/fonts/familjen-grotesk.woff2); font-weight: 400 700; }
+  @font-face { font-family: Cov; src: url(assets/fonts/covered-by-your-grace.woff2); }
+  @font-face { font-family: Ysa; src: url(assets/fonts/ysabeau-latin-wght-normal.woff2); font-weight: 100 900; }
+  @font-face { font-family: Inst; src: url(assets/fonts/instrument-sans-latin-wght-normal.woff2); font-weight: 400 700; }
+  html, body { margin: 0; background: #ee93a7; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="set" width="1920" height="1080"></canvas>
+<script src="js/kit.js"></script>
+<script src="js/things.js"></script>
+<script src="js/apps.js"></script>
+<script src="js/people.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
