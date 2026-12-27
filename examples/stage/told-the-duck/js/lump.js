@@ -1,4 +1,4 @@
-// ---------------------------------------------------------------- the lump, and everything it can be
+// ---------------------------------------------------------------- the lump, and how it is lit
 
 // Every thing is a formula that says how far a point is from it, and what colour it is there. Two of them mixed are
 // something in between, which is all the magic there is: no models, no footage.
@@ -20,52 +20,8 @@ float egg(vec3 p, vec3 r) { float k = length(p / r), l = length(p / (r * r)); re
 void put(inout vec4 o, float d, vec3 c, float k) { float h = clamp(.5 + .5 * (o.x - d) / k, 0., 1.); o = vec4(mix(o.x, d, h) - k * h * (1. - h), mix(o.yzw, c, h)); }
 void dye(inout vec4 o, float d, vec3 c) { o.yzw = mix(o.yzw, c, smoothstep(.008, -.008, d)); }
 
-vec4 bubble(vec3 p) { vec4 o = vec4(box(p - vec3(0, 1.12, 0), vec3(1.62, .56, .2), .19), CREAM); put(o, taper(p, vec3(-.95, .72, 0), vec3(-1.28, .13, 0), .2, .05), CREAM, .16); return o; }
-vec4 bug(vec3 p) {
-  vec3 R = vec3(.93, .27, .18); p.yz = rot(-.34) * (p.yz - vec2(.6, 0)) + vec2(.6, 0); vec3 q = p - vec3(0, .78, -.05); vec4 o = vec4(max(egg(q, vec3(.80, .66, .92)), -q.y - .34), R); vec3 m = vec3(abs(q.x), q.yz); dye(o, abs(q.x) - .035 - .10 * max(q.z, 0.), INKY);
-  dye(o, length(m - vec3(.44, .42, .38)) - .17, INKY); dye(o, length(m - vec3(.36, .55, -.18)) - .15, INKY); dye(o, length(m - vec3(.70, .14, .05)) - .14, INKY);
-  put(o, egg(p - vec3(0, .60, .74), vec3(.42, .36, .32)), INKY, .03); vec3 e = vec3(abs(p.x), p.yz) - vec3(.19, .72, .98); put(o, length(e) - .125, vec3(.98, .96, .92), .006); put(o, length(e - vec3(-.02, .01, .075)) - .072, INKY, .004); put(o, length(e - vec3(.005, .045, .135)) - .02, vec3(1), .004);
-  vec3 a = vec3(abs(p.x), p.yz); put(o, cap(a, vec3(.16, .86, .80), vec3(.36, 1.26, .98), .034), INKY, .03); put(o, length(a - vec3(.38, 1.30, 1.0)) - .075, R, .02);
-  for (int i = 0; i < 3; i++) { float z = float(i) * .46 - .44; put(o, cap(a, vec3(.52, .50, z), vec3(.98, .34, z * 1.35), .06), INKY, .04); put(o, cap(a, vec3(.98, .34, z * 1.35), vec3(1.10, .02, z * 1.5), .06), INKY, .02); } return o; }
-vec4 card(vec3 p) {
-  vec3 V = vec3(.42, .30, .93); p.y -= .12; p.yz = rot(-.16) * p.yz; p.xy = rot(-.13) * (p.xy - vec2(0, .8)); vec4 o = vec4(box(p, vec3(1.22, .77, .065), .06), V); vec2 b = p.xy - vec2(.75, -.42); dye(o, max(dot(p.xy, normalize(vec2(.55, 1.))) - .02, -dot(p.xy, normalize(vec2(.55, 1.))) - .34), V * 1.22);
-  put(o, box(p - vec3(-.74, .20, .06), vec3(.21, .16, .035), .05), vec3(1., .78, .28), .01); dye(o, max(min(abs(p.x + .74) - .012, abs(p.y - .20) - .012), .09 - p.z), vec3(.72, .46, .1)); put(o, max(abs(length(b) - .15) - .055, abs(p.z - .07) - .02), CREAM, .01);
-  for (int i = 0; i < 3; i++) put(o, cap(p, vec3(-.90 + float(i) * .42, -.42, .065), vec3(-.66 + float(i) * .42, -.42, .065), .038), CREAM, .008); return o; }
-vec4 lockThing(vec3 p) {
-  vec3 G = vec3(1., .73, .20), M = vec3(.80, .83, .90); vec4 o = vec4(box(p - vec3(0, .60, 0), vec3(.72, .58, .32), .17), G); vec3 q = p - vec3(0, 1.22, 0); float a = length(vec2(length(q.xy) - .42, q.z)) - .115; a = max(a, -q.y); vec3 l = vec3(abs(q.x) - .42, q.y + .12, q.z); a = min(a, rod(l, .15, .115, .02)); put(o, a, M, .015);
-  put(o, max(length(p.xy - vec2(0, .70)) - .15, abs(p.z - .30) - .05), INKY, .01); put(o, box(p - vec3(0, .50, .30), vec3(.06, .16, .05), .03), INKY, .02); return o; }
-vec4 plug(vec3 p) {
-  vec3 C = CREAM, M = vec3(.78, .8, .86); vec3 q = p; q.y -= 1.0; vec4 o = vec4(box(q, vec3(.5, .4, .34), .17), C); put(o, taper(p, vec3(0, .75, 0), vec3(0, .3, 0), .3, .13), C, .15); vec3 r = q - vec3(0, .58, 0); r.x = abs(r.x) - .22; put(o, box(r, vec3(.075, .3, .04), .035), M, .015);
-  put(o, cap(p, vec3(0, .32, 0), vec3(0, .2, 0), .075), INKY, .04); float a = clamp(atan(-(p.z), p.x - .55) , -3.14159, 0.); vec3 g = vec3(.55 + .55 * cos(a), .085, .0 - .55 * sin(a)); put(o, length(p - g) - .075, INKY, .06); put(o, cap(p, vec3(1.1, .085, 0), vec3(1.25, .085, -.5), .075), INKY, .02); vec3 z = p - vec3(.02, 1., .345); z.xy = rot(-.35) * z.xy; float bolt = min(box(z - vec3(.05, .1, 0), vec3(.055, .15, .02), .01), box(z - vec3(-.05, -.1, 0), vec3(.055, .15, .02), .01)); put(o, min(bolt, box(z, vec3(.1, .035, .02), .01)), vec3(1., .72, .12), .015); return o; }
-vec4 letterThing(vec3 p) {
-  p.y -= .1; p.yz = rot(-.12) * p.yz; vec3 q = p - vec3(0, .78, 0); vec4 o = vec4(box(q, vec3(1.12, .74, .08), .07), CREAM); float v = q.y - (abs(q.x) * .74 - .22); float line = max(abs(v) - .018, .05 - q.z); o.x = max(o.x, -line * .8); dye(o, max(-v, .0 - q.z), vec3(1., .88, .74)); vec2 s = q.xy - vec2(0, -.1); float a = atan(s.y, s.x); put(o, max(length(s) - .22 - .012 * sin(a * 9.), abs(q.z - .1) - .045), vec3(.90, .20, .23), .012); put(o, max(length(s) - .13, abs(q.z - .14) - .02), vec3(.98, .36, .36), .02); return o; }
-vec4 duck(vec3 p) {
-  vec3 Yl = vec3(1., .80, .12), O = vec3(1., .46, .10); vec4 o = vec4(egg(p - vec3(0, .50, -.10), vec3(.74, .50, .80)), Yl); put(o, taper(p, vec3(0, .62, -.62), vec3(0, 1.02, -1.02), .28, .07), Yl, .16); vec3 a = vec3(abs(p.x), p.yz); put(o, egg(a - vec3(.68, .60, -.18), vec3(.17, .30, .46)), Yl * vec3(1., .94, .8), .05);
-  vec3 h = p - vec3(0, 1.26, .20); h.xy = rot(wag * .14) * h.xy; put(o, length(h) - .50, Yl, .12); vec3 m = vec3(abs(h.x), h.yz); put(o, egg(h - vec3(0, .50, -.05), vec3(.07, .15, .09)), Yl, .07);
-  float open = max(lids - 1., 0.); put(o, egg(h - vec3(0, -.08, .56), vec3(.27, .075, .25)), O, .015); put(o, egg(h - vec3(0, -.17 - open * .07, .50), vec3(.20, .06, .20)), O * .86, .01);
-  float big = 1. + open * .42; vec3 y = m - vec3(.215, .14, .40); put(o, egg(y, vec3(.125, .15 * clamp(lids, .08, 1.), .07) * big), vec3(.99, .98, .95), .006); put(o, egg(y - vec3(-.02, 0, .045 * big), vec3(mix(.066, .045, open), .085 * clamp(lids, .05, 1.), .035) * big), INKY, .004); put(o, length(y - vec3(.005, .04, .085) * big) - .018, vec3(1), .003); return o; }
-vec4 camera(vec3 p) {
-  vec3 N = vec3(.20, .27, .55), T = vec3(.16, .75, .72); vec4 o = vec4(box(p - vec3(0, .58, 0), vec3(.82, .46, .42), .12), N); for (int i = 0; i < 2; i++) { vec3 q = p - (i == 0 ? vec3(-.40, 1.38, 0) : vec3(.42, 1.30, 0)); float r = i == 0 ? .42 : .34; put(o, rod(q.xzy, .15, r, .05), T, .02); float a = atan(q.y, q.x), k = length(q.xy); vec2 s = vec2(k - r * .58, (fract(a / 1.2566 + .5) - .5) * 1.2566 * k); dye(o, max(length(s) - r * .20, .13 - q.z), INKY); put(o, rod((q - vec3(0, 0, .15)).xzy, .05, .06, .02), CREAM, .01); }
-  put(o, rod((p - vec3(-.08, .56, .52)).xzy, .20, .34, .05), INKY, .02); put(o, rod((p - vec3(-.08, .56, .70)).xzy, .04, .29, .02), vec3(.42, .66, .98), .01); put(o, length(p - vec3(.55, .80, .43)) - .07, vec3(1., .22, .20), .01); put(o, box(p - vec3(.52, .42, .43), vec3(.17, .035, .02), .015), CREAM, .008); return o; }
-vec4 watch(vec3 p) {
-  vec3 R = vec3(.96, .32, .30); vec3 q = p - vec3(0, .82, 0); vec4 o = vec4(rod(q.xzy, .20, .78, .10), R); put(o, rod((q - vec3(0, 0, .17)).xzy, .06, .65, .02), CREAM, .01); put(o, rod(q - vec3(0, .90, 0), .13, .13, .04), vec3(.80, .83, .90), .02); vec3 k = q; k.xy = rot(.72) * k.xy; put(o, rod(k - vec3(0, .86, 0), .08, .10, .03), R, .02);
-  float a = atan(q.x, q.y), l = length(q.xy), s = (fract(a / .5236 + .5) - .5) * .5236 * l; dye(o, max(max(abs(l - .54) - .055, abs(s) - .022), .15 - q.z), INKY); dye(o, max(max(max(l - .60, .0 - q.x), dot(q.xy, vec2(-.42, .91)) * -1. ), .15 - q.z), vec3(.98, .78, .74)); put(o, cap(q, vec3(0, 0, .25), vec3(.42, .19, .25), .035), INKY, .01); put(o, length(q - vec3(0, 0, .25)) - .07, R, .01); return o; }
-vec4 globe(vec3 p) {
-  vec3 q = p - vec3(0, 1.02, 0); q.xy = rot(.38) * q.xy; float l = length(q); vec3 n = q / max(l, .01); vec4 o = vec4(l - .66, vec3(.20, .52, .95)); float land = sin(n.x * 3.1 + 1.3) * sin(n.y * 3.7 + .4) + sin(n.z * 3.9 + n.x * 2.3) * .7 + sin(n.y * 6.1 - n.z * 4.3) * .28; dye(o, (.42 - land) * .16, vec3(.30, .78, .42)); dye(o, .60 - abs(n.y) * .66, CREAM);
-  put(o, max(ring(q, .80, .05), -q.x - .10), vec3(1., .73, .20), .01); put(o, cap(q, vec3(0, -.84, 0), vec3(0, .84, 0), .04), vec3(1., .73, .20), .01); put(o, cap(p, vec3(.30, .28, 0), vec3(.0, .10, 0), .07), vec3(1., .73, .20), .04); put(o, rod(p - vec3(0, .07, 0), .07, .46, .05), vec3(.55, .30, .20), .03); return o; }
-vec4 horn(vec3 p) {
-  vec3 R = vec3(.95, .33, .27); p.y -= .90; p.xy = rot(-.24) * p.xy; float x = clamp((p.x + .75) / 1.75, 0., 1.), r = mix(.20, .74, x * x * .75 + x * .25), l = length(p.yz); vec4 o = vec4(max((l - r) * .84, abs(p.x - .125) - .86) - .03, CREAM); o.x = max(o.x, -max((l - r + .09) * .84, .35 - p.x)); dye(o, abs(p.x - .93) - .10, R); put(o, rod((p - vec3(-.86, 0, 0)).yxz, .20, .25, .07), R, .03);
-  put(o, length(p - vec3(.42, 0, 0)) - .17, vec3(1., .78, .25), .03); put(o, cap(p, vec3(-.42, -.20, 0), vec3(-.52, -.78, .0), .10), INKY, .05); return o; }
-vec4 cake(vec3 p) {
-  vec3 S = vec3(.96, .80, .52), P = vec3(.99, .52, .60); p.xz = rot(.55) * p.xz; vec3 q = p - vec3(0, .55, -.05); float w = max(dot(vec2(abs(q.x), q.z), normalize(vec2(1., .47))) - .36, -q.z - .72); vec4 o = vec4(max(w, abs(q.y) - .45) - .05, S); dye(o, abs(q.y + .02) - .075, CREAM); dye(o, .25 - q.y, P); dye(o, q.z + .66, P);
-  for (int i = 0; i < 3; i++) put(o, length(vec3(q.x - float(i - 1) * .40, q.y - .50, q.z + .52)) - .17, CREAM, .05); put(o, length(q - vec3(0, .74, -.42)) - .19, vec3(.90, .10, .16), .01); put(o, cap(q, vec3(0, .88, -.42), vec3(.12, 1.18, -.46), .025), vec3(.30, .52, .2), .02); return o; }
-vec4 rocket(vec3 p) {
-  vec3 R = vec3(.95, .30, .26); p.y -= .22; vec3 q = p - vec3(0, .92, 0); float y = clamp(q.y / .98, -1., 1.), r = .44 * sqrt(max(1. - pow(max(y + .15, 0.), 2.4) * .845, .0)) * mix(.80, 1., smoothstep(-1., -.2, y)); vec4 o = vec4(max((length(q.xz) - r) * .8, abs(q.y) - .84) - .05, CREAM); dye(o, .50 - q.y, R); dye(o, abs(q.y + .66) - .06, R);
-  put(o, rod((q - vec3(0, .12, .43)).xzy, .06, .22, .04), vec3(.80, .83, .90), .02); put(o, rod((q - vec3(0, .12, .47)).xzy, .06, .155, .03), vec3(.30, .62, .98), .01);
-  float a = atan(q.x, q.z), k = 2.0944; a = mod(a + 1.0472 + k * .5, k) - k * .5; vec3 f = vec3(sin(a) * length(q.xz), q.y, cos(a) * length(q.xz)); float fin = max(max(abs(f.x) - .045, f.z - .86 - q.y * .10), dot(f.zy - vec2(.40, -.18), normalize(vec2(.62, .60)))); fin = max(fin, -dot(f.zy - vec2(.42, -.80), normalize(vec2(.40, 1.)))); put(o, fin - .02, R, .03); put(o, rod(q - vec3(0, -1.0, 0), .08, .24, .04), INKY, .02);
-  float w = .5 + .5 * wag; put(o, egg(q - vec3(0, -1.20 - .06 * w, 0), vec3(.19, .30 + .10 * w, .19)), vec3(1., .86, .30) * 1.35, .02); return o; }
-
-vec4 thing(int k, vec3 p) { switch (k) { case 0: return bubble(p); case 1: return bug(p); case 2: return card(p); case 3: return lockThing(p); case 4: return plug(p); case 5: return letterThing(p); case 6: return duck(p); case 7: return camera(p); case 8: return watch(p); case 9: return globe(p); case 10: return horn(p); case 11: return cake(p); default: return rocket(p); } }
+${USED.map((n) => SHELF[n]).join("\n")}
+vec4 thing(int k, vec3 p) { switch (k) { ${USED.slice(1).map((n, i) => `case ${i + 1}: return ${n}(p);`).join(" ")} default: return bubble(p); } }
 vec4 map(vec3 p) {
   p.y -= hover; p.xy = rot(roll) * (p.xy - vec2(0, .9)) + vec2(0, .9); float w = 1. + squash * .5; p.y /= 1. - squash; p.xz /= w; p.xz = rot(yaw + twist * (p.y - .9)) * p.xz;
   vec4 o, b; for (int i = 0; i < 2; i++) { if (i == 1 && mixAB <= .001) break; vec4 v = thing(i == 0 ? A : B, p); if (i == 0) o = v; else b = v; }
