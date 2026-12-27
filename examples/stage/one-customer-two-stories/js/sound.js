@@ -31,24 +31,24 @@ stage.score(async (audio) => {
   const pad = (t, notes, long, loud = .03) => { for (const n of notes) for (const d of [-.06, .06]) voice(wave("triangle", t, hz(n + d)), t, long, loud, { attack: Math.min(.5, long * .2), send: .5, pan: d * 9, through: filter("lowpass", 700) }); };
   const press = (t, pan = 0) => { voice(air(), t, .010, .26, { pan, send: .06, through: filter("bandpass", 2400, 1.6) }); voice(air(), t + .07, .008, .13, { pan, send: .06, through: filter("bandpass", 3300, 1.6) }); };
 
-  // The band, on the beat of the cuts (150 a minute). It plays from the first cut, thins out over the screen, stops at the
+  // The band, on the beat of the cuts (180 a minute). It plays from the first cuts through the screen, stops for a breath at the
   // click and opens up in the major with the answer. A finished track of your own goes on the same times.
-  const PARTS = { start: 1.2, thin: T.part, stop: T.click, open: T.back, home: 20.4 };
+  const PARTS = { start: 2 * BEAT, stop: T.click, open: 31 * BEAT, home: T.moon };
   const LOW = [33, 33, 29, 31], GLAD = [36, 36, 41, 43], CHORDS = [[57, 60, 64, 69], [57, 60, 64, 72], [53, 57, 60, 69], [55, 59, 62, 71]], BRIGHT = [[60, 64, 67, 72], [60, 64, 67, 76], [60, 65, 69, 77], [59, 62, 67, 74]], ORDER = [0, 2, 1, 3, 2, 1, 3, 2];
-  const tune = (from, till, chords, low) => { for (let i = 0, t = from; t < till - .01; t = from + ++i * .2) {
+  const tune = (from, till, chords, low) => { for (let i = 0, t = from; t < till - .01; t = from + ++i * BEAT / 2) {
     const bar = Math.floor(i / 8) % 4, step = i % 8, n = chords[bar][ORDER[step]]; key(t, n, low ? .055 : .045, .8); if (step === 3 || step === 6) pluck(t, n + 12, .06, step === 3 ? -.5 : .5, .3);
     if (!low) continue; if (step % 2 === 0) bass(t, low[bar], .4, .15); if (step === 0 || step === 3 || step === 5) kick(t, .42); if (step === 4) voice(air(), t, .1, .18, { send: .3, through: filter("bandpass", 1900, .6) }); hat(t, step % 2 ? .05 : .03);
   } };
-  tune(PARTS.start, PARTS.thin, CHORDS, LOW); tune(PARTS.thin, PARTS.stop, CHORDS); wind(PARTS.open - .8, .8, .06, 300, 2600); tune(PARTS.open, PARTS.home, BRIGHT, GLAD); pad(PARTS.open, [48, 55, 60, 64], 4, .026);
-  bass(PARTS.home, 36, 3, .16); pad(PARTS.home, [48, 55, 60, 64, 67], 4.4, .03); [60, 64, 67, 72, 76, 79].forEach((n, i) => key(PARTS.home + i * .2, n, .07, 2.4));
+  tune(PARTS.start, PARTS.stop, CHORDS, LOW); wind(PARTS.open - .5, .5, .06, 300, 2600); tune(PARTS.open, PARTS.home, BRIGHT, GLAD); pad(PARTS.open, [48, 55, 60, 64], 4, .026);
+  bass(PARTS.home, 36, 3, .16); pad(PARTS.home, [48, 55, 60, 64, 67], 3, .03); [60, 64, 67, 72, 76, 79].forEach((n, i) => key(PARTS.home + i * BEAT / 2, n, .07, 2.4));
 
   // The moon comes apart, then every half that changes is a small thing struck on its own side.
-  wind(0, 1.6, .05, 200, 420); const beat = (list, pan, from, till) => list.filter(([t]) => t > from && t < till).forEach(([t], i) => touch(t, [2600, 1500, 480, 1900, 700, 3000, 620, 900, 3600, 1300][i % 10], .2, pan));
-  beat(LEFT, -.6, .1, 9.7); beat(RIGHT, .6, .1, 9.7);
-  touch(9.8, 700, .16, -.6); touch(10.2, 480, .16, .6); wind(T.part, .8, .08, 600, 2000);
+  wind(0, .5, .05, 200, 420); const beat = (list, pan, from, till) => list.filter(([t]) => t > from && t < till).forEach(([t], i) => touch(t, [2600, 1500, 480, 1900, 700, 3000, 620, 900, 3600, 1300][i % 10], .2, pan));
+  beat(LEFT, -.6, .1, T.pie + .1); beat(RIGHT, .6, .1, T.pie + .1);
+  touch(18 * BEAT, 480, .16, .6); SHOTS.slice(1).forEach((s, i) => touch(s.at, [1500, 620, 2600][i], .14)); wind(T.part, .45, .08, 600, 2000);
   press(T.click); touch(T.both + .2, 480, .3); wind(T.both, .4, .05, 900, 2000);
   // After that each half falls in with the other: two sounds, the same, left and right.
-  RIGHT.filter(([t]) => t > T.back && t < 20).forEach(([t], i) => { touch(t, 900 + 200 * i, .13, .6); touch(t + .05, 900 + 200 * i, .1, -.6); });
-  wind(20.4, 4.6, .04, 200, 420); touch(T.name, 1500, .12, -.6); touch(T.name + .4, 1500, .12, .6);
-  full.gain.setValueAtTime(1.7, T.end - .5); full.gain.linearRampToValueAtTime(0, T.end);
+  RIGHT.filter(([t]) => t > T.back && t < T.moon - .1).forEach(([t], i) => { touch(t, 900 + 200 * i, .13, .6); touch(t + .05, 900 + 200 * i, .1, -.6); });
+  wind(T.moon, 3.8, .04, 200, 420); touch(T.name, 1500, .12, -.6); touch(T.name + BEAT, 1500, .12, .6);
+  full.gain.setValueAtTime(1.7, T.end - .4); full.gain.linearRampToValueAtTime(0, T.end);
 });

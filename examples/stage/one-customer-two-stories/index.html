@@ -5,7 +5,7 @@
   A launch film for software that keeps two tools in step. The moon, whole; then its halves are cut in turns, never together:
   an orange against a wheel, a record against a sunflower. "One customer, two stories. What if your tools just agreed?" Then
   a pizza, half as "Ordered" and half as "Delivered", comes apart into two cards about one customer that differ in one line.
-  One press, they match, the pizza is the one that was ordered, and somebody takes a slice. Every half now falls in with the
+  One press, they match, and somebody takes a slice of the pizza that was ordered. Every half now falls in with the
   other: "One customer, one story."
   Suits sync, integrations, shared records, contracts, anything between two sides that ought to match.
   Why it works: halves that don't fit are an itch, and it is scratched on the word "agreed". The product then does
@@ -17,12 +17,13 @@
   Craft: every picture is a disc 940 pixels across, in the middle, so any two halves fit. The halves turn by themselves
   (`TURNS`). The cards are two halves as well, and close their gap when they agree (`tools`).
   Words, screens and pictures go through one lens on to one grainy film (`js/print.js`), which this page shares with
-  `it-starts-small` and `in-there-somewhere`. Cuts sit on beats of .4 s, and the sound on the same numbers.
-  Fonts: Newsreader and Instrument Sans, in `assets`. 1920x1080, 30 fps, 25.6 s, no motion blur. No graphics card needed: about
+  `it-starts-small` and `in-there-somewhere`. Cuts sit on beats of a third of a second, 180 a minute, and
+  the sound on the same numbers. Where the story stays in one place, a second, nearer shot of the same picture keeps the pace (`near`).
+  Fonts: Newsreader and Instrument Sans, in `assets`. 1920x1080, 30 fps, 16.67 s, no motion blur. No graphics card needed: about
   30 to 50 s for a second of film on four cores.
   Needs no footage, and plays its own sound (`stage.score`) on an upright piano, plucked violas and a double bass, single
   notes from an open library in `assets/sounds`. The effects are made here:
-    oc stage DIR --size 1920x1080 --length 25.6 --fps 30
+    oc stage DIR --size 1920x1080 --length 16.67 --fps 30
   The fast cuts between matched pictures, the short lines and the grain are after Anthropic's films for Claude (2025, 2026);
   no picture, sound or word is theirs.
 -->

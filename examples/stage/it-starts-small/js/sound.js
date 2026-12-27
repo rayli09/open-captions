@@ -31,33 +31,34 @@ stage.score(async (audio) => {
   const pad = (t, notes, long, loud = .03) => { for (const n of notes) for (const d of [-.06, .06]) voice(wave("triangle", t, hz(n + d)), t, long, loud, { attack: Math.min(.5, long * .2), send: .5, pan: d * 9, through: filter("lowpass", 700) }); };
   const press = (t, pan = 0) => { voice(air(), t, .010, .26, { pan, send: .06, through: filter("bandpass", 2400, 1.6) }); voice(air(), t + .07, .008, .13, { pan, send: .06, through: filter("bandpass", 3300, 1.6) }); };
 
-  // The band, on the beat of the cuts (150 a minute). It plays from the first cut, thins out over the screen, stops at the
+  // The band, on the beat of the cuts (180 a minute). It plays from the first cuts through the screen, stops for a breath at the
   // click and opens up in the major with the answer. A finished track of your own goes on the same times.
-  const PARTS = { start: 3.6, thin: T.line, stop: T.click, open: 17.2, home: T.back };
+  const PARTS = { start: 4 * BEAT, stop: T.click, open: T.fixed, home: T.back };
   const LOW = [33, 33, 29, 31], GLAD = [36, 36, 41, 43], CHORDS = [[57, 60, 64, 69], [57, 60, 64, 72], [53, 57, 60, 69], [55, 59, 62, 71]], BRIGHT = [[60, 64, 67, 72], [60, 64, 67, 76], [60, 65, 69, 77], [59, 62, 67, 74]], ORDER = [0, 2, 1, 3, 2, 1, 3, 2];
-  const tune = (from, till, chords, low) => { for (let i = 0, t = from; t < till - .01; t = from + ++i * .2) {
+  const tune = (from, till, chords, low) => { for (let i = 0, t = from; t < till - .01; t = from + ++i * BEAT / 2) {
     const bar = Math.floor(i / 8) % 4, step = i % 8, n = chords[bar][ORDER[step]]; key(t, n, low ? .055 : .045, .8); if (step === 3 || step === 6) pluck(t, n + 12, .06, step === 3 ? -.5 : .5, .3);
     if (!low) continue; if (step % 2 === 0) bass(t, low[bar], .4, .15); if (step === 0 || step === 3 || step === 5) kick(t, .42); if (step === 4) voice(air(), t, .1, .18, { send: .3, through: filter("bandpass", 1900, .6) }); hat(t, step % 2 ? .05 : .03);
   } };
-  tune(PARTS.start, PARTS.thin, CHORDS, LOW); tune(PARTS.thin, PARTS.stop, CHORDS); wind(PARTS.open - .8, .8, .06, 300, 2600); tune(PARTS.open, PARTS.home, BRIGHT, GLAD); pad(PARTS.open, [48, 55, 60, 64], 4, .026);
-  bass(PARTS.home, 36, 3, .16); pad(PARTS.home, [48, 55, 60, 64, 67], 4.4, .03); [60, 64, 67, 72, 76, 79].forEach((n, i) => key(PARTS.home + i * .2, n, .07, 2.4));
+  tune(PARTS.start, PARTS.stop, CHORDS, LOW); wind(PARTS.open - .5, .5, .06, 300, 2600); tune(PARTS.open, PARTS.home, BRIGHT, GLAD); pad(PARTS.open, [48, 55, 60, 64], 4, .026);
+  bass(PARTS.home, 36, 3, .16); pad(PARTS.home, [48, 55, 60, 64, 67], 3, .03); [60, 64, 67, 72, 76, 79].forEach((n, i) => key(PARTS.home + i * BEAT / 2, n, .07, 2.4));
 
-  // Wind over the ice, two blades, and then the sound a lake makes: a high ping that falls, again and again, further off each time.
-  wind(0, 3.6, .07, 300, 620); wind(1.9, 1.8, .05, 500, 260); for (let i = 0; i < 4; i++) wind(.05 + i * .36, .3, .025, 1800, 2600);
+  // Two blades on the ice, and the sound a lake makes: a high ping that falls, again and again, further off each time.
+  wind(0, 1.4, .06, 300, 620); wind(.02, .3, .03, 1800, 2600);
   const ping = (t, loud, pan) => { for (let i = 0; i < 4; i++) voice(wave("sine", t + i * .13, 3400 - i * 300, 240, .16), t + i * .13, .2, loud * .55 ** i, { pan: pan * (i % 2 ? -1 : 1), send: .7, attack: .001 }); };
   voice(air(), T.crack, .04, .5, { send: .5, through: filter("bandpass", 1500, .5) }); voice(wave("sine", T.crack, 130, 38, .2), T.crack, .5, .5, { send: .3 }); ping(T.crack + .02, .2, .5); for (let i = 0; i < 9; i++) voice(air(), T.crack + .06 + i * .045, .012, .22 - i * .018, { pan: -.8 + i * .19, send: .3, through: filter("bandpass", 1800 + 500 * (i % 3), 2) });
 
   // Every cut is a small thing struck, each time another one.
-  CUTS.slice(1, 13).forEach(([t], i) => touch(t, [2600, 1500, 480, 1900, 700, 3000, 420, 900, 620, 3600, 1300, 800][i], .2, i % 2 ? .3 : -.3));
-  voice(air(), 6.4, .9, .4, { send: .6, attack: .01, through: filter("lowpass", 260) });
+  CUTS.filter(([, kind, o]) => !o?.whole).slice(1, 15).forEach(([t], i) => touch(t, [1300, 2600, 1500, 480, 1900, 700, 420, 900, 3000, 620, 3600, 1300, 800, 1500][i], .2, i % 2 ? .3 : -.3));
+  voice(air(), 9 * BEAT, .7, .36, { send: .6, attack: .01, through: filter("lowpass", 260) });
   // The reader in the shop says no, and later yes.
-  const beep = (t, f, long = .11) => voice(wave("square", t, f), t, long, .05, { send: .25, attack: .002, pan: .35, through: filter("lowpass", 2600) });
-  beep(10.5, 392); beep(10.72, 392, .2); wind(T.line, .9, .06, 500, 2400);
-  press(T.click); for (let k = 0; k < 9; k++) touch(T.mend + k * .05, 900 + 240 * k, .06, -.6 + k * .15, .02);
-  CUTS.filter((c) => c[2]).forEach(([t], i) => { for (let k = 0; k < 7; k++) touch(t + .05 + k * .035, 900 + 260 * k, .035, .8 - k * .25, .02); }); beep(17.75, 988, .09); beep(17.86, 1319, .2);
+  const beep = (t, f, long = .11) => voice(wave("square", t, f), t, long, .06, { send: .25, attack: .002, pan: .35, through: filter("lowpass", 2600) });
+  beep(18 * BEAT, 392); beep(18.6 * BEAT, 392, .2); wind(T.line, .5, .06, 500, 2400);
+  SHOTS.slice(1).forEach((s, i) => touch(s.at, [900, 1500, 2600, 620][i], .14)); for (let i = 0; i < 3; i++) touch(T.list + i * BEAT * .75 + .02, 700 - 90 * i, .12, -.4);
+  press(T.click); for (let k = 0; k < 9; k++) touch(T.mend + k * .035, 900 + 240 * k, .06, -.6 + k * .15, .02);
+  CUTS.filter(([, , o]) => o?.whole).forEach(([t]) => { for (let k = 0; k < 7; k++) touch(t + .03 + k * .025, 900 + 260 * k, .035, .8 - k * .25, .02); }); beep(36.1 * BEAT, 988, .09); beep(36.45 * BEAT, 1319, .2);
 
   // The crack goes home, and somebody skates on.
-  wind(T.back, 5, .05, 300, 560); for (let i = 0; i < 9; i++) voice(air(), T.close + .1 + i * .085, .012, .06 + i * .012, { pan: .8 - i * .19, send: .3, through: filter("bandpass", 2600 - 160 * i, 2) });
-  for (let i = 0; i < 9; i++) wind(T.whole + .2 + i * .42, .34, .018, 1800, 2600);
-  full.gain.setValueAtTime(1.7, T.end - .5); full.gain.linearRampToValueAtTime(0, T.end);
+  wind(T.back, 3.2, .05, 300, 560); for (let i = 0; i < 9; i++) voice(air(), T.close + .04 + i * .042, .012, .06 + i * .012, { pan: .8 - i * .19, send: .3, through: filter("bandpass", 2600 - 160 * i, 2) });
+  for (let i = 0; i < 6; i++) wind(T.whole + .1 + i * .4, .34, .018, 1800, 2600);
+  full.gain.setValueAtTime(1.7, T.end - .4); full.gain.linearRampToValueAtTime(0, T.end);
 });
