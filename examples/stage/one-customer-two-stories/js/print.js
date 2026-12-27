@@ -16,6 +16,7 @@ const FRAGMENT = `#version 300 es
   uniform vec4 sweepA, sweepB; // where a band of light stands, how strong, how wide, its slant
   uniform vec4 lamp;          // x, y, reach, strength
   uniform vec3 paper;
+  uniform vec4 tilt;          // a filmed screen: how it leans (x, y), how fast it falls out of focus, how large its points are
   uint mixed(uvec2 q) { q = q * 1664525u + 1013904223u; q.x += q.y * 1664525u; q.y += q.x * 1664525u; q ^= q >> 16u; q.x += q.y * 1664525u; return q.x ^ (q.x >> 16u); }
   float hash(vec2 p) { return float(mixed(uvec2(ivec2(floor(p)) + 65536))) / 4294967295.; }
   float noise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
@@ -41,6 +42,13 @@ const FRAGMENT = `#version 300 es
     else if (kind < 1.5) {   // B comes in from the left behind a ragged front
       float front = smoothstep(26., -26., p.x + 960. - much + 90. * (noise(p * .02) - .5) + 30. * (noise(p * .09) - .5));
       seen = mix(shot(A, a, sweepA, p, 0.), shot(B, b, sweepB, p, 0.), front);
+    } else if (kind > 2.5) {   // the page (drawn at .8, so that its edges can lean in) on a real screen: it leans, falls out of focus, glows, and the street of A lies in its glass
+      vec2 q = p / (1. + dot(p, tilt.xy) / 1000.), uv = (q * .8 + vec2(960, 540)) / vec2(1920, 1080); float off = abs(dot(p, tilt.xy)) * tilt.z / 100.;
+      vec3 sharp = light(textureLod(page, uv, off).rgb), near_ = light(textureLod(page, uv, off + 1.).rgb), glow = light(textureLod(page, uv, 4.).rgb) + light(textureLod(page, uv, 5.5).rgb) * .8;
+      float cell = tilt.w; vec2 g = fract(q / cell); vec3 dots = vec3(smoothstep(.5, .1, abs(g.x - .17)), smoothstep(.5, .1, abs(g.x - .5)), smoothstep(.5, .1, abs(g.x - .83))) * smoothstep(.5, .32, abs(g.y - .5));
+      float seen_ = clamp((cell - 2.) / 5., 0., .75) * clamp(1. - off * .7, 0., 1.);
+      seen = mix(sharp, near_, .25) * mix(vec3(1), dots * 2.3, seen_) + glow * vec3(.24, .17, .13) * (1. - .85 * smoothstep(.1, .6, dot(textureLod(page, uv, 5.).rgb, vec3(.33))));
+      seen += shot(A, vec4(1.25, 0, 1, 0), sweepA, p + tilt.xy * 160., 4.6) * .07 + vec3(.0012, .0009, .0008);
     } else {                 // A is the left half and B the right one, and they can be parted
       bool left = p.x < 0.; vec2 q = p + vec2(left ? apart : -apart, 0); bool gone = left ? q.x > 0. : q.x < 0.;
       seen = left ? shot(A, a, sweepA, q, 0.) : shot(B, b, sweepB, q, 0.);
@@ -63,7 +71,7 @@ const FRAGMENT = `#version 300 es
     // Paper white is never white, and black is never quite black.
     seen = mix(vec3(dot(seen, vec3(.28, .6, .12))), seen, .94); vec3 c = pow(max(seen, 0.), vec3(1. / 2.2));
     vec3 print = mix(c, c * c * (3. - 2. * c), .32) * vec3(.965, .953, .925) + vec3(.02, .022, .026); c = mix(print, c, flat_);
-    vec4 over = texture(page, px / vec2(1920, 1080)); c = c * (1. - over.a) + over.rgb;
+    vec4 over = kind > 2.5 ? vec4(0) : texture(page, px / vec2(1920, 1080)); c = c * (1. - over.a) + over.rgb;
     float bright = dot(c, vec3(.3, .55, .15)), g = 0.;
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) g += (hash(floor(px * .8) + vec2(x, y) + frame * 131.) - .5) * (x == 0 && y == 0 ? 1. : x == 0 || y == 0 ? .5 : .22);
     vec3 tint = vec3(hash(floor(px * .6) + frame * 37.), hash(floor(px * .6) + frame * 41. + 300.), hash(floor(px * .6) + frame * 43. + 600.)) - .5;
@@ -99,12 +107,12 @@ const picture = (name) => (opened[name] ??= (async () => { const i = new Image()
 // What is written on the film, and what is laid over it.
 const wordsOn = sheet(), W = wordsOn.getContext("2d"), pageOn = sheet(), P = pageOn.getContext("2d");
 const still = { how: [1, 0, 1, 0], sweep: [0, 0, 1, 0] };
-async function print(t, { a, b = a, kind = 0, much = 0, howA = still.how, howB = still.how, sweepA = still.sweep, sweepB = still.sweep, lamp = [0, 0, 1, 0], view = 1, grain = 1, apart = 0, bare = 0, veil = 0, paper = [0, 0, 0], shade = .62 }) {
+async function print(t, { a, b = a, kind = 0, much = 0, howA = still.how, howB = still.how, sweepA = still.sweep, sweepB = still.sweep, lamp = [0, 0, 1, 0], view = 1, grain = 1, apart = 0, bare = 0, veil = 0, paper = [0, 0, 0], shade = .62, tilt = [0, 0, 0, 1] }) {
   await Promise.all([picture(a), picture(b)]);
   bind(0, a, pictures[a]); bind(1, b, pictures[b]); bind(2, "words", wordsOn, true); bind(3, "page", pageOn, true);
   for (const [i, n] of ["A", "B", "words", "page"].entries()) gl.uniform1i(where(n), i);
   for (const [n, v] of Object.entries({ frame: Math.floor(t * stage.fps + .01), view, grain, kind, much, apart, bare, veil, shade })) gl.uniform1f(where(n), v);
-  for (const [n, v] of Object.entries({ a: howA, b: howB, sweepA, sweepB, lamp })) gl.uniform4f(where(n), ...v);
+  for (const [n, v] of Object.entries({ a: howA, b: howB, sweepA, sweepB, lamp, tilt })) gl.uniform4f(where(n), ...v);
   gl.uniform3f(where("paper"), ...paper);
   gl.viewport(0, 0, 1920, 1080); gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
