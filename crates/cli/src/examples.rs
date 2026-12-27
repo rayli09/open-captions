@@ -388,6 +388,63 @@ mod tests {
         }
     }
 
+    /// Pages that were made before this was noticed, and play one another's instruments. Take a page out when it gets music of its own.
+    const SAME_BAND: [&str; 12] = [
+        "can-i-see-the-first-one",
+        "five-legs",
+        "how-come",
+        "not-now",
+        "room-temperature",
+        "somebody-paying",
+        "the-sentence-does-it",
+        "the-undo-key",
+        "together-youre-close",
+        "told-the-duck",
+        "warned-the-cat",
+        "what-do-they-want",
+    ];
+
+    /// The lines of a page's scripts that make an instrument: `const pluck = (t, ...`.
+    fn instruments(files: Files) -> Vec<&'static str> {
+        const KINDS: [&str; 9] = [
+            "key", "pluck", "bass", "kick", "snare", "hat", "stab", "wood", "brush",
+        ];
+        files
+            .iter()
+            .filter(|(file, _)| file.ends_with(".js"))
+            .filter_map(|(_, bytes)| std::str::from_utf8(bytes).ok())
+            .flat_map(str::lines)
+            .map(str::trim)
+            .filter(|line| {
+                line.strip_prefix("const ")
+                    .and_then(|rest| rest.split_once(" = (t, "))
+                    .is_some_and(|(name, _)| KINDS.contains(&name))
+            })
+            .collect()
+    }
+
+    /// Films that copy each other's band sound alike, however different they look.
+    #[test]
+    fn a_new_page_has_music_of_its_own() {
+        let mut faults = Vec::new();
+        for (name, files) in PAGES.iter().filter(|(name, _)| !SAME_BAND.contains(name)) {
+            for line in instruments(files) {
+                let other = PAGES
+                    .iter()
+                    .find(|(other, files)| other != name && instruments(files).contains(&line));
+                if let Some((other, _)) = other {
+                    let what = line.split(" = ").next().unwrap_or_default();
+                    faults.push(format!("{name} has the {what} of {other}"));
+                }
+            }
+        }
+        assert!(
+            faults.is_empty(),
+            "{}\nFilms that share instruments sound alike. \"The music\" in skills/worth-watching/SKILL.md helps to find another sound; noises such as a click may be copied.",
+            faults.join("\n")
+        );
+    }
+
     #[test]
     fn a_search_finds_what_was_meant() {
         assert!(first("brass musical box").contains(&"monday-by-itself"));
