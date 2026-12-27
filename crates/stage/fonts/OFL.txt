@@ -15,6 +15,7 @@ Copyright 2018 The Crimson Pro Project Authors (https://github.com/Fonthausen/Cr
 Copyright 2012 The Cutive Project Authors (https://github.com/googlefonts/CutiveFont), with Reserved Font Names "Cutive"
 Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)
 Copyright 2022 The Gelasio Project Authors (https://github.com/SorkinType/Gelasio)
+Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type)
 Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com).
 Copyright 2012 The Libre Baskerville Project Authors (https://github.com/impallari/Libre-Baskerville) with Reserved Font Name Libre Baskerville.

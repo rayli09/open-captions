@@ -3,7 +3,7 @@
 use std::path::Path;
 
 /// Fonts that only a Mac has, and the free one in `../fonts` that looks most like each.
-pub const STAND_INS: [(&str, &[&str]); 25] = [
+pub const STAND_INS: [(&str, &[&str]); 26] = [
     ("Anton", &["Impact"]),
     ("Archivo Black", &["Arial Black"]),
     ("Barlow", &["DIN Alternate"]),
@@ -11,13 +11,14 @@ pub const STAND_INS: [(&str, &[&str]); 25] = [
     ("Besley", &["Superclarendon"]),
     ("Bodoni Moda", &["Bodoni 72", "Didot"]),
     ("Bungee Inline", &["Phosphate"]),
-    ("Cabin", &["Gill Sans"]),
+    ("Cabin", &["Gill Sans", "Seravek"]),
     ("Cabin Sketch", &["Chalkduster"]),
     ("Caveat", &["Bradley Hand"]),
     ("Crimson Pro", &["Iowan Old Style", "Charter"]),
     ("Cutive", &["American Typewriter"]),
     ("EB Garamond", &["Hoefler Text", "Palatino"]),
     ("Gelasio", &["Georgia"]),
+    ("Inter", &["Helvetica Neue", "SF Pro", "SF Pro Display", "SF Pro Text", "SF Pro Rounded"]),
     ("Jost", &["Futura"]),
     ("Kalam", &["Marker Felt"]),
     ("Libre Baskerville", &["Baskerville"]),
