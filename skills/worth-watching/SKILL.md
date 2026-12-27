@@ -95,6 +95,18 @@ For every shot, ask what the viewer is waiting for. While there is an answer, st
 - Cutting inside one place is cheap for the viewer, and a new place costs them. Two pictures, back and forth, can carry a whole video.
 - The shot that everything rests on may run. A reaction needs a moment before the next line.
 
+Then watch it once for pace alone, and ask: **where does nothing new happen, and why is that worth it?** We measured 46 launch films that
+did well beside our own fast ones, which had felt slow. Ours had as many cuts. What they had less of was change
+inside a shot, and they were late with the first one. So more cuts are seldom the answer. Look at three places:
+
+- **The first second.** Is something already under way, or does the film warm up? A slow first picture is judged before it has had its turn.
+- **Inside a shot.** Between two cuts a word can land, the light turn over, the thing on screen do its next step, the camera arrive.
+- **The end.** Once the point is made, everything after it is waiting. A name needs to be read, not admired.
+
+Stillness is worth it when somebody is reading, laughing, or afraid of what comes next. Be able to say which. And listen: slow music makes
+quick pictures feel slow, and a hit in the music with nothing on screen, or the reverse, feels late. Every line must still stay long enough
+to be read once.
+
 ## Reading it cold
 
 Somebody who hasn't seen your thinking gets the script or the stills, and answers: What is it about? Where would you swipe? What did the
