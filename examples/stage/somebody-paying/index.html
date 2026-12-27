@@ -2,27 +2,28 @@
 <meta charset="utf-8">
 <!--
   For: launch, winner | Told by: change, reveal | Look: light, type | Needs: nothing
-  A launch film for software that finds card fraud, all in one fine dust, white on black and black on white. A cloud comes in:
-  "Every speck is somebody paying for something." Up close each speck is a purchase, a coffee, a tuba, a very small hat. They
-  become threads: each of them says "It's me." One of them is lying. All of it is drawn into one black dot on an empty page:
-  1.00, one sticker, a thief who tries out a card. The picture turns over, the dot bursts and joins 61 other cards. One press
-  of "Hold it", the web falls as dust, nobody else had to wait, and the dust settles into the name.
+  A fast launch film for software that finds card fraud, all in one fine dust, white on black and black on white. A cloud bursts
+  in: "Every speck is somebody paying." Threads: "They all say 'it's me.'" All of it is sucked into one black dot on an empty
+  page, "One of them is lying": 1.00, one sticker. The picture turns over, the dot goes off, a white cut, and close up, between
+  a sock and a banana, "A thief, trying your card. And 61 others." One press holds all 61, and the dust becomes the name.
   Suits software that finds the one thing among millions: fraud, errors, threats, leaks, a needle in the logs.
-  Why it works: one material and two inks, so ten different pictures feel like one. The dot stays in its place through every
-  change (`O`), so the eye is already there. After five loud pictures the page is empty, and that is where the point is made.
-  Change first: what the first line claims and `BOUGHT`, a list of what one speck is, funny because it is true; the dot's two
-  lines; the card (`screen`). `T` holds the times. A sound follows it.
-  Craft: `js/dust.js` draws up to 90,000 specks a frame, each worked out from its number and the time alone, so any frame can be
-  drawn by itself. `kind` says what they do: 0 in space, 1 on threads, 2 drawn into the dot, 3 out of it, 4 rivers from node
-  to node, 5 into letters (`letters` takes any drawn shape). The mass behind is a cloud of grains in the last shader, `level` how
-  full it is. Dust makes room for the words, and words change ink where the mass lies under them. Every speck is drawn as
-  long as it moved in a frame; that is what makes it soft. `js/sound.js` writes the sound sample by sample: a short tone
-  for each who pays, and silence for the one.
-  Fonts: Schibsted Grotesk and Martian Mono, in `assets`. 1920x1080, 24 fps, 35.5 s, about 1.5 s a frame without a graphics card.
-    oc stage DIR --size 1920x1080 --length 35.5 --fps 24
+  Why it works: one material and two inks, so ten different pictures feel like one. A picture is never only there: the ground
+  turns from white to black inside a shot, words land on their own beat, and the longest wait is 2.5 seconds. The one empty,
+  silent moment is the dot, and that is where the point is made.
+  Change first: the words, in `say` with the frame each one lands on; `BOUGHT`, what one speck is, funny because it is true; the
+  dot's two lines; the card (`screen`). `T` holds the times in frames: a beat has ten, so the music runs at 144 a minute and
+  every cut lies on a beat or half of one. Move a cut by five frames, or move the music too.
+  Craft: `js/ink.js` is one shader with seven looks (`shot`), most of them noise bent by noise, with the grain drawn afterwards,
+  so any frame can be drawn by itself. Specks that need a place of their own (beads on threads, the streams, the name) are drawn
+  one by one, as long as they moved in a frame. Words clear a soft space in the dust, in the colour the ground has there.
+  `js/sound.js` writes a hard, fast track sample by sample: the melody is the tone a card machine makes.
+  An earlier, slower cut of 35 seconds had four cuts and long shots that only drifted. It looked as good and felt twice as long.
+  Fonts: Schibsted Grotesk and Martian Mono, in `assets`. 1920x1080, 24 fps, 18.3 s, 1 to 4 s a frame without a graphics card.
+    oc stage DIR --size 1920x1080 --length 18.3333 --fps 24
   After: a piece of a film by Tirth, https://x.com/madtirth/status/2136935907534295129 (16k views, 610 likes, 380 bookmarks by
   2026-12-27: few saw it, and many of those kept it). Dust gathers into a dot, the picture turns over, the dot bursts into
-  rivers of light; no words, no sound, no product. Only that chain of pictures is theirs; what the dust means is ours.
+  rivers of light; no words, no sound, no product. The chain of pictures and the pace of its cuts come from there; the words, the
+  story, the product, the music and everything after the rivers are ours.
 -->
 <style>
   @font-face { font-family: Say; src: url(assets/fonts/schibsted-grotesk-latin-wght-normal.woff2); font-weight: 400 900; }
@@ -31,6 +32,6 @@
   canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
 </style>
 <canvas id="film" width="1920" height="1080"></canvas>
-<script src="js/dust.js"></script>
+<script src="js/ink.js"></script>
 <script src="js/film.js"></script>
 <script src="js/sound.js"></script>
