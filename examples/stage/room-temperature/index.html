@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: acting, counting | Look: solid, type | Needs: nothing
+  A fast launch film for software whose news is numbers: a job queue rewritten in butter. In a fridge a stick of butter says that
+  it moves jobs and used to get stuck, "So now I'm", BUTTER, and a knife takes a slice off it. "Rude." The slice becomes the
+  mark, and then 35 shots in 49 seconds: NO STUCK JOBS, 180 times quicker, 41,000 jobs, 100 crashes and 0 by hand, PULL THE
+  PLUG?, forty lines of code down to three, four languages, "Now spread the word", and the name in butter, melting.
+  Suits speed, size, cost, uptime: dry numbers that nobody remembers from a table.
+  Why it works: one mad word is taken seriously all the way, so it gives the film its colour, its letters, its jokes and its
+  proof, as nothing sticks to butter. Somebody small and hurt comes first, so one is on its side when the numbers start. And no
+  shot is only there: its words land one beat after another, something runs down from the edge, and the camera never rests.
+  Change first: the word. Take a stuff that says what your number says (ice, feathers, somebody else's glue) and give it the
+  six colours at the top of `js/film.js`. Then what he says (`SAID`), and `SHOTS`: each is [beats, a drawing], so one can be
+  taken out, added or moved, and cuts, music and length follow by themselves. A beat is eleven frames, 131 a minute.
+  Craft: three ways to draw. `js/pat.js` is the fridge, a handful of rounded boxes found by a ray; his eyes, mouth, hop and slice
+  are numbers one can set. `js/butter.js` is a height that a ray looks for, and the height is a drawing on a flat canvas: red
+  stands up, green is pressed in; blurred a little, which rounds edges as butter does. The rest is plain canvas: `big` makes a
+  line as wide as it is told and lets it land, `run` is the butter from the edge.
+  Sound (`js/sound.js`): his voice is a buzz through two throats that move, a vowel to a syllable, so it needs no actor and no
+  language. The band is a finished tune, a country fiddle, slowed from 145 to 131 beats a minute by playing it slower and cut in
+  `band.mp3` so that it stops for "Hold on." and ends on its own last chord. Another tune means another cut, not another mix.
+  Don't keep the fiddle for a product it doesn't suit: butter and a barn dance belong together, your thing has its own music.
+  Fonts: Bagel Fat One and Gabarito, in `assets`. 1920x1080, 24 fps, 62.3 s, under a tenth of a second a frame for the flat shots
+  and 1 to 3 s for the others, without a graphics card.
+    oc stage DIR --size 1920x1080 --length 62.3333 --fps 24
+  After: Blood Browser, https://x.com/mynameisyahia/status/2136600291478798415 (935k views, 10k likes by 2026-12-27). A browser "built in
+  blood": a clay block says so and is hurt, then benchmarks as a horror poster, all red, one number to a picture. The order and
+  the pace of the shots come from there. The stuff, the words, the drawings, the product and the music are ours.
+-->
+<style>
+  @font-face { font-family: Fat; src: url(assets/fonts/bagel-fat-one.woff2); }
+  @font-face { font-family: Small; src: url(assets/fonts/gabarito.woff2); font-weight: 400 900; }
+  html, body { margin: 0; background: #3a1a05; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/butter.js"></script>
+<script src="js/pat.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

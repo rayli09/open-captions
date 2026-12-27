@@ -1,0 +1,6 @@
+[
+  {"file": "fonts/bagel-fat-one.woff2", "title": "Bagel Fat One", "by": "The Bagel Fat Project Authors", "from": "https://fonts.google.com/specimen/Bagel+Fat+One", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/gabarito.woff2", "title": "Gabarito", "by": "The Gabarito Project Authors", "from": "https://fonts.google.com/specimen/Gabarito", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/band.mp3", "title": "Hillbilly Swing, cut and slowed", "by": "Kevin MacLeod", "from": "https://archive.org/details/freepd", "licence": "Public domain (FreePD)"},
+  {"file": "sounds/radio.mp3", "title": "Hillbilly Swing, as heard from a small radio", "by": "Kevin MacLeod", "from": "https://archive.org/details/freepd", "licence": "Public domain (FreePD)"}
+]
