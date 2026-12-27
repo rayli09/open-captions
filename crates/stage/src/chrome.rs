@@ -185,6 +185,10 @@ impl Chrome {
         if cfg!(target_os = "linux") && !has_card() {
             by_processor(&mut shell);
         }
+        #[cfg(not(target_os = "macos"))]
+        if let Some(conf) = crate::fonts::stand_ins() {
+            shell.env("FONTCONFIG_FILE", conf);
+        }
         let mut child = shell
             .args(["--headless=new", "--remote-debugging-pipe"])
             .arg(format!("--user-data-dir={}", profile.display()))

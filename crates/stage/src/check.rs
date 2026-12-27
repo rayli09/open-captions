@@ -928,6 +928,7 @@ fn fonts(page: &mut Page, id: u32) -> Result<(Vec<String>, Vec<String>), String>
             let name = font.unwrap_or_else(|| first.to_string());
             let (a, b) = (name.to_lowercase(), first.to_lowercase());
             found |= a.starts_with(&b) || b.starts_with(&a);
+            found |= crate::fonts::stand_in(first).is_some_and(|free| name.starts_with(free));
             // Only a Chrome with windows knows this one.
             found |= first == "-apple-system" && !name.starts_with("Times");
             if !used.contains(&name) {
