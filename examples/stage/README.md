@@ -17,6 +17,9 @@ The scripts are plain ones and see each other's names. The comment at the top of
 `index.html` says when the idea fits, what to change first, and which layers and fonts it
 needs. It opens with a line of labels, which `oc examples` lists and explains; a new page
 needs one, and a line in this table. Times and places belong to the clip it was made for.
+The label "winner" marks a page remade after a video that did well in public. Its line "After:"
+names that video, how many saw it by when, and why we think they stayed. Only the idea is taken,
+never a name, a picture, music or a layout.
 The footage is not in this repository; a page that "needs no footage" can be made from its
 comment alone.
 
