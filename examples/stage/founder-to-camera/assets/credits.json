@@ -1,4 +1,6 @@
 [
   {"file": "fonts/schibsted-grotesk-latin-wght-normal.woff2", "title": "Schibsted Grotesk", "by": "The Schibsted Grotesk Project Authors", "from": "https://fonts.google.com/specimen/Schibsted+Grotesk", "licence": "SIL Open Font License 1.1"},
-  {"file": "sounds/chipper.mp3, sounds/wide.mp3, sounds/bed.mp3", "title": "A wood chipper near and far, and a forest", "by": "open-captions", "from": "the sound of clips made for this film with Muse Video 2.0", "licence": "same as this repository"}
+  {"file": "sounds/chipper.mp3", "title": "A wood chipper, close", "by": "open-captions", "from": "the sound of a clip made for this film with Muse Video 2.0", "licence": "same as this repository"},
+  {"file": "sounds/wide.mp3", "title": "A wood chipper, far", "by": "open-captions", "from": "the sound of a clip made for this film with Muse Video 2.0", "licence": "same as this repository"},
+  {"file": "sounds/bed.mp3", "title": "Air among trees", "by": "open-captions", "from": "made for this page out of filtered noise, with no recording in it", "licence": "same as this repository"}
 ]
