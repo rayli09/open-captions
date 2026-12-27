@@ -11,10 +11,10 @@ void main() { vplace = place; vface = face; vlook = look; vcoat = coat; me = gl_
   vec2 p = place.xy + at * r + (shade > .5 ? vec2(.34, .5) * r : vec2(0)); gl_Position = vec4(p.x / 960. - 1., 1. - p.y / 540., 0, 1); }`;
 const FRAGMENT = `#version 300 es
 precision highp float; in vec2 at; flat in vec4 vplace, vface, vlook, vcoat; flat in int me; uniform float shade, dusk; uniform highp sampler2D near; out vec4 color;
-// place: x, y, r, squash. face: look x, look y, open, size of the mouth. look: spin, layer, kind, brow. coat: colour, alpha
+// place: x, y, r, squash. face: look x, look y, open, size of the mouth. look: spin, layer, kind, rush. coat: colour, alpha
 void main() {
   float r = vplace.z, q = vplace.w; vec2 wide = vec2(1. + q * .55, 1. - q);
-  if (shade > .5) { float d = length(at / wide); float a = smoothstep(1.55, .35, d) * .20 * vcoat.a; color = vec4(vec3(.16, .07, .10) * a, a); return; }
+  if (shade > .5) { float d = length(at / wide); float a = smoothstep(1.55, .35, d) * .20 * vcoat.a * (1. - vlook.w); color = vec4(vec3(.16, .07, .10) * a, a); return; }
   vec2 e = at / wide; float d = length(e), px = 1. / (r * min(wide.x, wide.y)); float cover = clamp((1. - d) / px + .5, 0., 1.); if (cover <= 0.) discard;
   float z = sqrt(max(0., 1. - d * d)); vec3 n = normalize(vec3(e.x, -e.y, z + .0001));
   vec3 L = normalize(vec3(-.42, .74, .62)); float lit = dot(n, L), key = smoothstep(-.55, 1., lit); key = key * key * (1.6 - .6 * key);
@@ -38,9 +38,10 @@ void main() {
     vec3 eye = mix(vec3(.13, .035, .06), vec3(1., .985, .95), hero); eye *= mix(1., mix(.6, 1., open) * (.72 + .28 * key), hero); c = mix(c, eye, ink * vcoat.a);
     // A window in the eye.
     float spark = clamp(.5 - (length((f - vec2(side * mix(.27, .25, hero) - .028, .06 + size.y * .42)) / vec2(1., 1.15)) - .03) / p, 0., 1.) * (1. - shut) * lid * (1. - hero); c = mix(c, vec3(1., .96, .94), spark * .92);
-    if (vface.w > .01) { vec2 q_ = f - vec2(0., -.27); float mo = (length(q_ / vec2(1., .9 + vlook.w)) - vface.w); c = mix(c, eye, clamp(.5 - mo / p, 0., 1.)); }
+    if (vface.w > .01) { vec2 q_ = f - vec2(0., -.27); float mo = (length(q_ / vec2(1., .9)) - vface.w); c = mix(c, eye, clamp(.5 - mo / p, 0., 1.)); }
   }
   c *= mix(vec3(1), vec3(.80, .74, .86), dusk); if (vlook.y > .5) c *= vec3(.62, .55, .60);
+  c = mix(c, vcoat.rgb * mix(vec3(1), vec3(.80, .74, .86), dusk), vlook.w);                                  // in a rush its light and shade blur into one
   color = vec4(c * cover, cover) * vcoat.a;
 }`;
 const program = (() => { const p = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; })();
@@ -52,7 +53,7 @@ const NEARS = new Float32Array(MOST * NEAR * 4), nearTexture = gl.createTexture(
 const uni = (n) => gl.getUniformLocation(program, n), U = { shade: uni("shade"), dusk: uni("dusk") };
 gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-// list: { x, y, r, q, look: [x, y], open, mouth, spin, layer, hero, coat: [r, g, b], a }, back to front.
+// list: { x, y, r, q, look: [x, y], open, mouth, spin, layer, hero, rush, coat: [r, g, b], a }, back to front.
 function drawDots(list, dusk) {
   gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); list = list.filter((o) => o && o.y < H + o.r * 2.5 && o.y > -o.r * 2.5 && o.r > .5 && o.a !== 0).slice(0, MOST); if (!list.length) return; NEARS.fill(0);
   const cell = 160, grid = new Map(), key = (x, y) => Math.floor(x / cell) + 200 * Math.floor(y / cell); list.forEach((o) => { const c = key(o.x, o.y); (grid.get(c) || grid.set(c, []).get(c)).push(o); });
@@ -60,7 +61,7 @@ function drawDots(list, dusk) {
     const reach = o.r > 90 ? 2 : 1, all = []; for (let a = -reach; a <= reach; a++) for (let b = -reach; b <= reach; b++) for (const p of grid.get(key(o.x + a * cell, o.y + b * cell)) || []) if (p !== o) { const dz = ((o.layer || 0) - (p.layer || 0)) * 58, d = Math.hypot(p.x - o.x, p.y - o.y, dz) - p.r - o.r; if (d < o.r * .9) all.push([d - (dz > 0 ? 25 : 0), p, dz]); }
     all.sort((a, b) => a[0] - b[0]).slice(0, NEAR).forEach(([, p, dz], k) => NEARS.set([(p.x - o.x) / o.r, -(p.y - o.y) / o.r, dz / o.r, p.r / o.r * (p.a ?? 1)], (i * NEAR + k) * 4));
     // Squashed dots keep standing where they stand.
-    DATA.set([o.x, o.y + o.r * (o.q || 0) * .95, o.r, o.q || 0, o.look[0], o.look[1], o.open, o.mouth || 0, o.spin || 0, o.layer || 0, o.hero ? 1 : 0, 0, ...o.coat, o.a ?? 1], i * 16);
+    DATA.set([o.x, o.y + o.r * (o.q || 0) * .95, o.r, o.q || 0, o.look[0], o.look[1], o.open, o.mouth || 0, o.spin || 0, o.layer || 0, o.hero ? 1 : 0, o.rush || 0, ...o.coat, o.a ?? 1], i * 16);
   });
   gl.bindTexture(gl.TEXTURE_2D, nearTexture); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, NEAR, MOST, 0, gl.RGBA, gl.FLOAT, NEARS); gl.bindBuffer(gl.ARRAY_BUFFER, dataBuffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, DATA); gl.uniform1f(U.dusk, dusk);
   if (list.length < 330 && list.length) { gl.uniform1f(U.shade, 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, list.length); }
