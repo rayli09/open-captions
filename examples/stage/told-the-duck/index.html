@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: acting, counting | Look: real, type, screen | Needs: nothing
+  A launch film for software that gets a team's launch done. Somebody types "We launch on Friday." into a speech bubble; the
+  bubble jumps, twists and lands as a bug: "Fixed the login." The bug becomes a bank card, the card a letter, and so on, a
+  colour and a short line for each, until it is a rocket: "You're live." Then the app opens with all ten standing in it,
+  ticked. One is opened, and shows the line of code it changed. It asks one thing back, and the name comes. Last, "Great.
+  Let's rewrite it.", and the duck hears it.
+  Suits software that does several things from one sentence: agents, assistants, operations, onboarding, releases.
+  Why it works: one toy is on the stage from first to last, so ten jobs feel like one, done by somebody; the duck is the
+  one job that needs a pause, and it pays back at the end.
+  Change first: `JOBS` and `AFTER` (what it turns into, when, the colour, the line), `TILES`, `opening` (the one that is opened,
+  with its proof), the two sentences in the bubble, and the name. For a new thing write one function in `js/lump.js` and give
+  it a number in `thing` and `THING`.
+  Craft: every thing is a formula for how far away it is (a signed distance field), drawn by one shader, so in the air two
+  of them are simply mixed. Down, up, twist and squash are one pose; the sound jumps and lands on the same numbers. The toys
+  in the app are the same ones, small, and the opened one walks out of its tile with it.
+  Keep the loops in the shader: with the scene written out for every look, a computer without a graphics card needs 90 s before
+  the first picture, with loops 3 s.
+  Fonts: Figtree and JetBrains Mono, in `assets`. 1920x1080, 60 fps, 34 s, no motion blur. No graphics card needed: each second takes about 18 seconds to draw on four cores.
+  Needs no footage, and makes its own sound (`stage.score`), the quack too:
+    oc stage DIR --size 1920x1080 --length 34 --fps 60
+  The same toy moves house in `warned-the-cat`. After Google's film for Gemini's proactive assistant (2026), in which one
+  object turns into each errand: only that idea is theirs. The product and all names are invented.
+-->
+<style>
+  @font-face { font-family: Say; src: url(assets/fonts/figtree-latin-wght-normal.woff2); font-weight: 300 900; }
+  @font-face { font-family: Code; src: url(assets/fonts/jetbrains-mono-latin-wght-normal.woff2); font-weight: 100 800; }
+  html, body { margin: 0; background: #000; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="ground" width="1920" height="1080"></canvas>
+<canvas id="lump" width="1920" height="1080"></canvas>
+<canvas id="over" width="1920" height="1080"></canvas>
+<script src="js/lump.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

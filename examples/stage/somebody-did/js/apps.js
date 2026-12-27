@@ -1,0 +1,54 @@
+// ---------------------------------------------------------------- what somebody made: small apps, drawn on one sheet (`ui`) and then filmed (`filmed`)
+const PAPER = "#f6f3ea", GREEN = "#5d8a1e", RED = "#d23a1c", spring = (x, wild = 11, calm = 6) => x <= 0 ? 0 : 1 - exp(-calm * x) * cos(wild * x);
+const word = (s, x, y, size, { fill = INK, align = "center", face = "Soft", weight = 500, a = 1 } = {}) => { if (a <= 0) return; ui.save(); ui.globalAlpha *= a; ui.font = `${weight} ${size}px ${face}`; ui.textAlign = align; ui.fillStyle = fill; stage.says(s, () => ui.fillText(s, x, y)); ui.restore(); };
+const box = (x, y, w, h, r, fill, line, thick = 3) => { ui.beginPath(); ui.roundRect(x, y, w, h, r); if (fill) { ui.fillStyle = fill; ui.fill(); } if (line) { ui.strokeStyle = line; ui.lineWidth = thick; ui.stroke(); } };
+const disc = (x, y, r, fill) => { ui.beginPath(); ui.arc(x, y, max(0, r), 0, 7); ui.fillStyle = fill; ui.fill(); };
+const arc = (x, y, r, from, to, thick, line) => { ui.beginPath(); ui.arc(x, y, r, from, to); ui.strokeStyle = line; ui.lineWidth = thick; ui.lineCap = "round"; ui.stroke(); };
+const tickAt = (x, y, k, colour = GREEN) => { ui.save(); ui.translate(x, y); ui.scale(k, k); disc(0, 0, 21, colour); ui.beginPath(); ui.moveTo(-9, 1); ui.lineTo(-2.5, 8); ui.lineTo(10, -7); ui.strokeStyle = "#fff"; ui.lineWidth = 5; ui.lineCap = ui.lineJoin = "round"; ui.stroke(); ui.restore(); };
+function pointer(x, y, down = 0) { ui.save(); ui.translate(x, y); ui.scale(2.0 - .2 * down, 2.0 - .2 * down); ui.shadowColor = "rgba(0,0,0,.4)"; ui.shadowBlur = 9; ui.shadowOffsetY = 4; ui.beginPath(); for (const [a, b] of [[0, 0], [0, 25], [6.2, 19.4], [10.4, 28.6], [14.6, 26.8], [10.5, 17.9], [18.6, 17.4]]) ui.lineTo(a, b); ui.closePath(); ui.fillStyle = "#fff"; ui.fill(); ui.shadowColor = "transparent"; ui.lineWidth = 1.6; ui.strokeStyle = "#111"; ui.stroke(); ui.restore(); }
+
+// The phone stands in the middle of the sheet, 540 by 1020; what is in it is drawn round its middle.
+const PW = 540, PH = 1020;
+function phone(name, by, ground, ink, inside, { x = 960, y = 540, k = 1, shake = 0 } = {}) {
+  ui.save(); ui.translate(x + shake, y); ui.scale(k, k); box(-PW / 2, -PH / 2, PW, PH, 82, "#0c0d0d"); box(-PW / 2 + 3, -PH / 2 + 3, PW - 6, PH - 6, 79, null, "#4a4c4a", 2.5);
+  ui.save(); box(-PW / 2 + 15, -PH / 2 + 15, PW - 30, PH - 30, 68, ground); ui.clip(); inside(); ui.restore(); box(-52, -PH / 2 + 34, 104, 28, 14, "#0c0d0d");
+  if (name) word(`( ${name} )`, 0, -PH / 2 + 128, 30, { fill: ink, face: "Mono", weight: 700 }); if (by) word(`by ${by}`, 0, PH / 2 - 62, 34, { fill: ink, a: .72 }); ui.restore(); }
+
+// The three that answer the three questions. f: frames since the shot began
+const MILK = 41, DRIP = 30, CALL = 56, TURNS = 44;      // when it shouts; when the drop falls; when the plumber is called; when it lands
+function milk(f, o = {}) { const n = min(94, 88 + floor(f / 7)), now = f >= MILK, s = f - MILK, k = now ? 1 + .10 * exp(-s * .16) * cos(s * .9) : 1; phone("milk-watcher", "Oma", now ? RED : "#f4e6c8", now ? "#fff" : INK, () => { if (!now) { arc(0, -40, 172, 2.4, 2.4 + 4.62, 26, "rgba(20,23,20,.13)"); arc(0, -40, 172, 2.4, 2.4 + 4.62 * clamp((n + f % 7 / 7 - 60) / 35), 26, "#c4791a"); word(`${n}°`, 8, 2, 132); word("Not yet.", 0, 262, 76, { weight: 600 }); } else { ui.save(); ui.scale(k, k); word("Milk.", 0, -30, 176, { fill: "#fff", weight: 700 }); word("Now.", 0, 130, 176, { fill: "#fff", weight: 700 }); ui.restore(); } }, { ...o, shake: now && s < 16 ? 9 * sin(s * 2.6) * (1 - s / 16) : 0 }); }
+function drip(f) { const n = f >= DRIP + 12 ? "1,205" : "1,204", bump = f >= DRIP + 12 ? 1 + .12 * exp(-(f - DRIP - 12) * .35) : 1, called = f >= CALL; phone("drip-counter", "Table 4", "#123f45", "#eaf3ea", () => { word("today", 0, -214, 44, { fill: "#eaf3ea", a: .7 }); ui.save(); ui.translate(0, -90); ui.scale(bump, bump); word(n, 0, 34, 158, { fill: "#fff" }); ui.restore(); word("drips. Half a bath.", 0, 44, 50, { fill: "#eaf3ea" });
+    const down = f >= CALL - 3 && f < CALL + 2 ? .95 : 1; ui.save(); ui.translate(0, 232); ui.scale(down, down); box(-205, -62, 410, 124, 62, called ? "#9ecb3c" : "#f1ede2"); word(called ? "Thursday, 9:00" : "Call a plumber", 0, 18, 52, { weight: 600 }); ui.restore(); }); }
+const WHO = [["Mum", "#c23b30", -1.17], ["Dad", "#d9822b", -.25], ["Ida", "#2f6aa8", .43], ["Tom", "#4c8f3a", .89]], HOPS = [0, 5, 10, 15, 20, 26, 33, TURNS], whoAt = (f) => HOPS.findLastIndex((h) => f >= h), lampAt = (f) => { const n = max(0, whoAt(f)), to = WHO[(n + 2) % 4][2], from = WHO[(n + 1) % 4][2]; return mix(n ? from : to, to, out(ramp(f, HOPS[n], HOPS[n] + 4))); };
+function turn(f) { const n = max(0, whoAt(f)), i = (n + 2) % 4, done = n == HOPS.length - 1, [name, colour] = WHO[i], k = done ? 1 + .14 * exp(-(f - TURNS) * .2) * cos((f - TURNS) * .8) : 1; phone("whose-turn", "Bea (9)", done ? colour : "#f1ede2", done ? "#fff" : INK, () => { ui.save(); ui.translate(0, -70); ui.scale(k, k); word(done ? "Dad." : name, 0, 40, 190, { fill: done ? "#fff" : colour, weight: 700 }); ui.restore(); word("Again.", 0, 110, 76, { fill: "#fff", a: done ? ramp(f, TURNS + 8, TURNS + 12) : 0 });
+    WHO.forEach(([, c], j) => { const on = j == i; if (done && !on) ui.globalAlpha = .35; disc(-150 + 100 * j, 262, on ? 34 : 24, done ? "#fff" : c); ui.globalAlpha = 1; }); }); }
+
+// The run: one phone that stays where it is, and in it one answer after another. Picture, name, who made it, ground, ink, two lines, and a small thing that moves
+const RUNS = [
+  ["egg", "runny-yet", "Imre", "#f0a81e", INK, "Runny.", "40 more seconds.", (g) => { arc(0, -210, 62, -PI / 2, -PI / 2 + 4.4 + g * .02, 18, INK); }],
+  ["burner", "did-i-turn-it-off", "Flat 3B", "#131f52", "#fff", "No.", "Go back up.", (g) => { for (let i = 0; i < 7; i++) { const h = 46 + 22 * noise1(i * 3 + g * .5); ui.fillStyle = "#6ea2ff"; ui.beginPath(); ui.ellipse(-120 + 40 * i, -200 - h / 2, 13, h, 0, 0, 7); ui.fill(); } }],
+  ["nose", "has-he-been-fed", "the twins", "#e9d9bd", INK, "Twice.", "He's lying.", () => { for (const x of [-60, 60]) { ui.beginPath(); ui.ellipse(x, -186, 48, 22, 0, 0, PI); ui.fillStyle = "#7a4a26"; ui.fill(); tickAt(x, -232, 1); } }],
+  ["manhole", "which-bin-tonight", "No. 14", "#1f6b45", "#fff", "Green.", "It's collected at 6.", () => { box(-42, -238, 84, 96, 12, "#a7dc8f"); box(-54, -262, 108, 18, 9, "#a7dc8f"); }],
+  ["drum", "whose-red-sock", "the night shift", "#f3dcd6", INK, "Tom's.", "All of it is pink now.", (g) => { ui.save(); ui.translate(0, -200); ui.rotate(g * .12); for (let i = 0; i < 6; i++) { ui.rotate(PI / 3); disc(0, 48, 12, i ? "#e7a59b" : "#b3121d"); } ui.restore(); }],
+  ["peephole", "who-is-it", "Dilek", "#231a12", "#f6e3b4", "It's Gus.", "With your parcel.", () => { box(-46, -248, 92, 80, 8, "#c99a55"); ui.fillStyle = "#f6e3b4"; ui.fillRect(-9, -248, 18, 80); }],
+  ["coin", "who-had-the-wine", "Table 4", "#5c1022", "#fff", "Not Ana.", "She pays for soup.", () => { ui.beginPath(); ui.ellipse(0, -232, 40, 46, 0, 0, PI); ui.fillStyle = "#e9a7b4"; ui.fill(); ui.fillRect(-4, -190, 8, 44); ui.fillRect(-30, -150, 60, 7); }],
+  ["moon", "she-slept-till", "Noor", "#15171f", "#e9e6da", "6:02.", "Tell everybody.", () => { disc(0, -205, 54, "#e9e6da"); disc(24, -218, 48, "#15171f"); }],
+];
+const noise1 = (x) => .5 + .5 * sin(x * 12.9 + 3 * sin(x * 4.1));
+function running(k, g) { const [, name, by, ground, ink, big, small, draw] = RUNS[k], p = out(ramp(g, 0, 5)); phone(name, by, ground, ink, () => { draw(g); ui.save(); ui.translate(0, (1 - p) * 22); word(big, 0, 34, big.length > 7 ? 116 : 142, { fill: ink, weight: 700 }); word(small, 0, 124, 50, { fill: ink }); ui.restore(); }); }
+
+// Where they are made. f: frames since this screen came
+const ASK = "Tell me before the milk boils over.", PRESS = 57;
+function maker(f) {
+  ui.fillStyle = PAPER; ui.fillRect(0, 0, W, H); ui.save(); ui.translate(W / 2, H / 2); ui.scale(.8, .8); ui.translate(-W / 2, -H / 2); word("Somebody", 150, 128, 62, { align: "left", weight: 600 }); disc(1790, 108, 34, "#e5b657"); word("O", 1790, 121, 36, { weight: 700 });
+  word("What should somebody fix?", 150, 366, 88, { align: "left", weight: 600 }); box(150, 424, 900, 168, 30, "#fffdf7", "rgba(20,23,20,.30)", 3); const n = floor(clamp((f - 5) / 1.3, 0, ASK.length)); word(ASK.slice(0, n), 192, 526, 56, { align: "left", weight: 600 }); ui.font = "600 56px Soft"; const at = 192 + ui.measureText(ASK.slice(0, n)).width; if (f < PRESS && (n < ASK.length || floor(f / 9) % 2)) { ui.fillStyle = GREEN; ui.fillRect(at + 5, 478, 5, 62); }
+  const down = f >= PRESS - 2 && f < PRESS + 3 ? .95 : 1, made = f - PRESS; ui.save(); ui.translate(286, 684); ui.scale(down, down); box(-136, -52, 272, 104, 52, made > 0 ? GREEN : INK); word("Make it", 0, 16, 48, { fill: "#fff", weight: 600 }); ui.restore();
+  [["Watches the pan", 12], ["Knows milk climbs at 94°", 20], ["Shouts", 28]].forEach(([s, a], i) => { const q = clamp((made - a) / 6); if (q > 0) { tickAt(174, 806 + i * 74, spring((made - a) / 30 * 1.6, 9, 7)); word(s, 216 + (1 - out(q)) * 20, 821 + i * 74, 48, { align: "left", a: q, weight: 600 }); } });
+  // the phone puts itself together
+  const x = 1500, y = 552, k = .86; if (made < 6) { ui.setLineDash([14, 14]); box(x - PW / 2 * k, y - PH / 2 * k, PW * k, PH * k, 70, null, "rgba(20,23,20,.28)", 3); ui.setLineDash([]); } else { const q = spring((made - 6) / 30 * 1.25, 7, 7); ui.save(); ui.translate(x, y); ui.scale(q, q); ui.translate(-x, -y); milk(made > 30 ? made - 30 : 0, { x, y, k }); ui.restore(); }
+  if (f > 30) { const p = soft(ramp(f, 34, PRESS - 4)); pointer(mix(900, 330, p), mix(980, 690, p), f >= PRESS - 2 && f < PRESS + 3 ? 1 : 0); } ui.restore(); }
+
+// Everything somebody made
+const SHELF = [["milk-watcher", "Oma", RED, "94°"], ["drip-counter", "Table 4", "#123f45", "1,205"], ["whose-turn", "Bea (9)", "#d9822b", "Dad"], ...RUNS.map(([, n, by, g, ink, big]) => [n, by, g, big, ink]), ["not-the-cactus", "Pavel", "#2f6b3c", "Fern"], ["eat-this-first", "the choir", "#8a7436", "Beans"], ["parcel-at-9", "No. 14", "#6d4a8a", "9:04"], ["soup-for-one", "Oma", "#a34f7e", "Leek"]];
+function shelf(f) { ui.fillStyle = PAPER; ui.fillRect(0, 0, W, H); ui.save(); ui.translate(W / 2, H / 2); ui.scale(.8, .8); ui.translate(-W / 2, -H / 2); word("Made by somebody", 132, 150, 84, { align: "left" }); word("15 small apps", 1788, 150, 46, { align: "right", a: .6 });
+  SHELF.forEach(([n, by, g, big, ink = "#fff"], i) => { const x = 132 + (i % 5) * 338, y = 214 + floor(i / 5) * 280, q = spring((f + 6 - (i % 5) - floor(i / 5) * 2) / 30 * 1.6, 8, 8); if (q <= 0) return; ui.save(); ui.translate(x + 152, y + 124); ui.scale(q, q); box(-152, -124, 304, 168, 34, g); word(big, 0, -16, big.length > 6 ? 58 : 72, { fill: ink, weight: 700 }); word(n, 0, 86, 25, { face: "Mono", weight: 700 }); word(`by ${by}`, 0, 122, 30, { a: .66 }); ui.restore(); }); ui.restore(); }
