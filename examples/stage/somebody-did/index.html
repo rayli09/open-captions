@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series, change | Look: real, screen | Needs: nothing
+  A launch film for Somebody, an invented product with which people who cannot program make a small app. Three questions, a
+  word at a time, over things seen from very near: a drip, milk about to boil over, whose turn it is. "Somebody should fix that."
+  Then somebody types what is wrong into the product, presses, and a phone puts itself together. The same three things come
+  back with that phone beside them, and each is answered. Eight more follow in the same phone, then the shelf with all of them,
+  and "Somebody did."
+  Suits software with which customers make something themselves, and any product that answers several small questions.
+  Why it works: what is asked comes back answered, on a screen that stands in the same room as the trouble. The last word of
+  each question does what it means, so one waits for it. The phone never moves, so eight apps in six seconds don't tire the eye.
+  Change first: `ASKED` (words and pictures), `ASK` and `maker` (your product), the three apps `milk`, `drip` and `turn`, `RUNS`
+  (picture, name, who made it, ground, the answer, a line under it), `NAME`, `LINE`. All lengths are in `LONG`.
+  A filmed screen (`filmed` and `SCREEN` in `js/film.js`): the apps are drawn flat on one sheet (`js/apps.js`), which stands in
+  front of a photograph, leans, falls out of focus at its edges, throws a shadow and goes through the same lens, film and grain.
+  What happens on it and behind it hangs on the same numbers: the drop falls and the counter counts it (`DRIP`), the lamp goes
+  from pawn to pawn as the names change (`lampAt`).
+  Photographs, lens, film and the last words are those of `somebody-should`, the longer film this one grew out of; its page
+  explains them.
+  Fonts: Ysabeau and JetBrains Mono, in `assets`. 1920x1080, 30 fps, 34 s, no motion blur. No graphics card needed: each second takes about 45 seconds to draw on four cores.
+  Needs no footage, and makes its own sound (`js/sound.js`):
+    oc stage DIR --size 1920x1080 --length 34 --fps 30
+  The product, its apps and all names are invented, and nothing in the pictures exists.
+-->
+<style>
+  @font-face { font-family: Soft; src: url(assets/fonts/ysabeau-latin-wght-normal.woff2); font-weight: 100 1000; }
+  @font-face { font-family: Mono; src: url(assets/fonts/jetbrains-mono-latin-wght-normal.woff2); font-weight: 100 800; }
+  body { margin: 0; overflow: hidden; background: #dcd9c9; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/apps.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/sound.js"></script>
