@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: series, change, reveal | Look: real, screen, type | Needs: nothing
+  A launch film for undo that works on what an AI agent has done. A letter is typed ("Dear Kevin, you absolute"), the red
+  undo key takes it back, and then it gets up from the keyboard: "Undo should work everywhere." You drop an ice cream, you
+  break a mug, you set off 254 dominoes; each time the key hops in, comes down, time runs back, and "You didn't." Then an
+  agent tidies up a customer list and deletes all 4,812. The key hops down the list of what it did, stops at that one step
+  and is its button: the customers come back, the other four steps stay. The name is misspelt, for as long as it takes.
+  Suits software that takes something back or keeps it safe: undo, backups, versions, checks on agents.
+  Why it works: one small hero whom everybody has known for forty years, one joke of two lines that gets bigger, and the
+  software comes last and does exactly what we have seen three times.
+  After: Granola's voice typing, https://x.com/i/status/2115837013975081208 (1.9M views, 7.5k likes by 2026-12-27). One key
+  hops off the keyboard and leads through the film, so the eye always knows whom to follow. Only that idea is theirs.
+  Change first: `T`, the lines in `ICE`, `CUP` and `ROW` and the letter in `js/film.js`; `PEOPLE` and `STEPS` in `js/app.js`.
+  An accident has to be one everybody has had, and look good both ways.
+  Craft: every accident is a function of its own time, so undoing it is the same function run backwards, and quicker. The mug
+  is broken from the start and only drawn whole until it lands. The app is a board with tiles in the same light.
+  Fonts: Rethink Sans and Figtree, in `assets`. 1920x1080, 60 fps, 31.7 s, no motion blur. WebGL 2, without a graphics
+  card too. Needs no footage, and makes its own sound (`stage.score`):
+    oc stage DIR --size 1920x1080 --length 31.7 --fps 60
+-->
+<style>
+  @font-face { font-family: Say; src: url(assets/fonts/rethink-sans.woff2); font-weight: 400 800; }
+  @font-face { font-family: Work; src: url(assets/fonts/figtree.woff2); font-weight: 300 900; }
+  html, body { margin: 0; background: #d9d2c5; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="set" width="1920" height="1080"></canvas>
+<script src="js/kit.js"></script>
+<script src="js/things.js"></script>
+<script src="js/app.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
