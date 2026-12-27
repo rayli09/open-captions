@@ -402,19 +402,7 @@ mod tests {
     }
 
     /// Pages that were made before this was noticed, and play one another's instruments. Take a page out when it gets music of its own.
-    const SAME_BAND: [&str; 11] = [
-        "can-i-see-the-first-one",
-        "five-legs",
-        "how-come",
-        "not-now",
-        "somebody-paying",
-        "the-sentence-does-it",
-        "the-undo-key",
-        "together-youre-close",
-        "told-the-duck",
-        "warned-the-cat",
-        "what-do-they-want",
-    ];
+    const SAME_BAND: [&str; 2] = ["somebody-paying", "warned-the-cat"];
 
     /// The lines of a page's scripts that make an instrument: `const pluck = (t, ...`.
     fn instruments(files: Files) -> Vec<&'static str> {

@@ -1,4 +1,5 @@
 [
   {"file": "fonts/young-serif-latin-400-normal.woff2", "title": "Young Serif", "by": "The Young Serif Project Authors", "from": "https://fonts.google.com/specimen/Young+Serif", "licence": "SIL Open Font License 1.1"},
-  {"file": "fonts/instrument-sans-latin-wght-normal.woff2", "title": "Instrument Sans", "by": "The Instrument Sans Project Authors", "from": "https://fonts.google.com/specimen/Instrument+Sans", "licence": "SIL Open Font License 1.1"}
+  {"file": "fonts/instrument-sans-latin-wght-normal.woff2", "title": "Instrument Sans", "by": "The Instrument Sans Project Authors", "from": "https://fonts.google.com/specimen/Instrument+Sans", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/music.mp3", "title": "Slice of Life, cut to the film", "by": "Bryan Teoh, in the FreePD.com library", "from": "https://archive.org/details/freepd", "licence": "Public domain, as FreePD.com gave it"}
 ]

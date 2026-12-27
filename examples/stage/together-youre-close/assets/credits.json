@@ -5,5 +5,6 @@
   {"file": "fonts/gochi-hand.woff2", "title": "Gochi Hand", "by": "HT Fonts", "from": "https://fonts.google.com/specimen/Gochi+Hand", "licence": "SIL Open Font License 1.1"},
   {"file": "fonts/patrick-hand.woff2", "title": "Patrick Hand", "by": "Patrick Wagesreiter", "from": "https://fonts.google.com/specimen/Patrick+Hand", "licence": "SIL Open Font License 1.1"},
   {"file": "fonts/reenie-beanie.woff2", "title": "Reenie Beanie", "by": "Typeco", "from": "https://fonts.google.com/specimen/Reenie+Beanie", "licence": "SIL Open Font License 1.1"},
-  {"file": "fonts/shadows-into-light.woff2", "title": "Shadows Into Light", "by": "Kimberly Geswein", "from": "https://fonts.google.com/specimen/Shadows+Into+Light", "licence": "SIL Open Font License 1.1"}
+  {"file": "fonts/shadows-into-light.woff2", "title": "Shadows Into Light", "by": "Kimberly Geswein", "from": "https://fonts.google.com/specimen/Shadows+Into+Light", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/music.mp3", "title": "Village Tarantella, cut to the film", "by": "Kevin MacLeod, in the FreePD.com library", "from": "https://archive.org/details/freepd", "licence": "Public domain, as FreePD.com gave it"}
 ]

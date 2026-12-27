@@ -1,4 +1,5 @@
 [
   {"file": "fonts/figtree.woff2", "title": "Figtree", "by": "The Figtree Project Authors", "from": "https://fonts.google.com/specimen/Figtree", "licence": "SIL Open Font License 1.1"},
-  {"file": "fonts/rethink-sans.woff2", "title": "Rethink Sans", "by": "The Rethink Sans Project Authors", "from": "https://fonts.google.com/specimen/Rethink+Sans", "licence": "SIL Open Font License 1.1"}
+  {"file": "fonts/rethink-sans.woff2", "title": "Rethink Sans", "by": "The Rethink Sans Project Authors", "from": "https://fonts.google.com/specimen/Rethink+Sans", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/music.mp3", "title": "Barroom Ballet, cut to the film", "by": "Kevin MacLeod, in the FreePD.com library", "from": "https://archive.org/details/freepd", "licence": "Public domain, as FreePD.com gave it"}
 ]

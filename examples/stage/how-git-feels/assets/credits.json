@@ -1,0 +1,30 @@
+[
+  {
+    "file": "fonts/familjen-grotesk.woff2",
+    "title": "Familjen Grotesk",
+    "by": "The Familjen Grotesk Project Authors",
+    "from": "https://fonts.google.com/specimen/Familjen+Grotesk",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/martian-mono.woff2",
+    "title": "Martian Mono",
+    "by": "The Martian Mono Project Authors",
+    "from": "https://fonts.google.com/specimen/Martian+Mono",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "pictures",
+    "title": "The film's pictures, drawn in Blender by the scripts in blender/",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "sounds/band.mp3",
+    "title": "Fright Night Twist, cut",
+    "by": "Bryan Teoh",
+    "from": "https://archive.org/details/freepd",
+    "licence": "Public domain (FreePD)"
+  }
+]
