@@ -7,7 +7,7 @@ const SIDE = [[[330,560],[354,609],[391,631],[443,644],[493,688],[523,709],[547,
 // Everything sits on beats of .4 s: from, picture.
 const CUTS = [[0, "ice"], [3.6, "glaze"], [4.4, "egg"], [4.8, "road"], [5.2, "leaf"], [5.6, "delta"], [6, "marble"], [6.4, "storm"], [7.2, "paint"], [8, "earth"], [8.4, "kintsugi"], [8.8, "glass"], [10.4, "neuron"], [17.6, "ice"]];
 const SAID = [[2, 3.6, "It starts small."], [7.2, 8, "What if"], [8, 8.8, "you saw it"], [8.8, 10.4, "first?"]];
-const T = { crack: 1.4, line: 11.2, tree: 12.5, card: 13.1, move: 14.3, click: 15.4, fixed: 16.2, back: 17.6, close: 17.9, whole: 18.9, name: 19.6, end: 24 };
+const T = { crack: 1.4, line: 11.2, tree: 12.5, card: 13.1, move: 13.9, click: 15, fixed: 15.8, back: 17.6, close: 17.9, whole: 18.9, name: 19.6, end: 24 };
 
 // What the crack is once it is in the product. A corner for every joint, then a name.
 const X = [170, 470, 770, 1070, 1370], Y = [352, 462, 572];
@@ -48,7 +48,7 @@ function tree(t) {
   });
   const up = (p) => (1 - out3(p)) * 18, swap = ramp(t, T.fixed, .35), head = ramp(t, T.tree - .15, .45);
   P.globalAlpha = head * (1 - ramp(t, T.fixed - .12, .12)); say("Checkout is about to break", X[0], 176 + up(head), { on: P, size: 78, align: "left", colour: PALE }); say("3 customers so far. It started 4 minutes ago.", X[0], 232 + up(head), { on: P, family: "Sans", size: 29, align: "left", colour: SOFT, space: 0 });
-  P.globalAlpha = swap; if (swap) { say("Checkout is fine", X[0], 176 + up(swap), { on: P, size: 78, align: "left", colour: PALE }); say("3 customers got an apology. Nobody else noticed.", X[0], 232 + up(swap), { on: P, family: "Sans", size: 29, align: "left", colour: SOFT, space: 0 }); }
+  P.globalAlpha = swap; if (swap) { say("Checkout is fine", X[0], 176 + up(swap), { on: P, size: 78, align: "left", colour: PALE }); say("3 apologies. Nobody else noticed.", X[0], 232 + up(swap), { on: P, family: "Sans", size: 29, align: "left", colour: SOFT, space: 0 }); }
 
   // Who met it, and what did it.
   [["Arna", "couldn’t pay", "tried twice"], ["Tómas", "couldn’t pay", "went for lunch"], ["Birta", "couldn’t pay", "wrote to us, kindly"]].forEach(([who, what, then], i) => {
