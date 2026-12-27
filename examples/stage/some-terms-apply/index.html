@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: change, reveal | Look: type, drawn | Needs: nothing
+  A 24 second launch film for an app that reads the fine print. "We made an app that reads the fine print.*", and the asterisk
+  grows until the screen is orange. A phone plan promises three things, one click, and each says what it really means: Free
+  forever, until the 14th. Seven words in big print, 11,206 in small, and one of them found: "Our support team is a drawing of a
+  phone." Then somebody types "Don't get snowed", adds "in.", and the asterisks fall as snow until the house is gone.
+  Suits a tool with one small idea, above all one that finds, marks, checks or warns.
+  Why it works: one small mark that everybody knows does every job. It is the footnote, the colour, the wallpaper, the thing the
+  app finds and the weather. The end is a saying taken at its word, so one waits to see what it does. The product is shown
+  working eight seconds in, and it is the funniest part.
+  Change first: the mark. Ask what small sign stands for the trouble your thing takes away (a red dot, a spinner, a comma, a
+  paperclip) and draw it in `star`; then find a saying in which it could turn into a place, for `snow`. If there is none, take
+  another mark. The words are at the top of `js/film.js`.
+  Craft: the camera flies into a petal, not into the middle, and the words fade before they rush past: both keep the flight
+  under three flashes a second. Every asterisk turns a notch on the beat, which ties 100 of them to the music for nothing.
+  Honest: the plan and its numbers are made up, and the film says so in a footnote.
+  Sound (`js/sound.js`): a tuba plays the Sugar Plum Fairy at 120 beats a minute, cut in `band.mp3` so that it stops for a beat
+  before the title and while the last line is typed. Clicks, bells and typing are made by the page. A tuba is this film's joke,
+  and yours has its own music.
+  Fonts: Young Serif and Instrument Sans, in `assets`. 1920x1080, 30 fps, about a tenth of a second a frame.
+    oc stage DIR --size 1920x1080 --length 24 --fps 30
+  After: Slop Sans, https://x.com/michael_chomsky/status/2135554079753711864 (1.5M views, 12k likes by 2026-12-27). A font that
+  underlines clichés: its red squiggle fills the screen, marks a sentence in the app, and turns to sand for "Let that sink into the
+  sand." The order and the times of the shots come from there. The mark, the words, the drawings, the product and the music are ours.
+-->
+<style>
+  @font-face { font-family: Big; src: url(assets/fonts/young-serif.woff2); }
+  @font-face { font-family: Small; src: url(assets/fonts/instrument-sans.woff2); font-weight: 400 700; }
+  html, body { margin: 0; background: #d3e3f3; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
