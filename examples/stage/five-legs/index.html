@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: change, series, reveal | Look: drawn, type, real, screen | Needs: nothing
+  A launch film for an app that builds what you draw. "You drew a chair." A felt pen draws one, badly; a ruler takes it
+  seriously and measures it ("leg 4: short"); then a line rises and below it the chair is real, mistakes and all, with a
+  book under the short leg. A lamp gets the five rays it was drawn with, a dog its five legs. The camera goes through each
+  thing onto the next sheet. The fourth drawing is an app with a crooked button: "Keep it that way?", and one click later
+  Gerald has been watered. The name is drawn too, and the dog walks in.
+  Suits software that turns something rough into something finished: builders, design to code, notes to documents.
+  Why it works: the joke comes three times and grows, so one waits for what the next bad drawing will be, and the product
+  then does the same trick on a screen.
+  Change first: `THINGS` in `js/things.js` (parts from a to b, with their notes), `ACTS`, `LABELS` and `FOUND` in
+  `js/film.js`, and the name. A drawing has to be wrong in a way that can be built.
+  Craft: a thing is one list of parts. The pen draws their middle lines with a shaky hand, the plan draws their outlines,
+  and a shader makes them solid, all through one camera, so the three fit to the pixel and any mistake stays the same one.
+  Fonts: Funnel Display, Martian Mono and Caveat Brush, in `assets`. 1920x1080, 60 fps, 34 s, no motion blur. WebGL 2, without a graphics card too.
+  Needs no footage, and makes its own sound (`stage.score`):
+    oc stage DIR --size 1920x1080 --length 34 --fps 60
+  After the launch film of FlashDrive (2026), in which a staircase goes from sketch to plan to real and the camera flies
+  through it: only that idea is theirs.
+-->
+<style>
+  @font-face { font-family: Say; src: url(assets/fonts/funnel-display.woff2); font-weight: 300 800; }
+  @font-face { font-family: Note; src: url(assets/fonts/martian-mono.woff2); font-weight: 100 800; }
+  @font-face { font-family: Pen; src: url(assets/fonts/caveat-brush.woff2); }
+  html, body { margin: 0; background: #f6f3ec; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  #solid { visibility: hidden; }
+</style>
+<canvas id="solid" width="1920" height="1080"></canvas>
+<canvas id="sheet" width="1920" height="1080"></canvas>
+<script src="js/things.js"></script>
+<script src="js/solid.js"></script>
+<script src="js/drawn.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
