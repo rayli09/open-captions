@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: reveal, change | Look: light, type, drawn | Needs: nothing
+  An 18 second launch film for an app that works while its owner sleeps, here one that answers support mail. A clock rolls from
+  18:00 to 06:00 over a road of head and tail lights, and customers' questions get their answers beside it. The light bends into a
+  wall, the camera cuts along it too close to read, steps back, and it says OVERNIGHT. A burst, then black: "While you slept, 1,204
+  customers wrote to you. 1,201 are answered." The road comes back at dawn: "Good morning. 3 are left for you."
+  Suits agents, automation, jobs in the background, monitoring, support, delivery: whatever goes on while nobody watches.
+  Why it works: one kind of line from the first frame to the last. It is traffic, then letters, then speed, then the morning, so
+  nothing new has to be explained. The wall is shown in pieces first, and one reads it a moment before the film does. And what is
+  left over is said openly: three things that the app was right not to answer.
+  Change first: what the light is. Ask what runs through your product all the time (parcels, payments, trains, messages) and what
+  colour its two directions have. Words, clock, questions and colours are in `js/words.js`; a word of 5 to 10 letters fits the wall.
+  Craft: the letters are rows of short lines, so they are cut out of the same material as the road. Colours are kept off white,
+  because white light on black is what flashes. In the dawn the lines go down to a third, so that the words stay readable.
+  Honest: the app and its numbers are made up.
+  Sound (`js/sound.js`): "Neon and Kickboxing" at 132 beats a minute, cut in `band.mp3` so that it lifts when the wall lights up,
+  holds back in the dark and returns with the morning. Every cut is on a beat (`at` in `js/film.js`). Cars that pass from ear to
+  ear, sparks and the pings of the mail are made by the page. Take other music for yours, and set `BEAT` to its tempo.
+  Fonts: Figtree, in `assets`. 1920x1080, 30 fps, about half a second a frame.
+    oc stage DIR --size 1920x1080 --length 18.4 --fps 30
+  After: Xbox Playback, https://x.com/asha_shar/status/2120909617299652979 (821k views, 26k likes by 2026-12-27). Years roll back
+  over a road of green light whose bars turn into the letters of PLAYBACK. The order and the times of the shots come from there.
+  The product, the words, the colours, the drawing and the music are ours.
+-->
+<style>
+  @font-face { font-family: Sign; src: url(assets/fonts/figtree.woff2); font-weight: 300 900; }
+  html, body { margin: 0; background: #000; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/words.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
