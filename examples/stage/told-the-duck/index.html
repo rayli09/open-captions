@@ -10,9 +10,14 @@
   Suits software that does several things from one sentence: agents, assistants, operations, onboarding, releases.
   Why it works: one toy is on the stage from first to last, so ten jobs feel like one, done by somebody; the duck is the
   one job that needs a pause, and it pays back at the end.
-  Change first: `JOBS` and `AFTER` (what it turns into, when, the colour, the line), `TILES`, `opening` (the one that is opened,
-  with its proof), the two sentences in the bubble, and the name. For a new thing write one function in `js/lump.js` and give
-  it a number in `thing` and `THING`.
+  Change first: `js/words.js`, and usually nothing else. It holds every word, thing and colour, and says what each is for.
+  Things ready to use, in `js/shelf.js`: bug, card, lock, plug, letter, camera, watch, globe, horn, cake, rocket, cat, van, carton, key, router, cone, mug, cactus, pizza, house, briefcase, pin, disco, spool, rosette, cloud, megaphone, pencil, chain, calendar, butterfly, retry, chart, tray, photo.
+  A thing must be what the line is about: when none is, draw a new one, as `js/shelf.js` says at its top.
+  Must stay: the times, the jumps, the music, the duck as the one with an opinion (it may stand for something).
+  Write it so: (1) somebody says one thing; (2) every landing is something done because of it, in the order it really happens, and no
+  two say the same; not a list of features; (3) nothing after the pause contradicts it; (4) the app shows the same ones; (5) the opened tile
+  proves the first with something real, and its times make the product look quick; (6) the question is the last thing left to do, and no
+  tile says all is done while something in the app is still open or waits for that yes; (7) the last typed line and the duck are the joke's second half.
   Craft: every thing is a formula for how far away it is (a signed distance field), drawn by one shader, so in the air two
   of them are simply mixed. Down, up, twist and squash are one pose; the sound jumps and lands on the same numbers. The toys
   in the app are the same ones, small, and the opened one walks out of its tile with it.
@@ -33,6 +38,8 @@
 <canvas id="ground" width="1920" height="1080"></canvas>
 <canvas id="lump" width="1920" height="1080"></canvas>
 <canvas id="over" width="1920" height="1080"></canvas>
+<script src="js/words.js"></script>
+<script src="js/shelf.js"></script>
 <script src="js/lump.js"></script>
 <script src="js/film.js"></script>
 <script src="js/sound.js"></script>
