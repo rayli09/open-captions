@@ -1,0 +1,23 @@
+[
+  {
+    "file": "fonts/familjen-grotesk.woff2",
+    "title": "Familjen Grotesk",
+    "by": "The Familjen Grotesk Project Authors",
+    "from": "https://fonts.google.com/specimen/Familjen+Grotesk",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "pictures",
+    "title": "The film's pictures, drawn in Blender by the scripts in blender/",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "sounds/band.mp3",
+    "title": "Wakka Wakka, cut",
+    "by": "Bryan Teoh",
+    "from": "https://archive.org/details/freepd",
+    "licence": "Public domain (FreePD)"
+  }
+]

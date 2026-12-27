@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: journey, change | Look: drawn, paper | Needs: nothing
+  A 27 second launch film for a tool that shows where people give up. The way to your product is an old map in ink. "This is Anna."
+  A red line follows her over Pricing Pass (she looks twice), through the Forest of Forms with its eleven signs, past the Password
+  Caves ("needs a rune") to the Marsh of Verify Your Email, where the email never comes and the band stops. "So did 612 others."
+  "Build one bridge.", and all of them walk across.
+  Suits analytics, onboarding, support, research, or anything else in which many people take the same road and some drop off.
+  Why it works: everybody has been Anna, and each obstacle is funny because it is true. The map is the chart, so when the line of
+  one becomes the lines of hundreds, nobody has to read a graph.
+  Change first: `js/words.js`. The places are the steps on the way to your product. Name each after what really annoys people there.
+  Craft: `js/ink.js` holds the pen (a line as a shape whose width wobbles), the drawings, and the paper, a WebGL2 shader with
+  shores and washes. Trees, houses and signs stand up on the flat sheet by themselves: `place(camera)` says where a point lands.
+  `js/film.js` has the road, the 612 walkers and the list of views. Between places it cuts on the beat. Gliding made the trees
+  flicker, and it is slower.
+  Render it with `--shutter 180`.
+  Honest: the tool, Anna and the numbers are made up. "Password needs a rune" is a joke, the eleven fields are not.
+  Sound (`js/sound.js`): "Dancing at the Inn", a tavern dance at 76 bars a minute, cut in `band.mp3`. It stops dead where Anna turns
+  back, leaves a frog, and comes back with the bridge. Pen, paper and planks are made by the page.
+  Take other music for yours, and set `BAR` to its tempo.
+  Fonts: IM Fell English, in `assets`. 1920x1080, 30 fps, about a second a frame without a graphics card.
+    oc stage DIR --size 1920x1080 --length 26.834 --fps 30
+  After: "Follow along in Middle-earth" by Josh Puckett, https://x.com/joshpuckett/status/2130938787383607298 (263k views, 5.3k
+  likes by 2026-12-27). The click on a menu in the map's own letters, the red line behind which the camera travels, and the times
+  of its first four seconds come from there. The map, the places, the story, the words and the music are ours.
+-->
+<style>
+  @font-face { font-family: Fell; src: url(assets/fonts/fell-italic.woff2); }
+  @font-face { font-family: Caps; src: url(assets/fonts/fell-caps.woff2); }
+  html, body { margin: 0; background: #e9d9b4; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="land"></canvas>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/ink.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

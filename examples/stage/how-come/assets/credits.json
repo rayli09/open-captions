@@ -1,3 +1,4 @@
 [
-  {"file": "fonts/gabarito-latin-wght-normal.woff2", "title": "Gabarito", "by": "The Gabarito Project Authors", "from": "https://fonts.google.com/specimen/Gabarito", "licence": "SIL Open Font License 1.1"}
+  {"file": "fonts/gabarito-latin-wght-normal.woff2", "title": "Gabarito", "by": "The Gabarito Project Authors", "from": "https://fonts.google.com/specimen/Gabarito", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/music.mp3", "title": "Cumbish, cut to the film", "by": "Kevin MacLeod, in the FreePD.com library", "from": "https://archive.org/details/freepd", "licence": "Public domain, as FreePD.com gave it"}
 ]
