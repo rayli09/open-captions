@@ -13,15 +13,15 @@ const dice = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul
 // The first few land on the letter somebody is writing. `floor` is the line they stand on until `off`.
 const LINE1 = 372, LINE2 = 540, LINE3 = 708;
 const FIRST = [
-  { at: 0, x: 1622, y: -40, r: 78, floor: LINE2 + 4, say: "Someone liked your photo of soup", app: "Pictures", hold: 1.0 },
-  { at: T.second - .55, x: 908, y: -90, r: 58, floor: LINE1 + 4, say: "Your cousin is live", app: "Chatter" },
-  { at: 2.35, x: 1236, y: -90, r: 62, floor: LINE2 - 62, say: "Socks are 20% off", app: "Sockdrawer" },
-  { at: 2.95, x: 420, y: -90, r: 52, floor: LINE1 - 62, say: "You have memories", app: "Pictures" },
-  { at: 3.35, x: 700, y: -90, r: 50, floor: LINE2 - 62, say: "Rate your nap", app: "Snooze" },
-  { at: 3.62, x: 1790, y: -90, r: 70, floor: LINE2 + 4, say: "Still thinking about these socks?", app: "Sockdrawer" },
-];
-const MORE = ["Your parcel is a parcel", "Gary posted", "Gary posted again", "Update available", "Update your update", "7 people looked at you", "It is Tuesday", "Don't lose your streak", "We miss you", "New terms, same as the old", "Congratulations?", "You were tagged in a wall"];
-const LATE = [{ at: 15.75, x: 1010, say: "Gary posted" }, { at: 16.75, x: 1262, say: "Last chance for socks" }, { at: 17.75, x: 1085, say: "Your soup has 2 more likes" }];
+  { at: 0, x: 1622, y: -40, r: 78, floor: LINE2 + 4, hold: 1.0 },
+  { at: T.second - .55, x: 908, y: -90, r: 58, floor: LINE1 + 4 },
+  { at: 2.35, x: 1236, y: -90, r: 62, floor: LINE2 - 62 },
+  { at: 2.95, x: 420, y: -90, r: 52, floor: LINE1 - 62 },
+  { at: 3.35, x: 700, y: -90, r: 50, floor: LINE2 - 62 },
+  { at: 3.62, x: 1790, y: -90, r: 70, floor: LINE2 + 4 },
+].map((d, i) => ({ ...d, app: FILM.first[i][0], say: FILM.first[i][1] }));
+const MORE = FILM.more;
+const LATE = [{ at: 15.75, x: 1010 }, { at: 16.75, x: 1262 }, { at: 17.75, x: 1085 }].map((d, i) => ({ ...d, say: FILM.late[i] }));
 const ROSA = 19.2, HOME = { x: 1490, y: 872, r: 84 };
 
 const balls = [];
