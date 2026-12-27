@@ -389,15 +389,11 @@ mod tests {
     }
 
     /// Pages that were made before this was noticed, and play one another's instruments. Take a page out when it gets music of its own.
-    const SAME_BAND: [&str; 16] = [
+    const SAME_BAND: [&str; 12] = [
         "can-i-see-the-first-one",
-        "count-the-croissants",
         "five-legs",
         "how-come",
-        "in-there-somewhere",
-        "it-starts-small",
         "not-now",
-        "one-customer-two-stories",
         "room-temperature",
         "somebody-paying",
         "the-sentence-does-it",
