@@ -107,6 +107,27 @@ Stillness is worth it when somebody is reading, laughing, or afraid of what come
 quick pictures feel slow, and a hit in the music with nothing on screen, or the reverse, feels late. Every line must still stay long enough
 to be read once.
 
+## The music
+
+Ask before you look for any: **if the sound of this film were played alone, which film would people say it was?** If the answer is "one of theirs",
+it is the wrong music. We found that out late. Each of our films had music that suited it, and side by side they were one film: three had been cut
+from two sibling songs, and a dozen played the same small band, copied from page to page. Nobody had compared, because everybody only looked at
+their own.
+
+- **Where does the music come from in the story?** A search through a thousand drawers can be a heist. Two offices that disagree can be a village
+  band. A world, a place, a time or a joke gives you more than a mood does: "tense, modern, electronic" is what everybody asks for, and gets.
+- **What did the last few films play?** Name their instruments, not their mood, and go somewhere they haven't been. A single instrument is
+  a world too, and so are voices, or no music at all.
+- **What does it do at the turn?** Music that stops, drags, changes its room or comes back as something else tells the story. Music that runs from
+  end to end only fills it.
+- **Is it as fast as the pictures?** Count the notes, not only the beat: two tracks at 180 can feel twice as fast as each other.
+- **How does it end?** Most tracks have a real last note. Put it on the name, rather than fading out.
+
+It needn't be made or paid for. Finished tracks in the public domain cover most worlds, such as the thousand of
+[FreePD](https://archive.org/details/freepd). Look at the licence of
+the one track you take, and write it down with the film. A remake of a proven film keeps that film's tempo, stops and hits, and still finds its own
+instruments.
+
 ## Reading it cold
 
 Somebody who hasn't seen your thinking gets the script or the stills, and answers: What is it about? Where would you swipe? What did the
