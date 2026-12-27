@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: counting, reveal | Look: paper, drawn, type | Needs: nothing
+  A launch film for an app that averages a team's guesses. "Nobody can draw a circle." One person tries, then three, then
+  412, a thicket of felt pens; it draws together and is a perfect circle: "Everybody can." The same with a bicycle, which
+  rides away, and with the sweets in a jar, where the guesses land on a number line. Then the app: eight people say in
+  their own hands when the website will be ready, and out comes a date. The name arrives in everybody's writing at once,
+  and last the film asks how long it is itself.
+  Suits software that makes one answer out of many: estimates, polls, reviews, forecasts, search, monitoring.
+  Why it works: the mess is really averaged, so the clean line is a small wonder each time, and the third time the
+  product does it. One waits to see what the next mess will become.
+  Change first: `TEAM`, `GUESSES` and `THERE_ARE` in `js/people.js`, the words and `T` in `js/film.js`, and the name. For a
+  new drawing, write the right one as lines in `bicycle` and let the crowd get it wrong.
+  Craft: nobody's drawing is a picture. Each is the right one plus that person's own mistakes, which come in opposite
+  pairs, so the average comes out clean without cheating. Strokes are ribbons with a pen's width and pressure on paper
+  with teeth. Every scene is a sheet, and the next one lies under it. The sound scratches and hums with the crowd.
+  Fonts: Familjen Grotesk and six handwritings, in `assets`. 1920x1080, 60 fps, 31 s, no motion blur. No graphics card
+  needed.
+  Needs no footage, and makes its own sound (`stage.score`):
+    oc stage DIR --size 1920x1080 --length 31 --fps 60
+  After the launch film of Crowdsourced Font (2026), in which many hand-drawn letters average into one: only that idea is
+  theirs. For a mess that sorts itself into figures see `what-do-they-want`.
+-->
+<style>
+  @font-face { font-family: Say; src: url(assets/fonts/familjen-grotesk.woff2); font-weight: 400 700; }
+  @font-face { font-family: Hand0; src: url(assets/fonts/caveat.woff2); font-weight: 400 700; }
+  @font-face { font-family: Hand1; src: url(assets/fonts/gochi-hand.woff2); }
+  @font-face { font-family: Hand2; src: url(assets/fonts/reenie-beanie.woff2); }
+  @font-face { font-family: Hand3; src: url(assets/fonts/patrick-hand.woff2); }
+  @font-face { font-family: Hand4; src: url(assets/fonts/shadows-into-light.woff2); }
+  @font-face { font-family: Hand5; src: url(assets/fonts/covered-by-your-grace.woff2); }
+  html, body { margin: 0; background: #f5f0e6; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="desk" width="1920" height="1080"></canvas>
+<script src="js/people.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
