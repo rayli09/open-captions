@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: change, journey | Look: solid, screen | Needs: nothing
+  An 18 second launch film for an app on a phone. At 3:12 at night an AI agent asks "Ship it?". A hand takes the phone off the table
+  and out of the door, and from there the phone stays still in the middle while the hand and the place change 43 times in 6.7 seconds:
+  an oven mitt in a kitchen, a claw under the sea, a boxing glove in the ring, a mummy among the pyramids. None of them can press the
+  button. On a roof at sunrise a finger does, and the answer bursts out of the screen. "Your agents ask. You say aye."
+  Suits anything done with one tap from anywhere: approvals, payments, alerts, bookings.
+  Why it works: one still thing and one open question, so the eye rests while everything else runs. Each place is a small finished world,
+  and each hand is the wrong one for the job. The tap is held back until the very end.
+  Change first: what the phone asks. It is a picture on the glass, `blender/ask.png` (and `aye.png`, pressed), 828x1788, so another
+  question means drawing the pictures again: Blender's free Python module (`pip install bpy`), `python film.py all` in `blender/`, with
+  OUT, WIDE and SPP set outside. Hands are in `hands.py`, places in `worlds.py`, the order in `SHOTS` of `film.py` and `js/film.js`.
+  Without Blender, keep the idea and take other pictures: one object that never moves on screen, everything else cut around it.
+  Craft: `SHOTS` goes from bright to dark, because pictures that jump between dark and light many times a second flash too much for
+  some people: run `oc check` on the finished film. Every shot walks forward a little, so that cuts feel like one walk.
+  Sound (`js/sound.js`): the last seven bars of a finished funk tune at 125 beats a minute, so that the thumb lands on its last chord. In
+  the dark it plays small and far away. Every place has a noise of its own.
+  Pictures are 1280x720. 1920x1080, 25 fps, 18.4 s, plain canvas, without a graphics card:
+    oc stage DIR --size 1920x1080 --length 18.4 --fps 25
+  After: Hermes Mobile, by Nous Research, https://x.com/i/status/2133245112713109840 (5.2M views by 2026-12-27). A phone stays still
+  in the hand while the hand and the world change. The order and the length of the shots come from there. The hands, the places, the
+  words, the product and the music are ours.
+-->
+<style>
+  @font-face { font-family: Work; src: url(assets/fonts/familjen-grotesk.woff2); font-weight: 400 700; }
+  html, body { margin: 0; background: #000; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
