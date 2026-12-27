@@ -138,6 +138,27 @@ fn check_knows_split_and_drawn_words() {
 }
 
 #[test]
+fn a_font_of_the_mac_has_a_stand_in() {
+    let rows = open_captions_stage::fonts::STAND_INS
+        .iter()
+        .flat_map(|(_, macs)| macs.iter())
+        .map(|name| format!("<p style=\"margin:0;font:6px '{name}'\">{name}</p>"));
+    let (stage, _folder) = blank("fonts", &rows.collect::<String>());
+    let found = check(&stage, "index.html", 0.1, None, |_, _| {}).unwrap();
+    assert!(!found.text.is_empty());
+    for text in &found.text {
+        assert!(text.missing.is_empty(), "{:?} for {}", text.fonts, text.text);
+    }
+    // Chrome for Ubuntu forgives a file that ends too early. Alpine's drops it whole.
+    #[cfg(not(target_os = "macos"))]
+    {
+        let conf = open_captions_stage::fonts::stand_ins().unwrap();
+        let text = std::fs::read_to_string(conf).unwrap();
+        assert!(text.trim_end().ends_with("</fontconfig>"));
+    }
+}
+
+#[test]
 fn check_measures_drawn_words() {
     let (mut stage, _folder) = stage(
         "drawn",

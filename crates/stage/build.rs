@@ -1,4 +1,5 @@
 //! On a Mac, compiles the bridge to Apple Vision, Speech, Core Text and IOKit into a static library.
+//! Elsewhere, lists the fonts that stand in for a Mac's, so that they go into the binary.
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -8,10 +9,12 @@ fn main() {
     println!("cargo:rerun-if-changed=src/speech.swift");
     println!("cargo:rerun-if-changed=src/fonts.swift");
     println!("cargo:rerun-if-changed=src/card.swift");
+    println!("cargo:rerun-if-changed=fonts");
+    let out = PathBuf::from(std::env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("macos") {
+        std::fs::write(out.join("fonts.rs"), fonts()).expect("OUT_DIR can be written");
         return;
     }
-    let out = PathBuf::from(std::env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
     let arch = match std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
         Ok("aarch64") => "arm64",
         _ => "x86_64",
@@ -43,4 +46,18 @@ fn main() {
     println!("cargo:rustc-link-lib=framework=IOKit");
     // For this crate's own tests; `crates/cli/build.rs` does it for the binaries.
     println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
+}
+
+fn fonts() -> String {
+    let home = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets it"));
+    let mut files: Vec<_> = std::fs::read_dir(home.join("fonts"))
+        .expect("the fonts are beside this file")
+        .map(|entry| entry.expect("the folder can be read").path())
+        .collect();
+    files.sort();
+    let row = |path: &PathBuf| {
+        let name = path.file_name().expect("a file has a name");
+        format!("({name:?}, include_bytes!({path:?})),\n")
+    };
+    format!("&[\n{}]", files.iter().map(row).collect::<String>())
 }
