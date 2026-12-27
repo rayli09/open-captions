@@ -1,0 +1,22 @@
+# The example pages go into `oc` itself, and one bad label or a missing credit breaks `oc examples` for everybody.
+name: Examples
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  examples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: oc-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - run: cargo test --locked --bin oc examples
+      - run: cargo run --locked --bin oc -- examples winner launch
