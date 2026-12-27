@@ -33,10 +33,10 @@ pub const STAND_INS: [(&str, &[&str]); 25] = [
 
 /// The free font that is drawn on Linux where a page asks for one of the Mac's.
 pub fn stand_in(asked: &str) -> Option<&'static str> {
-    let same = |name: &&str| name.eq_ignore_ascii_case(asked);
+    let same = |name: &str| name.eq_ignore_ascii_case(asked);
     STAND_INS
         .iter()
-        .find(|(_, macs)| macs.iter().any(|name| same(&name)))
+        .find(|(_, macs)| macs.iter().any(|name| same(name)))
         .map(|(free, _)| *free)
 }
 
