@@ -967,6 +967,18 @@ fn render_keeps_the_frames_in_order() {
 }
 
 #[test]
+fn a_silent_film_does_not_ask_for_the_sound() {
+    let page = "<i>hi</i><script>stage.score(() => { throw new Error('no such note'); })</script>";
+    let (stage, folder) = stage("silent", page);
+    let stage = Stage { silent: true, ..stage };
+    let out = folder.0.join("out.mp4");
+    for quality in [Quality::Fast, Quality::Best] {
+        render(&stage, "index.html", 0..3, &out, Shutter::OFF, quality, |_| ()).unwrap();
+        assert!(open_captions_stage::hear::Sound::hear(&out, 0.0, 0.1).is_err());
+    }
+}
+
+#[test]
 fn a_part_is_the_same_as_in_the_whole() {
     // By the video chip, by ffmpeg, and over footage that is not in the page.
     let bar = "<body style='margin:0;background:#000'><i style='position:absolute;height:180px;background:#fff'></i>

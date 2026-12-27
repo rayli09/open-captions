@@ -3,7 +3,7 @@
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use clap::{Args, Subcommand};
 use open_captions::styles::preset;
@@ -16,7 +16,7 @@ use open_captions_stage::hear::Sound;
 use open_captions_stage::live::Live;
 use open_captions_stage::look::{Area, Look, Stretch};
 use open_captions_stage::notes::{self, Act, Note, State, Who};
-use open_captions_stage::speech;
+use open_captions_stage::speech::{self, Listen};
 use open_captions_stage::video::Quality;
 use open_captions_stage::viewer::{self, Missed};
 use open_captions_stage::{
@@ -46,6 +46,16 @@ pub enum Tools {
         /// Fetch the speech model if it is missing
         #[arg(long)]
         download: bool,
+        /// A first look at a long clip, nearly three times as fast: it mishears more. Then hear
+        /// the parts you use without it. On a Mac it changes nothing
+        #[arg(long)]
+        quick: bool,
+        /// Only what is said from here, in seconds. The times stay those of the whole clip
+        #[arg(long, default_value_t = 0.0)]
+        from: f64,
+        /// Only what is said up to here
+        #[arg(long)]
+        to: Option<f64>,
     },
     /// Cut clips together: a list of pieces -> one video, and the words said in it
     ///
@@ -452,6 +462,10 @@ pub enum Tools {
         /// dark, which goes otherwise
         #[arg(long)]
         best: bool,
+        /// Without sound, which is then not made: for a film rendered in parts, whose sound a
+        /// single OUT.wav holds
+        #[arg(long)]
+        silent: bool,
         /// The only Mac to render on: one that ssh reaches without a password, or '' for this
         /// one. It needs ffmpeg; the rest is sent. Without this, work goes to the first with
         /// room, this one or the one OPEN_CAPTIONS_ON names
@@ -614,7 +628,15 @@ pub fn run(tool: Tools) -> Result<(), String> {
             out,
             language,
             download,
-        } => words(&clip, &out, &language, download),
+            quick,
+            from,
+            to,
+        } => {
+            if from < 0.0 || to.is_some_and(|to| to <= from) {
+                return Err("--from has to be before --to, and not below 0".to_string());
+            }
+            words(&clip, &out, &Listen { language: &language, download, quick, from, to })
+        }
         Tools::Cut { list, out, size } => join(&list, &out, size),
         Tools::Stage {
             clip,
@@ -948,8 +970,15 @@ pub fn run(tool: Tools) -> Result<(), String> {
             part,
             size,
             best,
+            silent,
             on,
-        } => render(&dir, &out, &look, &part, size, best, on.as_deref()),
+        } => {
+            if silent && out.extension().is_some_and(|e| e == "wav") {
+                return Err("a .wav holds nothing but the sound: leave out --silent".to_string());
+            }
+            let how = How { size, best, silent };
+            render(&dir, &out, &look, &part, how, on.as_deref())
+        }
     }
 }
 
@@ -1114,8 +1143,7 @@ pub fn burn(
                 samples: 1,
             },
             &Part::default(),
-            Size::default(),
-            best,
+            How { size: Size::default(), best, silent: false },
             on,
         )
     });
@@ -1123,16 +1151,21 @@ pub fn burn(
     done
 }
 
+struct How {
+    size: Size,
+    best: bool,
+    silent: bool,
+}
+
 fn render(
     dir: &Path,
     out: &Path,
     look: &Drawing,
     part: &Part,
-    size: Size,
-    best: bool,
+    How { size, best, silent }: How,
     on: Option<&str>,
 ) -> Result<(), String> {
-    let stage = size.of(Stage::open(dir)?);
+    let stage = Stage { silent, ..size.of(Stage::open(dir)?) };
     let frames = part.frames(&stage)?;
     if out.extension().is_some_and(|e| e == "wav") {
         if !part.is_all() {
@@ -1154,6 +1187,7 @@ fn render(
     ];
     options.extend(size.draft.then(|| "--draft".to_string()));
     options.extend(best.then(|| "--best".to_string()));
+    options.extend(silent.then(|| "--silent".to_string()));
     options.push(format!("--from={}", part.from));
     options.extend(part.length.map(|long| format!("--for={long}")));
     away::share(
@@ -1339,17 +1373,17 @@ fn hand_over(dir: &Path, wait: bool) -> Result<(), String> {
                 return tell(dir, notes.iter());
             }
             since = None;
-        } else if since.get_or_insert_with(std::time::Instant::now).elapsed() > PATIENCE {
+        } else if since.get_or_insert_with(Instant::now).elapsed() > PATIENCE {
             notes::settle(dir)?;
         }
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
 }
 
-fn words(clip: &Path, out: &Path, language: &str, download: bool) -> Result<(), String> {
+fn words(clip: &Path, out: &Path, how: &Listen) -> Result<(), String> {
     const UNSURE: f64 = 0.6;
     const BREATH: f64 = 0.3;
-    let heard = speech::listen(clip, language, download)?;
+    let heard = speech::listen(clip, how)?;
     let words: Vec<&Word> = heard.iter().map(|h| &h.word).collect();
     let json = serde_json::to_string_pretty(&words).map_err(|e| e.to_string())?;
     std::fs::write(out, json).map_err(|e| format!("writing {}: {e}", out.display()))?;
@@ -1499,8 +1533,19 @@ fn measure(dir: &Path, page: &str, every: f64, film: Option<&Path>) -> Result<()
         return Ok(());
     }
     let stage = Stage::open(dir)?;
+    let mut start = None;
+    let mut long = false;
     let found = meanwhile("still checking", || {
         check::check(&stage, page, every, film, |done, all| {
+            let took = start.get_or_insert_with(Instant::now).elapsed();
+            let left = took.as_secs_f64() / f64::from(done) * f64::from(all - done);
+            if !long && took > Duration::from_secs(10) && left > 60.0 {
+                long = true;
+                eprintln!("about {left:.0}s to go");
+                if film.is_none() {
+                    eprintln!("--film, with the page rendered, needs only a part of the {all} frames drawn");
+                }
+            }
             let tenths = |done: u32| done * 10 / all;
             if tenths(done) > tenths(done - 1) {
                 eprintln!("{}% checked", tenths(done) * 10);

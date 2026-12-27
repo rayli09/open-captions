@@ -34,6 +34,9 @@ pub struct Stage {
     /// How large it is drawn: 1, or `DRAFT`. The page lays itself out as ever.
     #[serde(skip, default = "whole")]
     pub scale: f64,
+    /// Rendered without its sound, which is then not made either.
+    #[serde(skip)]
+    pub silent: bool,
 }
 
 /// Half as wide and half as high: a quarter of the points to work out.
@@ -81,6 +84,7 @@ impl Stage {
             frames: promised,
             words: shift(words, from, to)?,
             scale: 1.0,
+            silent: false,
         };
         let footage = Footage::open(&stage)?;
         stage.frames = footage.count(promised)?;
@@ -115,6 +119,7 @@ impl Stage {
             frames: frames as u32,
             words: shift(words, 0.0, length)?,
             scale: 1.0,
+            silent: false,
         };
         stage.lay_out()
     }

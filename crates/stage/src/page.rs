@@ -10,7 +10,7 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use image::RgbImage;
 use serde_json::json;
 
-use crate::chrome::{ended, Chrome, Loss};
+use crate::chrome::{ended, Chrome, Loss, ALIVE};
 use crate::clip::Stage;
 use crate::film::{self, film};
 use crate::footage::Footage;
@@ -129,6 +129,7 @@ impl Page {
     fn score(&mut self) -> Result<Option<(Scratch, Option<String>)>, String> {
         /// What goes over the debugging pipe at once.
         const PART: usize = 6 << 20;
+        self.chrome.call("Runtime.addBinding", json!({"name": ALIVE}))?;
         let made = self
             .chrome
             .run("__score().then(__keep)")
@@ -428,7 +429,8 @@ pub fn render(
         let heard = OnceLock::new();
         let film = std::thread::scope(|s| {
             s.spawn(|| {
-                let _ = heard.set(score(stage, name).and_then(|made| {
+                let made = if stage.silent { Ok(None) } else { score(stage, name) };
+                let _ = heard.set(made.and_then(|made| {
                     let sound = sound(stage, &made, &part).map(video::aac).transpose()?;
                     Ok((sound.flatten(), made))
                 }));
@@ -453,7 +455,8 @@ pub fn render(
         if !faults.is_empty() {
             return Err(broken(&faults));
         }
-        Ok((sharp && page.lift()?, page.score()?))
+        let made = if stage.silent { None } else { page.score()? };
+        Ok((sharp && page.lift()?, made))
     })?;
     let loud = loud(&made);
     let sound = sound(stage, &made, &part);
@@ -519,6 +522,9 @@ fn sound<'a>(
     made: &'a Option<(Scratch, Option<String>)>,
     part: &Range<u32>,
 ) -> Option<video::Sound<'a>> {
+    if stage.silent {
+        return None;
+    }
     let from = f64::from(part.start) / stage.fps();
     let length = part.len() as f64 / stage.fps();
     match made {

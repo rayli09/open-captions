@@ -636,6 +636,10 @@ ${tail}`);
     voice.buffer = await audio.decodeAudioData(await (await fetch("/__sound")).arrayBuffer());
     voice.start();
     await score(audio, voice);
+    // Says that it goes on: a long sound of many notes takes minutes where others work too.
+    for (let at = 1; at < clip.duration; at++) {
+      audio.suspend(at).then(() => { window.__alive?.(""); return audio.resume(); }).catch(() => {});
+    }
     const made = await audio.startRendering(), sides = [made.getChannelData(0), made.getChannelData(1)];
     const head = [0x46464952, 36 + made.length * 4, 0x45564157, 0x20746d66, 16, 0x20001, rate, rate * 4, 0x100004, 0x61746164, made.length * 4];
     const wav = new ArrayBuffer(44 + made.length * 4), body = new Int16Array(wav, 44);
