@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: change, journey | Look: screen, drawn, solid | Needs: nothing
+  A 29 second launch film for a design tool. One button that says "Go" is a pencil drawing, then light, then a measured outline. Its
+  corner is pulled round, colour is poured in, it is dragged through every hue and turned into versions of itself, "Going" and "Gone".
+  Then the same button stands in eight real places, one every fifth of a second: a lift, an arcade, an oven, a rocket's desk. A second
+  wish says it in ten languages. "Draw it once. It's right throughout." Suits design systems, component kits, brand tools, icon sets
+  and anything else where one thing has to look right everywhere.
+  Why it works: there is only one thing to look at, it never leaves the middle, and something new happens to it on nearly every beat.
+  Everybody has seen this button, so each step is read at once.
+  Change first: the mark. `button()` and `GO` (js/shapes.js) draw it, `TYPED`, `ASKED` and `DEAL` in `js/film.js` hold the words. The nine
+  pictures show the button, so another mark needs them again: `python film.py` in `blender/` with Blender's free Python module (`pip
+  install bpy`), OUT, WIDE and SPP set outside, 1 to 3 minutes each. `f800.ttf` there is Figtree. Or take photographs: the mark must be
+  equally large and in the middle of every one.
+  Craft: each scene starts where the last left the mark. Cards fall forward in slices (`tipped`), their buttons fade while they fall and
+  their colours are equally bright: with white buttons falling through, `oc check` counted five flashes a second. Render with
+  `--shutter 180` for soft fast moves.
+  Sound (`js/sound.js`): the record is only drums, so every tool makes its own noise on top: ruler ticks, a ratchet for the corner, a
+  slide whistle for the colours, one noise for each place, ten notes up for ten languages.
+  Fonts: Figtree, JetBrains Mono, and ten display fonts that hold one word each. For another word, fetch the font again.
+  Plain canvas, without a graphics card, 1920x1080, 60 fps, 29 s:
+    oc stage DIR --size 1920x1080 --length 29 --fps 60
+  After: Arrow-1.0, by QuiverAI, https://x.com/joanrod_/status/2026693353090240819 (1.3M views, 4.8k likes by 2026-12-27). A mark that
+  goes through every stage of being designed. The order and the length of the scenes come from there. The button, the pictures, the
+  words, the product and the music are ours.
+-->
+<style>
+  @font-face { font-family: Figtree; src: url(assets/fonts/figtree.woff2); font-weight: 300 900; }
+  @font-face { font-family: Mono; src: url(assets/fonts/jetbrains-mono-latin-wght-normal.woff2); font-weight: 100 800; }
+  @font-face { font-family: de; src: url(assets/fonts/de.woff2); }
+  @font-face { font-family: it; src: url(assets/fonts/it.woff2); }
+  @font-face { font-family: fr; src: url(assets/fonts/fr.woff2); }
+  @font-face { font-family: es; src: url(assets/fonts/es.woff2); }
+  @font-face { font-family: ja; src: url(assets/fonts/ja.woff2); }
+  @font-face { font-family: ko; src: url(assets/fonts/ko.woff2); }
+  @font-face { font-family: hi; src: url(assets/fonts/hi.woff2); }
+  @font-face { font-family: ar; src: url(assets/fonts/ar.woff2); }
+  @font-face { font-family: el; src: url(assets/fonts/el.woff2); }
+  @font-face { font-family: zh; src: url(assets/fonts/zh.woff2); }
+  html, body { margin: 0; background: #000; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/shapes.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
