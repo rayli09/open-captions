@@ -26,7 +26,7 @@ turn, or is already at work.
 
 - **[Nous Research portal](https://x.com/NousResearch/status/2133245112713109840)**, 18 s, 5.2M views, 28k likes. A hand takes a phone from a table. The phone never moves again, and behind it pass a knight, a cathedral, a ship, a harbour, a city. *Why:* The eye rests on what is still and is curious about the next century. The product is in the middle of every frame without being shown off.
 - **[Claude artifacts as desktop apps](https://x.com/ClaudeDevs/status/2125315491522650299)**, 28 s, 10.5M views, 72k likes. One window keeps its place on the desk while the app in it becomes an earth, a solar system, a chart, a beetle, a sea map. *Why:* Each is a small finished world, so one waits for the next. Range is shown and never claimed.
-- **[Cat Cursor 2.0](https://x.com/bitan_builds/status/2136829971310223482)**, 36 s, 326k views, 7.3k likes. "Your cursor is boring. Now it's a cat." Then a tiger, a panda, an axolotl, one every half second, all 37 at once, and each reacts to a click. *Why:* The joke is complete after four seconds, and the rest is wanting to see one's own animal.
+- **[Cat Cursor 2.0](https://x.com/bitan_builds/status/2136829971310223482)**, 36 s, 326k views, 7.3k likes. "Your cursor is boring. Now it's a cat." Then a tiger, a panda, an axolotl, one every half second, all 37 at once, and each reacts to a click. Remade as `now-its-a-goose`. *Why:* The joke is complete after four seconds, and the rest is wanting to see one's own animal.
 
 ## A line or a word turns into the thing
 
@@ -37,7 +37,7 @@ turn, or is already at work.
 ## Two at once, and one is ahead
 
 - **[Ultrafast](https://x.com/OpenAI/status/2104993966043320759)**, 45 s, 1.4M views, 7.3k likes. Two identical workshops build a rocket. The right one has flown into space before the left one has a wing. *Why:* Speed is something one watches and not a number. Afterwards the slow one stays on the screen, still working, and that is the joke.
-- **[Xbox app in Rust](https://x.com/asha_shar/status/2132591019980124628)**, 12 s, 4.8M views, 50k likes. The old window, a coloured line that is drawn off it, and the new window starting beside a clock that stops at 1.7 seconds. *Why:* Twelve seconds, one claim, and the clock runs in real time.
+- **[Xbox app in Rust](https://x.com/asha_shar/status/2132591019980124628)**, 12 s, 4.8M views, 50k likes. A still page with three numbers while the pointer draws a coloured line, then the app starts beside a clock that stops at 1.7 seconds. No sound. *Why:* One claim, and the clock runs in real time. Learn that shot and nothing else: four seconds pass before anything happens, and people came for the name.
 
 ## A character does it
 
