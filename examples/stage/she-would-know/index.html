@@ -29,8 +29,8 @@
   open * (1 - red) + green for the light. Everything else follows from where the lamp hangs.
   Sound: a plucked string for the person, rubbed glass for the lamp, a pen, a switch, a blackbird. No voices.
   Layers: the page alone, no footage. Font: Charter, which comes with macOS. 1920x1080, 30 a second, no motion
-  blur. The clip gives only the length:
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=30 -frames:v 1410 silent.mp4
+  blur. The stage gives only the length:
+    oc stage DIR --size 1920x1080 --length 47 --fps 30
   After "Ohio Impromptu" by Samuel Beckett, as filmed by Charles Sturridge for "Beckett on Film": two
   figures at a white table in a black room, one light from above, a slow way in from very far. The words of
   light and shadow, the lamp as a voice, the letter and the morning are this page's own.

@@ -19,9 +19,9 @@
   White paper is hard on the eyes when something dark goes to and fro on it: hence the pale shadow, the calm camera and
   the two cuts. Moves between the phrases came to five flashes a second.
   Not true to life: a brush this size would need more ink than one dip, and nobody's hand is seen.
-  Layers: the page alone, no footage, no font: the hand is drawn here. 1920x1080, 24 a second. The clip only gives the
+  Layers: the page alone, no footage, no font: the hand is drawn here. 1920x1080, 24 a second. The stage only gives the
   length; the page makes the sound. 16 passes a frame: no --shutter.
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 876 silent.mp4
+    oc stage DIR --size 1920x1080 --length 36.5 --fps 24
   After Mark Kidel's film "The Juilliard Experiment" (2016), https://en.wikipedia.org/wiki/The_Juilliard_Experiment :
   the painter Fabienne Verdier is taught to breathe by the soprano Edith Wiens and draws while others sing. Hers are
   huge brushes and lines without words; this is handwriting.

@@ -21,9 +21,9 @@
   in turn, and a turning key is one shape made flatter and then upside down.
   Layers: one canvas, no footage, no font. 1920x1080 at 24 frames a second and no motion
   blur: render with --shutter 0.
-  The clip only gives the length. The page makes the sound itself, a small band with
+  The stage only gives the length. The page makes the sound itself, a small band with
   whispers (`stage.score`):
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 540 silent.mp4
+    oc stage DIR --size 1920x1080 --length 22.5 --fps 24
   After Saul Bass's titles for "Anatomy of a Murder" (1959): flat pieces cut with few snips,
   pushed in, held still, cut closer until black fills the frame. The pieces, the story, the
   colours and the letters are this page's own.

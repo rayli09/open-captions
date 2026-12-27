@@ -20,8 +20,8 @@
   `stage.score` sings it, a buzz through three filters that hums an n and opens to an o.
   Everything lies on a beat of half a second (`AT`). Cuts are hard; nothing fades but the light.
   Layers: the page alone, no footage. Font: Avenir Next, which comes with macOS. 1920x1080 at
-  60 a second, no motion blur. The clip gives only the length; the page makes the sound.
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -frames:v 3240 silent.mp4
+  60 a second, no motion blur. The stage gives only the length; the page makes the sound.
+    oc stage DIR --size 1920x1080 --length 54 --fps 60
   After "introducing OP-1 field" by teenage engineering (2022): a pale ground, one object, a line of tiny
   type in between, light that comes on across it, hard cuts every two seconds. There the camera
   looks from an angle; the machine, the straight views, the parts, the slips and the voice are

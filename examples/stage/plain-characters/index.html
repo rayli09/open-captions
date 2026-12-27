@@ -30,8 +30,8 @@
   count of characters is real. If yours is real, show what it really prints.
   Layers: one canvas, no footage. Font: Menlo, which comes with macOS; any font whose letters
   are all one width will do, if `FONT` keeps them at 15 px. 1920x1080, no motion blur: render
-  with --shutter 0. The clip only gives the length; the page makes the sound (`stage.score`):
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=30 -frames:v 870 silent.mp4
+  with --shutter 0. The stage only gives the length; the page makes the sound (`stage.score`):
+    oc stage DIR --size 1920x1080 --length 29 --fps 30
   After the ghost on the home page of the terminal Ghostty, 41 lines of text that move. There
   ten characters stand for darkness; here all 95 are chosen by their shape, and the text can
   be read. Nothing of it is used.

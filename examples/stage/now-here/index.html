@@ -23,8 +23,8 @@
   in float pictures; that is the motion blur, so render without --shutter. `develop` is the film.
   Not as in life: nobody's hands are shown, the sorts slide in by themselves.
   Layers: the page alone, no footage. Font: Superclarendon, which comes with macOS. 1920x1080 at 24
-  a second. The clip only gives the length; the page makes the sound (`stage.score`):
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 792 silent.mp4
+  a second. The stage only gives the length; the page makes the sound (`stage.score`):
+    oc stage DIR --size 1920x1080 --length 33 --fps 24
   After "Upside Down, Left To Right: A Letterpress Film" by Danny Cooke (2012): macro shots in window
   light, dark wood behind silver type, red ink on a roller, a sheet lifted. There a printer talks and
   his hands work; the sentence, the missing space and the drawing are this page's own.

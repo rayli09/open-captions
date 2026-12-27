@@ -22,9 +22,9 @@
   "Domino Magnification", arXiv 1301.0615. Whether ours would work with 1.7 has not been tried.
   Not true to life: small boards would fall faster than large ones; here all take about as long, to be read. The
   first falls by itself. In the end the light has come round to the other side with the camera.
-  Layers: the page alone, no footage. Font: Superclarendon, in macOS. 1920x1080, 24 a second. The clip only gives
+  Layers: the page alone, no footage. Font: Superclarendon, in macOS. 1920x1080, 24 a second. The stage only gives
   the length; the page makes the sound. 16 passes a frame give blur, focus and soft shadow: no --shutter.
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 744 silent.mp4
+    oc stage DIR --size 1920x1080 --length 31 --fps 24
   After "The Way Things Go" ("Der Lauf der Dinge") by Peter Fischli and David Weiss (1987): thirty minutes in a
   bare hall in which one thing sets off the next. Theirs is real, uses tyres, chairs, water and fire, and has no
   words and no aim; ours is a row of painted boards, half a minute, and has both.

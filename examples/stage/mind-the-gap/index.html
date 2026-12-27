@@ -24,7 +24,7 @@
   travel together are a chord; each station strikes it, and each rail joint is where the line passes one.
   Layers: the page alone, no footage. The type is Helvetica Neue, with Helvetica and Arial behind it.
   1920x1080 at 30 a second, 73 seconds; render with `--shutter 180 --samples 8`.
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=30 -frames:v 2190 silent.mp4
+    oc stage DIR --size 1920x1080 --length 73 --fps 30
   After the New York subway map of 1972 by Massimo Vignelli with Joan Charysyn and Bob Noorda (Unimark):
   a colour for every line, a dot for every stop, bands that keep to their own place side by side, pale
   ground that only hints at a city. The people, the stations, the wall and the enamel are this page's own;

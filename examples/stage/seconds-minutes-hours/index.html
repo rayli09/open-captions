@@ -32,8 +32,8 @@
 
   Sound, from the same numbers: every dot is a note, and one doubling is always three semitones.
   Layers: the page alone, no footage. Font: Gill Sans, which comes with macOS. 1920x1080 at 60 a
-  second, no motion blur. The clip gives only the length:
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -frames:v 3840 silent.mp4
+  second, no motion blur. The stage gives only the length:
+    oc stage DIR --size 1920x1080 --length 64 --fps 60
   After "Coronavirus trajectory tracker explained" by the Financial Times (John Burn-Murdoch, 2020):
   a flat warm ground, one thick line with dots, bold names beside them, and the lesson about the
   two rulers. There they are two small charts side by side; the bands, the stretched names, the
