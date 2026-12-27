@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series, sides | Look: real, screen | Needs: nothing
+  A launch film for software that keeps two tools in step. The moon, whole; then its halves are cut in turns, never together:
+  an orange against a wheel, a record against a sunflower. "One customer, two stories. What if your tools just agreed?" Both
+  halves are the same eye for the first time, part, and are two cards about one customer that contradict each other. They
+  meet, the wrong lines give in one by one, a change on the right shows on the left, and they close into the moon again.
+  Suits sync, integrations, shared records, contracts, anything between two sides that ought to match.
+  Why it works: halves that don't fit are an itch, and it is scratched on the word "agreed". The product then does
+  the same with rows of data.
+  Change first: `LEFT` and `RIGHT` (what each half shows and when), `SAID`, and `ROWS`: what each tool says, and the beat
+  on which the second gives in.
+  Craft: every picture is a disc 940 pixels across, in the middle, so any two halves fit. The halves turn by themselves
+  (`TURNS`). The cards are the same two halves with other corners (`tools`).
+  Words, screens and pictures go through one lens on to one grainy film (`js/print.js`), which this page shares with
+  `it-starts-small` and `in-there-somewhere`. Cuts sit on beats of .4 s, and the sound on the same numbers.
+  Fonts: Newsreader and Instrument Sans, in `assets`. 1920x1080, 30 fps, 24 s, no motion blur. No graphics card needed: about
+  30 to 50 s for a second of film on four cores.
+  Needs no footage, and makes its own sound (`stage.score`):
+    oc stage DIR --size 1920x1080 --length 24 --fps 30
+  The fast cuts between matched pictures, the short lines and the grain are after Anthropic's films for Claude (2025, 2026);
+  no picture, sound or word is theirs.
+-->
+<style>
+  @font-face { font-family: Read; src: url(assets/fonts/newsreader-latin-wght-normal.woff2); font-weight: 200 800; }
+  @font-face { font-family: Sans; src: url(assets/fonts/instrument-sans-latin-wght-normal.woff2); font-weight: 400 700; }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/print.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

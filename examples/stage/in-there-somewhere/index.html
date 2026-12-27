@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: series, reveal | Look: real, screen | Needs: nothing
+  A launch film for search. One window lights up in a dark tower: "It's in there somewhere." Then grids of eggs, honeycomb,
+  cars, drawers, umbrellas, letter boxes, tiles, theatre seats, each with one that is different, always in the same place:
+  "What if you just asked?" The one lit chip on a wafer becomes one document among thousands. A question is typed, the
+  others go dark, and that one opens with the answer and the call it was said in. Then the light in the tower goes out.
+  Suits search, assistants that answer from a company's files, support, anything that finds one in a great many.
+  Why it works: the viewer finds the odd one before thinking about it, eight times, and so has done what the product does.
+  Change first: `CUTS`, `SAID`, `QUESTION`, and in `search` the answer and where it was found. Ask for a question only one
+  document can answer, and show that document.
+  Craft: every picture was ordered as "a regular grid, exactly one of them is different, in the very centre", then moved so
+  that the odd one stands at 960, 480. The documents are drawn on the same grid (`file`).
+  Words, screens and pictures go through one lens on to one grainy film (`js/print.js`), which this page shares with
+  `it-starts-small` and `one-customer-two-stories`. Cuts sit on beats of .4 s, and the sound on the same numbers.
+  Fonts: Newsreader and Instrument Sans, in `assets`. 1920x1080, 30 fps, 24 s, no motion blur. No graphics card needed: about
+  30 to 50 s for a second of film on four cores.
+  Needs no footage, and makes its own sound (`stage.score`):
+    oc stage DIR --size 1920x1080 --length 24 --fps 30
+  The fast cuts between matched pictures, the short lines and the grain are after Anthropic's films for Claude (2025, 2026);
+  no picture, sound or word is theirs.
+-->
+<style>
+  @font-face { font-family: Read; src: url(assets/fonts/newsreader-latin-wght-normal.woff2); font-weight: 200 800; }
+  @font-face { font-family: Sans; src: url(assets/fonts/instrument-sans-latin-wght-normal.woff2); font-weight: 400 700; }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/print.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
