@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: acting, counting | Look: real, type | Needs: nothing
+  A launch film for an app that keeps a phone quiet. Somebody writes "Dear Rosa, I have been meaning to", and a red dot
+  drops in beside the caret: "Someone liked your photo of soup". Then 546 of them, until the letter is buried and they
+  all stare at you. A dark one pushes up through the middle, looks left, looks right and says "Shh."; sleep spreads from
+  him in a ring, the heap sinks, and the letter gets written in the evening sun. Late dots are asleep before they land.
+  One is not: it is Rosa's. Her message opens as the card, and he becomes the full stop of the name: "Unless."
+  Suits software that filters, guards or answers for you: notifications, inbox, support, alerts, on call.
+  Why it works: the interruption happens to the film before anybody explains it, and the rule is acted and not said:
+  hundreds are hushed, so the one let through means something.
+  Change first: `TYPED` and `ANSWER` (the letter), `FIRST`, `MORE` and `LATE` (what interrupts), `rosa` and `card` (the one
+  that counts), `RED`, `ASLEEP` and `NAVY`. Then `T`, `FACE` (where he looks, when) and the name.
+  Craft: the crowd is discs pushed apart 120 times a second, worked out once before the first frame, so any moment can be
+  shown first; he pushes them for real, by growing. Each dot is a ball lit per pixel, shaded by its nine nearest, its face
+  painted on, so it turns with the look. Every landing in the picture is a note in the sound, small dots high, all in
+  one scale. The words of the first dots lie on the page, so later dots bury them.
+  Fonts: Young Serif and Instrument Sans, in `assets`. 1920x1080, 60 fps, 31 s, no motion blur. No graphics card
+  needed: about 10 s for a second of film on four cores.
+  Needs no footage, and makes its own sound (`stage.score`):
+    oc stage DIR --size 1920x1080 --length 31 --fps 60
+  After Benji Taylor's animated icon for Grok Bot (2026), one round character that acts out every state: only that idea
+  is his. For a dot without a face see `one-dot`.
+-->
+<style>
+  @font-face { font-family: Letter; src: url(assets/fonts/young-serif-latin-400-normal.woff2); }
+  @font-face { font-family: Label; src: url(assets/fonts/instrument-sans-latin-wght-normal.woff2); font-weight: 400 700; }
+  html, body { margin: 0; background: #fff; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="page" width="1920" height="1080"></canvas>
+<canvas id="dots" width="1920" height="1080"></canvas>
+<canvas id="over" width="1920" height="1080"></canvas>
+<script src="js/crowd.js"></script>
+<script src="js/dots.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
