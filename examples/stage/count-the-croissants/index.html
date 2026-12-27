@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: counting, journey, reveal | Look: drawn, paper, type | Needs: nothing
+  A launch film for an app that finds leaked passwords. "Count the croissants." The camera is thrown through an office drawn
+  like a children's book: reception, kitchen, servers, lounge, desks, a meeting, the roof. "Nine. Well done. And the
+  password?" It goes back, and there it was in every room: on the welcome board, on the jam, in granny's cross-stitch,
+  behind a plane. The house becomes the picture in the app, one click changes them all to dots, "It's nowhere." At night
+  the moon turns out to be the tenth croissant.
+  Suits software that finds what everybody walks past: secrets, bugs, waste, risks, missing alt texts, unpaid bills.
+  Why it works: the viewer is given a job, does it well and misses the point, so the product's promise is something that
+  has just happened to them. Everything was in plain sight, so a second look is worth it.
+  Change first: `SECRET`, `SPOTS` and what stands in the rooms in `js/rooms.js`, the words and `T` in `js/film.js`, and
+  the name. Whatever is counted has to add up: there are nine on the way and one at the end.
+  Craft: the house is one drawing, six rooms and a roof, and the camera is the only cut. Shapes are flat, in six inks, with
+  sprayed grain for the shade. A throw of the camera is blurred by laying one print of the house down along its path;
+  long ways are left out, so nothing flickers past. The page has its own small band, and every room its own noise.
+  Fonts: Bricolage Grotesque and Gochi Hand, in `assets`. 1920x1080, 60 fps, 34 s. No graphics card needed.
+  Needs no footage, and makes its own sound (`stage.score`):
+    oc stage DIR --size 1920x1080 --length 34 --fps 60
+  After the launch film of Cloaked Sans (2026), which ends by showing what was there all along: only that idea is theirs.
+-->
+<style>
+  @font-face { font-family: Say; src: url(assets/fonts/bricolage-grotesque.woff2); font-weight: 200 800; }
+  @font-face { font-family: Hand; src: url(assets/fonts/gochi-hand.woff2); }
+  html, body { margin: 0; background: #1c2447; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="house" width="1920" height="1080"></canvas>
+<script src="js/kit.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
