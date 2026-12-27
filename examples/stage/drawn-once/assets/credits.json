@@ -1,0 +1,100 @@
+[
+  {
+    "file": "fonts/figtree.woff2",
+    "title": "Figtree",
+    "by": "The Figtree Project Authors",
+    "from": "https://fonts.google.com/specimen/Figtree",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/jetbrains-mono-latin-wght-normal.woff2",
+    "title": "JetBrains Mono",
+    "by": "The JetBrains Mono Project Authors",
+    "from": "https://fonts.google.com/specimen/JetBrains+Mono",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/de.woff2",
+    "title": "UnifrakturCook, only the letters of one word",
+    "by": "The UnifrakturCook authors",
+    "from": "https://fonts.google.com/specimen/UnifrakturCook",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/it.woff2",
+    "title": "Lobster, only the letters of one word",
+    "by": "The Lobster authors",
+    "from": "https://fonts.google.com/specimen/Lobster",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/ja.woff2",
+    "title": "Dela Gothic One, only the letters of one word",
+    "by": "The Dela Gothic One authors",
+    "from": "https://fonts.google.com/specimen/Dela+Gothic+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/fr.woff2",
+    "title": "Abril Fatface, only the letters of one word",
+    "by": "The Abril Fatface authors",
+    "from": "https://fonts.google.com/specimen/Abril+Fatface",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/ar.woff2",
+    "title": "Lalezar, only the letters of one word",
+    "by": "The Lalezar authors",
+    "from": "https://fonts.google.com/specimen/Lalezar",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/es.woff2",
+    "title": "Chango, only the letters of one word",
+    "by": "The Chango authors",
+    "from": "https://fonts.google.com/specimen/Chango",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/ko.woff2",
+    "title": "Black Han Sans, only the letters of one word",
+    "by": "The Black Han Sans authors",
+    "from": "https://fonts.google.com/specimen/Black+Han+Sans",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/el.woff2",
+    "title": "GFS Didot, only the letters of one word",
+    "by": "The GFS Didot authors",
+    "from": "https://fonts.google.com/specimen/GFS+Didot",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/hi.woff2",
+    "title": "Modak, only the letters of one word",
+    "by": "The Modak authors",
+    "from": "https://fonts.google.com/specimen/Modak",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/zh.woff2",
+    "title": "Ma Shan Zheng, only the letters of one word",
+    "by": "The Ma Shan Zheng authors",
+    "from": "https://fonts.google.com/specimen/Ma+Shan+Zheng",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "pictures",
+    "title": "The notebook and eight places, drawn in Blender by the scripts in blender/",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "sounds/band.mp3",
+    "title": "Electronic G Percussive Party, cut and brought to 120 beats a minute",
+    "by": "Frank Nora",
+    "from": "https://archive.org/details/freepd",
+    "licence": "Public domain (FreePD)"
+  }
+]
