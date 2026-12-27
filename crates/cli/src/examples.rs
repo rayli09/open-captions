@@ -27,6 +27,10 @@ const LABELS: [(&str, &[(&str, &str)]); 4] = [
             ("trailer", "many short looks at something longer"),
             ("loop", "the end runs into the beginning"),
             ("music", "it follows a song"),
+            (
+                "winner",
+                "remade after a video that did well; \"After:\" says which, and why",
+            ),
         ],
     ),
     (
@@ -371,7 +375,11 @@ mod tests {
                 .iter()
                 .filter_map(|(file, _)| file.strip_prefix("assets/"));
             for file in assets.filter(|file| *file != "credits.json") {
-                let about = credits.iter().find(|about| about["file"] == file);
+                // The pictures of one clip are named by their folder.
+                let about = credits.iter().find(|about| {
+                    let rest = file.strip_prefix(about["file"].as_str());
+                    rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+                });
                 let about = about.unwrap_or_else(|| panic!("{name}: credits.json lacks {file}"));
                 for key in ["title", "by", "from", "licence"] {
                     assert!(!about[key].is_empty(), "{name}: {file} has no {key}");
