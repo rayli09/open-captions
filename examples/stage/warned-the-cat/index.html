@@ -9,16 +9,23 @@
   Suits software that does several things from one sentence: assistants, agents, onboarding, relocation, travel, events.
   Why it works: one toy is on the stage from first to last, so ten jobs feel like one, done by somebody; the cat is the
   one job that needs a pause, and it pays back at the end.
-  Change first: `JOBS` and `AFTER` (what it turns into, when, the colour, the line), `TILES`, the two sentences in the
-  bubble, and the name. For a new thing write one function in `js/lump.js` and give it a number in `thing` and `THING`.
+  Change first: `js/words.js`, and usually nothing else. It holds every word, thing and colour, and says what each is for.
+  Things ready to use, in `js/shelf.js`: van, carton (open box with a lamp and a ball in it), key, plug, letter (envelope), router (wifi), cone, mug (with a heart), cactus, pizza,
+  house, briefcase, camera, pin (push pin), disco (mirror ball), spool (of thread), rosette, cloud (with a sun), cake, megaphone, pencil, chain (three links), calendar (one day marked),
+  butterfly, retry (a round arrow), chart (three bars), tray (inbox), rocket. A thing must be what the line is about: when none is, draw a new one, as `js/shelf.js` says at its top.
+  Must stay: the times, the jumps, the music, the cat as the one with an opinion (it may stand for something, such as a service that refuses).
+  Write it so: (1) somebody says one thing; (2) every landing is something done because of it, in the order it really happens, and no
+  two say the same; not a list of features; (3) the pause is the only one that doesn't go smoothly, and nothing after it contradicts it;
+  (4) the app shows the same ten; (5) the question is the last thing left to do; (6) the last typed line and the cat are the joke's second half.
   Craft: every thing is a formula for how far away it is (a signed distance field), drawn by one shader, so in the air two
   of them are simply mixed. Down, up, twist and squash are one pose; the sound jumps and lands on the same numbers.
+  Landings are at least 1.25 s apart, and nothing spins right round: closer or spinning, `oc check` finds flashes.
   Only the edges are looked at four times. Keep the loops in the shader: with the scene written out for every look, a
   computer without a graphics card needed 90 s before the first picture, with loops 3 s.
-  Fonts: Figtree, in `assets`. 1920x1080, 60 fps, 32 s, no motion blur. No graphics card needed: about 16 s for a second
+  Fonts: Figtree, in `assets`. 1920x1080, 60 fps, 33.25 s, no motion blur. No graphics card needed: about 16 s for a second
   of film on four cores.
   Needs no footage, and makes its own sound (`stage.score`), the meow too:
-    oc stage DIR --size 1920x1080 --length 32 --fps 60
+    oc stage DIR --size 1920x1080 --length 33.25 --fps 60
   After: Gemini's proactive assistant, https://x.com/GeminiApp/status/2132521556450701476 (4.8M views, 24k likes by
   2026-12-27). One object turns into each errand, with a few words under it, so a list of features feels like one
   thing. Only that idea is theirs. For one character that acts out every state see `not-now`.
@@ -31,6 +38,8 @@
 <canvas id="ground" width="1920" height="1080"></canvas>
 <canvas id="lump" width="1920" height="1080"></canvas>
 <canvas id="over" width="1920" height="1080"></canvas>
+<script src="js/words.js"></script>
+<script src="js/shelf.js"></script>
 <script src="js/lump.js"></script>
 <script src="js/film.js"></script>
 <script src="js/sound.js"></script>
