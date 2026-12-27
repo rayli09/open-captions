@@ -82,6 +82,8 @@ fn unpack(dir: &Path) -> std::io::Result<std::path::PathBuf> {
         }
         text += "</match>\n";
     }
+    // Some builds of Fontconfig read a file without this, others drop all of it.
+    text += "</fontconfig>\n";
     // Others may start at the same time, so the folder appears whole or not at all.
     let part = dir.join(format!("fonts.{}", std::process::id()));
     std::fs::create_dir_all(&part)?;

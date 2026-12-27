@@ -149,6 +149,13 @@ fn a_font_of_the_mac_has_a_stand_in() {
     for text in &found.text {
         assert!(text.missing.is_empty(), "{:?} for {}", text.fonts, text.text);
     }
+    // Chrome for Ubuntu forgives a file that ends too early. Alpine's drops it whole.
+    #[cfg(not(target_os = "macos"))]
+    {
+        let conf = open_captions_stage::fonts::stand_ins().unwrap();
+        let text = std::fs::read_to_string(conf).unwrap();
+        assert!(text.trim_end().ends_with("</fontconfig>"));
+    }
 }
 
 #[test]
