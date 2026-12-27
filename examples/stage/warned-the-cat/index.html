@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: acting, counting | Look: real, type | Needs: nothing
+  A launch film for an app that takes a job off your hands. Somebody types "We're moving on Friday." into a speech
+  bubble; the bubble jumps, twists and lands as a van: "Booked the van." The van becomes forty boxes, the boxes a key, and
+  so on, a colour and a short line for each, until it is a house: "You're home." Then the app opens with all ten standing
+  in it, ticked, asks one thing back, and the name comes. Last, "And we're getting a dog.", and the cat hears it.
+  Suits software that does several things from one sentence: assistants, agents, onboarding, relocation, travel, events.
+  Why it works: one toy is on the stage from first to last, so ten jobs feel like one, done by somebody; the cat is the
+  one job that needs a pause, and it pays back at the end.
+  Change first: `JOBS` and `AFTER` (what it turns into, when, the colour, the line), `TILES`, the two sentences in the
+  bubble, and the name. For a new thing write one function in `js/lump.js` and give it a number in `thing` and `THING`.
+  Craft: every thing is a formula for how far away it is (a signed distance field), drawn by one shader, so in the air two
+  of them are simply mixed. Down, up, twist and squash are one pose; the sound jumps and lands on the same numbers.
+  Only the edges are looked at four times. Keep the loops in the shader: with the scene written out for every look, a
+  computer without a graphics card needed 90 s before the first picture, with loops 3 s.
+  Fonts: Figtree, in `assets`. 1920x1080, 60 fps, 32 s, no motion blur. No graphics card needed: about 16 s for a second
+  of film on four cores.
+  Needs no footage, and makes its own sound (`stage.score`), the meow too:
+    oc stage DIR --size 1920x1080 --length 32 --fps 60
+  After Google's film for Gemini's proactive assistant (2026), in which one object turns into each errand: only that idea
+  is theirs. For one character that acts out every state see `not-now`.
+-->
+<style>
+  @font-face { font-family: Say; src: url(assets/fonts/figtree-latin-wght-normal.woff2); font-weight: 300 900; }
+  html, body { margin: 0; background: #000; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="ground" width="1920" height="1080"></canvas>
+<canvas id="lump" width="1920" height="1080"></canvas>
+<canvas id="over" width="1920" height="1080"></canvas>
+<script src="js/lump.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
