@@ -3,23 +3,26 @@
 <!--
   For: launch | Told by: series, sides | Look: real, screen | Needs: nothing
   A launch film for software that keeps two tools in step. The moon, whole; then its halves are cut in turns, never together:
-  an orange against a wheel, a record against a sunflower. "One customer, two stories. What if your tools just agreed?" Both
-  halves are the same eye for the first time, part, and are two cards about one customer that contradict each other. They
-  meet, the wrong lines give in one by one, a change on the right shows on the left, and they close into the moon again.
+  an orange against a wheel, a record against a sunflower. "One customer, two stories. What if your tools just agreed?" Then
+  a pizza, half as "Ordered" and half as "Delivered", comes apart into two cards about one customer that differ in one line.
+  One press, they match, the pizza is the one that was ordered, and somebody takes a slice. Every half now falls in with the
+  other: "One customer, one story."
   Suits sync, integrations, shared records, contracts, anything between two sides that ought to match.
   Why it works: halves that don't fit are an itch, and it is scratched on the word "agreed". The product then does
   the same with rows of data.
-  Change first: `LEFT` and `RIGHT` (what each half shows and when), `SAID`, and `ROWS`: what each tool says, and the beat
-  on which the second gives in.
+  Look at the screen (`SHOTS`): it is not a slide after the pictures, it is filmed like them, in cuts, leaning, with the same
+  lens and grain (`kind: 3` in `js/print.js`). What is pressed on it then changes the photographs. Both halves need that.
+  Change first: `LEFT` and `RIGHT` (what each half shows and when), `SAID`, and `ROWS`: what each tool says. Keep it to one
+  line that differs, and photograph what that mistake looks like to the customer.
   Craft: every picture is a disc 940 pixels across, in the middle, so any two halves fit. The halves turn by themselves
-  (`TURNS`). The cards are the same two halves with other corners (`tools`).
+  (`TURNS`). The cards are two halves as well, and close their gap when they agree (`tools`).
   Words, screens and pictures go through one lens on to one grainy film (`js/print.js`), which this page shares with
   `it-starts-small` and `in-there-somewhere`. Cuts sit on beats of .4 s, and the sound on the same numbers.
-  Fonts: Newsreader and Instrument Sans, in `assets`. 1920x1080, 30 fps, 24 s, no motion blur. No graphics card needed: about
+  Fonts: Newsreader and Instrument Sans, in `assets`. 1920x1080, 30 fps, 25.6 s, no motion blur. No graphics card needed: about
   30 to 50 s for a second of film on four cores.
   Needs no footage, and plays its own sound (`stage.score`) on an upright piano, plucked violas and a double bass, single
   notes from an open library in `assets/sounds`. The effects are made here:
-    oc stage DIR --size 1920x1080 --length 24 --fps 30
+    oc stage DIR --size 1920x1080 --length 25.6 --fps 30
   The fast cuts between matched pictures, the short lines and the grain are after Anthropic's films for Claude (2025, 2026);
   no picture, sound or word is theirs.
 -->

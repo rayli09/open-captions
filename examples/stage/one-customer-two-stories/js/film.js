@@ -1,59 +1,61 @@
 // ---------------------------------------------------------------- the film
 
 // Each half has its own cuts, on beats of .4 s, and they take turns. All discs are 940 pixels across, in the middle.
-const LEFT = [[0, "moon"], [1.2, "orange"], [2, "record"], [2.8, "clock"], [3.6, "plate"], [4.4, "tree"], [5.2, "jelly"], [6, "dandelion"], [7.6, "sunflower"], [8.4, "iris"], [17.2, "moon"]];
-const RIGHT = [[0, "moon"], [1.6, "wheel"], [2.4, "sunflower"], [3.2, "iris"], [4, "pool"], [4.8, "drum"], [5.6, "orange"], [6.8, "plate"], [8, "iris"], [17.2, "moon"]];
-const SAID = { left: [[2, 4.4, "One customer,"], [6, 7.6, "What if"], [7.6, 9.6, "just"]], right: [[2.4, 4.8, "two stories."], [6.8, 8, "your tools"], [8, 9.6, "agreed?"]] };
-const T = { shut: 8.4, part: 9.6, cards: 10.8, meet: 12.2, edit: 15, both: 15.7, back: 17, shutAgain: 18.2, name: 19, end: 24 };
+// After the click the right half gives in, a fifth of a second after each cut.
+const LEFT = [[0, "moon"], [1.2, "orange"], [2, "record"], [2.8, "clock"], [3.6, "plate"], [4.4, "tree"], [5.2, "jelly"], [6, "dandelion"], [7.6, "sunflower"], [8.4, "iris"], [9.6, "pie"], [16.8, "pie-hand"], [17.6, "orange"], [18, "record"], [18.4, "sunflower"], [18.8, "plate"], [20.4, "moon"]];
+const RIGHT = [[0, "moon"], [1.6, "wheel"], [2.4, "sunflower"], [3.2, "iris"], [4, "pool"], [4.8, "drum"], [5.6, "orange"], [6.8, "plate"], [8, "iris"], [9.6, "pie-wrong"], [16.2, "pie"], [16.8, "pie-hand"], [17.6, "wheel"], [17.8, "orange"], [18, "clock"], [18.2, "record"], [18.4, "iris"], [18.6, "sunflower"], [18.8, "drum"], [19, "plate"], [20.4, "moon"]];
+const SAID = { left: [[2, 4.4, "One customer,"], [6, 7.6, "What if"], [7.6, 9.6, "just"], [9.8, 11.2, "Ordered"], [16, 16.8, "Ordered"], [18.8, 20.4, "One customer,"]], right: [[2.4, 4.8, "two stories."], [6.8, 8, "your tools"], [8, 9.6, "agreed?"], [10.2, 11.2, "Delivered"], [16, 16.8, "Delivered"], [19.2, 20.4, "one story."]] };
+const T = { shut: 8.4, part: 11.2, screen: 11.9, move: 13.2, click: 14.4, both: 14.5, back: 16, name: 21.2, end: 25.6 };
 const TURNS = { wheel: 1.5, record: 2.2, orange: .32, sunflower: -.3, iris: 0, plate: .16, moon: .012, jelly: .05, dandelion: 0 };
-const PAPER = [.918, .894, .847], DARK = "#1c1a17", SOFT = "#8b8275", WRONG = "#cf4a28", RIGHTLY = "#23704f";
+const PAPER = [.918, .894, .847], GROUND = "#e6dccb", DARK = "#1c1a17", SOFT = "#7a705f", WRONG = "#cf3f1c", RIGHTLY = "#1f8055";
+const SHOTS = [
+  { at: 11.9, x: 960, y: 540, near: 1, to: 1.04, lean: [0, 0], soft: 1.1 },
+  { at: 13.2, x: 1130, y: 640, near: 1.36, to: 1.46, lean: [.05, -.11], soft: 1.1 },
+  { at: 14.8, x: 960, y: 540, near: 1.05, to: 1, lean: [-.05, .04], soft: 1.1 },
+];
 
-// Two tools, one customer. What each says before they meet, and on which beat the right one gives in.
-const ROWS = [["Contact", "Edie Marlow", "Edie Marlow"], ["Address", "4 Harbour Row", "19 Mill Lane", 12.8], ["Seats", "12", "9", 13.2], ["Plan", "Yearly", "Monthly", 13.6], ["Dog", "Biscuit", "", 14]];
-const CARD = { w: 660, h: 640, top: 190 };
+// Two tools, one customer, and the one line they don't agree on.
+const ROWS = [["Customer", "Edie Marlow", "Edie Marlow"], ["Friday lunch", "20 Margherita", "20 Hawaii"], ["Deliver to", "4 Harbour Row", "4 Harbour Row"]];
+const closer = (s, t) => mix(s.near, s.to, out3(ramp(t, s.at, 2.4)));
 
+// The two tools side by side, as two halves of one sheet.
 function tools(t) {
-  const come = inOut(ramp(t, T.part, .9)), leave = inOut(ramp(t, T.back, .7)), k = inOut(ramp(t, T.part + .3, .75)) * (1 - leave), shown = ramp(t, T.part + .05, .3) * (1 - ramp(t, T.back + .75, .35));
-  if (!shown) return;
-  const join = inOut(ramp(t, T.meet - .35, .35)), gap = mix(mix(0, 90, come), 0, Math.max(join, leave)), w = mix(470, CARD.w, k), h = mix(940, CARD.h, k), y = mix(70, CARD.top, k), round = mix(470, 30, k), inner = mix(0, 30, k) * (1 - join), inked = ramp(t, T.cards - .25, .4) * (1 - ramp(t, T.back, .2));
+  P.fillStyle = GROUND; P.fillRect(0, 0, 1920, 1080);
+  const s = SHOTS.findLast((q) => q.at <= t + 1e-6), z = closer(s, t) * .8; P.translate(960, 540); P.scale(z, z); P.translate(-s.x, -s.y);
+  const same = t >= T.both, shut = inOut(ramp(t, T.both, .3)), gap = mix(34, 0, shut), w = 760, h = 520, y = 330, inner = mix(30, 0, shut), come = (1 - out3(ramp(t, T.screen, .4))) * 60;
+  const head = ramp(t, T.screen, .25) * (1 - ramp(t, T.both, .1)), after = ramp(t, T.both + .1, .3); say("One customer, two orders", 960, 236, { on: P, size: 92, colour: DARK, alpha: head }); say("One customer, one order", 960, 236 + (1 - out3(after)) * 16, { on: P, size: 92, colour: DARK, alpha: after });
   for (const side of [0, 1]) {
-    const x = side ? 960 + gap : 960 - gap - w, radii = side ? [inner, round, round, inner] : [round, inner, inner, round], colour = side ? "#1f6f78" : "#d9642f";
-    P.save(); P.globalAlpha = shown; P.shadowColor = "rgba(60,40,20,.28)"; P.shadowBlur = 60; P.shadowOffsetY = 24; box(P, x, y, w, h, radii, "#fffdf8"); P.restore();
-    P.globalAlpha = shown * inked; const l = side ? x + 56 : x + 48, r = side ? x + w - 48 : x + w - 56;
-    P.fillStyle = colour; P.beginPath(); P.arc(l + 11, y + 58, 11, 0, 7); P.fill(); say(side ? "Billing" : "Sales", l + 36, y + 68, { on: P, family: "Sans", face: "600", size: 29, align: "left", colour, space: 0 });
-    say("Marlow & Daughters", l, y + 146, { on: P, size: 58, align: "left", colour: DARK });
-    ROWS.forEach(([name, one, two, turns], i) => {
-      const ry = y + 236 + i * 84, seats = i === 2, agreed = turns === undefined || t >= turns, p = ramp(t, turns ?? 0, .22);
-      P.fillStyle = "#ebe4d8"; P.fillRect(l, ry - 52, r - l, 1.5); say(name, l, ry, { on: P, family: "Sans", size: 28, align: "left", colour: SOFT, space: 0 });
-      let value = side && !agreed ? two : one, tone = side && !agreed ? WRONG : DARK, lift = side && turns && agreed ? (1 - out3(p)) * 22 : 0;
-      if (seats) {   // the right one is changed by hand, and the left one follows
-        const typing = side && t >= T.edit && t < T.both, after = t >= (side ? T.edit + .25 : T.both);
-        if (side && t >= T.edit - .1 && t < T.both + .5) box(P, r - 110, ry - 40, 124, 58, 10, "#e3f0ea", RIGHTLY);
-        if (typing && t < T.edit + .25) value = ""; if (after) { value = "14"; if (!side) lift = (1 - out3(ramp(t, T.both, .22))) * 22; tone = t < T.both + 1 ? RIGHTLY : DARK; }
-      }
-      if (side && turns && agreed && t < turns + .7 && t < T.edit) tone = RIGHTLY;
-      if (!value && !(seats && side)) { P.fillStyle = WRONG; P.fillRect(r - 26, ry - 11, 26, 3.5); }
-      P.save(); if (lift) P.globalAlpha *= clamp(1 - lift / 22 + .1); if (value) say(value, r, ry + lift, { on: P, family: "Sans", face: "600", size: 31, align: "right", colour: tone, space: 0 }); P.restore();
-      // A stitch over the seam for every line they agree on.
-      if (side && t >= T.meet) { const q = out3(ramp(t, Math.max(T.meet + i * .02, turns ?? 0), .25)); if (agreed && q) { P.fillStyle = "#1c1a17"; P.beginPath(); P.roundRect(960 - 24 * q, ry - 14, 48 * q, 8, 4); P.fill(); } }
+    const x = side ? 960 + gap + come : 960 - gap - w - come, radii = side ? [inner, 30, 30, inner] : [30, inner, inner, 30], colour = side ? "#1f6f78" : "#c9541f", l = x + 56, r = x + w - 56;
+    P.save(); P.shadowColor = "rgba(60,40,20,.25)"; P.shadowBlur = 60; P.shadowOffsetY = 24; box(P, x, y, w, h, radii, "#fbf6ea"); P.restore();
+    P.fillStyle = colour; P.beginPath(); P.arc(l + 13, y + 63, 13, 0, 7); P.fill(); say(side ? "Kitchen" : "Sales", l + 42, y + 75, { on: P, family: "Sans", face: "600", size: 36, align: "left", colour, space: 0 });
+    ROWS.forEach(([name, one, two], i) => {
+      const ry = y + 180 + i * 124, odd = i === 1, now = side && !same ? two : one, p = ramp(t, T.both, .25);
+      if (odd) box(P, l - 26, ry - 66, r - l + 52, 104, 18, same ? "#dcefe2" : side ? "#f9ddd0" : "#efe6d4"); else { P.fillStyle = "#e4dac8"; if (i !== 2) P.fillRect(l, ry + 50, r - l, 1.5); }
+      say(name, l, ry, { on: P, family: "Sans", size: 34, align: "left", colour: SOFT, space: 0 });
+      say(now, r, ry + (side && odd && same ? (1 - out3(p)) * 24 : 0), { on: P, family: "Sans", face: "600", size: odd ? 44 : 36, align: "right", colour: odd ? (same ? RIGHTLY : side ? WRONG : DARK) : DARK, space: 0, alpha: side && odd && same ? p : 1 });
     });
   }
-  P.globalAlpha = shown * inked; if (join >= 1) { P.fillStyle = "#ded5c6"; P.fillRect(959, y, 2, h); ROWS.forEach(([, , , turns], i) => { const q = out3(ramp(t, turns ?? T.meet, .25)); if (q > 0) { P.fillStyle = DARK; P.beginPath(); P.roundRect(960 - 24 * q, y + 222 + i * 84 - 4, 48 * q, 8, 4); P.fill(); } }); }
-  const note = (text, from, to) => { const a = ramp(t, from, .3) * (1 - ramp(t, to - .2, .2)); if (a) say(text, 960, 952 + (1 - out3(ramp(t, from, .3))) * 14, { on: P, size: 64, colour: DARK, alpha: a / Math.max(.001, P.globalAlpha) * shown }); }; P.globalAlpha = 1;
-  note("Now they talk.", T.meet + .3, T.edit - .5); note("Change one. Both know.", T.edit - .2, T.back);
-  P.globalAlpha = ramp(t, 14.2, .2) * (1 - ramp(t, T.back - .2, .2)); const go = inOut(ramp(t, 14.2, .7)); if (P.globalAlpha) pointer(P, mix(1810, 1590, go), mix(860, 602, go), ramp(t, T.edit - .12, .06) * (1 - ramp(t, T.edit, .15)));
+  // The button sits on the seam.
+  const press = ramp(t, T.click - .08, .08) * (1 - ramp(t, T.click + .06, .16)), come2 = out3(ramp(t, T.screen + .5, .3)), done = t >= T.click + .06;
+  P.save(); P.globalAlpha = come2; P.translate(960, 916); P.scale(1 - .05 * press, 1 - .05 * press); box(P, -190, -46, 380, 92, 46, done ? RIGHTLY : DARK); say(done ? "They match" : "Make them match", 0, 13, { on: P, family: "Sans", face: "600", size: 38, colour: "#fff8ec", space: 0 }); P.restore();
+  const go = inOut(ramp(t, T.move, .95)); P.globalAlpha = ramp(t, T.move - .2, .2); pointer(P, mix(1500, 1040, go), mix(1010, 922, go) - Math.sin(go * 3.14) * 30, press); P.globalAlpha = 1;
 }
 
 stage.draw(async (t) => {
   await ready; wipe();
-  const find = (list) => list.findLast(([at]) => at <= t + 1e-6), [la, a] = find(LEFT), [ra, b] = find(RIGHT), how = (name, from) => [1.004, (TURNS[name] ?? 0) * (name === "moon" ? t : t - from), t > T.back ? mix(1.15, .3, ramp(t, T.name - .4, .6)) : 1.12, name === "pool" ? 9 : name === "jelly" ? 7 : 0];
+  if (t >= T.screen - 1e-6 && t < T.back - 1e-6) {
+    const s = SHOTS.findLast((q) => q.at <= t + 1e-6), hand = [.004 * Math.sin(t * 1.7), .004 * Math.sin(t * 2.3 + 1)]; P.save(); tools(t); P.restore();
+    return print(t, { a: "pie", kind: 3, sweepA: [-900 + 420 * (t - T.screen), .5, 500, .3], tilt: [s.lean[0] + hand[0], s.lean[1] + hand[1], s.soft, 1.9 * closer(s, t)] });
+  }
+  const find = (list) => list.findLast(([at]) => at <= t + 1e-6), [la, a] = find(LEFT), [ra, b] = find(RIGHT), late = t > T.back;
+  // What agrees also moves as one: the right half turns from where the left one started.
+  const how = (name, from) => [1.004, (TURNS[name] ?? 0) * (name === "moon" ? t : t - from), t > 20.4 ? mix(1.15, .3, ramp(t, T.name - .4, .6)) : 1.12, name === "pool" ? 9 : name === "jelly" ? 7 : 0];
   for (const [side, x] of [["left", 236], ["right", 1684]]) { const s = SAID[side].find(([p, q]) => t >= p - 1e-6 && t < q - 1e-6); if (s) say(s[2], x, 564, { size: 68 }); }
-  // A hair of dark between the halves, until they agree.
-  let apart = t < 1.2 ? 0 : t < T.shut ? 7 : 7 * (1 - ramp(t, T.shut, .07)), bare = 0, veil = 0;
-  if (t >= T.part && t < T.shutAgain) { apart = 90 * inOut(ramp(t, T.part, .9)) * (1 - inOut(ramp(t, T.back, .7))); bare = ramp(t, T.part, .35) * (1 - ramp(t, T.back + .8, .4)); veil = ramp(t, T.part + .35, .05) * (1 - ramp(t, T.back + .7, .04)); }
-  tools(t);
-  // The name comes in two halves as well.
+  // A hair of dark between the halves, until they agree; and the order comes apart.
+  let apart = t < 1.2 ? 0 : t < T.shut ? 7 : 7 * (1 - ramp(t, T.shut, .07)), bare = 0;
+  if (t >= 9.6 && t < T.screen) { const p = ramp(t, T.part, .7); apart = 7 + 760 * p ** 3; bare = ramp(t, T.part, .3); }
+  if (late) apart = a === b ? 0 : 7;
   if (t >= T.name) { W.font = "500 190px Read"; W.letterSpacing = "-2.3px"; const full = W.measureText("Likewise").width, x = 960 - full / 2, half = W.measureText("Like").width; say("Like", x, 560, { size: 190, align: "left" }); if (t >= T.name + .4) say("wise", x + half, 560, { size: 190, align: "left" }); }
-  say("Two tools. One story.", 960, 656, { size: 56, alpha: ramp(t, T.name + .9, .5) }); say("Sync for sales and billing teams", 960, 958, { family: "Sans", size: 30, alpha: ramp(t, T.name + 1.4, .5), space: 0 });
-  return print(t, { a, b, kind: 2, howA: how(a, la), howB: how(b, ra), apart, bare, veil, paper: PAPER, shade: t > T.back ? .5 : .62 });
+  say("Two tools. One story.", 960, 656, { size: 56, alpha: ramp(t, T.name + .9, .5) }); say("Keeps the tools your team uses in step", 960, 958, { family: "Sans", size: 30, alpha: ramp(t, T.name + 1.4, .5), space: 0 });
+  return print(t, { a, b, kind: 2, howA: how(a, la), howB: how(b, late && a === b ? la : ra), apart, bare, paper: PAPER, shade: t > 20.4 ? .5 : .62 });
 });
