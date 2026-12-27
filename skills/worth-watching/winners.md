@@ -31,7 +31,7 @@ turn, or is already at work.
 ## A line or a word turns into the thing
 
 - **[Nine ways to frame a story, by Vivix](https://x.com/VivixLabs_HQ/status/2128894937718784257)**, 30 s, 2.6M views, 38k likes. On black a few thin lines draw a rule of composition: a spiral, a circle, a horizon. Then the picture that obeys it appears exactly under the lines. *Why:* A little lesson and a little riddle: one guesses the picture from its bones. It is worth keeping, and people did.
-- **[Slop Sans](https://x.com/michael_chomsky/status/2135554079753711864)**, 24 s, 1.5M views, 12k likes. "We made a font that flags AI clichés." The red squiggle under the last two words grows until it is the whole background, and at the end "Let that sink in" sinks into sand. *Why:* The product works on the film's own sentence. The mark of the product is also the wipe, the wallpaper and the joke.
+- **[Slop Sans](https://x.com/michael_chomsky/status/2135554079753711864)**, 24 s, 1.5M views, 12k likes. "We made a font that flags AI clichés." The red squiggle under the last two words grows until it is the whole background, and at the end "Let that sink in" sinks into sand. Remade as `some-terms-apply`. *Why:* The product works on the film's own sentence. The mark of the product is also the wipe, the wallpaper and the joke.
 - **[Arrow 2](https://x.com/QuiverAI/status/2100295136261349802)**, 44 s, 2.4M views, 11k likes. Drawings are built from their points and handles, then become an app icon, a stamp, a poster, a running dog. *Why:* One sees how it is made, which is what the product sells. It has no story, though, and the middle feels long.
 
 ## Two at once, and one is ahead
