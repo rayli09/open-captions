@@ -166,11 +166,15 @@ fn same(a: &str, b: &str) -> bool {
         || short.len() > 2 && matches!(long.strip_prefix(short), Some("s" | "es" | "ed" | "ing"))
 }
 
+/// In the order of the names, but first those made after a film that many people watched: `rank` keeps
+/// this order among pages that fit equally well.
 fn pages() -> Result<Vec<Page>, String> {
-    PAGES
+    let mut all = PAGES
         .iter()
         .map(|(name, files)| Page::read(name, files))
-        .collect()
+        .collect::<Result<Vec<_>, _>>()?;
+    all.sort_by_key(|page| !page.labels[0].contains(&"winner"));
+    Ok(all)
 }
 
 /// The small pieces under the README's last heading, each with where it is from.
@@ -388,13 +392,21 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_film_people_watched_comes_first_among_equals() {
+        for name in first("launch") {
+            let (_, files) = PAGES.iter().find(|(known, _)| *known == name).unwrap();
+            let page = Page::read(name, files).unwrap();
+            assert!(page.labels[0].contains(&"winner"), "{name}");
+        }
+    }
+
     /// Pages that were made before this was noticed, and play one another's instruments. Take a page out when it gets music of its own.
-    const SAME_BAND: [&str; 12] = [
+    const SAME_BAND: [&str; 11] = [
         "can-i-see-the-first-one",
         "five-legs",
         "how-come",
         "not-now",
-        "room-temperature",
         "somebody-paying",
         "the-sentence-does-it",
         "the-undo-key",
