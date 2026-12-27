@@ -21,8 +21,8 @@
   Everything stands on 16 columns and 9 rows of 120 pixels, the feet of the words as well.
   Layers: one canvas, no footage. Font: Helvetica Neue, which comes with macOS. 1920x1080
   at 60 frames a second and no motion blur: render with --shutter 0.
-  The clip only gives the length. The page makes the sound itself (`stage.score`):
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -frames:v 1476 silent.mp4
+  The stage only gives the length. The page makes the sound itself (`stage.score`):
+    oc stage DIR --size 1920x1080 --length 24.6 --fps 60
   After FEVR's film of Mike Joyce's Swissted posters: flat colours, small type on the lines
   of the pattern, and a shape that is handed on. It has many bands and as many colours; the
   line, the pictures, the two plates and the large type are this page's own.

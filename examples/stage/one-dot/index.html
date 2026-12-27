@@ -23,9 +23,9 @@
   Layers: one canvas, no footage. Font: Avenir Next, which comes with macOS; the film has its
   own typeface, with more even letter widths. 1920x1080, no motion blur: render with
   --shutter 0.
-  The clip only gives the length. The page makes the sound itself, from the same times as the
+  The stage only gives the length. The page makes the sound itself, from the same times as the
   picture (`stage.score`):
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=30 -frames:v 1000 silent.mp4
+    oc stage DIR --size 1920x1080 --length 33.3333 --fps 30
   After OpenAI's brand film by Studio Dumbar/DEPT: its dot, its cuts and its ticks. The
   words, the guesses, the sunflower and the many jobs are this page's own.
 -->

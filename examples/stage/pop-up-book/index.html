@@ -20,9 +20,9 @@
   finds the tooth of the sheet (`tooth`). Where little sky gets in it is dark (`open_`): each of the 16 passes asks
   another part of the sky with a shadow picture of its own. White stays under full, or all of this burns out.
   Not true to life: no hand turns the leaves, and the book stands open at 90 degrees by itself.
-  Layers: the page alone, no footage. Font: Futura, in macOS. 1920x1080, 24 a second. The clip only gives the length;
+  Layers: the page alone, no footage. Font: Futura, in macOS. 1920x1080, 24 a second. The stage only gives the length;
   the page makes the sound. 16 passes a frame give blur, focus and soft shadow: no --shutter.
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 720 silent.mp4
+    oc stage DIR --size 1920x1080 --length 30 --fps 24
   After "Popville", a pop-up book by Anouck Boisrobert and Louis Rigaud, text by Joy Sorman (Hélium, 2009), in which
   one house becomes a town as the pages turn. Theirs opens flat, builds on the same spot through holes in the pages
   and has no words in the pictures; ours stands, its letters are the buildings, and it goes back.

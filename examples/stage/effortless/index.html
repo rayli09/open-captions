@@ -17,9 +17,9 @@
   some 7,000 of them, drawn by the graphics card. Each frame is 16 passes, every one with its own moment,
   place on the lens and place on the lamp: motion blur, depth of field and soft shadows at once. Render
   without --shutter. The camera is as wide as what has been made; the first stitches fall on the beat.
-  Layers: the page alone, no footage. Font: Iowan Old Style, in macOS. 1920x1080, 24 a second. The clip
+  Layers: the page alone, no footage. Font: Iowan Old Style, in macOS. 1920x1080, 24 a second. The stage
   only gives the length; the page makes the sound (ten plucked notes at first, and six in the end):
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 720 silent.mp4
+    oc stage DIR --size 1920x1080 --length 30 --fps 24
   After the embroidered portraits of Cayce Zavaglia, who shows both sides: a front of close short
   stitches, and a back where the same face hangs in long loose threads whose ends stand out past it.
   Hers are faces in many colours, sewn by hand; the word, the turning and the unpicking are this page's own.

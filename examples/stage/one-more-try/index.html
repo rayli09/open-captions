@@ -24,9 +24,9 @@
   camera steps back from 6 to 5, 4, 3 and 2 pixels a dot, on the beat, and never glides.
   Words are bricks: a short one is set in letters two or three times as wide (`brick`).
   Layers: none, one canvas. No font either, the letters are bytes in `FONT`. 1920x1080 at 60
-  frames a second, --shutter 0, since a game has no motion blur. The clip gives the length, and
+  frames a second, --shutter 0, since a game has no motion blur. The stage gives the length, and
   the page makes the sound (`stage.score`):
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -f lavfi -i anullsrc -t 57.6 silent.mp4
+    oc stage DIR --size 1920x1080 --length 57.6 --fps 60
   After the launch trailer of Celeste (Maddy Makes Games, 2018): its 320 by 180 dots, its
   burst of eight balls, far hills in few quiet tones and hair that trails behind. The game, the
   figure, the colours, the tune and the idea are this page's own.

@@ -27,9 +27,9 @@ capitals, a few yellow notes, a dull green office wall under tubes, seen up clos
 in front of it and nobody's hand, the lamps go out once, no second and third colour of string, a camera on a stand
 instead of in the hand. The cat, the street and everything said about him are invented. No footage; sound made here: a
 plucked bass, a tune for each name out of its own syllables, a purr. Render with --shutter 180 --samples 12. Fonts:
-American Typewriter, Bradley Hand, Marker Felt, Helvetica Neue, with macOS. 1920x1080, 24 a second. The clip gives
+American Typewriter, Bradley Hand, Marker Felt, Helvetica Neue, with macOS. 1920x1080, 24 a second. The stage gives
 only the length:
-  ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 1248 -pix_fmt yuv420p silent.mp4
+  oc stage DIR --size 1920x1080 --length 52 --fps 24
 -->
 <style>
   body { margin: 0; overflow: hidden; background: #050505; }

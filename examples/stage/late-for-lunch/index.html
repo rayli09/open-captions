@@ -25,8 +25,8 @@
   Sound, made by the page (`stage.score`): a bassoon and plucked strings; every plucked note is a
   foot that comes down.
   Layers: one canvas, two shaders. Baskerville comes with macOS. 1920x1080 at 24 frames a second, --shutter 0.
-  The clip only gives the length:
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -f lavfi -i anullsrc -t 72 silent.mp4
+  The stage only gives the length:
+    oc stage DIR --size 1920x1080 --length 72 --fps 24
   After dark-field pictures of living water bears: milk glass on black, and the gut in colour.
   True: water bears dry into barrels and wake up years later; one of the kind Milnesium, which
   eats rotifers, did after twelve, ate, and laid five eggs (Roszkowska, Kmita and Kaczmarek 2020,

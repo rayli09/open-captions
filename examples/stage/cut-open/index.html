@@ -55,8 +55,8 @@
   Sound: a harp played by the zoom, one string up each time the view is 1.6 times nearer, so going in
   climbs and the way home runs down; a saw at each cut; six notes together for six pieces read together.
   Layers: the page alone, no footage. Font: Superclarendon, which comes with macOS.
-  1920x1080 at 60 a second, no motion blur. The clip gives only the length:
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -frames:v 4800 silent.mp4
+  1920x1080 at 60 a second, no motion blur. The stage gives only the length:
+    oc stage DIR --size 1920x1080 --length 80 --fps 60
   After Stephen Biesty's London Underground station in "Incredible Cross-Sections" (1992, with Richard
   Platt): fine ink on white, the parallel view a little from above, cool outside, warm inside, and small
   people for the scale. He draws by hand, with hundreds of people and no labels like ours; the machine,

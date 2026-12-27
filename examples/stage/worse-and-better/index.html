@@ -17,9 +17,9 @@
   sheet out of the slot, or lets it fall; `glass` is the page as the machine sees it. What is said is on
   strips, stuck on. 16 passes a frame give blur, focus and soft shadow: render without --shutter.
   Not true to life: no copier is this quick to refeed its own copies; somebody would have to carry them.
-  Layers: the page alone, no footage. Font: Courier, in macOS. 1920x1080, 24 a second. The clip only gives
+  Layers: the page alone, no footage. Font: Courier, in macOS. 1920x1080, 24 a second. The stage only gives
   the length; the page makes the sound:
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -frames:v 660 silent.mp4
+    oc stage DIR --size 1920x1080 --length 27.5 --fps 24
   After Virgil Widrich's "Copy Shop" (2001), a film of nearly 18,000 photocopied frames in which a man copies
   himself until the town is full of him. That one is black and white, acted, and about a person; ours is a
   word, on coloured paper, filmed from outside the machine.

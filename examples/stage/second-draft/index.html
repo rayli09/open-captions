@@ -21,10 +21,10 @@
   Words are set hard, one by one, and moves end on the beat. On the tall sheet the words keep
   clear of the top and bottom, where phone apps lay their buttons.
   Layers: one canvas, no footage. Font: STIX Two Text, free and open, which comes with macOS. 60 frames a second and no motion blur: render with --shutter 0.
-  The clip only gives the size and the length. The page makes the sound (`stage.score`):
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -frames:v 2070 wide.mp4
-    ffmpeg -f lavfi -i color=black:s=1080x1920:r=60 -frames:v 2070 tall.mp4
-    ffmpeg -f lavfi -i color=black:s=1080x1080:r=60 -frames:v 2070 square.mp4
+  The stage only gives the size and the length. The page makes the sound (`stage.score`):
+    oc stage DIR --size 1920x1080 --length 34.5 --fps 60
+    oc stage DIR --size 1080x1920 --length 34.5 --fps 60
+    oc stage DIR --size 1080x1080 --length 34.5 --fps 60
   After the motion system in Studio Dumbar's identity for OpenAI DevDay 2025: type alone on a
   flat ground, colours by role, a few sizes, and the same words set anew from still to still.
   Theirs is built on code, with brackets, indents and creatures made of glyphs. The proofs,

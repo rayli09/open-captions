@@ -27,8 +27,8 @@
   The sound: every note is itself in eight octaves, so an octave down is the same note, and a
   scale can fall for ever. All of it is written into a ring, echoes too (`add`).
   Layers: one shader, no footage. Font: Futura, which comes with macOS. 1920x1080: render with
-  --shutter 0. The clip gives the length, 320 frames or any whole number of rounds:
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=30 -frames:v 320 silent.mp4
+  --shutter 0. The stage gives the length, 320 frames or any whole number of rounds:
+    oc stage DIR --size 1920x1080 --length 10.6667 --fps 30
   Sound in an mp4 (AAC) starts with a few hundredths of silence in some players: for a loop
   with no gap in the sound, take it from a WAV.
   After "Ascending and Descending" by M. C. Escher (1960), and the stairs of Lionel and Roger

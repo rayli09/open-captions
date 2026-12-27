@@ -24,9 +24,9 @@
   on 640 by 360 and shown three times as large, letters are set one by one on whole dots and
   cut to ink or nothing (`print`), and the pointer is cut again at every size (`arrow`).
   Layers: none, one canvas. Krungthep and Geneva come with macOS. 1920x1080 at 60 frames a
-  second, --shutter 0. The clip gives the length, and the page makes the sound
+  second, --shutter 0. The stage gives the length, and the page makes the sound
   (`stage.score`): every copy a window leaves is a note, as high as it stands.
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -f lavfi -i anullsrc -t 56 silent.mp4
+    oc stage DIR --size 1920x1080 --length 56 --fps 60
   After the cards that bounce away when one wins Solitaire on Windows 3 (Wes Cherry, 1990),
   each leaving its trail on a screen nobody wipes. The system, its windows, its pointer, its
   words and the landscape are this page's own; no such program exists.

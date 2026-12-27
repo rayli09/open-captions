@@ -25,7 +25,7 @@
   A page cannot sing: the string has the tune, one note or more for each syllable.
   Layers: the page alone, no footage and no font. 1920x1080 at 30 a second; render with
   `--shutter 180 --samples 8`, for the camera alone: the strings bring their own blur.
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=30 -frames:v 1602 silent.mp4
+    oc stage DIR --size 1920x1080 --length 53.4 --fps 30
   Words and tune were written for this page. After the video of "Sign O' The Times" by Prince (1987,
   Bill Konersman), nothing but words and shapes: there every instrument has a fixed place in the
   picture, a sounding note is a shape that shrinks as it dies, and the chorus comes back tilted.

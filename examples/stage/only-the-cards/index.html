@@ -21,8 +21,8 @@
   Sound, made by the page (`stage.score`): a cinema organ plays one waltz of 22 bars twice, in
   major with a tremble and in minor with reeds. The pictures of both showings are the same.
   Layers: one canvas. Cochin comes with macOS. 1920x1080 at 24 frames a second, --shutter 0. The
-  clip only gives the length:
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -f lavfi -i anullsrc -t 81.5 silent.mp4
+  stage only gives the length:
+    oc stage DIR --size 1920x1080 --length 81.5 --fps 24
   After Lotte Reiniger, The Adventures of Prince Achmed (1926): black scissors work before tissue
   paper, one strong tint to a scene. Film, story, puppets and tune are this page's own. Cards
   really were rewritten in those years, for censors and for other countries.

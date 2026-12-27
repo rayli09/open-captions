@@ -37,8 +37,8 @@
   That new clocks are shown at ten past ten is a real habit of their makers. That a stopped clock is
   right twice a day is an old saying; that a running one is worse is an old joke, told by Lewis Carroll.
   Layers: one canvas, two shaders. Fonts Hoefler Text, Bodoni 72, Futura, Avenir Next and Didot come with
-  macOS. 1920x1080 at 24 frames a second, --shutter 0. The clip only gives the length:
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=24 -f lavfi -i anullsrc -t 75.2 silent.mp4
+  macOS. 1920x1080 at 24 frames a second, --shutter 0. The stage only gives the length:
+    oc stage DIR --size 1920x1080 --length 75.2 --fps 24
   After Edward Hopper, Drug Store (1927): a lit shop window in a dark street, light on the pavement,
   nobody there. His is seen from the side and has curtains and other goods. Shop, clocks and their
   stories are invented; the front and all cases but the mantel clock's were generated and show nothing

@@ -15,8 +15,8 @@
   The drawing is made twice, the second time four times larger for its middle, so that ink lines
   stay thin at every depth. Text is written as a pen would: outline first, then ink.
   Fonts: KaTeX Main and KaTeX Math, in `assets`; Copperplate, Futura and Charter come with macOS. 1920x1080 at 60 a second, no shutter.
-  The clip only gives the length:
-    ffmpeg -f lavfi -i color=black:s=1920x1080:r=60 -t 36.2 plane.mp4
+  The stage only gives the length:
+    oc stage DIR --size 1920x1080 --length 36.2 --fps 60
   After "How (and why) to take a logarithm of an image" by 3Blue1Brown, which explains how
   M. C. Escher bent his Print Gallery, and the paper on it by B. de Smit and H. Lenstra.
 -->
