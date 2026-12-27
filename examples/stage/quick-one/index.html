@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: acting, screens | Look: filmed, cut fast, then slow | Needs: nothing
+  A launch film for an agent that does a team's busywork. Friday, 4:41. Dennis writes "Quick one!", then "Tiny thing",
+  then "Before you go"; board_deck_v7 becomes board_deck_FINAL_v2_THIS_ONE; a total turns into #REF!. At 4:58 the band
+  stops dead and there is only a white page and somebody typing: "Meanwhile, finish the board deck. And answer Dennis."
+  At the comma the first word turns out to be a name. One key, and she walks out into the sun; the work ticks itself off,
+  a dog steals a chip beside the phone that says "Nothing needs you.", and under the title Dennis has another quick one.
+  Suits software that takes work off a team: agents, automation, assistants, operations.
+  Why it works: the pressure is made of messages everybody has had, so nobody has to say it's stressful, and the silence
+  is felt before the product is named.
+  Change first: `DAY` (what piles up), `SAID` in `screens.js` (the one message), `DONE` (what comes of it), `EVENING`, `title`.
+  Craft: screens are drawn point for point and filmed by a lens in a shader: three bars of light to a point, a leaning
+  plane, real depth of field, a halo, one film grade that they share with the photographs, so no cut shows where the
+  camera ends and the drawing begins. Cuts fall on beats of 144 a minute, twice as fast from the 25th. The phone's screen
+  was filmed green, and the page shines on it through its four `CORNERS`. Every letter is typed at one moment, `STRUCK`,
+  for the eye and the ear, with real keys.
+  Fonts: Hedvig Letters Serif and Instrument Sans, in `assets`. 1920x1080, 24 fps, 41 s. The filmed shots are made with AI
+  (see `assets/credits.json`). Without a graphics card a screen takes about 5 s a frame on four cores, a photograph 1 s.
+-->
+<style>
+  @font-face { font-family: Name; src: url(assets/fonts/hedvig-letters-serif.woff2); }
+  @font-face { font-family: Ui; src: url(assets/fonts/instrument-sans-latin-wght-normal.woff2); font-weight: 400 700; }
+  html, body { margin: 0; background: #000; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/lens.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
