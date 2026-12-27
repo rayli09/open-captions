@@ -64,6 +64,8 @@ pub struct Chrome {
     /// The question which process that is now, while it waits for its answer.
     asked: Option<u64>,
     looked: Instant,
+    /// Whether the page was woken: see `wake`.
+    woken: bool,
     /// False once the page has let a call wait for too long.
     answers: bool,
     faults: Vec<String>,
@@ -248,6 +250,7 @@ impl Chrome {
             resets: resets(),
             asked: None,
             looked: Instant::now(),
+            woken: false,
             answers: true,
             faults: Vec::new(),
             console: Vec::new(),
@@ -314,6 +317,9 @@ impl Chrome {
             if self.server.is_some() && waited >= SLOW && resets() != self.resets {
                 return Err(format!("{GONE} ({what})"));
             }
+            if self.server.is_some() && !self.woken && waited >= GLANCE {
+                self.wake()?;
+            }
             if self.session.is_some() && self.asked.is_none() && now - self.looked >= GLANCE {
                 self.asked = Some(self.browser(|chrome| chrome.send(PROCESSES, json!({})))?);
             }
@@ -339,6 +345,15 @@ impl Chrome {
         let answer = ask(self);
         self.session = page;
         answer
+    }
+
+    /// On a busy computer a page may open without ever being told to draw its next frame. It
+    /// then keeps every picture waiting, for minutes. Someone who watches it has it draw on.
+    fn wake(&mut self) -> Result<(), String> {
+        self.woken = true;
+        // Hardly any of what they see, as nobody wants it.
+        let watch = json!({"format": "jpeg", "quality": 1, "maxWidth": 16, "maxHeight": 16, "everyNthFrame": 1000});
+        self.send("Page.startScreencast", watch).map(|_| ())
     }
 
     /// Whether another process draws for the page than when it was opened.
