@@ -101,12 +101,12 @@ stage.draw(async (t) => {
   if (t >= T.name) { const q = soft((t - T.name) / .6); if (q < 1) app(t); g = late; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; night(t); g = house; g.globalAlpha = q; g.drawImage(late.canvas, 0, 0); g.globalAlpha = 1; return; }
   if (t >= T.app) return app(t);
   if (t >= T.stop && t < T.look) world(T.stop, camera(t)); else filmed(t);
-  card("Count the croissants.", 130, 960, 128, t, .12, 2.2);
+  card("Count the", 1060, 806, 128, t, .12, 2.2); card("croissants.", 1130, 966, 128, t, .2, 2.24);
   // everybody stops
   const s = t - T.stop; if (s > 0 && t < T.look + .5) {
     const off = soft((t - T.look - .08) / .4); g.save(); g.globalAlpha = soft(s / .3) * .86 * (1 - off); box(0, 0, W, H, 0, C.deep); g.restore();
     card("Nine. Well done.", 150, 330, 150, t, T.stop + .15, T.look - .1);
     const a = t - T.ask; if (a > 0) { card("And the password?", 150, 640, 190, t, T.ask, T.look - .1, { fill: "#ffd23f" }); const b = spring((a - .35) * 1.6, 9, 7) * (1 - soft((t - T.look + .1) / .2)); if (a > .35) at(150, 790, () => { box(-60, -40, 900, 130, 24, C.white); if (a % .8 < .45) line([[0, -8], [0, 58]], 7, C.ink); }, 0, Math.max(.001, b)); }
   }
-  if (t > T.look && t < T.all) { const k = Math.min(6, Math.floor((t - T.look) / T.snap)); if (SPOTS[k].say) card(SPOTS[k].say, 130, 960, 116, t, T.look + k * T.snap + .16); else card("Oh, come on.", 130, 930, 150, t, T.look + 6 * T.snap + .3, T.all - .1); }
+  if (t > T.look && t < T.all) { const k = Math.min(6, Math.floor((t - T.look) / T.snap)); if (SPOTS[k].say) card(SPOTS[k].say, k ? 780 : 560, 960, 116, t, T.look + k * T.snap + .16); else card("Oh, come on.", 880, 930, 150, t, T.look + 6 * T.snap + .3, T.all - .1); }
 });
