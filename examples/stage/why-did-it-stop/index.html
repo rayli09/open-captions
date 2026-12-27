@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: journey, change | Look: solid, screen | Needs: nothing
+  A 23 second launch film for a tool that shows what software is doing right now. Every request is a train. "This is one checkout."
+  The camera rides beside a red train over a model city until it brakes. "So why did it stop?" It pulls out to the whole network,
+  live, follows the queue to its head, and finds a red signal: one lock holds them all. A click, the light turns green, off they go.
+  Suits monitoring, tracing, logistics, payments, support queues: anything in which things wait for each other unseen.
+  Why it works: a train that stops makes one ask why, and from above the answer can be seen before it is said. The product isn't
+  described, one uses it for twenty seconds.
+  Change first: `js/words.js`. The lines, their colours and the names of their stops are your product's parts. Say what one train
+  is in your first sentence, and pick the one stop at which your customers really lose time.
+  Craft: `js/world.js` builds the city in WebGL2 from two shapes, a few thousand times: houses, river, decks on stilts, carriages, one
+  shadow. Far houses lose contrast, so the coloured lines stand out and hundreds of roofs don't flicker while the camera flies.
+  The queue is a formula of time (`queued` in `js/film.js`), so any moment can be drawn alone. Views are a list, each glides to the next.
+  Render it with `--shutter 180`, motion blur makes the flight softer. Houses stay out of the way of the low flights by themselves.
+  Honest: the tool, its numbers and the fault are made up.
+  Sound (`js/sound.js`): "Downtown Boogie", a piano at 105 beats a minute, cut in `band.mp3`. The tape runs down as the train brakes,
+  sticks while Payments is stuck, and comes back with the green light. Rails, brakes and bell are made by the page.
+  Take other music for yours, and set `BEAT` to its tempo.
+  Fonts: Figtree, in `assets`. 1920x1080, 30 fps, about a second a frame without a graphics card.
+    oc stage DIR --size 1920x1080 --length 22.867 --fps 30
+  After: the live subway map by gritty_grossman, https://x.com/gritty_grossman/status/2135003657653383355 (3.0M views, 20k likes by
+  2026-12-27). A ride beside a train, out to the whole city, over the map, down to another train: that flight and its times come from
+  there. The product, the story, the city, the words and the music are ours.
+-->
+<style>
+  @font-face { font-family: Sign; src: url(assets/fonts/figtree.woff2); font-weight: 300 900; }
+  html, body { margin: 0; background: #d9d3c6; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="town"></canvas>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/world.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

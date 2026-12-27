@@ -50,7 +50,7 @@ turn, or is already at work.
 
 - **[Follow along in Middle-earth](https://x.com/joshpuckett/status/2130938787383607298)**, 9 s, 263k views, 5.3k likes. A map of ink and paper. A click on "The Hobbit", and the camera travels the road from chapter to chapter while a red line is drawn behind it. *Why:* The controls are lettered like the map, so using it is already being there. Nine seconds and one gesture.
 - **[Bygga](https://x.com/nutlope/status/2115159545307619695)**, 31 s, 313k views, 3.5k likes. From straight above, a man opens a flat box on a wooden floor. The steps lie beside him in a small window and turn as he works; "15 minutes later"; he throws up his arms. *Why:* The camera never moves, so one watches a thing get finished. The product is small in the picture and yet clearly the reason.
-- **[Live subway map](https://x.com/gritty_grossman/status/2135003657653383355)**, 22 s, 3.0M views, 20k likes. The trains of New York move over the model of the city, seen from above, then from beside the rails. *Why:* It is real and it is now. One looks for one's own station, and no words are needed.
+- **[Live subway map](https://x.com/gritty_grossman/status/2135003657653383355)**, 22 s, 3.0M views, 20k likes. The trains of New York move over the model of the city, seen from above, then from beside the rails. Remade as `why-did-it-stop`. *Why:* It is real and it is now. One looks for one's own station, and no words are needed.
 
 ## Stuff one could look at for ever
 
