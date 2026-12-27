@@ -54,7 +54,7 @@ turn, or is already at work.
 
 ## Stuff one could look at for ever
 
-- **[Dust, a piece of a film by Tirth](https://x.com/madtirth/status/2136935907534295129)**, 12 s, 16k views, 610 likes. One fine dust in black on white and white on black: cloud, threads, plume. It is all sucked into a dot, the picture turns over, the dot bursts into rivers of light. No sound and no product. *Why:* One material and two inks, so ten different pictures feel like one. Every shot leans the same way and the dot keeps its place through the cut. Few saw it, but one in 26 liked it and one in 42 saved it.
+- **[Dust, a piece of a film by Tirth](https://x.com/madtirth/status/2136935907534295129)**, 12 s, 16k views, 610 likes. One fine dust in black on white and white on black: cloud, threads, plume. It is all sucked into a dot, the picture turns over, the dot bursts into rivers of light. No sound and no product. Remade as `somebody-paying`. *Why:* One material and two inks, so ten different pictures feel like one. Every shot leans the same way and the dot keeps its place through the cut. Few saw it, but one in 26 liked it and one in 42 saved it.
 - **[Xbox Playback](https://x.com/asha_shar/status/2120909617299652979)**, 18 s, 821k views, 26k likes. 2026 rolls back to 2001 over a road of green light, and the bars of light turn into the letters of PLAYBACK and back into lines. *Why:* One colour and one kind of line from the first frame to the last. The years make it about the viewer.
 - **[A gift card from ChatGPT](https://x.com/ChatGPT/status/2135179943328043466)**, 10 s, 343k views, 2.8k likes. A cushion of snow on a gift card has two eyes. They look about, and blink. *Why:* Almost nothing happens, and it is alive. Ten seconds are enough for that.
 

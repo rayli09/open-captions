@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: change, reveal | Look: light, type | Needs: nothing
+  A launch film for software that finds card fraud, all in one fine dust, white on black and black on white. A cloud comes in:
+  "Every speck is somebody paying for something." Up close each speck is a purchase, a coffee, a tuba, a very small hat. They
+  become threads: each of them says "It's me." One of them is lying. All of it is drawn into one black dot on an empty page:
+  1.00, one sticker, a thief who tries out a card. The picture turns over, the dot bursts and joins 61 other cards. One press
+  of "Hold it", the web falls as dust, nobody else had to wait, and the dust settles into the name.
+  Suits software that finds the one thing among millions: fraud, errors, threats, leaks, a needle in the logs.
+  Why it works: one material and two inks, so ten different pictures feel like one. The dot stays in its place through every
+  change (`O`), so the eye is already there. After five loud pictures the page is empty, and that is where the point is made.
+  Change first: what the first line claims and `BOUGHT`, a list of what one speck is, funny because it is true; the dot's two
+  lines; the card (`screen`). `T` holds the times. A sound follows it.
+  Craft: `js/dust.js` draws up to 90,000 specks a frame, each worked out from its number and the time alone, so any frame can be
+  drawn by itself. `kind` says what they do: 0 in space, 1 on threads, 2 drawn into the dot, 3 out of it, 4 rivers from node
+  to node, 5 into letters (`letters` takes any drawn shape). The mass behind is a cloud of grains in the last shader, `level` how
+  full it is. Dust makes room for the words, and words change ink where the mass lies under them. Every speck is drawn as
+  long as it moved in a frame; that is what makes it soft. `js/sound.js` writes the sound sample by sample: a short tone
+  for each who pays, and silence for the one.
+  Fonts: Schibsted Grotesk and Martian Mono, in `assets`. 1920x1080, 24 fps, 35.5 s, about 1.5 s a frame without a graphics card.
+    oc stage DIR --size 1920x1080 --length 35.5 --fps 24
+  After: a piece of a film by Tirth, https://x.com/madtirth/status/2136935907534295129 (16k views, 610 likes, 380 bookmarks by
+  2026-12-27: few saw it, and many of those kept it). Dust gathers into a dot, the picture turns over, the dot bursts into
+  rivers of light; no words, no sound, no product. Only that chain of pictures is theirs; what the dust means is ours.
+-->
+<style>
+  @font-face { font-family: Say; src: url(assets/fonts/schibsted-grotesk-latin-wght-normal.woff2); font-weight: 400 900; }
+  @font-face { font-family: Tag; src: url(assets/fonts/martian-mono.woff2); font-weight: 100 800; }
+  html, body { margin: 0; background: #06070f; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/dust.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
