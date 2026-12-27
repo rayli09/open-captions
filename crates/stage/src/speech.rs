@@ -40,6 +40,8 @@ pub fn listen(clip: &Path, how: &Listen) -> Result<Vec<Heard>, String> {
         .arg(clip)
         .args(["-map", "0:a:0", "-ac", "1", "-ar", "16000"])
         .args(["-af", "aresample=async=1:first_pts=0"])
+        // Nothing but the sound: a title could look like the start of it.
+        .args(["-map_metadata", "-1", "-fflags", "+bitexact"])
         .arg(&sound.0)
         .output()
         .map_err(|e| format!("running ffmpeg: {e}"))?;
