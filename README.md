@@ -38,6 +38,7 @@ cards, if another program is to draw them).
 
 `words` listens with the speech recognition in macOS 26. On Linux it uses `whisper-cli` from
 [whisper.cpp](https://github.com/ggml-org/whisper.cpp), and `--download` fetches the model once.
+For a long clip, `--quick` finds the parts worth using there, and `--from` and `--to` hear those well.
 You can also bring word times from any other tool:
 
 ```json
