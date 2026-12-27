@@ -311,10 +311,15 @@ mod tests {
         let slow = |wait: &str| {
             let page = format!("<script>stage.draw(() => new Promise((done) => {wait}))</script>");
             std::fs::write(stage.dir.join("index.html"), page).unwrap();
-            let mut page = Page::open(&stage, "index.html").unwrap();
-            page.enter("index.html", true).unwrap();
-            page.chrome.patience = Duration::from_secs(3);
-            page.encoded(0..20, Shutter::OFF)
+            // As surely as a film is made: on a busy computer Chrome may start its graphics
+            // process anew.
+            let open = || Page::open(&stage, "index.html");
+            let film = |page: &mut Page| {
+                page.enter("index.html", true)?;
+                page.chrome.patience = Duration::from_secs(3);
+                page.encoded(0..20, Shutter::OFF)
+            };
+            begin(open, film).map(|(_, film)| film)
         };
         assert!(slow("setTimeout(done, 300)").is_ok());
         let hangs = slow("stage.frame < 9 && done()").unwrap_err();
