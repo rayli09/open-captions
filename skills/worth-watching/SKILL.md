@@ -55,6 +55,8 @@ wrote a line can't hear it. It is all text, so it costs next to nothing next to 
 
 Working alone, do the passes one after another, and at pass 3 be strict about "seen before".
 
+**When several creator-style ads are wanted,** or ideas keep coming out neat and flat, start from videos that already worked: [from-winners.md](from-winners.md).
+
 **Starting from an example or a template,** ask how close to stay. *Follow* keeps its order of events and look, with new words, people and objects.
 *Borrow*, when nobody says, keeps one sentence: why somebody goes on watching. Give the agents in pass 2 that sentence and not the example, because
 people who have seen an example copy it even when told not to.
