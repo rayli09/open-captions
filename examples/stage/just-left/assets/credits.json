@@ -1,0 +1,65 @@
+[
+  {
+    "file": "fonts/gabarito.woff2",
+    "title": "Gabarito",
+    "by": "The Gabarito project authors",
+    "from": "https://fonts.google.com/specimen/Gabarito",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/bagel-fat-one.woff2",
+    "title": "Bagel Fat One",
+    "by": "The Bagel Fat One project authors",
+    "from": "https://fonts.google.com/specimen/Bagel+Fat+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/shrikhand.woff2",
+    "title": "Shrikhand",
+    "by": "The Shrikhand project authors",
+    "from": "https://fonts.google.com/specimen/Shrikhand",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/gloock.woff2",
+    "title": "Gloock",
+    "by": "The Gloock project authors",
+    "from": "https://fonts.google.com/specimen/Gloock",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/courier-prime.woff2",
+    "title": "Courier Prime",
+    "by": "The Courier Prime project authors",
+    "from": "https://fonts.google.com/specimen/Courier+Prime",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/chango.ttf",
+    "title": "Chango",
+    "by": "The Chango project authors",
+    "from": "https://fonts.google.com/specimen/Chango",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/anton.ttf",
+    "title": "Anton",
+    "by": "The Anton project authors",
+    "from": "https://fonts.google.com/specimen/Anton",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/round.mp3",
+    "title": "Frère Jacques, an instrument for each shop, arranged by tune/make.py",
+    "by": "French round, about 1780; the band is FluidR3 GM",
+    "from": "https://en.wikipedia.org/wiki/Fr%C3%A8re_Jacques",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  },
+  {
+    "file": "goods",
+    "title": "The socks, the doughnut, the jar, the dog, Monday and the pigeon",
+    "by": "Made for this film with blender/goods.py",
+    "from": "https://github.com/rayli09/open-captions",
+    "licence": "MIT"
+  }
+]

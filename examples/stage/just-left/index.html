@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: change, series, acting | Look: solid, screen | Needs: blender
+  A 30 second launch film for an app that opens a shop for anything. "What do you sell?" "Left socks." "Just left?" "Just left.", says a sock with a face. Lines draw
+  a window round the talk, the camera goes back, the lines fill: "Your shop is open." Then a new shop every four beats, with its own colour, type and seller:
+  holes (a doughnut), silence (a jar, 340 g), sticks (a dog), used Mondays (one star: "I sent it back. It came back."), bad advice (a pigeon). "A shop for anything."
+  Then somebody else is asked. "Right socks." "Somebody's waiting." The left one stands alone, the right one hops in. "Sold as a pair."
+  Suits shop builders, website and app builders, marketplaces, and anything that works for every sort of customer.
+  Why it works: the same window shows how much the app can do while the goods make each one a joke. The first seller seems to be one of many, till the end is about it.
+  Change first: `js/words.js`. `SHOPS` holds each shop: colours, type, title, review and how its talk went. Keep one story for the beginning and the end.
+  Craft: `shop()` in `js/film.js` draws a window as lines or filled in (`M.line`, `M.full`), so the drawing that becomes a page is the page itself.
+  New goods: `blender/goods.py` makes each figure from a few shapes and a pose of a few numbers, 16 pictures of dancing and some of acting, 6 seconds each without a
+  graphics card; `blender/pack.py` puts them in one sheet.
+  Without Blender: keep these seven, or put photographs of what your customers sell, cut out on a clear ground, in their place; `thing()` moves them the same way.
+  Sound: "Frère Jacques" at 168 beats a minute, for a music box, then an instrument for each shop; Monday gets it in minor, silence hardly gets any. It is a round, so
+  the second voice comes in with the second sock. Written out in `tune/make.py`. Bubbles, pens, pops, the dog and the pigeon are made by `js/sound.js`.
+  Honest: Namely and its shops are made up.
+  Type: Gabarito for the app, one face for each shop, in `assets/fonts`. 1920x1080, 30 fps.
+    oc stage DIR --size 1920x1080 --length 29.643 --fps 30
+  After: Shopify's film for Shell, https://x.com/tobi/status/2135028385739080110. Lines that become a page, and a row of words that changes the shop below, come from
+  there. The shops, the sellers, every word, the colours, the drawing, the story and the music are ours.
+-->
+<style>
+  @font-face { font-family: gabarito; src: url(assets/fonts/gabarito.woff2); font-weight: 400 900; }
+  @font-face { font-family: bagel; src: url(assets/fonts/bagel-fat-one.woff2); }
+  @font-face { font-family: shrikhand; src: url(assets/fonts/shrikhand.woff2); }
+  @font-face { font-family: gloock; src: url(assets/fonts/gloock.woff2); }
+  @font-face { font-family: courier; src: url(assets/fonts/courier-prime.woff2); }
+  @font-face { font-family: chango; src: url(assets/fonts/chango.ttf); }
+  @font-face { font-family: anton; src: url(assets/fonts/anton.ttf); }
+  html, body { margin: 0; background: #f4502f; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="assets/goods/cells.js"></script>
+<script src="js/words.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

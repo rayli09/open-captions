@@ -60,6 +60,7 @@ it-fits-in-finnish ecd9f21d98908019 2
 it-starts-small 5f6d9bdcc06d867d 2
 it-was-better-before 1a42a82dd85f782f 3
 its-the-gym 2e2820e76bf4b4bc 3
+just-left dbb595e1453aa7af 3
 kaleidoscope 98ee3772aab3a333 3
 keep-it-red 7918880d4e6ec4f4 3
 kept-like-flowers 67920d992aebc6db 3
