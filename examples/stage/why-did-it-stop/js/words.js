@@ -1,4 +1,8 @@
-const LOOK = { ground: "#8f877c", kerb: "#a89c8a", houses: ["#e6dccb", "#d8cbb6", "#efe7d9"], park: "#93a86b", tree: "#6f8c4e", water: "#4f86a0", deck: "#4a4a52", stilt: "#cdbfa9", platform: "#efe7d9", haze: "#ddd3c0" };
+const LOOK = { // the model's materials, its light, and where its towers stand
+  base: "#d3b793", rim: "#c39a68", kerb: "#c9bda9", houses: ["#efeae0", "#ece5d9", "#f1ede4"], timber: ["#c9a27a", "#6d4630"], roof: "#dcd3c4", park: "#bdbb9b", tree: ["#a3a680", "#8f9a78", "#aeb08c"], water: "#7f9ea3",
+  stilt: "#ece6db", platform: "#ece6db", portal: "#6d4630", folk: ["#b9854f", "#e9dcc6", "#5a3a28"], table: "#8d7a66", haze: "#cdb99c", sun: [-.86, .45, .22], soft: .62, centre: [4, -36],
+};
+const EDGE = [-68, 88, -58, 63]; // the model ends here: left, right, back, front. Lines leave it through a portal
 const LINES = [ // [colour, letter, height, points on the map, [name, x, z] of its stops]
   ["#ee4e34", "C", 1.7, [[190, 128], [130, 84], [88, 58], [58, 34], [30, 12], [4, 2], [-30, -8], [-64, -22], [-110, -30], [-190, -44]], [["Gateway", 88, 58], ["Cart", 30, 12], ["Payments", -30, -8], ["Receipts", -64, -22]]],
   ["#2f6fe0", "S", 3.1, [[-24, 190], [-14, 110], [-10, 62], [-4, 24], [-10, -30], [-16, -80], [-26, -190]], [["Search", -10, 62], ["Ranking", -10, -30]]],

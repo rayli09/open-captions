@@ -10,15 +10,20 @@
   described, one uses it for twenty seconds.
   Change first: `js/words.js`. The lines, their colours and the names of their stops are your product's parts. Say what one train
   is in your first sentence, and pick the one stop at which your customers really lose time.
-  Craft: `js/world.js` builds the city in WebGL2 from two shapes, a few thousand times: houses, river, decks on stilts, carriages, one
-  shadow. Far houses lose contrast, so the coloured lines stand out and hundreds of roofs don't flicker while the camera flies.
+  Craft: the city is an architect's model on a table, because then it can be plain: card houses, a birch base, a low evening sun, and
+  the trains are the only strong colour. `js/world.js` builds it in WebGL2 from a dozen shapes, put down thousands of times. Houses
+  stand in quarters (terraces, courtyards, slabs, one place with towers, parks), not strewn about. What makes it look real, in order:
+  soft focus away from what the lens looks at (`soft` in LOOK), corners that get less sky, bevelled edges, windows as holes in the card.
+  All materials, the sun and where the towers stand are in LOOK in `js/words.js`; EDGE is where the model ends.
   The queue is a formula of time (`queued` in `js/film.js`), so any moment can be drawn alone. Views are a list, each glides to the next.
-  Render it with `--shutter 180`, motion blur makes the flight softer. Houses stay out of the way of the low flights by themselves.
+  Render it with `--shutter 180`, without it the flights flicker: pale roofs slide past dark gaps (`OPEN` in `js/film.js`).
+  Houses stay out of the way of the low flights by themselves.
   Honest: the tool, its numbers and the fault are made up.
   Sound (`js/sound.js`): "Downtown Boogie", a piano at 105 beats a minute, cut in `band.mp3`. The tape runs down as the train brakes,
   sticks while Payments is stuck, and comes back with the green light. Rails, brakes and bell are made by the page.
   Take other music for yours, and set `BEAT` to its tempo.
-  Fonts: Figtree, in `assets`. 1920x1080, 30 fps, about a second a frame without a graphics card.
+  Fonts: Figtree, in `assets`. 1920x1080, tall works too, 30 fps. Without a graphics card about a second a frame, 13 with
+  --shutter 180: draw drafts with --draft --samples 4. On a graphics card the whole film takes two or three minutes.
     oc stage DIR --size 1920x1080 --length 22.867 --fps 30
   After: the live subway map by gritty_grossman, https://x.com/gritty_grossman/status/2135003657653383355 (3.0M views, 20k likes by
   2026-12-27). A ride beside a train, out to the whole city, over the map, down to another train: that flight and its times come from
@@ -26,7 +31,7 @@
 -->
 <style>
   @font-face { font-family: Sign; src: url(assets/fonts/figtree.woff2); font-weight: 300 900; }
-  html, body { margin: 0; background: #d9d3c6; }
+  html, body { margin: 0; background: #cdb99c; }
   canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
 </style>
 <canvas id="town"></canvas>
