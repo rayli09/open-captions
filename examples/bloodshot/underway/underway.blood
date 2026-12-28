@@ -1,4 +1,4 @@
-/// Underway: 22.9 seconds over a model city. The pictures only, the words are laid over them later. Reads city.glb and tracks.json from the folder it is started in.
+/// Underway: 22.9 seconds over a model city. The pictures only, the words are laid over them later. Reads city.glb, tracks.json and look.json from the folder it is started in.
 namespace bloodshot.underway
 
 priv fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
@@ -8,8 +8,28 @@ priv struct Moment { eye: Vec<f32>, at: Vec<f32>, d: f32, cars: Vec<Vec<f32>> }
 @derive(std.Json)
 priv struct Tracks { first: u64, go: f32, frames: Vec<Moment> }
 
-@derive(Copy)
-priv struct Place { p: bloodshot.V3, a: f32 }
+/// How one material answers the light. Everything but its colour may be left out.
+@derive(std.Json)
+priv struct Finish {
+    color: Vec<f32>, rough: Option<f32>, metal: Option<f32>, coat: Option<f32>, coat_rough: Option<f32>, glow: Option<Vec<f32>>
+    mottle: Option<f32>, bump: Option<f32>, scale: Option<f32>, breakup: Option<f32>, sheen: Option<f32>
+}
+/// A lit card beside the table: middle, its two edges, and its light.
+@derive(std.Json)
+priv struct Card { at: Vec<f32>, across: Vec<f32>, up: Vec<f32>, light: Vec<f32> }
+@derive(std.Json)
+priv struct Look {
+    sun_way: Vec<f32>, sun: Vec<f32>, sun_width: f32, sky: Vec<f32>, zenith: Vec<f32>, cards: Vec<Card>
+    haze: Vec<f32>, haze_most: f32, haze_strength: f32, haze_start: f32
+    exposure: f32, contrast: f32, sat: f32, bloom: f32, bloom_from: f32, vignette: f32
+    /// The lens: how wide it opens, as a share of the distance it is focused on, close by and from high up.
+    open_near: f32, open_far: f32
+    /// How long the shutter stays open, in pictures, close by and from high up or when the camera rushes.
+    shutter_near: f32, shutter_far: f32
+    /// Seconds in which it stays open longer still, because dark and light things sweep past: from, to, pictures.
+    shutter_long: Vec<Vec<f32>>
+    finish: Map<str, Finish>
+}
 
 pub struct Town {
     priv parts: Vec<bloodshot.GlbInstance3D>
@@ -17,28 +37,8 @@ pub struct Town {
     priv car: Vec<i64>
     priv kind: Vec<str>
     priv tracks: Tracks
+    priv look: Look
     priv panel: bloodshot.MeshId
-}
-
-/// The wear of each material: noise in its colour and roughness, small bumps, dirt in the corners.
-priv fn Town.age(r: Town, name: str) -> bloodshot.Weathering {
-    if name == "ground" || name == "lawn" { return bloodshot.Weathering { mottle: 0.4, micro_bump: 0.35, scale: 0.6 } }
-    if name == "ballast" { return bloodshot.Weathering { mottle: 1.0, micro_bump: 1.0, scale: 9.0 } }
-    if name == "road" { return bloodshot.Weathering { mottle: 0.5, micro_bump: 0.25, scale: 2.5, roughness_breakup: 0.4 } }
-    if name == "concrete" || name == "quay" || name == "kerb" {
-        return bloodshot.Weathering { mottle: 0.35, micro_bump: 0.15, scale: 1.6, streak_amount: 0.14, streak_scale: 2.0, grime_amount: 0.3, grime_height: 0.5, roughness_breakup: 0.4 }
-    }
-    if name == "wall" || name == "roof" { return bloodshot.Weathering { mottle: 0.35, micro_bump: 0.1, scale: 1.2, streak_amount: 0.2 } }
-    if name == "paint" || name == "pale" { return bloodshot.Weathering { mottle: 0.12, scale: 3.0, roughness_breakup: 0.3 } }
-    bloodshot.Weathering {}
-}
-
-priv fn strong(a: f32, y: f32, k: f32) -> f32 { std.f32.clamp(y + (a - y) * k, 0.002, 0.95) }
-
-/// The film look (AgX) pales colours, so they go in stronger.
-priv fn rich(c: bloodshot.V3, k: f32) -> bloodshot.V3 {
-    let y = 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z
-    bloodshot.v3(strong(c.x, y, k), strong(c.y, y, k), strong(c.z, y, k))
 }
 
 priv fn three(a: [f32]) -> bloodshot.V3 { bloodshot.v3(a[0], a[1], a[2]) }
@@ -59,7 +59,8 @@ priv fn Town.lens(r: Town, t: f32) -> bloodshot.Camera3D {
     let d = a.d + (b.d - a.d) * k
     bloodshot.Camera3D {
         eye: three(a.eye.view_of()).lerp(three(b.eye.view_of()), k), target: three(a.at.view_of()).lerp(three(b.at.view_of()), k)
-        fov_y_deg: 34.0, focus_distance: d, lens_radius: 0.00225 * d
+        fov_y_deg: 34.0, focus_distance: d
+        lens_radius: d * (r.look.open_near + (r.look.open_far - r.look.open_near) * std.f32.clamp((d - 25.0) / 100.0, 0.0, 1.0))
     }
 }
 
@@ -84,37 +85,44 @@ impl bloodshot.Painter for Town {
             let t = bloodshot.secs(sample.t_ns)
             // The shutter stays open for longer than a picture. Rows of sunny roofs and dark gaps slide past, and with a short one
             // they flash; what the camera follows stays sharp all the same. Around t, so that the words laid over it still fit.
-            let high = std.f32.clamp((r.lens(t).focus_distance - 25.0) / 30.0, 0.0, 1.0)
-            let half = (1.6 + (2.6 - 1.6) * high) / 60.0
+            let look = r.look
+            let seen = r.lens(t).focus_distance
+            let rush = r.lens(t + 0.05).eye.sub(r.lens(std.f32.max(0.0, t - 0.05)).eye).length() / seen
+            let high = std.f32.max(std.f32.clamp((seen - 25.0) / 30.0, 0.0, 1.0), std.f32.clamp((rush - 0.05) / 0.05, 0.0, 1.3))
+            let pictures = look.shutter_near + (look.shutter_far - look.shutter_near) * high
+            for s in look.shutter_long {
+                let inside = std.f32.clamp(std.f32.min(t - s[0], s[1] - t) / 0.3, 0.0, 1.0)
+                pictures = std.f32.max(pictures, look.shutter_near + (s[2] - look.shutter_near) * inside)
+            }
+            let half = pictures / 60.0
             let open = std.f32.max(0.0, t - half)
             let close = t + half
             let go = t >= r.tracks.go
-            // From high up the haze starts further away and the trains are painted a little brighter, so that the lines stay readable.
-            let wide = std.f32.max(25.0, r.lens(t).focus_distance)
-            let far = std.f32.clamp((wide - 25.0) / 60.0, 0.0, 1.0)
-            let shine = std.f32.clamp((wide - 35.0) / 90.0, 0.0, 1.0) * 0.55
+            let wide = std.f32.max(20.0, seen)
             stage.scene3d.begin_shutter(r.lens(open), r.lens(close), bloodshot.Trace3D {
-                spp: 32u32, bounces: 4u32, denoise_passes: 3u32, coverage_filter: 0.6, exposure: 0.74
-                environment: bloodshot.v3(0.12, 0.14, 0.18), zenith: bloodshot.v3(0.06, 0.13, 0.26)
-                fog: bloodshot.Fog { density: 0.28 / wide, start_m: wide * 0.95, max_opacity: 0.3, color: bloodshot.v3(0.80, 0.72, 0.58) }
+                spp: if pictures > 1.9 { 40u32 } else { 18u32 }, bounces: 4u32, denoise_passes: 3u32, coverage_filter: 0.6, exposure: look.exposure
+                environment: three(look.sky.view_of()), zenith: three(look.zenith.view_of())
+                fog: bloodshot.Fog { density: look.haze_strength / wide, start_m: wide * look.haze_start, max_opacity: look.haze_most, color: three(look.haze.view_of()) }
             })
-            stage.scene3d.directional(r.panel, bloodshot.v3(0.62, -0.74, -0.36).unit(), 1.0, bloodshot.v3(9.5, 8.3, 6.4))
-            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade { log_contrast: 1.2, subtractive_sat: 0.15, star_intensity: 0.0, bloom_threshold: 1.6, bloom_intensity: 0.03, bloom_radius_px: 14.0, vignette: 0.0 })
+            stage.scene3d.directional(r.panel, three(look.sun_way.view_of()).unit(), look.sun_width, three(look.sun.view_of()))
+            for c in look.cards { stage.scene3d.studio_light(r.panel, three(c.at.view_of()), three(c.across.view_of()), three(c.up.view_of()), three(c.light.view_of())) }
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade { log_contrast: look.contrast, subtractive_sat: look.sat, star_intensity: 0.0, bloom_threshold: look.bloom_from, bloom_intensity: look.bloom, bloom_radius_px: 18.0, vignette: look.vignette })
             for i in 0..r.parts.len() {
                 let p = r.parts[i]
                 let kind = r.kind[i]
-                let base = bloodshot.Material3D { weather: r.age(kind), ..p.part.material.clone() }
-                base.albedo = rich(base.albedo, if kind == "paint" || kind == "car" { 1.22 } else if kind == "ground" || kind == "lawn" { 1.05 } else { 1.2 })
-                // From high up the windows are lighter and duller, for the same reason.
-                if kind == "glass" {
-                    base.albedo = base.albedo.lerp(bloodshot.v3(0.30, 0.27, 0.23), 0.3 + 0.55 * far)
-                    base.roughness = 0.3 + 0.4 * far
+                let base = p.part.material.clone()
+                if look.finish.get_cloned(kind) is .Some(f) {
+                    base.albedo = three(f.color.view_of())
+                    base.roughness = f.rough ?? 0.7
+                    base.metallic = f.metal ?? 0.0
+                    base.clearcoat = f.coat ?? 0.0
+                    base.coat_roughness = f.coat_rough ?? 0.08
+                    if f.glow is .Some(e) { base.emission = three(e.view_of()) }
+                    base.weather = bloodshot.Weathering { mottle: f.mottle ?? 0.0, micro_bump: f.bump ?? 0.0, scale: f.scale ?? 1.0, roughness_breakup: f.breakup ?? 0.0 }
                 }
-                if kind == "water" { base.roughness = std.f32.max(base.roughness, 0.18) }
-                if kind == "paint" { base.albedo = base.albedo.mul(1.0 + shine) }
-                if kind == "red" || kind == "green" {
-                    let on = if kind == "green" { go } else { !go }
-                    let hue = if kind == "green" { bloodshot.v3(0.01, 0.8, 0.18) } else { bloodshot.v3(1.0, 0.023, 0.009) }
+                if kind == "sig_red" || kind == "sig_green" {
+                    let on = if kind == "sig_green" { go } else { !go }
+                    let hue = if kind == "sig_green" { bloodshot.v3(0.01, 0.8, 0.18) } else { bloodshot.v3(1.0, 0.023, 0.009) }
                     base.albedo = hue.mul(0.05)
                     base.emission = if on { hue.mul(14.0) } else { bloodshot.v3(0.0, 0.0, 0.0) }
                 }
@@ -134,6 +142,8 @@ priv fn film() -> bloodshot.Scene<Town> needs { std.sys.Fs } fails { bloodshot.E
     let data = try { std.sys.Fs.read("city.glb")? } catch { _ => fail bloodshot.err(bloodshot.ErrorKind.Io, "no city.glb") }
     let text = try { std.sys.Fs.read("tracks.json")? } catch { _ => fail bloodshot.err(bloodshot.ErrorKind.Io, "no tracks.json") }
     let tracks = try { std.json.decode_bytes<Tracks>(text.view_of())? } catch { _ => fail bloodshot.err(bloodshot.ErrorKind.Io, "tracks.json") }
+    let words = try { std.sys.Fs.read("look.json")? } catch { _ => fail bloodshot.err(bloodshot.ErrorKind.Io, "no look.json") }
+    let look = try { std.json.decode_bytes<Look>(words.view_of())? } catch { _ => fail bloodshot.err(bloodshot.ErrorKind.Io, "look.json") }
     let parts = g.glb_scene(data.view_of())?
     let car: Vec<i64> = []
     let kind: Vec<str> = []
@@ -143,7 +153,7 @@ priv fn film() -> bloodshot.Scene<Town> needs { std.sys.Fs } fails { bloodshot.E
         car.push(if bits.len() > 1 { std.num.parse_i64(bits[0][1..]) ?? -1 } else { -1 })
         kind.push(b)
     }
-    let town = Town { parts: move parts, car: move car, kind: move kind, tracks: move tracks, panel: g.add(bloodshot.Mesh3D.panel()) }
+    let town = Town { parts: move parts, car: move car, kind: move kind, tracks: move tracks, look: move look, panel: g.add(bloodshot.Mesh3D.panel()) }
     let seq = bloodshot.Seq.new()
     let _ = seq.beat("Ride")
     seq.seek(bloodshot.ms(22866))
