@@ -126,6 +126,13 @@ impl bloodshot.Painter for Set {
             let long = if film.shutter is .Some(s) { if s.len() > now { s[now] } else { s[0] } } else { 0.9 }
             let open = std.f32.max(0.0, t - long * 0.5 / r.fps)
             let close = t + long * 0.5 / r.fps
+            // The shutter never spans a cut, or that one picture would smear from one shot into the next.
+            if film.cuts is .Some(cuts) {
+                for c in cuts {
+                    let at = c.to_f32() / r.fps
+                    if at <= t + 0.0005 { open = std.f32.max(open, at) } else { close = std.f32.min(close, at - 0.0005) }
+                }
+            }
             let haze = if film.haze is .Some(h) {
                 bloodshot.Fog { density: h.density, start_m: h.start, max_opacity: h.most, color: three(h.color.view_of()) }
             } else { bloodshot.Fog {} }
