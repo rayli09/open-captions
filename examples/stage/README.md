@@ -27,7 +27,7 @@ comment alone.
 
 | Page | Idea |
 |---|---|
-| [argued-by-text](argued-by-text) | A petty argument by text, sung over a black screen; for the next ad only `js/words.js` changes |
+| [argued-by-text](argued-by-text) | A petty argument by text, sung over a black screen; for an app that makes songs, and only with a real song |
 | [quiet-pages](quiet-pages) | Still magazine pages; crops of the shot act out the verbs |
 | [footnotes](footnotes) | A podcast clip: calm captions, and a gold number that leads to a note beside him, a source, a name or a chart; wide or upright |
 | [visual-evidence](visual-evidence) | A sentence is stopped and checked against its own picture: the words found on the wall, laid beside the sound, measured, and the hidden wall put together from 24 moments |

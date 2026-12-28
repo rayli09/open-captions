@@ -4,7 +4,7 @@ A way to make many creator-style ads for any product, starting from videos that 
 odd or divisive, or when our own ideas come out neat and flat. For one careful film, [SKILL.md](SKILL.md) is enough.
 
 We tried it on paper in December 2026 for Splitwise, a pizza oven and invoicing software. Three judges who didn't know which was which put scripts written
-this way above scripts from our older passes: 2.6 against 6.4 on average, of 8 places. They judged by some of the same ideas the writers had used, so take it as a good sign and not as proof. An agent with
+this way above scripts from our older passes: 2.6 against 6.4 on average, of 8 places. They judged by some of the same ideas the writers had used, and their favourites were arguments by text, a shape that has only ever sold the app that sings them. When the first two were made, the person they were for didn't understand them. So the scripts are not proven at all. An agent with
 only this folder wrote four more for the invoicing software in under a minute, as good to our eye. Nobody has filmed or published one yet.
 
 ## 1. Have material
@@ -26,6 +26,16 @@ Strike those you agree with, and those nobody could hold. This step does most of
 
 ## 3. A shape for each
 
+First ask what the shape sold. In most odd winners the product is what makes the video possible, so the shape doesn't move to another product by changing the words.
+
+- Arguments sung by text: all 43 we found sell Suno, the app that makes the song. The video is a demonstration of it.
+- The calm one: all we found sell one app that finds cheating partners.
+- The product loses patience: all sell language tutors that talk.
+- What the product made is the answer: Gamma, whose slides are the punchline.
+
+So look for the product's own version: what can it make, say or find out that is a scene by itself? Take the product out of your script. If the video still works, it is a sketch
+and not an advert. Somebody who has never heard of the product should know at the end what it is called and what it did. A shape proven for one product is a guess for the next one, so say so.
+
 Find the shape that carries the belief, look at two or three videos that used it, and write eight rough scripts. Take the reason and the pace, never
 names, wording or incidents. Then keep four of different shapes and write them again, once: most lines dull, one terrible. Delete whatever sounds
 like a writer. The product does one true thing in the scene.
@@ -44,13 +54,13 @@ That is why a batch is worth more than a best script. Make several, cheap ones f
 
 | Shape | What it needs |
 | --- | --- |
-| Arguments by text, sung | One song and drawn messages, no camera. The example page `argued-by-text` does it: a new script is a new `words.js`, and half a minute of rendering |
+| Arguments by text, sung | Only for a product that makes songs. Drawn messages and a song that is really sung: without the singing it is just a chat (`argued-by-text`) |
 | What the product made is the answer | A few seconds of a silent face, then the real thing on screen |
 | The product loses patience | One face, one voice, short takes. The same face can go on for a series |
 | The calm one | Two people in one long take: the hardest for a video model |
 | One breath | Many short pictures under one voice: the most pictures to make |
 
-Keep the original's timing when you follow one closely: rebuild it once for yourself, compare the two side by side, then change the words, people, pictures and
+Before the first ad in a shape, rebuild one original for yourself with its timing and compare the two side by side. Skipping that is how we missed that the song was the whole joke. Then change the words, people, pictures and
 music. The rebuilt one is never published. [filmed.md](filmed.md) has what video models can do.
 
 ## 6. Learn from what happens

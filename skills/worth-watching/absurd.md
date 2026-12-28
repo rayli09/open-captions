@@ -46,14 +46,14 @@ All but the fourth, which we saw once in this form, have worked many times with 
 | Shape | What carries it | Where it goes wrong |
 | --- | --- | --- |
 | **The calm one.** Someone ends something in an ordinary voice, with an ordinary job in their hands, and the other loses it | We judge both. The calm one wins by being polite | The calm one gets a witty line. Or the job is only a prop: it has to go on |
-| **An argument by text,** sung or read, word for word | Dull and polite wording around an outrageous demand | One of them is simply mad, so there is nothing to argue about |
+| **An argument by text,** sung or read, word for word | Dull and polite wording around an outrageous demand, and a voice that sings it in earnest. All we found sell the app that makes the song | One of them is simply mad, so there is nothing to argue about |
 | **The product loses patience.** Somebody fails with full confidence, and the product takes it personally | It has a temper, and one day it praises. Each new word is a new episode | It insults without having been provoked |
 | **What the product made is the answer.** A silent face, a sentence about the mistake, and then the thing itself | The thing is funny by itself, and it is real | We are shown the making |
 | **The certain fool.** An expert who makes it worse, explains why, and is never in doubt | Good sense inside bad logic. Gets the client slightly wrong | A wink |
 | **One breath.** A chain of small disasters, with the product as one link | There is no gap to leave in, and something enormous goes by without comment | A pause for the laugh |
 
-The second and fourth need next to no filming, and the third repeats for ever. For many ads at low cost, begin there: a new dispute or a new
-mistake is a new ad, and a new face isn't.
+Most of these have been proven for one kind of product only, the one that makes the scene possible. [from-winners.md](from-winners.md) says which. The fourth needs next to no
+filming, and the third repeats for ever.
 
 ## Before you keep it
 
