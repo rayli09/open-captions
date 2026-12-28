@@ -1,0 +1,5 @@
+[
+  {"file": "fonts/young-serif.woff2", "title": "Young Serif", "by": "The Young Serif Project Authors", "from": "https://fonts.google.com/specimen/Young+Serif", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/onest.woff2", "title": "Onest", "by": "The Onest Project Authors", "from": "https://fonts.google.com/specimen/Onest", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/fugue.mp3", "title": "The subject of the Little Fugue in G minor, for a harpsichord and then everybody", "by": "Johann Sebastian Bach, about 1707; arranged by Open Captions, played by the FluidR3 GM sounds", "from": "tune/make.py in this folder", "licence": "Public domain tune; arrangement and sounds MIT"}
+]

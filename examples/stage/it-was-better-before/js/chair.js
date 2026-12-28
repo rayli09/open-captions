@@ -1,0 +1,20 @@
+// The chair, and what everybody adds to it. k(name) says how far that person's idea has come, 0 to 1 and a little over. The middle of the seat is 0, 0.
+const WOOD = "#c98a4b", DARK = "#9a6332", GOLD = "#f2b71d", GOLD2 = "#c48a08";
+function plank(g, x1, y1, x2, y2, thick, color) { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineWidth = thick; g.lineCap = "round"; g.strokeStyle = color; g.stroke(); }
+const tint = (a, z, k) => { const n = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), A = n(a), Z = n(z); return `rgb(${A.map((v, i) => Math.round(mix(v, Z[i], clamp(k)))).join()})`; };
+function chair(g, b, k) {
+  const wood = tint(WOOD, GOLD, k("tom")), dark = tint(DARK, GOLD2, k("tom")), C = (w) => WHO[w][1], at = (who, x, y, fn, turn = 0) => put(g, x, y, k(who), turn, fn);
+  at("ben", 0, 205, () => { for (const x of [-105, -50, 50, 105]) { dot(g, x, 10, 24, INK); dot(g, x, 10, 9, "#cfd6da"); } }); // wheels
+  at("mia", 0, 40, () => { for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { g.save(); g.scale(s, 1); g.rotate(-.5 + i * .32 + .1 * Math.sin(b * 2.2)); g.beginPath(); g.ellipse(210, -40, 100 - i * 18, 26, 0, 0, 7); g.fillStyle = i % 2 ? "#ffc2dc" : "#f77fb4"; g.fill(); g.restore(); } }); // wings
+  at("sam", 0, 150, () => { for (const s of [-1, 1]) { const f = 1 + .25 * Math.sin(b * 9 + s); box(g, s * 150 - 26, -60, 52, 96, 26, "#5b6b00"); g.beginPath(); g.moveTo(s * 150 - 20, 38); g.quadraticCurveTo(s * 150, 38 + 130 * f, s * 150 + 20, 38); g.fillStyle = "#ff8a00"; g.fill(); g.beginPath(); g.moveTo(s * 150 - 10, 38); g.quadraticCurveTo(s * 150, 38 + 70 * f, s * 150 + 10, 38); g.fillStyle = "#ffe066"; g.fill(); } }); // rockets
+  plank(g, -62, 0, -70, 150, 17, dark); plank(g, 62, 0, 70, 150, 17, dark);
+  plank(g, -88, 6, -88, -218, 21, wood); plank(g, 88, 6, 88, -218, 21, wood);
+  if (k("zoe") < .5) { for (const y of [-190, -132, -74]) plank(g, -82, y, 82, y, 26, dark); }
+  at("zoe", 0, -132, () => { box(g, -98, -78, 196, 156, 26, INK); const x = 13 * Math.sin(b * .8), shut = b % 5 < .25 ? .12 : 1; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 38 + x, -16, 15, 22 * shut, 0, 0, 7); g.fillStyle = "#ffb338"; g.fill(); } g.beginPath(); g.arc(x, 18, 22, .3, Math.PI - .3); g.lineWidth = 8; g.strokeStyle = "#ffb338"; g.stroke(); plank(g, -60, -80, -84, -140, 7, INK); dot(g, -84, -146, 13, C("zoe")); }); // a face
+  g.beginPath(); g.moveTo(-96, -14); g.lineTo(96, -14); g.lineTo(122, 26); g.lineTo(-122, 26); g.closePath(); g.lineJoin = "round"; g.lineWidth = 12; g.fillStyle = g.strokeStyle = wood; g.fill(); g.stroke(); box(g, -128, 24, 256, 20, 8, dark);
+  plank(g, -106, 46, -114, 196, 22, wood); plank(g, 106, 46, 114, 196, 22, wood);
+  at("priya", 172, -8, () => { plank(g, -52, 20, 0, 20, 14, C("priya")); g.beginPath(); g.moveTo(-34, -50); g.lineTo(34, -50); g.lineTo(24, 40); g.lineTo(-24, 40); g.closePath(); g.fillStyle = "#e9d2ff"; g.fill(); g.fillStyle = C("priya"); g.fillRect(-29, -14, 58, 30); plank(g, 4, -52, 22, -104, 8, C("priya")); box(g, -40, -60, 80, 14, 7, WHITE); }); // a cup holder
+  at("ken", -10, 58, () => { plank(g, -70, -20, -70, 14, 5, INK); plank(g, 70, -20, 70, 14, 5, INK); box(g, -122, 10, 244, 74, 10, WHITE); g.lineWidth = 5; g.strokeStyle = C("ken"); g.stroke(); say(g, "MAY CONTAIN", 0, 41, 26, C("ken"), { family: "One", weight: 800, align: "center" }); say(g, "CHAIR", 0, 71, 28, C("ken"), { family: "One", weight: 800, align: "center" }); }, -.05); // a warning
+  at("lars", 0, -250, () => { g.beginPath(); g.moveTo(-86, 40); g.lineTo(-104, -50); g.lineTo(-50, -10); g.lineTo(0, -78); g.lineTo(50, -10); g.lineTo(104, -50); g.lineTo(86, 40); g.closePath(); g.fillStyle = "#1f4bff"; g.fill(); for (const [x, y] of [[-104, -56], [0, -84], [104, -56]]) dot(g, x, y, 13, "#ffd84a"); }); // a crown
+  at("ivo", -190, -120, () => { plank(g, 0, 160, 0, -60, 10, C("ivo")); g.beginPath(); g.moveTo(-120, -60); g.quadraticCurveTo(0, -210, 120, -60); g.closePath(); g.fillStyle = "#ff4b2b"; g.fill(); g.beginPath(); g.moveTo(-40, -60); g.quadraticCurveTo(0, -210, 40, -60); g.closePath(); g.fillStyle = WHITE; g.fill(); }, -.12); // a parasol
+}

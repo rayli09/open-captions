@@ -1,0 +1,37 @@
+<!doctype html>
+<!--
+  For: launch, winner | Told by: journey, sides | Look: screen, type | Needs: nothing
+  A 32.4 second launch film for a writing app that tells you when it was better. Ann types "We make chairs." and draws a chair. "Done." She
+  shares it. Tom from Marketing makes it "craft", Priya from Brand "seating experiences", Ken from Legal sets two stars, Zoe adds "AI-powered",
+  Lars, the CEO, "world-class", and each of them improves the chair as well, until it has a crown, a face, wings, wheels and rockets. Notes
+  pile up: "Chair may contain chair." It stops dead, and a screw falls out. "It was better at 09:02. Go back." Everything flies off. Then four
+  more: a deconstructed garden vegetable reduction is "Soup." The name and the tagline are cut down the same way, and Ken comes back.
+  Suits writing, documents, design, versions, reviews, approvals, and any product for people who work on one thing together.
+  Why it works: everybody has been in this document. The cursors are the cast, each word keeps the colour of whoever wrote it, so one sees who did
+  it. The chair says the same without words. The product says one short line, once, at the worst moment.
+  Change first: `DRAFTS` in `js/words.js`, the sentence each time somebody has improved it. Words that stay keep their key and glide to their new
+  place; the rest works itself out. Then `js/chair.js`, one part for each person, and `CUTS`, pairs of a long and a short way to say something.
+  The parts: `set` breaks and centres words, `wordsAt` moves them between two drafts, `where` sends each cursor to the word it is about to
+  change, `crunch` turns many words into one, `tip` is the app speaking.
+  Flicker: large words that slide in over a strong colour fail (4 a second); the same words that rise by 70 px pass.
+  Sound: the subject of Bach's "Little" Fugue in G minor, written out in `tune/make.py`: a harpsichord for one person, and everybody who joins brings
+  the tune in again on another instrument, over a hard beat; then in major. Keys, clicks and pops come from `js/sound.js`, by the same times.
+  Fonts: Young Serif, Onest, in `assets`. 1920x1080, 60 fps, about a minute for the whole film on four cores without a graphics card.
+    oc stage DIR --size 1920x1080 --length 32.4 --fps 60
+  After: Claude's film for Whiteboards, Sheets and Data, https://bestlaunchvideos.com/l/claude-2120206365759094857 (13M views, 64K likes by
+  2026-12-28), in which cursors with names write the titles and build a page together. The product, the people, the story, the words, the
+  drawings, the timing and the music are ours.
+-->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Young; src: url(assets/fonts/young-serif.woff2); }
+  @font-face { font-family: One; font-weight: 100 900; src: url(assets/fonts/onest.woff2); }
+  html, body { margin: 0; background: #f4f1ea; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/chair.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
