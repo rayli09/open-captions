@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: acting, series | Look: screen, light | Needs: nothing
+  A 44 second launch film for an app that lets your website text you. Mum, your website, Kevin. Your website turns pink and gets a
+  thermometer. "hey. it's your website." "i feel weird." Where does it hurt? Checkout, 9.4 seconds, "ow." Since Friday, 4:58 pm. Who
+  touched something? Kevin. "knew it." His tiny fix, no risk: wait(9) became wait(9000). Pick a cure, undo it, "be gentle", and 38.9
+  becomes 37.0 behind the phone. Kevin sends his voice: "It worked on my machine." Then what else it texts about ("Full disk: i ate too
+  much"), your other websites, all of them, and the name.
+  Suits monitoring, support, assistants you write to, or any product that lives in messages.
+  Why it works: a chat is read without being asked to, and each answer is a small joke that needs the next one. The viewer always knows
+  how ill it is, because the colour of the room is its temperature.
+  Change first: `js/words.js`, all of the words and the times of the beats. `site()` in `js/tools.js` draws the website and its moods.
+  Craft: `js/film.js` tells it in beats. The chat is one long column (`AT` says where each bubble stands, `column` when it comes),
+  `scroll` moves it, and the camera only goes nearer or further away. A sheet is asked, read, and touched (`sheet`).
+  A phone that fades out, or is thrown out, flickers. So the camera dives into its empty screen, and that colour becomes the next room.
+  Honest: the app, the websites, Mum and Kevin are made up. Show the messages your product really sends.
+  Sound (`js/sound.js`): "Impromptu for Pianoforte and Beatbox", played by hand, from its 23rd second to its real end, so the last
+  chords fall on the name. It has no fixed tempo: `BEATS` lists every beat as it was played, and the film follows them. The drops,
+  taps, the fever and Kevin's mumble are made by the page. Take other music for yours, and write its beats there.
+  Font: Baloo 2, in `assets`. 1920x1080, 30 fps, about a tenth of a second a frame without a graphics card.
+    oc stage DIR --size 1920x1080 --length 44.5 --fps 30
+  After: Poke's film for its approval on Apple Messages, https://x.com/interaction/status/2062575428213285352 (5.0M views, 5.5k likes
+  by 2026-12-28). One camera that travels through a chat, the order of its scenes and most of their times come from there. The app, the
+  story, the words, the look, the drawings and the music are ours.
+-->
+<style>
+  @font-face { font-family: Baloo; src: url(assets/fonts/baloo.woff2); font-weight: 400 800; }
+  html, body { margin: 0; overflow: hidden; background: #ffe3a3; }
+  canvas { position: absolute; left: 0; top: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/words.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

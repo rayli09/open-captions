@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: acting, reveal | Look: solid, light | Needs: nothing
+  A 21 second launch film for a tool that asks customers before you build. A card table under one lamp. The deck shuffles itself, is cut,
+  runs over the felt and is dealt. A rubber duck in sunglasses looks at a piggy bank in a dealer's visor. Its hand is "This year's
+  roadmap.": AI chat, New logo, Rewrite in Rust. "Six months. All in.", and the chips go over. "And what did customers want?" The
+  music stops, the last card turns: CSV export. The sunglasses fall off. "BUILD CSV export FIRST."
+  Suits customer feedback, surveys, analytics, forecasts, experiments, or anything else that ends a guess.
+  Why it works: everybody knows how a showdown is told, so nothing needs explaining, and one waits for the last card. The answer is
+  small and true, which is the joke. The faces come right before and right after the hand.
+  Change first: the cards in `blender/tex.cjs` (what the duck believes in, and what it should have known) and `js/words.js`. The cards
+  are in the pictures, so run `node tex.cjs` and then `python main.py` again.
+  Craft: `blender/main.py` has a function for each of 16 shots, and works out from the beat where everything is. It sets the scene
+  twice, now and one picture later, so quick things blur. Look at one moment with `KIND=JPEG WIDE=480 SPP=10 python main.py 33.5b`
+  (b for beats). It needs `pip install bpy`. After beat 39.5 the last picture stays, and only the words move.
+  The cards have blue edges: with cream ones the falling deck went light and dark four times a second, which is a flash too many.
+  All 474 pictures at 1920 took an M6 Mac mini about 25 minutes. They are kept here at 1600x900.
+  Top views have the lamp stand aside, or it shines back from the cards and washes them out.
+  Honest: the tool, the table and the roadmap are made up. Put a wish on the last card that your customers have really told you.
+  Sound (`js/sound.js`): "A Good Bass for Gambling", 120 beats a minute, cut in `band.mp3`. It stops for the last card. The snaps and
+  brushes, cards, chips, drum roll and duck are made by the page. Take other music for yours, and set `BEAT` to its tempo.
+  Fonts: Abril Fatface, in `assets`. 1920x1080, 24 fps, about a tenth of a second a frame once the pictures are there.
+    oc stage DIR --size 1920x1080 --length 21.5 --fps 24
+  After: Flova's teaser, https://x.com/i/status/2136473812015489222 (1.1M views, 2.5k likes by 2026-12-28). The order of the shots, two
+  players, the hand, all in, the card that is turned, the card in the line at the end, and the times of these come from there. The
+  players, the cards, the joke, the words, the pictures and the music are ours.
+-->
+<style>
+  @font-face { font-family: Abril; src: url(assets/fonts/abril-fatface.woff2); }
+  html, body { margin: 0; background: #0a0508; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

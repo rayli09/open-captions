@@ -1,0 +1,26 @@
+// The band is "Impromptu for Pianoforte and Beatbox", played live by Kevin MacLeod and Bryan Teoh, from its 23rd second to its real end.
+// It stops and comes back when the cause is found, and the beatbox gets hard where the wheel of messages starts. The bubbles, taps, the fever and Kevin's mumble are made here.
+stage.score(async (audio) => {
+  const band = await audio.decodeAudioData(await (await fetch("assets/sounds/band.mp3")).arrayBuffer());
+  const RATE = audio.sampleRate, long = Math.ceil(44.5 * RATE), made = audio.createBuffer(2, long, RATE), L = made.getChannelData(0), R = made.getChannelData(1);
+  let seed = 31; const noise = () => (seed = seed * 16807 % 2147483647) / 1073741823.5 - 1;
+  function add(b, seconds, pan, f) { const t = timeAt(b), a = Math.max(0, Math.floor(t * RATE)), z = Math.min(long, Math.floor((t + seconds) * RATE)), l = Math.cos((pan + 1) * Math.PI / 4), r = Math.sin((pan + 1) * Math.PI / 4); for (let i = a; i < z; i++) { const v = f(i / RATE - t); L[i] += v * l; R[i] += v * r; } }
+  // a bubble: a drop of water that rises (the website) or falls (you)
+  const drop = (b, f, loud, up = 1, pan = 0) => { let p = 0; add(b, .16, pan, (s) => { p += TAU * f * (up > 0 ? 1 + 1.1 * Math.min(1, s / .07) : 2 - Math.min(1, s / .07)) / RATE; return Math.sin(p) * Math.exp(-s * 26) * Math.min(1, s * 400) * loud; }); };
+  const tap = (b, loud = .5) => { add(b, .03, .2, (s) => (noise() * .7 + Math.sin(TAU * 1900 * s) * .5) * Math.exp(-s * 210) * loud); drop(b, 190, loud * .6, 1, .2); };
+  const swish = (b, loud, len = .3) => { let a = 0, c = 0; add(b, len, 0, (s) => { const k = Math.sin(Math.PI * s / len); a += (noise() - a) * (.05 + .28 * k); c += (a - c) * .03; return (a - c) * k * k * loud; }); };
+  const slide = (b, len, f0, f1, loud, wob = 0) => { let p = 0; add(b, len, 0, (s) => { const k = s / len; p += TAU * (f0 * (f1 / f0) ** k) * (1 + wob * Math.sin(s * 40)) / RATE; return (Math.sin(p) + .3 * Math.sin(2 * p)) * Math.sin(Math.PI * k) ** .7 * loud; }); };
+  const bell = (b, f, loud, len = .7, pan = 0) => add(b, len, pan, (s) => (Math.sin(TAU * f * s) + .35 * Math.sin(TAU * f * 2.01 * s) * Math.exp(-s * 9)) * Math.exp(-s * 6 / len) * Math.min(1, s * 300) * loud);
+  // somebody without words
+  const mumble = (b, len, f, loud, rate = 7) => { let p = 0; add(b, len, 0, (s) => { const y = Math.abs(Math.sin(Math.PI * rate * s / 2 + .6)), pitch = f * (1 + .14 * Math.sin(s * 9) - .15 * s / len); p = (p + pitch / RATE) % 1; let v = 0; for (let h = 1; h < 14; h++) v += Math.sin(TAU * h * p) / h * Math.exp(-((((h * pitch) - 480 - 350 * y) / 300) ** 2)); return v * y * Math.min(1, s * 60, (len - s) * 30) * loud; }); };
+  [[.1, 420], [.35, 520], [1.2, 470]].forEach(([b, f], i) => drop(b, f, .4, 1, [-.4, 0, .4][i])); swish(2.8, .8); slide(4.7, .7, 260, 620, .13, .04); tap(6.7, .5); swish(7.7, 1, .4); drop(9.95, 520, .5); drop(11, 700, .6);
+  drop(12, 360, .5, 1, -.2); drop(13, 430, .5, 1, -.2); swish(14, .9, .4); for (let i = 0; i < 5; i++) tap(14.5 + i * .24, .12); swish(16.4, .4); tap(19, .7); mumble(19.45, .26, 430, .9, 4);
+  const site = [[21.05, 360], [22.95, 400], [30.3, 330], [31.2, 420], [33.6, 440], [44, 380], [45.2, 340], [56, 420], [65.6, 520], [70.2, 380]], you = [29, 39.6, 59.4]; site.forEach(([b, f]) => drop(b, f, .5, 1, -.25)); you.forEach((b) => drop(b, 330, .5, -1, .3));
+  drop(24.2, 300, .4, 1, -.2); for (let i = 0; i < 5; i++) tap(24.6 + i * .3, .14); tap(28, .7); bell(32.4, 988, .14, .4, .3); bell(32.55, 1319, .12, .5, .3); swish(35.5, .7); tap(38.8, .7);
+  drop(40.95, 200, .7, 1); tap(41.6, .3); slide(42.2, .35, 330, 175, .16); swish(46.9, .9, .4); for (let i = 0; i < 4; i++) tap(47.4 + i * .24, .12); tap(52, .7); swish(53.6, .7); swish(62, .9, .4); drop(63, 260, .5); slide(63.5, 1.25, 720, 300, .08); [784, 988, 1319].forEach((f, i) => bell(66.2 + i * .12, f, .13, .9, i * .3 - .3));
+  drop(66.9, 240, .5); mumble(67.5, 1.02, 128, .9, 8); swish(71.4, .9, .35); for (let i = 0; i < 7; i++) { swish(72.5 + i * 2, .5, .25); drop(73.2 + i * 2, [330, 300, 280, 250, 520, 350, 560][i], .5, i === 4 || i > 5 ? 1 : i % 2 ? 1 : -1, -.2); }
+  for (let i = 0; i < 4; i++) drop(87.95 + i * .55, 340 + i * 50, .45, 1, -.3); for (let i = 0; i < 26; i++) drop(92 + i * .16, 380 + 60 * ((i * 5) % 9), .16, 1, Math.sin(i * 2.4) * .8); swish(97.4, 1, .45); for (let i = 0; i < 10; i++) drop(98.95 + i * .11, 300 + i * 34, .22, 1, i * .12 - .5); drop(101.6, 420, .5); for (let i = 0; i < 9; i++) drop(102.5 + i * .16, 420 + 70 * ((i * 4) % 9), .2, 1, i * .2 - .8); bell(105, 1568, .13, 1);
+  const lid = audio.createDynamicsCompressor(); lid.threshold.value = -9; lid.ratio.value = 4; lid.attack.value = .003; lid.release.value = .1; lid.connect(audio.destination);
+  const m = audio.createBufferSource(), v = audio.createGain(); m.buffer = band; v.gain.value = 1.2; v.gain.setValueAtTime(1.2, timeAt(67.3)); v.gain.linearRampToValueAtTime(.65, timeAt(67.6)); v.gain.setValueAtTime(.65, timeAt(70)); v.gain.linearRampToValueAtTime(1.2, timeAt(70.6)); m.connect(v).connect(lid); m.start(0);
+  const s = audio.createBufferSource(), g = audio.createGain(); s.buffer = made; g.gain.value = .42; s.connect(g).connect(lid); s.start(0);
+});
