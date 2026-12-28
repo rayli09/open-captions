@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: voice, series, acting | Look: solid, type | Needs: nothing
+  A 38 second launch film for an app that finds the simple way. A calm voice explains how to carry a coffee without spilling it. You walk slowly, but a snail is faster.
+  So you put it on springs, but it bounces. So you hang it in a gyroscope, but that needs both hands and your nose itches. So wheels, but wheels find every crumb. So
+  rails, but the rails go through Dave. So you move Dave. The floor isn't level, so you tilt the building. The Earth is spinning, so you stop the Earth. Everybody
+  floats. "Not one drop." Dave comes by and tastes it: "It's cold." "Or… you use a lid." Then: "But what about milk?"
+  Suits anything that replaces a pile of workarounds: automation, internal tools, integrations, consultants, a rewrite nobody needed.
+  Why it works: each answer is reasonable, and each one makes the next problem. After two rounds one waits for the "but". The voice never notices how far it has gone.
+  Change first: `SAID` in `js/words.js` with the workarounds of your own customers, and the last one, which is what you sell. Keep the pattern "So you ..." "But ...".
+  Then `blender/main.py`: one function a shot in `SHOTS`, by the beat (9 pictures). The new part is blue and lights up, what is wrong is red, what works is green
+  (`shine(GL["spring"], ...)`). `label("4 SPRINGS", point, side, colour)` hangs a word on a thing and follows it.
+  The scene: `assets/model.glb.gz` holds everything, `film.json.gz` where it is in each picture. `js/rooms.js` draws them, so no Blender is needed to draw the film.
+  To change it, edit `blender/main.py` and write the files again, in under a minute:
+    cd blender && python export.py main.py ../assets 0 1134 && python main.py labels     (needs `pip install bpy`)
+  Without Blender: everything that is said and written below, the name, colours, lamps and moves (`looks`, `lamps`, `ways` in `film.json.gz`); a word that hangs on a
+  thing is a key in `js/labels.js`. Look at one picture with `WIDE=640 SPP=8 python main.py 47.8b`, about two seconds.
+  Sound: The Blue Danube by Johann Strauss II at 200 beats a minute, written out in `tune/make.py`: a new instrument for each part of the machine, slow when the Earth
+  stops, silent for the lid, and its last bars for the name. The voice is Kokoro, free on your own machine (`tune/voice.py`); the band gives way to it. The springs,
+  the crane, the brake and the lid are made by `js/sound.js`.
+  Honest: Obviously is made up. The speed of a snail and of the Earth at the equator are about right; what happens when it stops is not.
+  Type: Gabarito, in `assets`. 1920x1080, 30 fps; a few minutes on a Mac mini.
+    oc stage DIR --size 1920x1080 --length 37.8 --fps 30
+  After: a film made with Astra 6.3 by interjc, https://x.com/i/status/2134283701404192900. A calm voice that solves one problem and gets the next, short words on the
+  picture and the part in question lit up come from there. The coffee, the machine, Dave, every word, the story and the music are ours.
+-->
+<style>
+  @font-face { font-family: Gabarito; src: url(assets/fonts/gabarito.ttf); font-weight: 900; }
+  html, body { margin: 0; background: #f3cba0; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/labels.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

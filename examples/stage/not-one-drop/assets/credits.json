@@ -1,0 +1,44 @@
+[
+  {
+    "file": "fonts/gabarito.ttf",
+    "title": "Gabarito",
+    "by": "The Gabarito project authors",
+    "from": "https://fonts.google.com/specimen/Gabarito",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/danube.mp3",
+    "title": "The Blue Danube, first waltz, arranged by tune/make.py",
+    "by": "Johann Strauss II, 1867; the band is FluidR3 GM",
+    "from": "https://en.wikipedia.org/wiki/The_Blue_Danube",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  },
+  {
+    "file": "sounds/voice.mp3",
+    "title": "The storyteller and Dave, said by tune/voice.py",
+    "by": "Open Captions, with Kokoro 82M (voices af_heart and am_puck)",
+    "from": "https://github.com/thewh1teagle/kokoro-onnx",
+    "licence": "Kokoro: Apache License 2.0"
+  },
+  {
+    "file": "model.glb.gz",
+    "title": "The woman with the coffee, Dave, the office, the machine, the building and the Earth",
+    "by": "Open Captions",
+    "from": "blender/main.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "film.json.gz",
+    "title": "Where everything is in each picture",
+    "by": "Open Captions",
+    "from": "blender/main.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "tone.bin.gz",
+    "title": "Colour table",
+    "by": "Open Captions",
+    "from": "blender/main.py",
+    "licence": "Made for this page"
+  }
+]
