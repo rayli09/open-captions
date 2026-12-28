@@ -38,7 +38,10 @@ fn main() -> Result<(), String> {
         let when = found.over.iter().map(|at| {
             let [x, y, w, h] = at.area;
             let most = at.most;
-            format!("\n  {:.2}-{:.2}s  {most} at {x},{y} {w}x{h}", at.from, at.to)
+            format!(
+                "\n  {:.2}-{:.2}s  {most} at {x},{y} {w}x{h}",
+                at.from, at.to
+            )
         });
         return Err(format!(
             "more than {} flashes in a second can cause seizures. Change the page there, or take them out with \

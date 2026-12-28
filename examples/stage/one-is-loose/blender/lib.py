@@ -58,8 +58,8 @@ def lathe(profile, m=None, at=(0, 0, 0), rot=(0, 0, 0), n=64, **k):
     if profile[-1][0] > 0 and not shut: f.append(tuple(range(len(v) - n, len(v))))
     o = mesh(v, f, m, **k); o.location = at; o.rotation_euler = rot; return o
 def cyl(at, r, h, m=None, rot=(0, 0, 0), bevel=.02, n=64, **k): return lathe([(r, -h / 2), (r, h / 2)], m, at, rot, n, bevel=bevel, **k)
-def ball(at, r, m=None, scale=(1, 1, 1), rot=(0, 0, 0), lumps=0., seed=0, **k):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=r, location=at, rotation=rot); o = bpy.context.object; o.scale = scale
+def ball(at, r, m=None, scale=(1, 1, 1), rot=(0, 0, 0), lumps=0., seed=0, fine=64, **k):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=fine, ring_count=fine // 2, radius=r, location=at, rotation=rot); o = bpy.context.object; o.scale = scale
     if lumps:
         from mathutils import noise
         for v in o.data.vertices: v.co *= 1 + lumps * noise.noise(v.co / r * 1.7 + Vector((seed, seed * 2, 0)))

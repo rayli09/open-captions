@@ -66,7 +66,10 @@ pub fn calm(
                     blurred.display()
                 ));
             }
-            vec![Soft { frames: 0..usize::MAX, film: Kept::Given(blurred) }]
+            vec![Soft {
+                frames: 0..usize::MAX,
+                film: Kept::Given(blurred),
+            }]
         }
         Some(Open::Page(stage, page)) => redrawn(film, stage, page, &info, size, &found)?,
     };
@@ -129,14 +132,31 @@ fn redrawn<'a>(
             stage.dir.display()
         ));
     }
-    let stage = &Stage { silent: true, ..stage.clone() };
-    let shutter = Shutter { angle: 360.0, samples: LOOKS };
+    let stage = &Stage {
+        silent: true,
+        ..stage.clone()
+    };
+    let shutter = Shutter {
+        angle: 360.0,
+        samples: LOOKS,
+    };
     let draw = |part: &Calmed| {
         let from = ((part.from - AROUND).max(0.0) * fps) as u32;
         let to = (((part.to + AROUND) * fps).ceil() as u32).min(stage.frames);
         let drawn = Scratch::new("mp4");
-        page::render(stage, page, from..to, &drawn.0, shutter, Quality::Fast, |_| {})?;
-        Ok(Soft { frames: from as usize..to as usize, film: Kept::Drawn(drawn) })
+        page::render(
+            stage,
+            page,
+            from..to,
+            &drawn.0,
+            shutter,
+            Quality::Fast,
+            |_| {},
+        )?;
+        Ok(Soft {
+            frames: from as usize..to as usize,
+            film: Kept::Drawn(drawn),
+        })
     };
     parts.iter().map(draw).collect()
 }
@@ -205,10 +225,15 @@ fn flashes(
     let end = (last * fps).ceil() as usize;
     let width = size.0.div_ceil(2);
     // One that goes on for all of it is read instead of the film.
-    let whole = soft.iter().find(|soft| soft.frames.start <= start && end <= soft.frames.end);
+    let whole = soft
+        .iter()
+        .find(|soft| soft.frames.start <= start && end <= soft.frames.end);
     let mut patches = HashMap::new();
     if whole.is_none() {
-        for soft in soft.iter().filter(|soft| soft.frames.start < end && start < soft.frames.end) {
+        for soft in soft
+            .iter()
+            .filter(|soft| soft.frames.start < end && start < soft.frames.end)
+        {
             video::read(soft.film(), 0.0, f64::MAX, width, |n, picture| {
                 patches.insert(soft.frames.start + n as usize, picture);
                 Ok(())
@@ -369,7 +394,14 @@ impl<'a> Trail<'a> {
         let shown = 1.0 / self.fps;
         let asked = self.parts.iter().filter_map(|part| {
             let Calmed { from, to, trail } = *part;
-            Some(Blur { from, to, long: trail? }.exposure(time, shown))
+            Some(
+                Blur {
+                    from,
+                    to,
+                    long: trail?,
+                }
+                .exposure(time, shown),
+            )
         });
         asked.fold(shown, f64::max)
     }

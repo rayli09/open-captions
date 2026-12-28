@@ -22,13 +22,22 @@ impl Word {
             return Err("word text must not be empty".to_string());
         }
         if !self.start.is_finite() || !self.end.is_finite() {
-            return Err(format!("word times must be finite, got {}..{}", self.start, self.end));
+            return Err(format!(
+                "word times must be finite, got {}..{}",
+                self.start, self.end
+            ));
         }
         if self.start < 0.0 {
-            return Err(format!("word start must not be negative, got {}", self.start));
+            return Err(format!(
+                "word start must not be negative, got {}",
+                self.start
+            ));
         }
         if self.end < self.start {
-            return Err(format!("word end {} is before start {}", self.end, self.start));
+            return Err(format!(
+                "word end {} is before start {}",
+                self.end, self.start
+            ));
         }
         Ok(())
     }

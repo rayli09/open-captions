@@ -14,8 +14,57 @@
     "licence": "Public domain, as FreePD.com gave it"
   },
   {
-    "file": "pictures",
-    "title": "The Earth, the wind farm, the hub and the gull, drawn in Blender by blender/main.py; the coasts of the Earth are after Natural Earth (public domain, naturalearthdata.com)",
+    "file": "earth",
+    "title": "The Earth with its wind farms; the coasts are after Natural Earth, public domain. Built by blender/scenes.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "dive",
+    "title": "The wind farm at sea. Built by blender/scenes.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "scan",
+    "title": "Hubs in different light. Built by blender/scenes.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "build",
+    "title": "The machine in parts. Built by blender/scenes.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "fix",
+    "title": "Bolts and a spanner. Built by blender/scenes.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "who",
+    "title": "The gull with the spanner. Built by blender/scenes.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "gulls",
+    "title": "A gull on every turbine. Built by blender/scenes.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "cut",
+    "title": "The gull alone. Built by blender/scenes.py",
     "by": "Open Captions",
     "from": "made for this page",
     "licence": "MIT"

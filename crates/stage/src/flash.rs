@@ -391,7 +391,9 @@ mod tests {
         let large = patch(40, 28);
         assert_eq!(large.most, 6);
         // It is told where that is, and what it goes between, however few there are.
-        let few = count(30, |t, x, y| grey((60..120).contains(&x) && y < 50 && on(t, 2.0)));
+        let few = count(30, |t, x, y| {
+            grey((60..120).contains(&x) && y < 50 && on(t, 2.0))
+        });
         let worst = few.worst.unwrap();
         assert_eq!((few.most, few.over.len(), worst.most), (2, 0, 2));
         let [x, y, w, h] = worst.area;

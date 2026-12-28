@@ -122,7 +122,12 @@ fn playwright() -> Option<PathBuf> {
 
 impl Chrome {
     /// For a stage: pages see its server and nothing else.
-    pub fn open((width, height): (u32, u32), scale: f64, serve: Serve, take: Take) -> Result<Self, String> {
+    pub fn open(
+        (width, height): (u32, u32),
+        scale: f64,
+        serve: Serve,
+        take: Take,
+    ) -> Result<Self, String> {
         let server = Server::taking(serve, take, once::MOST)?;
         let flags = [
             format!("--window-size={width},{height}"),
@@ -295,7 +300,9 @@ impl Chrome {
         let said = String::from_utf8_lossy(&std::fs::read(told).unwrap_or_default()).into_owned();
         let last = said.lines().rfind(|line| !line.trim().is_empty());
         let last = last.unwrap_or("it did not say why").trim();
-        Some(format!("Chrome does not start (it left with {code}): {last}"))
+        Some(format!(
+            "Chrome does not start (it left with {code}): {last}"
+        ))
     }
 
     fn send(&mut self, method: &str, params: Value) -> Result<u64, String> {
@@ -619,10 +626,16 @@ impl Drop for Chrome {
 /// Whether this Linux computer has a graphics card that we may use.
 fn has_card() -> bool {
     let usable = |path: &Path| File::options().read(true).write(true).open(path).is_ok();
-    let cards = std::fs::read_dir("/dev/dri").into_iter().flatten().flatten();
+    let cards = std::fs::read_dir("/dev/dri")
+        .into_iter()
+        .flatten()
+        .flatten();
     cards
         .map(|card| card.path())
-        .filter(|path| path.file_name().is_some_and(|name| name.as_encoded_bytes().starts_with(b"renderD")))
+        .filter(|path| {
+            path.file_name()
+                .is_some_and(|name| name.as_encoded_bytes().starts_with(b"renderD"))
+        })
         .chain(["/dev/nvidiactl", "/dev/dxg"].map(PathBuf::from))
         .any(|path| usable(&path))
 }
@@ -636,11 +649,17 @@ fn by_processor(chrome: &mut Command) {
     let chosen = set.iter().any(|name| std::env::var_os(name).is_some());
     let mesa = if chosen { None } else { mesa() };
     if !chosen && mesa.is_none() {
-        chrome.args(["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]);
+        chrome.args([
+            "--use-gl=angle",
+            "--use-angle=swiftshader",
+            "--enable-unsafe-swiftshader",
+        ]);
         return;
     }
     if let Some(driver) = mesa {
-        chrome.env("VK_DRIVER_FILES", &driver).env("VK_ICD_FILENAMES", &driver);
+        chrome
+            .env("VK_DRIVER_FILES", &driver)
+            .env("VK_ICD_FILENAMES", &driver);
     }
     chrome.args([
         "--use-gl=angle",
@@ -659,7 +678,10 @@ fn mesa() -> Option<PathBuf> {
         .iter()
         .filter_map(|dir| std::fs::read_dir(Path::new(dir).join("vulkan/icd.d")).ok())
         .flat_map(|dir| dir.flatten().map(|file| file.path()))
-        .find(|path| path.file_name().is_some_and(|name| name.as_encoded_bytes().starts_with(b"lvp_icd")))
+        .find(|path| {
+            path.file_name()
+                .is_some_and(|name| name.as_encoded_bytes().starts_with(b"lvp_icd"))
+        })
 }
 
 /// How often this Mac's graphics card has been reset, by whatever program.
@@ -707,7 +729,13 @@ mod tests {
 
     #[test]
     fn a_reset_card_is_a_lost_page() {
-        let mut chrome = Chrome::open((64, 64), 1.0, Box::new(|_| None), Box::new(|_, _| Err(String::new()))).unwrap();
+        let mut chrome = Chrome::open(
+            (64, 64),
+            1.0,
+            Box::new(|_| None),
+            Box::new(|_, _| Err(String::new())),
+        )
+        .unwrap();
         chrome.answers = false;
         assert_eq!(chrome.lost(), None);
         chrome.forget_resets();

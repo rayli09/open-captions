@@ -99,13 +99,21 @@ impl Style {
     /// which carry themselves and look sooty with more.
     fn halo(self, edge: f64) -> Self {
         let size = self.size as f64;
-        Self { outline_width: round1(edge * size), blur: round1(0.05 * size), ..self }
+        Self {
+            outline_width: round1(edge * size),
+            blur: round1(0.05 * size),
+            ..self
+        }
     }
 
     /// Text on a box instead of a halo, padded by 0.24 of the text size.
     fn boxed(self, backing: &str) -> Self {
         let padding = round1(0.24 * self.size as f64);
-        Self { backing: Some(backing.to_string()), padding, ..self }
+        Self {
+            backing: Some(backing.to_string()),
+            padding,
+            ..self
+        }
     }
 
     /// Streaming subtitles for a portrait frame: Arial on 75% black.
@@ -155,7 +163,13 @@ impl Style {
 
     /// Capitals set smaller and tracked out, the way a title card is.
     pub fn uppercase() -> Self {
-        Self { upper: true, size: 58, tracking: 0.08, ..Self::default() }.halo(TEXT)
+        Self {
+            upper: true,
+            size: 58,
+            tracking: 0.08,
+            ..Self::default()
+        }
+        .halo(TEXT)
     }
 
     pub fn blender(width: i64, height: i64) -> Self {
@@ -169,7 +183,12 @@ impl Style {
     }
 
     pub fn dialogue() -> Self {
-        Self { size: 68, max_chars: 20, ..Self::default() }.halo(TEXT)
+        Self {
+            size: 68,
+            max_chars: 20,
+            ..Self::default()
+        }
+        .halo(TEXT)
     }
 
     /// Broadcast/streaming SDH look (research P1): Arial on an opaque
@@ -206,7 +225,11 @@ impl Style {
             size: (height as f64 * if portrait { 0.030 } else { 0.048 }).round() as i64,
             color: "#F5F5F5".to_string(),
             active: "#F5F5F5".to_string(),
-            bottom: if portrait { 240 } else { (0.065 * height as f64).round() as i64 },
+            bottom: if portrait {
+                240
+            } else {
+                (0.065 * height as f64).round() as i64
+            },
             max_chars: if portrait { 30 } else { 42 },
             max_lines: 2,
             max_words: 0,
@@ -371,7 +394,10 @@ pub fn presets(width: i64, height: i64) -> Vec<(&'static str, Style)> {
         ("hormozi", Style::hormozi(height)),
         ("dynamic_pop", Style::dynamic_pop(height)),
         ("dynamic_calm", Style::dynamic_calm(height)),
-        ("stream_lower_third", Style::stream_lower_third(width, height)),
+        (
+            "stream_lower_third",
+            Style::stream_lower_third(width, height),
+        ),
     ]
 }
 
@@ -380,5 +406,8 @@ pub fn preset(name: &str, width: i64, height: i64) -> Result<Style, String> {
     let all = presets(width, height);
     let names: Vec<&str> = all.iter().map(|(name, _)| *name).collect();
     let unknown = format!("unknown style {name}: there are {}", names.join(", "));
-    all.into_iter().find(|(known, _)| *known == name).map(|(_, style)| style).ok_or(unknown)
+    all.into_iter()
+        .find(|(known, _)| *known == name)
+        .map(|(_, style)| style)
+        .ok_or(unknown)
 }

@@ -83,7 +83,9 @@ impl Stage {
         size: Option<(u32, u32)>,
     ) -> Result<Self, String> {
         size.map_or(Ok(()), even)?;
-        let had = Self::open(dir).ok().map(|had| ((had.width, had.height), had.footage));
+        let had = Self::open(dir)
+            .ok()
+            .map(|had| ((had.width, had.height), had.footage));
         let had = had.filter(|(size, footage)| size != footage);
         let size = size.or(had.map(|(size, _)| size));
         let source = source
@@ -183,9 +185,12 @@ impl Stage {
 
     /// The clip, for what cannot do without one.
     pub fn clip(&self) -> Result<&Path, String> {
-        self.source
-            .as_deref()
-            .ok_or_else(|| format!("{} was made without a clip: it has no footage", self.dir.display()))
+        self.source.as_deref().ok_or_else(|| {
+            format!(
+                "{} was made without a clip: it has no footage",
+                self.dir.display()
+            )
+        })
     }
 
     pub fn open(dir: &Path) -> Result<Self, String> {

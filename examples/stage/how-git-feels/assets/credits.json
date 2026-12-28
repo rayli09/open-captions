@@ -14,8 +14,78 @@
     "licence": "SIL Open Font License 1.1"
   },
   {
-    "file": "pictures",
-    "title": "The film's pictures, drawn in Blender by the scripts in blender/",
+    "file": "title",
+    "title": "The scene title, written by blender/title.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "branch",
+    "title": "The scene branch, written by blender/branch.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "fork",
+    "title": "The scene fork, written by blender/fork.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "merge",
+    "title": "The scene merge, written by blender/merge.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "cherry",
+    "title": "The scene cherry, written by blender/cherry.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "stash",
+    "title": "The scene stash, written by blender/stash.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "conflict",
+    "title": "The scene conflict, written by blender/conflict.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "rebase",
+    "title": "The scene rebase, written by blender/rebase.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "head",
+    "title": "The scene head, written by blender/head.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "force",
+    "title": "The scene force, written by blender/force.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  },
+  {
+    "file": "plate",
+    "title": "The scene plate, written by blender/plate.py",
     "by": "Open Captions",
     "from": "made for this page",
     "licence": "MIT"

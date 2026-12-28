@@ -148,7 +148,12 @@ fn a_font_of_the_mac_has_a_stand_in() {
     let found = check(&stage, "index.html", 0.1, None, |_, _| {}).unwrap();
     assert!(!found.text.is_empty());
     for text in &found.text {
-        assert!(text.missing.is_empty(), "{:?} for {}", text.fonts, text.text);
+        assert!(
+            text.missing.is_empty(),
+            "{:?} for {}",
+            text.fonts,
+            text.text
+        );
     }
     // Chrome for Ubuntu forgives a file that ends too early. Alpine's drops it whole.
     #[cfg(not(target_os = "macos"))]
@@ -220,7 +225,9 @@ fn check_tells_many_drawn_words_apart() {
         )
     };
     let (stage, _folder) = stage("many", &page(""));
-    let all = check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap().text;
+    let all = check(&stage, "index.html", 0.2, None, |_, _| {})
+        .unwrap()
+        .text;
     let texts: Vec<&str> = all.iter().map(|t| t.text.as_str()).collect();
     let words = ["one", "two", "three", "four", "five", "six", "under", "on"];
     assert_eq!(texts[..8], words);
@@ -230,7 +237,9 @@ fn check_tells_many_drawn_words_apart() {
     assert_eq!(clock[0].samples.len(), all[0].samples.len());
     for text in &all[2..8] {
         std::fs::write(stage.dir.join("index.html"), page(&text.text)).unwrap();
-        let alone = &check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap().text[0];
+        let alone = &check(&stage, "index.html", 0.2, None, |_, _| {})
+            .unwrap()
+            .text[0];
         assert_eq!(alone.area, text.area, "{}", text.text);
         let contrast = |t: &open_captions_stage::check::Text| t.samples[0].contrast;
         assert_eq!(contrast(alone), contrast(text), "{}", text.text);
@@ -294,13 +303,21 @@ fn check_takes_a_typed_line_for_one() {
          })</script>",
     );
     let found = check(&stage, "index.html", 0.1, None, |_, _| {}).unwrap();
-    let texts: Vec<(&str, u32)> = found.text.iter().map(|t| (t.text.as_str(), t.numbers)).collect();
+    let texts: Vec<(&str, u32)> = found
+        .text
+        .iter()
+        .map(|t| (t.text.as_str(), t.numbers))
+        .collect();
     let [ada, missing, now] = texts[..] else {
         panic!("{texts:?}");
     };
     assert_eq!(ada.0.trim_end_matches('|'), "Send it to Ada at 9.30");
     assert_eq!((now.0, missing.1), ("Send it now", 15));
-    let slips: Vec<_> = found.notes.iter().filter(|n| n.contains("missing")).collect();
+    let slips: Vec<_> = found
+        .notes
+        .iter()
+        .filter(|n| n.contains("missing"))
+        .collect();
     assert_eq!(slips.len(), 1, "{:?}", found.notes);
 }
 
@@ -338,31 +355,65 @@ fn check_counts_flashes() {
         )
     };
     let (stage, folder) = stage("flash", &page(100));
-    let large = check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap().flashes;
+    let large = check(&stage, "index.html", 0.2, None, |_, _| {})
+        .unwrap()
+        .flashes;
     assert_eq!((large.most, large.over.len()), (7, 1));
     assert!(large.over[0].to < stage.duration());
     std::fs::write(stage.dir.join("index.html"), page(20)).unwrap();
-    let little = check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap().flashes;
+    let little = check(&stage, "index.html", 0.2, None, |_, _| {})
+        .unwrap()
+        .flashes;
     assert_eq!((little.most, little.over.len()), (0, 0));
 
     // A finished film has them as they came out.
     std::fs::write(stage.dir.join("index.html"), page(100)).unwrap();
     let out = folder.0.join("out.mp4");
     let quality = Quality::Fast;
-    render(&stage, "index.html", 0..stage.frames, &out, Shutter::OFF, quality, |_| ()).unwrap();
+    render(
+        &stage,
+        "index.html",
+        0..stage.frames,
+        &out,
+        Shutter::OFF,
+        quality,
+        |_| (),
+    )
+    .unwrap();
     let film = check::flashes(&out).unwrap();
     assert_eq!((film.most, film.over.len()), (7, 1));
 
     // So a check that has the film draws only what it measures.
     std::fs::write(stage.dir.join("index.html"), page(20) + "<p>Hi").unwrap();
     let mut drawn = Vec::new();
-    let found = check(&stage, "index.html", 0.2, Some(&out), |n, all| drawn.push((n, all))).unwrap();
+    let found = check(&stage, "index.html", 0.2, Some(&out), |n, all| {
+        drawn.push((n, all))
+    })
+    .unwrap();
     assert_eq!((found.flashes.most, found.text[0].samples.len()), (7, 3));
     assert_eq!(drawn, [(1, 3), (2, 3), (3, 3)]);
-    assert!(found.notes.iter().any(|n| n.contains("older than the page")), "{:?}", found.notes);
+    assert!(
+        found
+            .notes
+            .iter()
+            .any(|n| n.contains("older than the page")),
+        "{:?}",
+        found.notes
+    );
     let part = 0..stage.frames / 2;
-    render(&stage, "index.html", part, &out, Shutter::OFF, quality, |_| ()).unwrap();
-    let told = check(&stage, "index.html", 0.2, Some(&out), |_, _| {}).err().unwrap();
+    render(
+        &stage,
+        "index.html",
+        part,
+        &out,
+        Shutter::OFF,
+        quality,
+        |_| (),
+    )
+    .unwrap();
+    let told = check(&stage, "index.html", 0.2, Some(&out), |_, _| {})
+        .err()
+        .unwrap();
     assert!(told.contains("no film of all of it"), "{told}");
 }
 
@@ -392,8 +443,13 @@ fn check_reads_pages_that_look_at_their_own_pictures() {
 #[test]
 fn check_stops_at_a_broken_page() {
     let (stage, _folder) = blank("broken", "<p>Hello</p><script>stage.draw(t => { )</script>");
-    let told = check(&stage, "index.html", 0.2, None, |_, _| {}).err().unwrap();
-    assert!(told.contains("broken") && told.contains("SyntaxError"), "{told}");
+    let told = check(&stage, "index.html", 0.2, None, |_, _| {})
+        .err()
+        .unwrap();
+    assert!(
+        told.contains("broken") && told.contains("SyntaxError"),
+        "{told}"
+    );
 }
 
 #[test]
@@ -409,13 +465,17 @@ fn check_lists_what_the_page_only_tells() {
     let found = check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap();
     // What is spoken is with the words.
     let told = |text: &str, from: f64| (text.to_string(), from, 0.5);
-    assert_eq!(found.told, [told("Four times now", 1.0 / 30.0), told("Four logos", 0.2)]);
+    assert_eq!(
+        found.told,
+        [told("Four times now", 1.0 / 30.0), told("Four logos", 0.2)]
+    );
     assert_eq!(found.words[0].seen, Some((0.1, 0.3)));
 }
 
 #[test]
 fn check_knows_the_fonts_after_the_graphics_card_went() {
-    let page = greedy("++drawn === 8") + "<p id=late style='position:absolute;top:9px;font:30px Arial'>Late</p>
+    let page = greedy("++drawn === 8")
+        + "<p id=late style='position:absolute;top:9px;font:30px Arial'>Late</p>
         <script>stage.draw(t => { late.hidden = t < .32; })</script>";
     let (stage, _folder) = blank("lost-fonts", &page);
     let found = check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap();
@@ -506,7 +566,10 @@ fn rays_know_which_they_are_and_strips_leave_no_seam() {
         for (x, y, pixel) in shot.enumerate_pixels() {
             let should = if x < 160 { 24 } else { 120 };
             if x.abs_diff(160) > 16 {
-                assert!(pixel.0[1].abs_diff(should) < 3, "{frame}: {x},{y} {pixel:?}");
+                assert!(
+                    pixel.0[1].abs_diff(should) < 3,
+                    "{frame}: {x},{y} {pixel:?}"
+                );
             }
         }
     }
@@ -705,12 +768,20 @@ fn mistakes_reach_the_author() {
     assert!(faults.contains("missing is not defined"), "{faults}");
 
     // Pictures of a page whose script stopped would show what nobody meant.
-    std::fs::write(stage.dir.join("index.html"), "<p>Hi</p><script>missing()</script>").unwrap();
-    let told = open_captions_stage::page::frames(&stage, "index.html", &[3], Shutter::OFF, |_, _| {
-        panic!("drawn all the same")
-    });
+    std::fs::write(
+        stage.dir.join("index.html"),
+        "<p>Hi</p><script>missing()</script>",
+    )
+    .unwrap();
+    let told =
+        open_captions_stage::page::frames(&stage, "index.html", &[3], Shutter::OFF, |_, _| {
+            panic!("drawn all the same")
+        });
     let told = told.unwrap_err();
-    assert!(told.contains("broken") && told.contains("missing is not defined"), "{told}");
+    assert!(
+        told.contains("broken") && told.contains("missing is not defined"),
+        "{told}"
+    );
 }
 
 #[test]
@@ -724,7 +795,10 @@ fn a_stage_keeps_its_page() {
     let own = again(None);
     assert_eq!(own, stage.footage);
     // A size that was asked for stays until there is another.
-    assert_eq!([again(Some((90, 160))), again(None), again(Some(own))], [(90, 160), (90, 160), own]);
+    assert_eq!(
+        [again(Some((90, 160))), again(None), again(Some(own))],
+        [(90, 160), (90, 160), own]
+    );
     assert_eq!(
         std::fs::read_to_string(stage.dir.join("index.html")).unwrap(),
         "mine"
@@ -759,8 +833,20 @@ fn a_render_from_elsewhere_is_a_layer() {
     let status = Command::new("ffmpeg")
         .args(["-v", "error", "-framerate", "30", "-i"])
         .arg(made.join("robot_%04d.png"))
-        .args(["-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le"])
-        .args(["-vf", "scale=out_color_matrix=bt709", "-colorspace", "bt709"])
+        .args([
+            "-c:v",
+            "prores_ks",
+            "-profile:v",
+            "4444",
+            "-pix_fmt",
+            "yuva444p10le",
+        ])
+        .args([
+            "-vf",
+            "scale=out_color_matrix=bt709",
+            "-colorspace",
+            "bt709",
+        ])
         .arg(&video)
         .status()
         .unwrap();
@@ -768,11 +854,22 @@ fn a_render_from_elsewhere_is_a_layer() {
     let (red, blue) = ([255, 0, 0], [0, 0, 255]);
     for render in [&made, &video] {
         let brought = bring(&stage, "robot", render, 0.1).unwrap();
-        assert_eq!(brought, Brought { first: 3, end: 8, left_over: 0, clear: true });
+        assert_eq!(
+            brought,
+            Brought {
+                first: 3,
+                end: 8,
+                left_over: 0,
+                clear: true
+            }
+        );
         let mut page = Page::open(&stage, "index.html").unwrap();
         let mut at = |frame, x| page.frame(frame, Shutter::OFF).unwrap().get_pixel(x, 50).0;
         let near = |seen: [u8; 3], told: [u8; 3]| {
-            assert!(seen.iter().zip(told).all(|(a, b)| a.abs_diff(b) < 6), "{seen:?} {told:?}");
+            assert!(
+                seen.iter().zip(told).all(|(a, b)| a.abs_diff(b) < 6),
+                "{seen:?} {told:?}"
+            );
         };
         near(at(2, 50), blue);
         near(at(3, 50), red);
@@ -785,11 +882,17 @@ fn a_render_from_elsewhere_is_a_layer() {
 
     // What cannot be brought in leaves the layer as it was.
     std::fs::remove_file(made.join("robot_0003.png")).unwrap();
-    assert!(bring(&stage, "robot", &made, 0.0).unwrap_err().contains("each frame needs one"));
+    assert!(bring(&stage, "robot", &made, 0.0)
+        .unwrap_err()
+        .contains("each frame needs one"));
     let small = folder.0.join("small");
     std::fs::create_dir_all(&small).unwrap();
-    image::RgbaImage::new(32, 18).save(small.join("1.png")).unwrap();
-    assert!(bring(&stage, "robot", &small, 0.0).unwrap_err().contains("320x180"));
+    image::RgbaImage::new(32, 18)
+        .save(small.join("1.png"))
+        .unwrap();
+    assert!(bring(&stage, "robot", &small, 0.0)
+        .unwrap_err()
+        .contains("320x180"));
     assert!(bring(&stage, "../out", &made, 0.0).is_err());
     assert_eq!(stage.layers(), ["robot"]);
 }
@@ -807,13 +910,30 @@ fn a_stage_needs_no_clip() {
     let mut page = Page::open(&stage, "index.html").unwrap();
     let shot = page.frame(4, Shutter::OFF).unwrap();
     assert_eq!(shot.dimensions(), (320, 180));
-    assert_eq!((0..320).find(|x| shot.get_pixel(*x, 90).0[0] > 200), Some(80));
+    assert_eq!(
+        (0..320).find(|x| shot.get_pixel(*x, 90).0[0] > 200),
+        Some(80)
+    );
     assert_eq!(page.faults(), Vec::<String>::new());
-    assert_eq!(check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap().text.len(), 0);
+    assert_eq!(
+        check(&stage, "index.html", 0.2, None, |_, _| {})
+            .unwrap()
+            .text
+            .len(),
+        0
+    );
 
     let out = folder.0.join("out.mp4");
     let sounds = |stage: &Stage, quality| {
-        let said = render(stage, "index.html", 0..stage.frames, &out, Shutter::OFF, quality, |_| ());
+        let said = render(
+            stage,
+            "index.html",
+            0..stage.frames,
+            &out,
+            Shutter::OFF,
+            quality,
+            |_| (),
+        );
         assert_eq!(said.unwrap(), Vec::<String>::new());
         let mut count = 0;
         let each = |_, _| {
@@ -835,7 +955,10 @@ fn a_stage_needs_no_clip() {
     std::fs::write(stage.dir.join("index.html"), "<canvas data-layer=plate>").unwrap();
     let mut page = Page::open(&stage, "index.html").unwrap();
     let error = page.frame(0, Shutter::OFF).unwrap_err();
-    assert!(error.contains("no layer \"plate\": this stage has none"), "{error}");
+    assert!(
+        error.contains("no layer \"plate\": this stage has none"),
+        "{error}"
+    );
 }
 
 #[test]
@@ -851,8 +974,14 @@ fn the_first_page_of_a_stage_without_a_clip_works() {
     }
     let stage = Stage::blank(&folder.0, (320, 180), 0.5, "30000/1001", &stage.words).unwrap();
     let style = open_captions::styles::preset("default", 320, 180).unwrap();
-    let style = open_captions::styles::Style { bottom: 40, ..style };
-    for look in [None, Some(open_captions_stage::captions::page(&style).unwrap())] {
+    let style = open_captions::styles::Style {
+        bottom: 40,
+        ..style
+    };
+    for look in [
+        None,
+        Some(open_captions_stage::captions::page(&style).unwrap()),
+    ] {
         if let Some(page) = look {
             stage.give_page(&page).unwrap();
         }
@@ -929,14 +1058,20 @@ fn check_tells_what_someone_may_miss() {
     );
     let stage = Stage::blank(&folder.0, (320, 180), 7.0, "10", &[]).unwrap();
     std::fs::write(stage.dir.join("index.html"), page("")).unwrap();
-    let missed = check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap().missed;
+    let missed = check(&stage, "index.html", 0.2, None, |_, _| {})
+        .unwrap()
+        .missed;
     let texts = |lines: &[open_captions_stage::viewer::Line]| -> Vec<String> {
         lines.iter().map(|l| l.text.clone()).collect()
     };
     assert_eq!(texts(&missed.brief), ["All your orders in one quiet place"]);
     assert!((missed.brief[0].to - missed.brief[0].from - 0.4).abs() < 0.01);
     assert_eq!(texts(&missed.small), ["Terms and conditions apply"]);
-    assert!((5.5..7.5).contains(&missed.small[0].points), "{}", missed.small[0].points);
+    assert!(
+        (5.5..7.5).contains(&missed.small[0].points),
+        "{}",
+        missed.small[0].points
+    );
     assert_eq!(missed.still, [(3.0, 7.0)]);
     assert_eq!(missed.empty, Some(0.4));
     assert!(missed.silent);
@@ -949,7 +1084,9 @@ fn check_tells_what_someone_may_miss() {
         .map(|(n, w)| Word::new(w, 0.4 + n as f64 * 0.05, 0.45 + n as f64 * 0.05).unwrap())
         .collect();
     let stage = Stage::blank(&folder.0, (320, 180), 2.5, "10", &words).unwrap();
-    let missed = check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap().missed;
+    let missed = check(&stage, "index.html", 0.2, None, |_, _| {})
+        .unwrap()
+        .missed;
     assert!(missed.brief.is_empty() && missed.still.is_empty() && !missed.silent);
 }
 
@@ -971,7 +1108,10 @@ fn render_keeps_the_frames_in_order() {
         |n| told.push(n),
     )
     .unwrap();
-    assert!(told.is_sorted() && told.last() == Some(&stage.frames), "{told:?}");
+    assert!(
+        told.is_sorted() && told.last() == Some(&stage.frames),
+        "{told:?}"
+    );
     let mut count = 0;
     video::read(&out, 0.0, 9.0, u32::MAX, |n, shot| {
         // Each frame is nearest to its own source frame.
@@ -992,10 +1132,22 @@ fn render_keeps_the_frames_in_order() {
 fn a_silent_film_does_not_ask_for_the_sound() {
     let page = "<i>hi</i><script>stage.score(() => { throw new Error('no such note'); })</script>";
     let (stage, folder) = stage("silent", page);
-    let stage = Stage { silent: true, ..stage };
+    let stage = Stage {
+        silent: true,
+        ..stage
+    };
     let out = folder.0.join("out.mp4");
     for quality in [Quality::Fast, Quality::Best] {
-        render(&stage, "index.html", 0..3, &out, Shutter::OFF, quality, |_| ()).unwrap();
+        render(
+            &stage,
+            "index.html",
+            0..3,
+            &out,
+            Shutter::OFF,
+            quality,
+            |_| (),
+        )
+        .unwrap();
         assert!(open_captions_stage::hear::Sound::hear(&out, 0.0, 0.1).is_err());
     }
 }
@@ -1006,8 +1158,10 @@ fn a_part_is_the_same_as_in_the_whole() {
     let bar = "<body style='margin:0;background:#000'><i style='position:absolute;height:180px;background:#fff'></i>
         <script>stage.draw(t => { document.querySelector('i').style.width = t * 600 + 'px' });
         stage.score((audio) => { const o = audio.createOscillator(); o.connect(audio.destination); o.start(.3); })</script>";
-    let under = format!("{bar}<canvas data-layer=plate data-under style='position:absolute;z-index:-1'></canvas>")
-        .replace("background:#000", "");
+    let under = format!(
+        "{bar}<canvas data-layer=plate data-under style='position:absolute;z-index:-1'></canvas>"
+    )
+    .replace("background:#000", "");
     for (name, page, quality) in [
         ("part-fast", bar, Quality::Fast),
         ("part-best", bar, Quality::Best),
@@ -1019,7 +1173,15 @@ fn a_part_is_the_same_as_in_the_whole() {
             let (mut told, mut shots) = (0, Vec::new());
             let count = part.len() as u32;
             let done = |n| told = n;
-            let said = render(&stage, "index.html", part, &out, Shutter::OFF, quality, done);
+            let said = render(
+                &stage,
+                "index.html",
+                part,
+                &out,
+                Shutter::OFF,
+                quality,
+                done,
+            );
             assert_eq!((said, told), (Ok(Vec::new()), count), "{name}");
             video::read(&out, 0.0, 9.0, u32::MAX, |_, shot| {
                 shots.push(shot);
@@ -1035,11 +1197,18 @@ fn a_part_is_the_same_as_in_the_whole() {
         for (n, shot) in part.iter().enumerate() {
             let pairs = shot.iter().zip(whole[n + 6].iter());
             let off: u64 = pairs.map(|(a, b)| u64::from(a.abs_diff(*b))).sum();
-            assert!(off / (shot.len() as u64) < 4, "{name}: frame {n} is another");
+            assert!(
+                off / (shot.len() as u64) < 4,
+                "{name}: frame {n} is another"
+            );
         }
         // The tone begins at .3 s, so .1 s into this part.
         let loud = |t: f64| heard.loud[(t / heard.step) as usize];
-        assert!(loud(0.04) < 0.1 && loud(0.16) > 0.5, "{name}: {:?}", heard.loud);
+        assert!(
+            loud(0.04) < 0.1 && loud(0.16) > 0.5,
+            "{name}: {:?}",
+            heard.loud
+        );
     }
 }
 
@@ -1092,7 +1261,15 @@ fn a_film_shows_what_the_screen_shows() {
         );
         let films = [Quality::Fast, Quality::Best].map(|quality| {
             let out = folder.0.join("out.mp4");
-            let said = render(&stage, "index.html", 0..stage.frames, &out, Shutter::OFF, quality, |_| ());
+            let said = render(
+                &stage,
+                "index.html",
+                0..stage.frames,
+                &out,
+                Shutter::OFF,
+                quality,
+                |_| (),
+            );
             assert_eq!(said.unwrap(), Vec::<String>::new(), "{name}");
             let mut shots = Vec::new();
             video::read(&out, 0.0, 9.0, u32::MAX, |_, shot| {
@@ -1185,7 +1362,10 @@ fn short_of_memory(empty: &str) -> String {
 
 #[test]
 fn a_frame_that_comes_out_empty_is_drawn_again() {
-    let (stage, folder) = blank("empty", &short_of_memory("(n === 7 || n === 14) && drawn === 1"));
+    let (stage, folder) = blank(
+        "empty",
+        &short_of_memory("(n === 7 || n === 14) && drawn === 1"),
+    );
     let black = |shot: &image::RgbImage| shot.pixels().all(|p| p.0.iter().all(|v| *v < 20));
     let all: Vec<u32> = (0..stage.frames).collect();
     let mut dark = Vec::new();
@@ -1198,7 +1378,15 @@ fn a_frame_that_comes_out_empty_is_drawn_again() {
 
     let out = folder.0.join("out.mp4");
     let draw = |stage: &Stage| {
-        render(stage, "index.html", 0..stage.frames, &out, Shutter::OFF, Quality::Fast, |_| ())
+        render(
+            stage,
+            "index.html",
+            0..stage.frames,
+            &out,
+            Shutter::OFF,
+            Quality::Fast,
+            |_| (),
+        )
     };
     draw(&stage).unwrap();
     let (mut frame, mut dark) = (0, Vec::new());
@@ -1211,7 +1399,11 @@ fn a_frame_that_comes_out_empty_is_drawn_again() {
     assert_eq!((frame, dark), (stage.frames, vec![9]));
 
     // Every other time: the film never comes out whole.
-    std::fs::write(stage.dir.join("index.html"), short_of_memory("n === 7 && drawn % 2")).unwrap();
+    std::fs::write(
+        stage.dir.join("index.html"),
+        short_of_memory("n === 7 && drawn % 2"),
+    )
+    .unwrap();
     assert!(draw(&stage).unwrap_err().contains("frame 7 "));
 }
 
@@ -1357,7 +1549,10 @@ fn a_wrong_sound_stops_the_film() {
         let all = 0..stage.frames;
         let said = render(&stage, "index.html", all, &out, Shutter::OFF, quality, done);
         let said = said.unwrap_err();
-        assert!(said.contains("the page's sound") && said.contains("no such note"), "{said}");
+        assert!(
+            said.contains("the page's sound") && said.contains("no such note"),
+            "{said}"
+        );
         assert!(told < stage.frames / 2, "{told} frames were drawn");
     }
 }
@@ -1442,21 +1637,49 @@ fn a_draft_is_the_same_picture_with_fewer_points() {
           pen.drawImage(other, 0, 0); pen.drawImage(other, 80, 90, 80, 90, 0, 50, 160, 50);
         });</script>";
     let (stage, folder) = blank("draft", page);
-    let draft = Stage { scale: DRAFT, ..stage.clone() };
-    let [whole, small] = [&stage, &draft]
-        .map(|stage| Page::open(stage, "index.html").unwrap().frame(3, Shutter::OFF).unwrap());
-    assert_eq!((whole.dimensions(), small.dimensions()), ((320, 180), (160, 90)));
+    let draft = Stage {
+        scale: DRAFT,
+        ..stage.clone()
+    };
+    let [whole, small] = [&stage, &draft].map(|stage| {
+        Page::open(stage, "index.html")
+            .unwrap()
+            .frame(3, Shutter::OFF)
+            .unwrap()
+    });
+    assert_eq!(
+        (whole.dimensions(), small.dimensions()),
+        ((320, 180), (160, 90))
+    );
     for (x, y, seen) in small.enumerate_pixels() {
         // An edge lies between two points of a draft.
-        if [39, 40, 79, 80, 99, 100, 119, 120].contains(&x) || [24, 25, 49, 50, 59, 60].contains(&y) {
+        if [39, 40, 79, 80, 99, 100, 119, 120].contains(&x) || [24, 25, 49, 50, 59, 60].contains(&y)
+        {
             continue;
         }
-        let near = whole.get_pixel(x * 2, y * 2).0.iter().zip(seen.0).all(|(a, b)| a.abs_diff(b) < 8);
-        assert!(near, "at {x}, {y}: {seen:?} is not {:?}", whole.get_pixel(x * 2, y * 2));
+        let near = whole
+            .get_pixel(x * 2, y * 2)
+            .0
+            .iter()
+            .zip(seen.0)
+            .all(|(a, b)| a.abs_diff(b) < 8);
+        assert!(
+            near,
+            "at {x}, {y}: {seen:?} is not {:?}",
+            whole.get_pixel(x * 2, y * 2)
+        );
     }
     let out = folder.0.join("draft.mp4");
     let quality = Quality::Fast;
-    let said = render(&draft, "index.html", 0..5, &out, Shutter::OFF, quality, |_| ());
+    let said = render(
+        &draft,
+        "index.html",
+        0..5,
+        &out,
+        Shutter::OFF,
+        quality,
+        |_| (),
+    );
     assert_eq!(said, Ok(Vec::new()));
     let mut sizes = Vec::new();
     video::read(&out, 0.0, 9.0, u32::MAX, |_, shot| {
@@ -1477,12 +1700,33 @@ fn a_page_draws_the_trails_that_calm_its_film() {
     let (_, folder) = blank("calm", page);
     let stage = Stage::blank(&folder.0, (320, 180), 3.5, "30", &[]).unwrap();
     let (film, out) = (folder.0.join("film.mp4"), folder.0.join("calm.mp4"));
-    render(&stage, "index.html", 0..105, &film, Shutter::OFF, Quality::Fast, |_| {}).unwrap();
+    render(
+        &stage,
+        "index.html",
+        0..105,
+        &film,
+        Shutter::OFF,
+        Quality::Fast,
+        |_| {},
+    )
+    .unwrap();
     assert!(!check::flashes(&film).unwrap().over.is_empty());
-    let (parts, _) = calm(&film, Some(Open::Page(&stage, "index.html")), Quality::Fast, &out).unwrap();
+    let (parts, _) = calm(
+        &film,
+        Some(Open::Page(&stage, "index.html")),
+        Quality::Fast,
+        &out,
+    )
+    .unwrap();
     assert!(parts.iter().all(|part| part.trail.is_some()), "{parts:?}");
     assert!(check::flashes(&out).unwrap().over.is_empty());
     // Another length is another film.
     let longer = Stage::blank(&folder.0, (320, 180), 4.0, "30", &[]).unwrap();
-    assert!(calm(&film, Some(Open::Page(&longer, "index.html")), Quality::Fast, &out).is_err());
+    assert!(calm(
+        &film,
+        Some(Open::Page(&longer, "index.html")),
+        Quality::Fast,
+        &out
+    )
+    .is_err());
 }

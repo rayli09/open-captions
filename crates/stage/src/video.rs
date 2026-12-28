@@ -467,9 +467,18 @@ pub(crate) fn remade(
     let (top, bottom) = rate.split_once('/').unwrap_or((rate, "1"));
     let [top, bottom] = [top, bottom].map(|n| n.parse::<u32>().unwrap_or(1).to_le_bytes());
     let [width, height] = [width, height].map(|n| (n as u16).to_le_bytes());
-    let head = [&b"DKIF\0\0\x20\0VP90"[..], &width, &height, &top, &bottom, &[0; 8]].concat();
+    let head = [
+        &b"DKIF\0\0\x20\0VP90"[..],
+        &width,
+        &height,
+        &top,
+        &bottom,
+        &[0; 8],
+    ]
+    .concat();
     let head = if chip { &[] } else { &head[..] };
-    std::fs::write(&made.0, [head, frames].concat()).map_err(|e| format!("writing the frames: {e}"))?;
+    std::fs::write(&made.0, [head, frames].concat())
+        .map_err(|e| format!("writing the frames: {e}"))?;
     // Without a chip, Chrome uses the full range of a screen.
     let full = "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p";
     let mut ffmpeg = Command::new("ffmpeg");
@@ -484,7 +493,14 @@ pub(crate) fn remade(
         .args(["-threads", "4"])
         // `join` gives the frames their times in the order they are stored.
         .args(["-bf", "0", "-fps_mode", "passthrough"])
-        .args(["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"])
+        .args([
+            "-colorspace",
+            "bt709",
+            "-color_primaries",
+            "bt709",
+            "-color_trc",
+            "bt709",
+        ])
         .args(["-f", "h264"])
         .arg(&h264.0);
     finished(ffmpeg)?;

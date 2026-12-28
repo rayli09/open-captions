@@ -35,7 +35,11 @@ pub fn listen(clip: &Path, how: &Listen) -> Result<Vec<Heard>, String> {
     // The sound may start later than the picture; the gap is kept as silence.
     let made = Command::new("ffmpeg")
         .args(["-v", "error", "-y", "-ss", &how.from.to_string()])
-        .args(how.to.iter().flat_map(|to| ["-t".to_string(), (to - how.from).max(0.0).to_string()]))
+        .args(
+            how.to
+                .iter()
+                .flat_map(|to| ["-t".to_string(), (to - how.from).max(0.0).to_string()]),
+        )
         .arg("-i")
         .arg(clip)
         .args(["-map", "0:a:0", "-ac", "1", "-ar", "16000"])
@@ -63,7 +67,12 @@ pub fn listen(clip: &Path, how: &Listen) -> Result<Vec<Heard>, String> {
 
 /// The one in macOS.
 #[cfg(target_os = "macos")]
-fn engine(sound: &Path, language: &str, download: bool, _quick: bool) -> Result<Vec<Heard>, String> {
+fn engine(
+    sound: &Path,
+    language: &str,
+    download: bool,
+    _quick: bool,
+) -> Result<Vec<Heard>, String> {
     use std::ffi::{c_char, c_void, CStr, CString};
 
     extern "C" {

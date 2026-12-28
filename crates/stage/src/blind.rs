@@ -53,13 +53,19 @@ pub fn deal(
     covers: &[Cover],
 ) -> Result<(), String> {
     if dir.join("key.json").exists() {
-        return Err(format!("{} was dealt already: give a new folder", dir.display()));
+        return Err(format!(
+            "{} was dealt already: give a new folder",
+            dir.display()
+        ));
     }
     let mut packs = Vec::new();
     for item in items {
         packs.push(match item {
             Item::One(a) => vec![Pack::new(a, root, until, covers)?],
-            Item::Pair(a, b) => vec![Pack::new(a, root, until, covers)?, Pack::new(b, root, until, covers)?],
+            Item::Pair(a, b) => vec![
+                Pack::new(a, root, until, covers)?,
+                Pack::new(b, root, until, covers)?,
+            ],
         });
     }
     let mut key = Key::new();
@@ -70,7 +76,8 @@ pub fn deal(
         order.sort_by_cached_key(|_| random());
         let name = format!("judge-{}", judge + 1);
         let folder = dir.join(&name);
-        std::fs::create_dir_all(&folder).map_err(|e| format!("making {}: {e}", folder.display()))?;
+        std::fs::create_dir_all(&folder)
+            .map_err(|e| format!("making {}: {e}", folder.display()))?;
         let names = key.entry(name).or_default();
         for (place, &at) in order.iter().enumerate() {
             let number = format!("{:02}", place + 1);
@@ -79,7 +86,10 @@ pub fn deal(
             let shown: Vec<(String, &Pack)> = match (pack.as_slice(), turn) {
                 ([one], _) => vec![(number, one)],
                 ([a, b], false) | ([b, a], true) => {
-                    vec![(format!("{number}-left"), a), (format!("{number}-right"), b)]
+                    vec![
+                        (format!("{number}-left"), a),
+                        (format!("{number}-right"), b),
+                    ]
                 }
                 _ => unreachable!("an item is one clip or two"),
             };
@@ -100,7 +110,12 @@ struct Pack {
 }
 
 impl Pack {
-    fn new(entry: &Entry, root: &Path, until: Option<f64>, covers: &[Cover]) -> Result<Self, String> {
+    fn new(
+        entry: &Entry,
+        root: &Path,
+        until: Option<f64>,
+        covers: &[Cover],
+    ) -> Result<Self, String> {
         let clip = root.join(&entry.clip);
         let info = video::probe(&clip)?;
         let end = until.unwrap_or(info.duration).min(info.duration);
@@ -117,16 +132,25 @@ impl Pack {
             Ok(())
         })?;
         // The sound may go on after the last picture.
-        let last = small(&last.ok_or_else(|| format!("{} gave no frames", clip.display()))?, covers);
+        let last = small(
+            &last.ok_or_else(|| format!("{} gave no frames", clip.display()))?,
+            covers,
+        );
         shots.resize(times.len(), last);
         let words = match &entry.words {
             None => None,
             Some(path) => {
                 let path = root.join(path);
-                let raw = std::fs::read(&path).map_err(|e| format!("reading {}: {e}", path.display()))?;
-                let words: Vec<Word> =
-                    serde_json::from_slice(&raw).map_err(|e| format!("reading {}: {e}", path.display()))?;
-                Some(words.into_iter().filter(|w| w.start < end).collect::<Vec<_>>())
+                let raw =
+                    std::fs::read(&path).map_err(|e| format!("reading {}: {e}", path.display()))?;
+                let words: Vec<Word> = serde_json::from_slice(&raw)
+                    .map_err(|e| format!("reading {}: {e}", path.display()))?;
+                Some(
+                    words
+                        .into_iter()
+                        .filter(|w| w.start < end)
+                        .collect::<Vec<_>>(),
+                )
             }
         };
         Ok(Self {
@@ -138,7 +162,9 @@ impl Pack {
 
     fn write(&self, folder: &Path, name: &str) -> Result<(), String> {
         let sheet = folder.join(format!("{name}.png"));
-        self.sheet.save(&sheet).map_err(|e| format!("writing {}: {e}", sheet.display()))?;
+        self.sheet
+            .save(&sheet)
+            .map_err(|e| format!("writing {}: {e}", sheet.display()))?;
         let text = folder.join(format!("{name}.txt"));
         std::fs::write(&text, &self.text).map_err(|e| format!("writing {}: {e}", text.display()))
     }
@@ -146,7 +172,9 @@ impl Pack {
 
 /// When to look: closely at the opening, then about once a second.
 fn moments(end: f64) -> Vec<f64> {
-    let close = (0..).map(|i| f64::from(i) * CLOSE).take_while(|t| *t < end.min(OPENING) - 0.01);
+    let close = (0..)
+        .map(|i| f64::from(i) * CLOSE)
+        .take_while(|t| *t < end.min(OPENING) - 0.01);
     let mut times: Vec<f64> = close.collect();
     let rest = (end - OPENING).max(0.0);
     let later = (rest as usize).min(LATER);
@@ -217,18 +245,23 @@ pub fn tally(dir: &Path) -> Result<Told, String> {
     let read = |path: PathBuf| -> Result<String, String> {
         std::fs::read_to_string(&path).map_err(|e| format!("reading {}: {e}", path.display()))
     };
-    let key: Key = serde_json::from_str(&read(dir.join("key.json"))?).map_err(|e| format!("reading key.json: {e}"))?;
+    let key: Key = serde_json::from_str(&read(dir.join("key.json"))?)
+        .map_err(|e| format!("reading key.json: {e}"))?;
     let mut told = Told::default();
     for (judge, names) in &key {
         let path = dir.join(format!("{judge}.json"));
         if !path.exists() {
             continue;
         }
-        let answer = serde_json::from_str(&read(path)?).map_err(|e| format!("reading {judge}.json: {e}"))?;
+        let answer =
+            serde_json::from_str(&read(path)?).map_err(|e| format!("reading {judge}.json: {e}"))?;
         told.add(judge, names, &answer)?;
     }
     if told == Told::default() {
-        return Err(format!("no answers yet: judges write {}", dir.join("judge-1.json").display()));
+        return Err(format!(
+            "no answers yet: judges write {}",
+            dir.join("judge-1.json").display()
+        ));
     }
     Ok(told)
 }
@@ -240,7 +273,10 @@ impl Told {
         names: &BTreeMap<String, String>,
         answer: &BTreeMap<String, Value>,
     ) -> Result<(), String> {
-        let mut due: Vec<&str> = names.keys().map(|n| n.split('-').next().unwrap_or(n)).collect();
+        let mut due: Vec<&str> = names
+            .keys()
+            .map(|n| n.split('-').next().unwrap_or(n))
+            .collect();
         due.dedup();
         if let Some(missing) = due.iter().find(|n| !answer.contains_key(**n)) {
             return Err(format!("{judge}.json says nothing about {missing}"));
@@ -255,7 +291,9 @@ impl Told {
             let (Some(left), Some(right)) = (side("left"), side("right")) else {
                 return Err(format!("{judge}.json: nothing was called {number}"));
             };
-            let fields = said.as_object().ok_or_else(|| format!("{judge}.json: {number} is not an object"))?;
+            let fields = said
+                .as_object()
+                .ok_or_else(|| format!("{judge}.json: {number} is not an object"))?;
             for (question, value) in fields {
                 let chosen = match value.as_str() {
                     Some("left") => left,
@@ -305,22 +343,40 @@ mod tests {
     #[test]
     fn choices_are_told_by_clip_whichever_side_it_was_on() {
         let names = |left: &str, right: &str| {
-            BTreeMap::from([("01-left".to_string(), left.to_string()), ("01-right".to_string(), right.to_string())])
+            BTreeMap::from([
+                ("01-left".to_string(), left.to_string()),
+                ("01-right".to_string(), right.to_string()),
+            ])
         };
         let mut told = Told::default();
-        let answer = |stop: &str| BTreeMap::from([("01".to_string(), json!({"stop": stop, "sure": 80, "left": "x"}))]);
-        told.add("judge-1", &names("new", "old"), &answer("left")).unwrap();
-        told.add("judge-2", &names("old", "new"), &answer("right")).unwrap();
+        let answer = |stop: &str| {
+            BTreeMap::from([(
+                "01".to_string(),
+                json!({"stop": stop, "sure": 80, "left": "x"}),
+            )])
+        };
+        told.add("judge-1", &names("new", "old"), &answer("left"))
+            .unwrap();
+        told.add("judge-2", &names("old", "new"), &answer("right"))
+            .unwrap();
         let both = &told.choices[&("stop".into(), "new".into(), "old".into())];
-        assert_eq!(both.iter().map(|(_, c)| c.as_str()).collect::<Vec<_>>(), ["new", "new"]);
+        assert_eq!(
+            both.iter().map(|(_, c)| c.as_str()).collect::<Vec<_>>(),
+            ["new", "new"]
+        );
         assert_eq!(told.answers["new"], [("judge-1".to_string(), json!("x"))]);
-        assert!(told.add("judge-3", &names("new", "old"), &BTreeMap::new()).is_err());
+        assert!(told
+            .add("judge-3", &names("new", "old"), &BTreeMap::new())
+            .is_err());
     }
 
     #[test]
     fn what_is_said_is_split_where_someone_breathes() {
         let word = |text: &str, start: f64| Word::new(text, start, start + 0.2).unwrap();
-        let text = told(&[0.0, 0.3], Some(&[word("Okay", 0.0), word("wait.", 0.3), word("What?", 2.0)]));
+        let text = told(
+            &[0.0, 0.3],
+            Some(&[word("Okay", 0.0), word("wait.", 0.3), word("What?", 2.0)]),
+        );
         assert!(text.contains("0.0  0.3\n"));
         assert!(text.ends_with("0.0-0.5  Okay wait.\n2.0-2.2  What?\n"));
         assert!(told(&[0.0], Some(&[])).contains("no speech"));

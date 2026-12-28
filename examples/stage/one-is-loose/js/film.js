@@ -13,16 +13,22 @@ function say(text, x, y, size, { c = INK, w = 700, align = "left", tight = -.03 
 // words over a picture: they come up on their note, whole, and go at once
 function over(text, b, from, { size = 190, y = 960, c = WHITE } = {}) { const p = out((b - from) / .45), k = mix(1.12, 1, p); if (b < from) return; { const s = g.createLinearGradient(0, y - 420, 0, H); s.addColorStop(0, "rgba(4,24,60,0)"); s.addColorStop(1, `rgba(4,24,60,${.62 * clamp((b - from) / .3)})`); g.fillStyle = s; g.fillRect(0, y - 420, W, H - y + 420); } within(() => { g.globalAlpha = clamp((b - from) / .12); g.shadowColor = "rgba(4,20,50,.55)"; g.shadowBlur = 46; g.shadowOffsetY = 6; moved(W / 2, y - size * .3, k, () => say(text, 0, size * .3, size, { c, align: "center", w: 800, tight: -.035 })); }); }
 
-// ---------------------------------------------------------------- the pictures Blender drew, 30 a second: [name, how many, first beat]
+// ---------------------------------------------------------------- the shots, each a scene from blender/scenes.py that js/rooms.js draws, 30 pictures a second: [how many, first beat]
 
 const SHOTS = { earth: [45, 0], dive: [120, 3], scan: [16, 13.333], build: [180, 20], fix: [45, 34], who: [60, 40.5], gulls: [84, 44.5], cut: [4, 50] };
-const KIND = new URLSearchParams(location.search).get("kind") || "webp", held = new Map();
-async function load(name, n) { const k = `${name}/${String(n).padStart(3, "0")}`; if (held.has(k)) return held.get(k); const i = new Image(); i.src = `assets/pictures/${k}.${name === "cut" ? "webp" : KIND}`; await i.decode(); held.set(k, i); if (held.size > 40) held.delete(held.keys().next().value); return i; }
-const at = (name, b) => clamp(Math.floor((b - SHOTS[name][1]) * 15 + .02), 0, SHOTS[name][0] - 1);
+const sets = new Map();
+async function load(name, n) { // a shot at one of its pictures, or between two of them
+  if (!sets.has(name)) { const c = Object.assign(document.createElement("canvas"), { width: W, height: H }); sets.set(name, rooms(c, { from: `assets/${name}/`, clear: name === "cut" }).then((draw) => ({ c, draw, now: -1 }))); }
+  const s = await sets.get(name); if (s.now !== n) s.draw(n / s.draw.film.fps); s.now = n; return s.c;
+}
+const at = (name, b) => clamp((b - SHOTS[name][1]) * 15, 0, SHOTS[name][0] - 1);
 const lay = (i, x = 0, y = 0, w = W, h = H, zoom = 1, cx = .5, cy = .5) => { const sw = i.width / zoom, sh = i.height / zoom; g.drawImage(i, clamp(cx * i.width - sw / 2, 0, i.width - sw), clamp(cy * i.height - sh / 2, 0, i.height - sh), sw, sh, x, y, w, h); };
 
-// a shot in which hundreds of white things fly past would flicker: there every picture is laid half over the one before it
-async function flown(name, b, from, to) { const n = at(name, b); lay(await load(name, Math.max(0, n - (n >= from && n <= to ? 1 : 0)))); if (n >= from && n <= to) { const i = await load(name, n); g.globalAlpha = .5; lay(i); g.globalAlpha = 1; } }
+// the air round the Earth, on top of it: as wide as the camera of that picture sees it
+async function air(n) {
+  const { shots } = (await sets.get("earth")).draw.film, { eye, fov } = shots[Math.round(n)], far = Math.hypot(...eye), f = H / 2 / Math.tan(fov * Math.PI / 360), seen = (r) => f * r / Math.sqrt(far * far - r * r);
+  if (far < 2.25) return; const [r, end] = [seen(2), seen(2.09)], a = g.createRadialGradient(W / 2, H / 2, r * .55, W / 2, H / 2, end), k = r / end; within(() => { g.globalCompositeOperation = "screen"; g.globalAlpha = soft((far - 2.25) / 1.5); [[0, 0], [.6 * k, .10], [.88 * k, .34], [k, .62], [mix(k, 1, .45), .34], [1, 0]].forEach(([at, v]) => a.addColorStop(at, `rgba(124,196,255,${v})`)); g.fillStyle = a; g.fillRect(0, 0, W, H); });
+}
 
 // ---------------------------------------------------------------- the story, in beats
 
@@ -53,7 +59,7 @@ function corners(cx, cy, rx, ry, c, a = 1) { within(() => { g.globalAlpha = a; g
 
 async function parts(b) {
   lay(await load("build", at("build", b))); const s = b - 20; let i = -1; while (i + 1 < PARTS.length && s >= PARTS[i + 1][0]) i++; if (i < 0) return; const [f, name] = PARTS[i], p = out((s - f) / .3), red = name === "One loose";
-  const [a, m] = name.split(", "); say(`${i + 1} / ${PARTS.length}`, 100, 190, 44, { w: 600, c: "rgba(16,21,29,.55)" }); within(() => { g.globalAlpha = clamp((s - f) / .06); g.translate(-26 * (1 - p), 0); let y = 320; for (const w of a.split(" ")) { say(w, 96, y, 122, { w: 800, c: red ? "#d9240a" : INK }); y += 112; } if (m) say(`× ${m}`, 100, y - 20, 84, { w: 600 }); });
+  const [a, m] = name.split(", "); say(`${i + 1} / ${PARTS.length}`, 100, 190, 44, { w: 600, c: "rgba(16,21,29,.55)" }); within(() => { g.globalAlpha = clamp((s - f) / .06); g.translate(-26 * (1 - p), 0); let y = 288; for (const w of a.split(" ")) { say(w, 98, y, 82, { w: 800, c: red ? "#d9240a" : INK }); y += 80; } if (m) say(`× ${m}`, 100, y - 8, 62, { w: 600 }); });
 }
 
 // a line on white whose full stop is a bolt: it is turned when the words say so
@@ -65,16 +71,16 @@ function line(text, b, from, turn, { size = 260, c = INK, bg = WHITE, dot = RED,
 
 async function picture(b) {
   g.globalAlpha = 1; g.textBaseline = "alphabetic";
-  if (b < 3) { await flown("earth", b, 3, 44); over("Somewhere,", b, .333, { size: 220 }); return; }
-  if (b < 11) { await flown("dive", b, 1, 20); if (b < 6) over("9,000 turbines.", b, 4); else if (b >= 7 && b < 9) over("180,000 bolts.", b, 7); else if (b >= 9.667) over("One is loose.", b, 9.667); return; }
+  if (b < 3) { lay(await load("earth", at("earth", b))); await air(at("earth", b)); over("Somewhere,", b, .333, { size: 220 }); return; }
+  if (b < 11) { lay(await load("dive", at("dive", b))); if (b < 6) over("9,000 turbines.", b, 4); else if (b >= 7 && b < 9) over("180,000 bolts.", b, 7); else if (b >= 9.667) over("One is loose.", b, 9.667); return; }
   if (b < 20) return app(b);
   if (b < 32) return parts(b);
   if (b < 34) return line("Found it", b, 32, .2 + soft((b - 33) / .8) * 1.05);
   if (b < 37) return lay(await load("fix", at("fix", b)));
   if (b < 38.667) return line("Fixed it", b, 37, .2);
   if (b < 40.5) return line("But who loosened it", b, 38.667, .2, { size: 172, bg: YELLOW, dot: "#d9240a", ask: true });
-  if (b < 44.5) { await flown("who", b, 6, 52); if (b >= 42.333) { const p = out((b - 42.333) / .4, 4); corners(1000, 500, mix(900, 470, p), mix(700, 420, p), WHITE, clamp((b - 42.333) / .1)); } if (b >= 42.667) tag("This gull. Again.", 540, 60, b - 42.667); return; }
-  if (b < 50) { await flown("gulls", b, 8, 68); const n = clamp((b - 45.5) / 3); if (b >= 44.833) { const many = Math.round(Math.max(1, 9000 * n ** 4)); over(`${thousands(many)} ${many < 2 ? "suspect" : "suspects"}${b < 48.6 ? "" : "."}`, b, 44.833, { y: 985 }); } return; }
+  if (b < 44.5) { lay(await load("who", at("who", b))); if (b >= 42.333) { const p = out((b - 42.333) / .4, 4); corners(1000, 500, mix(900, 470, p), mix(700, 420, p), WHITE, clamp((b - 42.333) / .1)); } if (b >= 42.667) tag("This gull. Again.", 540, 60, b - 42.667); return; }
+  if (b < 50) { lay(await load("gulls", at("gulls", b))); const n = clamp((b - 45.5) / 3); if (b >= 44.833) { const many = Math.round(Math.max(1, 9000 * n ** 4)); over(`${thousands(many)} ${many < 2 ? "suspect" : "suspects"}${b < 48.6 ? "" : "."}`, b, 44.833, { y: 985 }); } return; }
   g.fillStyle = YELLOW; g.fillRect(0, 0, W, H); const s = b - 50;
   if (s > .667) { const i = await load("cut", s < 2 ? 0 : s < 3 ? 1 : s < 3.333 ? 2 : s < 5 ? 1 : 3), p = back((s - .667) / .45), h = 480, w = h * i.width / i.height; g.drawImage(i, 775 - w / 2, 594 - h - (1 - p) * 520, w, h); }
   const word = "Precisely", size = 330, l = wide(word, size, 800, -.03), r = 42; let x = (W - l - 100) / 2; const y = 760; [...word].forEach((c, i) => { const p = back((s - i * .075) / .5); if (s > i * .075) say(c, x, y + (1 - p) * 90, size, { w: 800, tight: -.03 }); x += wide(c, size, 800, -.03); });

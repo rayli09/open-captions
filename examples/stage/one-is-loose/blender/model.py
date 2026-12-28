@@ -62,12 +62,15 @@ def small():   # one mesh for the many: tower and three blades apart, joined, so
     for i in range(3):
         c = empty(); c.rotation_euler = (0, math.tau * i / 3, 0)
         for m, cut in ((M("white"), None), (M("red"), (12.6, 14.1))): b = blade(m, n=14, sides=12); b.parent = c; b.location = (0, .75, 1.4); cut and cutto(b, *cut); parts.append(b)
-    return body, join(parts)
+    far = join(parts)
+    for o, k in ((body, .12), (far, .3)):      # seen from afar, so a tenth of the corners will do
+        bpy.context.view_layer.objects.active = o; m = o.modifiers.new("thin", "DECIMATE"); m.ratio = k; bpy.ops.object.modifier_apply(modifier="thin"); print("far turbine", len(o.data.polygons))
+    return body, far
 def copy(o, at, rot=(0, 0, 0), s=1.): q = D.objects.new("i", o.data); link(q); q.location = at; q.rotation_euler = rot; q.scale = (s,) * 3; return q
 def sea(size=1600, z=-35, color="#1689b8", deep="#0b5f95"):
-    m = mat("sea", color, .16, coat=.6, color2=deep, scale=.006, bump=1., bscale=.10, detail=5); m.node_tree.nodes["Bump"].inputs["Distance"].default_value = 1.4; return box((0, 0, z - 1), (size, size, 2), m, bevel=0)
+    m = mat("sea", color, .38, coat=.14, color2=deep, scale=.006, bump=.7, bscale=.30, detail=5); m.node_tree.nodes["Bump"].inputs["Distance"].default_value = 1.4; return box((0, 0, z - 1), (size, size, 2), m, bevel=0)
 def cloud(at, s, seed=0, m=None):
-    q = random.Random(seed); m = m or (D.materials.get("cloud") or mat("cloud", "#ffffff", .9, glow=.16)); return [ball((at[0] + q.uniform(-1.3, 1.3) * s, at[1] + q.uniform(-.5, .5) * s, at[2] + abs(q.gauss(0, .28)) * s), s * q.uniform(.40, .72), m, lumps=.035, seed=i) for i in range(11)]
+    q = random.Random(seed); m = m or (D.materials.get("cloud") or mat("cloud", "#ffffff", .9, glow=.16)); return [ball((at[0] + q.uniform(-1.3, 1.3) * s, at[1] + q.uniform(-.5, .5) * s, at[2] + abs(q.gauss(0, .28)) * s), s * q.uniform(.40, .72), m, lumps=.035, seed=i, fine=24) for i in range(11)]
 def gull(at=(0, 0, 0), turn=0., nod=0., beak=0., look=0., size=1., wing=0.):
     """stands on z = 0, looks along +x"""
     o = empty(at); o.rotation_euler = (0, 0, turn); o.scale = (size,) * 3; w = D.materials.get("feather") or mat("feather", "#fbfaf6", .75, sheen=.4); gy = D.materials.get("wing") or mat("wing", "#9aa7b4", .7, sheen=.3); g2 = D.materials.get("wing2") or mat("wing2", "#7d8b9a", .7, sheen=.3); bk = M("rubber"); or_ = D.materials.get("beak") or mat("beak", "#ffb01f", .35, coat=.5)

@@ -7,7 +7,10 @@ pub const STAND_INS: [(&str, &[&str]); 26] = [
     ("Anton", &["Impact"]),
     ("Archivo Black", &["Arial Black"]),
     ("Barlow", &["DIN Alternate"]),
-    ("Barlow Condensed", &["Avenir Next Condensed", "DIN Condensed"]),
+    (
+        "Barlow Condensed",
+        &["Avenir Next Condensed", "DIN Condensed"],
+    ),
     ("Besley", &["Superclarendon"]),
     ("Bodoni Moda", &["Bodoni 72", "Didot"]),
     ("Bungee Inline", &["Phosphate"]),
@@ -18,7 +21,16 @@ pub const STAND_INS: [(&str, &[&str]); 26] = [
     ("Cutive", &["American Typewriter"]),
     ("EB Garamond", &["Hoefler Text", "Palatino"]),
     ("Gelasio", &["Georgia"]),
-    ("Inter", &["Helvetica Neue", "SF Pro", "SF Pro Display", "SF Pro Text", "SF Pro Rounded"]),
+    (
+        "Inter",
+        &[
+            "Helvetica Neue",
+            "SF Pro",
+            "SF Pro Display",
+            "SF Pro Text",
+            "SF Pro Rounded",
+        ],
+    ),
     ("Jost", &["Futura"]),
     ("Kalam", &["Marker Felt"]),
     ("Libre Baskerville", &["Baskerville"]),
@@ -50,7 +62,10 @@ pub fn stand_ins() -> Option<std::path::PathBuf> {
     let keep = || {
         let home = std::env::var_os("HOME").map(|home| Path::new(&home).join(".cache"));
         let places = [home, Some(std::env::temp_dir())];
-        places.into_iter().flatten().find_map(|dir| unpack(&dir.join("open-captions")).ok())
+        places
+            .into_iter()
+            .flatten()
+            .find_map(|dir| unpack(&dir.join("open-captions")).ok())
     };
     KEPT.get_or_init(keep).clone()
 }
@@ -73,13 +88,11 @@ fn unpack(dir: &Path) -> std::io::Result<std::path::PathBuf> {
         fonts.display()
     );
     for (free, macs) in STAND_INS {
-        text += &format!(
-            "<match target=\"scan\"><test name=\"family\"><string>{free}</string></test>"
-        );
+        text +=
+            &format!("<match target=\"scan\"><test name=\"family\"><string>{free}</string></test>");
         for name in macs {
-            text += &format!(
-                "<edit name=\"family\" mode=\"append\"><string>{name}</string></edit>"
-            );
+            text +=
+                &format!("<edit name=\"family\" mode=\"append\"><string>{name}</string></edit>");
         }
         text += "</match>\n";
     }

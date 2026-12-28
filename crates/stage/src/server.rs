@@ -235,7 +235,8 @@ mod tests {
     }
     #[test]
     fn only_its_own_pages_write() {
-        let server = |take: Option<(Take, usize)>| Server::with(Box::new(|_| None), take).expect("a port");
+        let server =
+            |take: Option<(Take, usize)>| Server::with(Box::new(|_| None), take).expect("a port");
         let echo: Take = Box::new(|path, body| match path {
             "/in" => Ok(("text/plain".to_string(), Arc::new(body.to_vec()))),
             _ => Err("not here".to_string()),
@@ -259,9 +260,17 @@ mod tests {
         assert!(good.starts_with("HTTP/1.1 200") && good.ends_with("\r\n\r\nhello"));
         assert!(good.contains("frame-ancestors 'self'"));
         let bad = ask(&open, "/out", &host, &own, 5);
-        assert!(bad.starts_with("HTTP/1.1 400") && bad.ends_with("not here"), "{bad}");
+        assert!(
+            bad.starts_with("HTTP/1.1 400") && bad.ends_with("not here"),
+            "{bad}"
+        );
         // Other sites, other servers on this computer, and names made to lead here.
-        for origin in ["", "Origin: null\r\n", "Origin: http://127.0.0.1:1\r\n", "Origin: https://a.example\r\n"] {
+        for origin in [
+            "",
+            "Origin: null\r\n",
+            "Origin: http://127.0.0.1:1\r\n",
+            "Origin: https://a.example\r\n",
+        ] {
             assert_eq!(ask(&open, "/in", &host, origin, 5), "", "{origin}");
         }
         let rebound = "Origin: http://a.example\r\n";
@@ -269,7 +278,10 @@ mod tests {
         assert_eq!(ask(&open, "/in", "a.example", &own, 5), "");
         assert_eq!(ask(&open, "/in", &host, &own, 6), "");
         // Our own Chrome knows the server by another name, and sends the key itself.
-        let keyed = format!("Origin: http://stage.localhost\r\nX-Stage: {}\r\n", open.key);
+        let keyed = format!(
+            "Origin: http://stage.localhost\r\nX-Stage: {}\r\n",
+            open.key
+        );
         assert!(ask(&open, "/in", "stage.localhost", &keyed, 5).ends_with("hello"));
         // Some servers take nothing.
         let shut = server(None);

@@ -23,10 +23,14 @@ const SHOTS = [
 ], APP = 20, END = 24, LAST = 26;
 
 const canvas = document.getElementById("film"), main = canvas.getContext("2d"); let g = main;
-const store = new Map();
-async function picture(name, i) {
-  const key = `${name}/${String(i).padStart(3, "0")}`; if (!store.has(key)) { const im = new Image(); im.src = `assets/pictures/${key}.webp`; store.set(key, im.decode().then(() => im)); for (const k of store.keys()) { if (store.size < 14) break; store.delete(k); } } return store.get(key);
+// The scenes: js/rooms.js draws each from its folder in assets, at any of its moments. i counts in pictures, 24 a second.
+const sets = new Map(), small = new Map();
+async function scene(name, i) {
+  if (!sets.has(name)) { const c = Object.assign(document.createElement("canvas"), { width: W, height: H }); sets.set(name, rooms(c, { from: `assets/${name}/` }).then((draw) => ({ c, draw, now: -1 }))); }
+  const s = await sets.get(name); if (s.now !== i) s.draw(i / FPS); s.now = i; return s.c;
 }
+// one moment of a scene, kept small
+async function still(name, i) { if (!small.has(name)) { const c = Object.assign(document.createElement("canvas"), { width: 456, height: 256 }), x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(await scene(name, i), 0, 0, 456, 256); small.set(name, c); } return small.get(name); }
 const say = (text, x, y, size, { ink = "#fff", weight = 400, align = "left", tight = 0, alpha = 1, font = "Mono" } = {}) => { g.save(); g.globalAlpha *= clamp(alpha); g.font = `${weight} ${size}px ${font}`; g.letterSpacing = `${tight * size}px`; g.textAlign = align; g.fillStyle = ink; g.fillText(text, x, y); const w = g.measureText(text).width; g.restore(); return w; };
 const wide = (text, size, { weight = 400, tight = 0, font = "Mono" } = {}) => { g.font = `${weight} ${size}px ${font}`; g.letterSpacing = `${tight * size}px`; const w = g.measureText(text).width; g.letterSpacing = "0px"; return w; };
 // the first part p of a line
@@ -44,7 +48,7 @@ function typed(s, f, gone) {
   if (f > 1 && f < 15 && Math.floor(f / 2) % 2 === 0 || f > 1 && f < 11) { g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(x + wide(s.say.slice(0, n), size, { weight: 500, tight: -.04 }) + 6, s.y - 43, 26, 52); }
 }
 async function shot(s, f, long) {
-  g.fillStyle = "#000"; g.fillRect(0, 0, W, H); const seen = clamp((f - 13) / 11), n = (s.frames ?? 57) - 1, i = Math.round(clamp(f - 13, 0, n)); if (seen > 0) { g.globalAlpha = seen; g.drawImage(await picture(s.show, i), 0, 0, W, H); g.globalAlpha = 1; }
+  g.fillStyle = "#000"; g.fillRect(0, 0, W, H); const seen = clamp((f - 13) / 11), n = (s.frames ?? 57) - 1, i = clamp(f - 13, 0, n); if (seen > 0) { g.globalAlpha = seen; g.drawImage(await scene(s.show, i), 0, 0, W, H); g.globalAlpha = 1; }
   const L = LINES[s.show], gone = 1 - clamp((f - 36) / 9); if (gone > 0) { g.save(); g.globalAlpha = gone; for (const [name, a, b, back] of s.draw) if (L[name]) trace(back ? [...L[name]].reverse() : L[name], 1 - (1 - clamp((f - a) / (b - a))) ** 1.7); for (const d of s.dots) (L[d] ?? []).forEach(([x, y], k) => ring(x * W, y * H, (f - 9 - k * .8) / 4)); g.restore(); }
   typed(s, f, long - 13);
 }
@@ -55,11 +59,11 @@ const BIG = { weight: 800, tight: -.05 };
 function huge(text, x, y, size, ink, alpha = 1) { g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 50; say(text, x, y, size, { ...BIG, ink, alpha }); g.restore(); }
 const RED = "#ff3b1f", CREAM = "#ffe9cf";
 async function title(f) {
-  g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.drawImage(await picture("title", 2 * Math.round(clamp(f, 0, 60) / 2)), 0, 0, W, H); say("How it feels to use", 960, 112, 44, { weight: 500, tight: -.04, align: "center", ink: "#fff", alpha: soft((f - 5) / 5) });
+  g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.drawImage(await scene("title", clamp(f, 0, 60)), 0, 0, W, H); say("How it feels to use", 960, 112, 44, { weight: 500, tight: -.04, align: "center", ink: "#fff", alpha: soft((f - 5) / 5) });
   const size = 384, w = wide("GIT", size, BIG), p = clamp((f - 21) / 4); huge("GIT", 960 - w / 2, 468, size, CREAM, p);
 }
 async function last(s) {
-  const f = s * FPS; g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.drawImage(await picture("plate", 2 * Math.round(clamp(f, 0, 60) / 2)), 0, 0, W, H); const size = 384, a = wide("G", size, BIG), one = wide("GIT", size, BIG), gap = 100, all = one + gap + wide("IT", size, BIG), k = out((s - 2 * BEAT) / .28), x = 960 - mix(one, all, k) / 2, turn = clamp((s - BEAT) / .2), adv = wide("GI", size, BIG) - a;
+  const f = s * FPS; g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.drawImage(await scene("plate", clamp(f, 0, 60)), 0, 0, W, H); const size = 384, a = wide("G", size, BIG), one = wide("GIT", size, BIG), gap = 100, all = one + gap + wide("IT", size, BIG), k = out((s - 2 * BEAT) / .28), x = 960 - mix(one, all, k) / 2, turn = clamp((s - BEAT) / .2), adv = wide("GI", size, BIG) - a;
   say("Alongside".slice(0, Math.floor(clamp((s - .1) / .5) * 9)) + " has".slice(0, Math.floor(clamp((s - 2 * BEAT) / .2) * 4)), 960, 112, 44, { weight: 500, tight: -.04, align: "center" });
   huge("G", x, 468, size, CREAM); huge("T", x + a + adv, 468, size, CREAM); if (k > .3) huge("IT", x + one + gap, 468, size, CREAM, (k - .3) / .5);
   g.save(); g.beginPath(); g.rect(0, 140, W, 350); g.clip(); huge("I", x + a, 468 + 360 * soft(turn), size, CREAM, 1 - soft(turn * 1.2)); huge("O", x + a, 468 - 360 * (1 - out(turn)), size, RED, clamp(turn * 3)); g.restore();
@@ -73,7 +77,7 @@ async function last(s) {
 const ROWS = [["branch", "git branch", "Nine of them, one for each agent", "#2f6fb5", "9:02", 20], ["fork", "git fork", "Took the left one", "#d97b2b", "9:04", 40], ["merge", "git merge", "Closed on the first pull", "#5b6068", "9:07", 32], ["cherry", "git cherry-pick", "Took one. Only one", "#c3142c", "9:11", 34], ["stash", "git stash", "Found what was under the rug", "#2f7a50", "9:15", 34], ["conflict", "CONFLICT", "Both agents went home happy", "#a80f1c", "9:20", 8], ["rebase", "git rebase", "The egg is fine", "#4d8fbe", "9:26", 10], ["head", "detached HEAD", "Put back on", "#22366e", "9:31", 8], ["force", "git push --force", "No.", "#e0a400", "never", 8]];
 const RY = (i) => 318 + i * 78, TX = 1700, LX = 1130, landing = (i) => (4 + i) * BEAT;
 async function app(s) {
-  const f = s * FPS, seen = clamp((f - 13) / 9), pages = []; for (const r of ROWS) pages.push(await picture(r[0], r[5])); g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+  const f = s * FPS, seen = clamp((f - 13) / 9), pages = []; for (const r of ROWS) pages.push(await still(r[0], r[5])); g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
   // when the last one is told no, we go and look at it
   const go = soft((s - landing(8) - .22) / .5), near = 1 + .26 * go; g.save(); g.translate((960 - 835 * 1.26) * go, (700 - 942 * 1.26) * go); g.scale(near, near); const ink = "#1b1a17", soft_ = "#8b8475";
   if (seen > 0) { g.save(); g.globalAlpha = seen; g.fillStyle = "#f7f2e7"; g.fillRect(0, 0, W, 1500);

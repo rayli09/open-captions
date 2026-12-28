@@ -49,7 +49,10 @@ pub(crate) struct Flow {
 impl Flow {
     pub fn between(from: &View, to: &View) -> Self {
         let (w, h) = from.0.last().map_or((2, 2), |plane| plane.dimensions());
-        let mut flow = Self { x: Plane::new(w, h), y: Plane::new(w, h) };
+        let mut flow = Self {
+            x: Plane::new(w, h),
+            y: Plane::new(w, h),
+        };
         for (a, b) in from.0.iter().zip(&to.0).rev() {
             flow = flow.grown(a.dimensions());
             flow.improve(a, b);
@@ -90,7 +93,14 @@ impl Flow {
             let off: Vec<f32> = (0..w * h)
                 .map(|i| {
                     let (x, y) = ((i % w) as f32, (i / w) as f32);
-                    a.as_raw()[i] - read(b.as_raw(), w, h, x + self.x.as_raw()[i], y + self.y.as_raw()[i])
+                    a.as_raw()[i]
+                        - read(
+                            b.as_raw(),
+                            w,
+                            h,
+                            x + self.x.as_raw()[i],
+                            y + self.y.as_raw()[i],
+                        )
                 })
                 .collect();
             let (px, py) = (product(&gx, &off), product(&gy, &off));
@@ -109,16 +119,23 @@ impl Flow {
 
     /// How unlike the two pictures still are around each place once this is followed.
     pub fn miss(&self, from: &View, to: &View) -> Plane {
-        let (Some(a), Some(b)) = (from.0.first(), to.0.first()) else { return Plane::new(0, 0) };
+        let (Some(a), Some(b)) = (from.0.first(), to.0.first()) else {
+            return Plane::new(0, 0);
+        };
         let (w, h) = (a.width() as usize, a.height() as usize);
         let off: Vec<f32> = (0..w * h)
             .map(|i| {
-                let (x, y) = ((i % w) as f32 + self.x.as_raw()[i], (i / w) as f32 + self.y.as_raw()[i]);
+                let (x, y) = (
+                    (i % w) as f32 + self.x.as_raw()[i],
+                    (i / w) as f32 + self.y.as_raw()[i],
+                );
                 (a.as_raw()[i] - read(b.as_raw(), w, h, x, y)).abs()
             })
             .collect();
         let off = around(&off, w, h, 2);
-        Plane::from_fn(a.width(), a.height(), |x, y| Luma([off[y as usize * w + x as usize]]))
+        Plane::from_fn(a.width(), a.height(), |x, y| {
+            Luma([off[y as usize * w + x as usize]])
+        })
     }
 
     /// What lies in `other` where each place of ours has gone.
@@ -140,14 +157,20 @@ pub(crate) fn sized(plane: &Plane, w: u32, h: u32) -> Plane {
     let (from_w, from_h) = (plane.width() as usize, plane.height() as usize);
     let (across, down) = (from_w as f32 / w as f32, from_h as f32 / h as f32);
     Plane::from_fn(w, h, |x, y| {
-        let (x, y) = ((x as f32 + 0.5) * across - 0.5, (y as f32 + 0.5) * down - 0.5);
+        let (x, y) = (
+            (x as f32 + 0.5) * across - 0.5,
+            (y as f32 + 0.5) * down - 0.5,
+        );
         Luma([read(plane.as_raw(), from_w, from_h, x, y)])
     })
 }
 
 /// The value between four neighbours; past the edge it is the edge's.
 fn read(plane: &[f32], w: usize, h: usize, x: f32, y: f32) -> f32 {
-    let (x, y) = (x.clamp(0.0, w as f32 - 1.001), y.clamp(0.0, h as f32 - 1.001));
+    let (x, y) = (
+        x.clamp(0.0, w as f32 - 1.001),
+        y.clamp(0.0, h as f32 - 1.001),
+    );
     let (left, top) = (x as usize, y as usize);
     let (u, v) = (x - left as f32, y - top as f32);
     let at = top * w + left;
@@ -186,16 +209,30 @@ mod tests {
         let scene = |dx: f32, dy: f32| {
             RgbImage::from_fn(540, 300, |x, y| {
                 let (x, y) = (x as f32 - dx, y as f32 - dy);
-                let v = 128.0 + 50.0 * (x / 17.0).sin() * (y / 23.0).cos() + 40.0 * (x / 61.0 + y / 41.0).sin();
+                let v = 128.0
+                    + 50.0 * (x / 17.0).sin() * (y / 23.0).cos()
+                    + 40.0 * (x / 61.0 + y / 41.0).sin();
                 image::Rgb([v as u8; 3])
             })
         };
         let (now, before) = (View::new(&scene(14.0, -8.0)), View::new(&scene(0.0, 0.0)));
         let flow = Flow::between(&now, &before);
-        let (x, y) = (flow.x.get_pixel(135, 75).0[0] * 2.0, flow.y.get_pixel(135, 75).0[0] * 2.0);
+        let (x, y) = (
+            flow.x.get_pixel(135, 75).0[0] * 2.0,
+            flow.y.get_pixel(135, 75).0[0] * 2.0,
+        );
         assert!((x + 14.0).abs() < 1.0 && (y - 8.0).abs() < 1.0, "{x} {y}");
-        let spot = GrayImage::from_fn(540, 300, |x, y| Luma([if x.abs_diff(270) < 40 && y.abs_diff(150) < 40 { 255 } else { 0 }]));
+        let spot = GrayImage::from_fn(540, 300, |x, y| {
+            Luma([if x.abs_diff(270) < 40 && y.abs_diff(150) < 40 {
+                255
+            } else {
+                0
+            }])
+        });
         let moved = flow.fetch(&spot);
-        assert!(moved.get_pixel(270 + 14 + 35, 150).0[0] > 200 && moved.get_pixel(270 + 14 - 45, 150).0[0] < 50);
+        assert!(
+            moved.get_pixel(270 + 14 + 35, 150).0[0] > 200
+                && moved.get_pixel(270 + 14 - 45, 150).0[0] < 50
+        );
     }
 }
