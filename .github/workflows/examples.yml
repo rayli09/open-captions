@@ -18,5 +18,5 @@ jobs:
             ~/.cargo/registry
             target
           key: oc-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
-      - run: cargo test --locked --bin oc examples
+      - run: cargo test --locked --bin oc
       - run: cargo run --locked --bin oc -- examples winner launch

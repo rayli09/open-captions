@@ -1,0 +1,29 @@
+#!/bin/sh
+# What GitHub looks at after a push, before it: we push to main without a pull request, so a mistake
+# in a page would otherwise reach everybody's `oc examples`. Building `oc` in a clone turns this on.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+paths="crates examples Cargo.toml Cargo.lock .githooks"
+none=0000000000000000000000000000000000000000
+changed=
+while read -r _ new _ old; do
+  [ "$new" = $none ] && continue
+  # A new branch, or a commit we have not seen: compared with main.
+  git cat-file -e "$old^{commit}" 2>/dev/null || old=$(git merge-base "$new" origin/main)
+  [ "$(git rev-parse "$new")" = "$(git rev-parse HEAD)" ] || {
+    echo "pre-push: check out what you push, the checks read the files that lie here" >&2
+    exit 1
+  }
+  changed="$changed$(git diff --name-only "$old" "$new" -- $paths)"
+done
+[ -z "$changed" ] && exit 0
+if [ -n "$(git status --porcelain -- $paths)" ]; then
+  echo "pre-push: commit or stash first, the checks read the files that lie here:" >&2
+  git status --short -- $paths >&2
+  exit 1
+fi
+# Git's own variables would send a test's git to this repository.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+cargo test --quiet --locked --bin oc
+cargo run --quiet --locked --bin oc -- examples winner launch >/dev/null
+echo "pre-push: the pages and oc are fine"

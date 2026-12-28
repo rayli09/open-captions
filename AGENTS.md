@@ -34,6 +34,9 @@ type that lives in the shot. All Rust; Chrome draws, ffmpeg reads and writes.
   need ffmpeg and Chrome; the Mac build needs `swiftc` from Xcode 26 or later and targets macOS 14)
 - `cargo run --release -p open-captions-cli -- --help`
 
+Changes go straight to `main`, without a pull request: pull first, never force. `.githooks/pre-push` runs the
+checks of `.github/workflows/examples.yml` before every push; building `oc` once in a clone turns it on.
+
 Rendering is fast because a page that says `data-under` never sees the footage and
 is drawn only when it changes, and every other page is encoded inside Chrome (`film.html`), motion
 blur too. Where there is no video chip, frames leave Chrome as VP9 and ffmpeg makes the film of

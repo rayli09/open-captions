@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
@@ -13,6 +14,7 @@ fn main() {
     }
 
     let home = std::env::var("CARGO_MANIFEST_DIR").unwrap();
+    hook(&Path::new(&home).join("../.."));
     let dir = Path::new(&home)
         .join("../../examples/stage")
         .canonicalize()
@@ -44,6 +46,16 @@ fn main() {
         format!("{{\n{kept}&[{rows}]\n}}"),
     )
     .unwrap();
+}
+
+/// Has git run the checks in `.githooks` before a push, in a clone that has no hooks of its own.
+/// `oc` builds as well where there is no git.
+fn hook(repo: &Path) {
+    let git = |args: &[&str]| Command::new("git").arg("-C").arg(repo).args(args).output();
+    let unset = |found: Output| found.status.code() == Some(1);
+    if repo.join(".git").exists() && git(&["config", "core.hooksPath"]).is_ok_and(unset) {
+        let _ = git(&["config", "core.hooksPath", ".githooks"]);
+    }
 }
 
 /// What a folder holds, by name, without what the system hides in it.
