@@ -14,10 +14,10 @@
     "licence": "Public domain, as FreePD.com gave it"
   },
   {
-    "file": "pictures/",
-    "title": "The Earth's coasts in the first shot are after Natural Earth",
-    "by": "Natural Earth",
-    "from": "https://www.naturalearthdata.com",
-    "licence": "Public domain"
+    "file": "pictures",
+    "title": "The Earth, the wind farm, the hub and the gull, drawn in Blender by blender/main.py; the coasts of the Earth are after Natural Earth (public domain, naturalearthdata.com)",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
   }
 ]
