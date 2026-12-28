@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <!--
-  For: launch, winner | Told by: journey, reveal | Look: solid, type | Needs: nothing
+  For: launch, winner | Told by: journey, reveal | Look: solid, type | Needs: blender
   A 40 second launch film for an app that finds bugs, told as a bedtime story: once upon a deploy there was a bug called Dave. Each word
   stands on another thing, a coffee cup, a keyboard, a cake. Dave is a small beetle who looks like whatever he sits on, so he hides in
   fourteen places in two and a half seconds. Then he meets a torch, and it finds him in every one of them, and on line 214. Suits tools that
@@ -10,9 +10,9 @@
   not a list of features but the end of his story. What it finds is a real mistake in real code.
   Change first: `SHOTS` in `js/film.js`, which picture is on from which half beat, and `CODE`, the page the light goes over. The words stand
   in the pictures, which come from `blender/`: `python main.py` with Blender's free Python module (`pip install bpy`), OUT, WIDE and SPP set
-  outside, then `fill.py`. `dave()` in `bug.py` takes any skin; a new place is one more `if` in `places.py`. The lettering needs the fonts
-  named there from Google Fonts in `blender/fonts`; `f700` and `f800` are
-  Schibsted Grotesk at those weights.
+  outside, then `fill.py`. `dave()` in `bug.py` takes any skin; a new place is one more `if` in `places.py`. Letters are
+  Schibsted Grotesk, in `blender/fonts`.
+  Without Blender: 119 stills and no movement, so other stills do as well: one hero, equally large and in the middle, in every place.
   Craft: in the fourteen places neither the camera nor Dave moves, only the world. A scene that stays has two pictures, one step apart, that
   take turns on every half beat. The torch is no picture: the same photograph, once dark and once inside a circle.
   Sound (`js/sound.js`): the band stops when he meets the torch and comes back with its light. Six feet, a shutter, a small voice.

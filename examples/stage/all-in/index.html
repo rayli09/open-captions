@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <!--
-  For: launch, winner | Told by: acting, reveal | Look: solid, light | Needs: nothing
+  For: launch, winner | Told by: acting, reveal | Look: solid, light | Needs: blender
   A 21 second launch film for a tool that asks customers before you build. A card table under one lamp. The deck shuffles itself, is cut,
   runs over the felt and is dealt. A rubber duck in sunglasses looks at a piggy bank in a dealer's visor. Its hand is "This year's
   roadmap.": AI chat, New logo, Rewrite in Rust. "Six months. All in.", and the chips go over. "And what did customers want?" The
@@ -11,6 +11,8 @@
   small and true, which is the joke. The faces come right before and right after the hand.
   Change first: the cards in `blender/tex.cjs` (what the duck believes in, and what it should have known) and `js/words.js`. The cards
   are in the pictures, so run `node tex.cjs` and then `python main.py` again.
+  Without Blender: 474 pictures. Cards are flat, so the page can deal, turn and slide them itself over a still of the table, and each
+  player's face is one still, near and then nearer.
   Craft: `blender/main.py` has a function for each of 16 shots, and works out from the beat where everything is. It sets the scene
   twice, now and one picture later, so quick things blur. Look at one moment with `KIND=JPEG WIDE=480 SPP=10 python main.py 33.5b`
   (b for beats). It needs `pip install bpy`. After beat 39.5 the last picture stays, and only the words move.

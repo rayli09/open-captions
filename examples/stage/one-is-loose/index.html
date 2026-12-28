@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <!--
-  For: launch, winner | Told by: journey, reveal | Look: solid, screen | Needs: nothing
+  For: launch, winner | Told by: journey, reveal | Look: solid, screen | Needs: blender
   A 28 second launch film for an app that looks after machines. "Somewhere," says the Earth; the camera falls through a wind farm at sea to one
   turbine, one hub, one bolt: "9,000 turbines. 180,000 bolts. One is loose." The picture shrinks into the app, somebody types "Which one?",
   and it looks at all of them and answers: 4,117, bolt 3 of 20, by 2 turns. The hub puts itself together, eleven parts on the notes of a jig.
@@ -12,6 +12,8 @@
   checked by eye, since the bolts on the hub can be counted. The joke comes after the promise is kept.
   Change first: the words in `picture` in `js/film.js`, `ASK`, the answer in `app` and the names in `PARTS`. Your own machine goes in
   `blender/model.py`; a shot is a function in `blender/scenes.py` that builds a scene once and sets it for the picture's number.
+  Without Blender: 554 pictures. The dive is a row of stills, each the middle of the one before, that the page zooms through; the
+  machine is parts cut out of one still, laid on one by one.
   Craft: `pip install bpy`, then `OUT=out WIDE=640 SPP=8 python blender/draw.py dive:30 build:0-179` draws what you name. `WIDE=1920 SPP=24 python
   blender/main.py` draws all 554 pictures. Everything that moves is written down for every picture first, so Blender can blur it; without that
   hundreds of white blades flicker. Every turbine and gull but the first is a copy of one mesh, which costs nothing.

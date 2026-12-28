@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <!--
-  For: launch, winner | Told by: change, journey | Look: solid, paper | Needs: nothing
+  For: launch, winner | Told by: change, journey | Look: solid, paper | Needs: blender
   A 22 second launch film for a tool that sets things up step by step. Ten flat boxes land on one spot, two a beat: LOGIN, WEBHOOKS,
   TAX. SYNC stays, "1,204 pieces". It opens, "Some assembly required.", and everything rains out, with a manual, "Step 1 of 96". A
   tablet slides in, "Sort the pieces.", and they lie down in rows. Step by step they become a marble run from a shop to its books.
@@ -11,6 +11,8 @@
   whole second of silence, and the rows after it are a relief.
   Change first: `js/words.js`, and the names on the boxes and the steps on the tablet in `blender/labels.cjs`. They are in the pictures,
   so run it and then `blender/main.py` again. For another product, change what is built, and let it be used once it stands.
+  Without Blender: 246 pictures. Boxes and planks are plain bodies that a page can draw in WebGL, and stop motion lets one keep each
+  picture longer.
   Craft: stop motion, 12.5 pictures a second and 6 to a beat, so a move is three pictures and things may jump. `blender/main.py` builds
   each piece where it belongs, and works out from the time whether it flies, lies in the heap, lies in its row or stands. Look at one
   moment with `KIND=JPEG WIDE=640 SPP=10 python main.py 15.6b` (b for beats). It needs `pip install bpy`. All 246 pictures at 1920

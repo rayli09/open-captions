@@ -18,7 +18,9 @@ The scripts are plain ones and see each other's names. The comment at the top of
 needs. It opens with a line of labels, which `oc examples` lists and explains; a new page
 needs one, and a line in this table. A new or changed page also needs a film without flashes:
 render it as a whole, then `cargo run --release -p open-captions-cli --example flashes -- NAME film.mp4`
-notes how many there are, and refuses more than three in a second. Times and places belong to the clip it was made for.
+notes how many there are, and refuses more than three in a second. Fonts and pictures lie in `assets`. Pictures modelled in Blender or
+Bloodshot are labelled so, and the notes say how to make such a film for other things without that tool: where videos are ordered there is
+no graphics card. Times and places belong to the clip it was made for.
 The label "winner" marks a page remade after a video that did well in public. Its line "After:"
 names that video, how many saw it by when, and why we think they stayed. Only the idea is taken,
 never a name, a picture, music or a layout.

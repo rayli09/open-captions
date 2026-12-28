@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <!--
-  For: launch, winner | Told by: sides, change | Look: solid | Needs: nothing
+  For: launch, winner | Told by: sides, change | Look: solid | Needs: blender
   A 24 second launch film for a tool that shows everybody their own page. "How was Tuesday?" "Depends who's asking." The answer's
   page is drawn in lines, the camera pulls back over a wall of pages, "One Tuesday. Six versions.", and then they take turns, one bar
   each: sales, support, finance, engineers, the new hire, the office dog. With each word the ground, the page and the thing that jumps
@@ -11,10 +11,12 @@
   and the numbers agree with one another, which makes the dog's page funny.
   Change first: `js/words.js`. It holds the words, the colours and the six pages, with the beat on which each piece lands. For another
   product, change who asks and what they get, and keep one true set of numbers under all of them.
+  Without Blender: 30 pictures a thing, and `python main.py engineering 16` draws one of them. One cut-out still of each thing is enough
+  if the page lets it jump, lean and land.
   Craft: the pages are plain HTML. The wall holds each one twice, once as outlines (`.wire`) and once filled in. The names use one
   typeface at six widths, and in the product's own name each letter keeps changing its width. The phone, the lifebuoy, the pig, the
-  duck, the cactus and the bowl come from `blender/main.py`, 30 pictures each on nothing: `python main.py duck 16` draws one, and it
-  needs `pip install bpy`. All 180 took an M6 Mac mini 14 minutes.
+  duck, the cactus and the bowl come from `blender/main.py`, 30 pictures each on nothing with
+  Blender's free Python module (`pip install bpy`). All 180 took an M6 Mac mini 14 minutes.
   The lines that rearrange themselves are thin and only five to a bar, because thicker or faster ones count as flashes.
   Honest: the tool, the tent shop and its Tuesday are made up. Use numbers of your own that add up.
   Sound (`js/sound.js`): "Latinish", a Latin band, cut in `band.mp3` and played a little faster, at 120 beats a minute. It steps next

@@ -70,6 +70,8 @@ const LABELS: [(&str, &[(&str, &str)]); 4] = [
             ("cutout", "a clip, and `matte` for the people in it"),
             ("sound", "a recording"),
             ("files", "data named in its notes"),
+            ("blender", "new pictures for new things: `blender/` made these, its notes say how to do without"),
+            ("bloodshot", "the same with Bloodshot"),
         ],
     ),
 ];
@@ -342,6 +344,7 @@ fn overview(pages: &[Page]) {
 mod tests {
     use super::*;
     use crate::flashed;
+    use open_captions_stage::fonts::STAND_INS;
 
     fn first(asked: &str) -> Vec<&'static str> {
         let asked: Vec<_> = words(asked).collect();
@@ -391,6 +394,110 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Where a video is ordered there is no graphics card, so nobody can model a whole film there.
+    #[test]
+    fn a_page_with_modelled_pictures_says_how_to_do_without() {
+        let mut faults = Vec::new();
+        for (name, files) in PAGES {
+            let page = Page::read(name, files).unwrap();
+            let made = [
+                ("blender", "Blender", files.iter().any(|(file, _)| file.starts_with("blender/"))),
+                ("bloodshot", "Bloodshot", files.iter().any(|(file, _)| file.ends_with(".blood"))),
+            ];
+            for (label, tool, scripts) in made {
+                let said = page.labels.last().unwrap().contains(&label);
+                if !said && (scripts || page.notes.contains(tool)) {
+                    faults.push(format!("{name}: its pictures are from {tool}, so its labels should say \"Needs: {label}\""));
+                }
+                if said && !page.notes.contains(&format!("\n  Without {tool}: ")) {
+                    faults.push(format!("{name}: its notes should have a line \"Without {tool}: ...\", on how to make a film like it for other things with stills, clips or what a page can draw"));
+                }
+            }
+        }
+        assert!(faults.is_empty(), "{}", faults.join("\n"));
+    }
+
+    /// Older pages that name a font which only their maker had. Take one out when it has the font in `assets`.
+    const OWN_FONTS: [&str; 11] = [
+        "after-midnight",
+        "further-back",
+        "in-the-tunnel",
+        "not-responding",
+        "paper-collage",
+        "plain-characters",
+        "said",
+        "seconds-minutes-hours",
+        "spent-on-the-servers",
+        "true-as-you-read",
+        "we-have-your-brand",
+    ];
+
+    /// The fonts a script or a page asks for: `font-family: X, "Y"`, `40px "X"`, and `$ "X"` where the size comes later.
+    fn fonts_asked(text: &str) -> Vec<&str> {
+        let styles = text.split("font-family:").skip(1);
+        let styles = styles.map(|rest| rest.split([';', '}', '\n', '<']).next().unwrap());
+        let canvas = text.split("px ").skip(1).chain(text.split("$ ").skip(1));
+        let canvas = canvas.filter(|rest| rest.starts_with(['"', '\'']));
+        let canvas = canvas.map(|rest| rest.split(&rest[..1]).nth(1).unwrap_or_default());
+        styles
+            .flat_map(|list| list.split(','))
+            .chain(canvas)
+            .map(|font| font.trim().trim_matches(['"', '\'', '`']))
+            .filter(|font| !font.is_empty() && !font.contains(['$', '(', '{', '+', '`']))
+            .collect()
+    }
+
+    /// A font that isn't with the page looks like another one on the next machine, and nobody is told.
+    #[test]
+    fn a_page_brings_its_fonts_and_pictures() {
+        // What browsers draw with a font of theirs, and what is installed where videos are made.
+        const EVERYWHERE: [&str; 18] = [
+            "serif", "sans-serif", "monospace", "cursive", "system-ui", "ui-monospace",
+            "-apple-system", "BlinkMacSystemFont", "inherit", "Inter", "Inter Display", "Arial",
+            "Helvetica", "Times", "Times New Roman", "Courier", "Courier New", "ui-sans-serif",
+        ];
+        let mut faults = Vec::new();
+        for (name, files) in PAGES {
+            let texts: Vec<&str> = files
+                .iter()
+                .filter(|(file, _)| [".html", ".js", ".css"].iter().any(|end| file.ends_with(end)))
+                .filter_map(|(_, bytes)| std::str::from_utf8(bytes).ok())
+                .map(|text| text.split_once("-->").map_or(text, |(_, page)| page))
+                .collect();
+            let own: Vec<&str> = texts
+                .iter()
+                .flat_map(|text| {
+                    let faces = text.split("@font-face").skip(1);
+                    let faces = faces.filter_map(|face| face.split_once("font-family:"));
+                    let faces = faces.filter_map(|(_, rest)| rest.split([';', '}']).next());
+                    let made = text.split("new FontFace(").skip(1);
+                    faces.chain(made.filter_map(|rest| rest.split(',').next()))
+                })
+                .map(|font| font.trim().trim_matches(['"', '\'', '`']))
+                .collect();
+            for font in texts.iter().flat_map(|text| fonts_asked(text)) {
+                let known = own.iter().any(|own| own.eq_ignore_ascii_case(font))
+                    || EVERYWHERE.contains(&font)
+                    || STAND_INS.iter().any(|(_, macs)| macs.contains(&font));
+                if !known && !OWN_FONTS.contains(name) {
+                    faults.push(format!("{name}: the font {font:?} is not in its `assets`"));
+                }
+            }
+            for text in &texts {
+                for path in text.split(['"', '\'', '`', '(', ')']) {
+                    let whole = path.starts_with("assets/") && !path.contains(['$', ' ', '*']);
+                    let is_file = path.rsplit('/').next().is_some_and(|last| last.contains('.'));
+                    if whole && is_file && !files.iter().any(|(file, _)| *file == path) {
+                        faults.push(format!("{name}: there is no {path}"));
+                    }
+                }
+            }
+        }
+        faults.sort();
+        faults.dedup();
+        assert!(faults.is_empty(), "{}", faults.join("\n"));
     }
 
     #[test]

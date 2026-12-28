@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <!--
-  For: launch, winner | Told by: reveal | Look: solid, light | Needs: nothing
+  For: launch, winner | Told by: reveal | Look: solid, light | Needs: blender
   An 18 second launch film for an app that breaks yours before customers do, told by a robot vacuum. It rolls into a grand room, towards a
   blue and white vase. The plate says "Vase, 1340. Survived nine wars. Please do not touch." It bumps the plinth, and the vase rocks and
   stays. It backs off, beeping, takes a run, and the band stops dead. The vase leans, falls and breaks. The robot blinks, rolls up to a
@@ -11,6 +11,8 @@
   Why it works: one bad deed that one sees coming from the first second, and it is made to wait. The joke is also what the product does.
   Change first: the plate (`text(...)`) in `blender/main.py`, the picture on the vase in `blender/tex.py`, and the words in `js/words.js`.
   Another precious thing works as well: a cake, a tower of glasses, a house of cards. Its outline is `PRO`.
+  Without Blender: 444 pictures. Until it falls, a still for each view and a slow push will do. The fall is one short clip, or a cut to
+  black on its noise and then the wreck.
   Craft: `blender/main.py` has a function for each shot that sets everything for a time, twice, now and one picture later, so quick things
   blur. The fall is worked out from gravity (`FALL`), and so is each piece's way (`fly`): it flies, bounces once and lies down flat. The
   break lines are smoothed, or they look like stairs. Look at one moment with `KIND=JPEG WIDE=560 SPP=12 python main.py 10.6s`. It needs

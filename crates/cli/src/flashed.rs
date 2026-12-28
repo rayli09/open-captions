@@ -22,8 +22,11 @@ pub fn mark<'a>(files: impl IntoIterator<Item = (&'a str, &'a [u8])>) -> String 
     format!("{mark:016x}")
 }
 
-/// Sound and credits don't show.
+/// Sound and credits don't show, nor do the scripts that once made a page's pictures.
 fn seen(name: &str) -> bool {
+    if name.starts_with("blender/") {
+        return false;
+    }
     let silent = [".wav", ".mp3", ".m4a", ".ogg", "sound.js", "credits.json"];
     !silent.iter().any(|end| name.ends_with(end))
 }
