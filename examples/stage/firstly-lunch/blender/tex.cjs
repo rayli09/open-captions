@@ -1,5 +1,5 @@
 // draws what the screen shows and the printed paper: node tex.cjs
-const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+const { chromium } = require('./browser.cjs'), fs = require('fs'), path = require('path');
 const at = [path.join(__dirname, '../assets/fonts/unbounded.woff2'), path.join(__dirname, '../stage/assets/fonts/unbounded.woff2')].find((p) => fs.existsSync(p));
 const face = `@font-face{font-family:U;src:url(data:font/woff2;base64,${fs.readFileSync(at).toString('base64')});font-weight:200 900}*{margin:0;box-sizing:border-box}`;
 const COUNT = [214, 187, 151, 118, 86, 57, 33, 19, 9, 4, 2, 1], PAPER = ['Firstly, lunch.', 'Firstly, call your mum.', 'Firstly, reply to Dana.', 'Firstly, ship it.'];

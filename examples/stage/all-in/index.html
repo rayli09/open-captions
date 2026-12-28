@@ -10,7 +10,7 @@
   Why it works: everybody knows how a showdown is told, so nothing needs explaining, and one waits for the last card. The answer is
   small and true, which is the joke. The faces come right before and right after the hand.
   Change first: the cards in `blender/tex.cjs` (what the duck believes in, and what it should have known) and `js/words.js`. The cards
-  are in the pictures, so run `node tex.cjs` and then the exporter below.
+  are in the pictures, so run `node tex.cjs` (any Chrome will do) and then the exporter below.
   The scene: `assets/model.glb.gz` holds the things, `film.json.gz` where they, the camera and the lamps are in each picture. `js/rooms.js` draws
   them, so no Blender is needed to draw the film. To change it, edit `blender/main.py` and write the files again, in about half a minute:
     python blender/export.py blender/main.py assets 0 474     (needs `pip install bpy`, draws nothing)

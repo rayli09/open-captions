@@ -1,5 +1,5 @@
 // draws the backs and the faces of the cards as pictures: node tex.cjs
-const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+const { chromium } = require('./browser.cjs'), fs = require('fs'), path = require('path');
 const at = [path.join(__dirname, '../assets/fonts/abril-fatface.woff2'), path.join(__dirname, '../stage/assets/fonts/abril-fatface.woff2')].find((p) => fs.existsSync(p));
 const css = `<style>@font-face{font-family:A;src:url(data:font/woff2;base64,${fs.readFileSync(at).toString('base64')})}*{margin:0;box-sizing:border-box}body{width:600px;height:840px;position:relative;overflow:hidden;font-family:A;background:#fbf3e2}</style>`;
 const RED = '#c3122c', INK = '#1c1a20', NAVY = '#14264f', GOLD = '#d9a441';
