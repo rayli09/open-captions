@@ -55,10 +55,23 @@ That is why a batch is worth more than a best script. Make several, cheap ones f
 | Shape | What it needs |
 | --- | --- |
 | Arguments by text, sung | Only for a product that makes songs. Drawn messages and a song that is really sung: without the singing it is just a chat (`argued-by-text`) |
-| What the product made is the answer | A few seconds of a silent face, then the real thing on screen |
+| What the product made is the answer | A few seconds of a silent face, then the real thing, filling the screen. `goes-above-the-bucket` is this without a face: change its `words.js` |
+| A joke typed into the product | The product's own page, filled in line by line, with the worst line last. No camera |
 | The product loses patience | One face, one voice, short takes. The same face can go on for a series |
 | The calm one | Two people in one long take: the hardest for a video model |
 | One breath | Many short pictures under one voice: the most pictures to make |
+
+A model's face that only stares was named as fake at once, and so was a laptop drawn in perspective. A flat phone screen was believed more. But in both blind tests
+a video with a person, a voice and a quarrel held people better than our best screens did, although judges preferred our lines. So screens are the cheap first batch and
+the test of an idea. The one that works deserves a person.
+
+What the judges named, and what helped:
+
+- The finished joke stood in the first frame, and then we watched it being typed. Start empty, and let the worst line come last.
+- Someone in the scene recommended the product. "Took me all day. X helped with the video" says the same and stays in character.
+- The last message explained the joke. End on the line that makes it worse: "2 people???" "You're the only 6".
+- Three ads in one shape, side by side, look like a factory. Don't publish one shape twice in a row.
+- Small text in a filmed screen can't be read. One joke a screen, across the whole phone.
 
 Before the first ad in a shape, rebuild one original for yourself with its timing and compare the two side by side. Skipping that is how we missed that the song was the whole joke. Then change the words, people, pictures and
 music. The rebuilt one is never published. [filmed.md](filmed.md) has what video models can do.

@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: reveal, change | Look: screen | Needs: nothing
+  A tenant asks a landlord to fix the sink. He answers with a launch film for a bucket, full screen, and is proud of it. "and the sink?" "Goes above the bucket".
+  Suits any product that makes something one can send: a film, a form, a booking page, an invoice, slides. Somebody asks a plain human question and gets
+  that thing as the answer. Upright, a phone, no camera and no faces.
+  Why it works: the thing the product made is the joke, so nobody has to praise it. The one who sent it is sincere. And the last message is the strongest.
+  Change first: `js/words.js`. The question, the messages with their times, and `thing`, which draws what was sent: any HTML or canvas, given the seconds since it was
+  opened. We made a survey ("where do you see this going") and a booking page ("can i get my hoodie back") by changing only that file.
+  Craft: the thing fills the whole phone, because a screen filmed from outside is too small to read. It opens within three seconds. One joke a screen. No
+  message says what the product is good at. Use the product's real pages where you can, and its real name.
+  After: a creator's advert for a slide maker, in which a boss answers a Christmas list with a deck. Its face was half of it. This one has none, and blind judges
+  noticed: they liked the lines and called the screens generated. With somebody to film, let their face open it.
+    oc stage DIR --size 1080x1920 --length 18.6 --fps 30
+  Font: Figtree, in `assets`. The people are invented, and the picture says so. "Presently" is an invented app.
+-->
+<style>
+@font-face{font-family:Fig;src:url(assets/fonts/figtree.woff2);font-weight:300 900}
+*{box-sizing:border-box}body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#fff;font-family:Fig;color:#111;position:relative}
+#chat,#open{position:absolute;inset:0;overflow:hidden}#open{z-index:4}#chat{background:#fff}
+#top{position:absolute;left:0;right:0;top:0;height:300px;background:#f6f6f7;border-bottom:2px solid #dcdce0;z-index:2}
+#clock{position:absolute;left:80px;top:46px;font:600 40px Fig}#bat{position:absolute;right:76px;top:52px;width:66px;height:32px;border:4px solid #111;border-radius:10px}#bat:after{content:'';position:absolute;left:3px;top:3px;bottom:3px;width:18px;background:#111;border-radius:3px}
+#who{position:absolute;left:0;right:0;top:112px;text-align:center;font:600 36px Fig}#who b{display:grid;place-items:center;width:104px;height:104px;border-radius:60px;margin:0 auto 8px;background:linear-gradient(#a8aebb,#7f8694);color:#fff;font:600 46px Fig}
+#back{position:absolute;left:44px;top:150px;font:400 70px Fig;color:#0a7bff}
+#list{position:absolute;left:44px;right:44px;bottom:210px;display:flex;flex-direction:column}
+.m{max-width:800px;padding:26px 36px;border-radius:48px;font:400 47px/58px Fig;margin-top:14px;align-self:flex-start;background:#e8e8eb;transform-origin:0 100%}
+.m.you{align-self:flex-end;background:#0a7bff;color:#fff;transform-origin:100% 100%}.m.card{padding:0;overflow:hidden;width:760px;border-radius:44px}
+.dots{display:flex;gap:12px;padding:32px 34px}.dots i{width:20px;height:20px;border-radius:20px;background:#8b8b92}
+#in{position:absolute;left:44px;right:44px;bottom:70px;height:96px;border:3px solid #d5d5da;border-radius:60px;font:400 42px/88px Fig;color:#b4b4ba;padding-left:40px}
+#cap{position:absolute;left:60px;right:60px;top:345px;z-index:5;text-wrap:balance;text-align:center;font:800 64px/88px Fig;color:#fff}#cap span{background:#111;padding:6px 26px;border-radius:18px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#tap{position:absolute;width:120px;height:120px;border-radius:99px;background:#8888;border:3px solid #fff9;z-index:20;margin:-60px}
+#label{position:absolute;left:0;right:0;bottom:22px;text-align:center;font:500 25px Fig;color:#8d8d95;z-index:30}
+</style>
+<div id="chat"><div id="top"><div id="clock"></div><div id="bat"></div><div id="back">‹</div><div id="who"></div></div><div id="cap"></div><div id="list"></div><div id="in">Message</div></div>
+<div id="open"></div><div id="tap"></div><div id="label"></div>
+<script src="js/words.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
