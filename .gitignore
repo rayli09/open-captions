@@ -1,6 +1,7 @@
-!examples/*.mp4
 *.mp4
 .DS_Store
 dist/
 media/
 target/
+!examples/*.mp4
+!examples/stage/*/assets/**/*.mp4

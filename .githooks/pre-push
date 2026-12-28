@@ -22,6 +22,13 @@ if [ -n "$(git status --porcelain -- $paths)" ]; then
   git status --short -- $paths >&2
   exit 1
 fi
+# `oc` takes in whatever lies in a page's folder, so a file that git ignores passes here and is missing for everybody else.
+ignored=$(git ls-files --others --ignored --exclude-standard -- examples/stage)
+if [ -n "$ignored" ]; then
+  echo "pre-push: git ignores these files of a page, so nobody else would get them (git add -f, or delete):" >&2
+  echo "$ignored" >&2
+  exit 1
+fi
 # Git's own variables would send a test's git to this repository.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 cargo test --quiet --locked --bin oc
