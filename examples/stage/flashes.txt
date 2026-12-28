@@ -9,6 +9,7 @@ as-advertised-in-1974 06f20154a96dc7df 3
 blue-and-yellow 03e0e83e064bad55 2
 call-my-people 902b6cf19acee2df 3
 can-i-see-the-first-one ce9605cacb0ba648 3
+can-it-be-wider 2d836220ee565ac3 3
 candle-clock 9c5e9f8657eb295b unchecked
 count-the-croissants 1ef28d5c6e83c620 3
 cursors-at-work 2aa8ba46e9238731 unchecked

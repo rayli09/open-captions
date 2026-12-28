@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: change, series | Look: type, drawn | Needs: nothing
+  A 30 second launch film for an app that makes one ad fit every size. The ad: "More legroom.", for an airline, with a flamingo. There are 41
+  sizes to go. "Can it be wider?", and the word itself is pulled wide; then a billboard, a banner behind a plane, a bus, a stadium, and in
+  each the flamingo lies down and stretches. Taller, smaller, rounder, odder: the word does what it asks for, and the bird folds itself into a
+  lighthouse, a stamp, a tab of 16 by 16, a drum, a necktie. All 41 fill the frame. The music stops: "Love it. Can we see the first one
+  again?" Yes. On the end card the flamingo at last has room for its legs.
+  Suits anything that adapts one thing to many places: ad sizes, translations, screens, sizes of clothes, plans, spaces.
+  Why it works: everybody who makes ads has been asked all five questions. One character suffers through each, so every new
+  format is a new joke, and the product is proved by the picture itself.
+  Change first: `FIT` in `js/ad.js` (for every format the place of body, neck, head and legs, the sun and the words), `ASKS` in `js/film.js`
+  (the questions, the places, the size in the corner) and `PLACE` (each place, drawn). Another long, bendy hero works as well: a giraffe, a
+  crane, a hose, a scarf.
+  Craft: `bird()` draws from places alone, so `between()` can fold it from one format into another. `js/type.js` holds every letter as
+  points at eight widths and moves the points between them: words open like an accordion, without loading a font.
+  Flicker: a wall of ads that the camera leaves flashes 9 times a second; the same wall opening ad by ad doesn't.
+  Honest: Suitably and Stilt Air are made up. A real app must really lay an ad out anew and not only crop it.
+  Sound: 150 beats a minute, Bach's Badinerie, resized too: a trombone at half speed for wide, bassoon and piccolo far apart for tall, a
+  music box for small, an accordion for round. `tune/make.py` writes it out.
+  Type: Roboto Flex. No graphics card needed, 1920x1080, 30.4 s:
+    oc stage DIR --size 1920x1080 --length 30.4 --fps 60
+  After: Recraft V4.1's launch film, https://x.com/i/status/2054948927124693416. Heavy words that open from a sliver on a pale page, sheets
+  on an ellipse round them, and full pictures cut on the beat come from there. The product, the flamingo, the places, the story, the words and the
+  music are ours.
+-->
+<style>
+  html, body { margin: 0; background: #efe9df; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/type.js"></script>
+<script src="js/ad.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

@@ -1,0 +1,16 @@
+[
+  {
+    "file": "fonts/flex.json",
+    "title": "Roboto Flex, its outlines at eight widths",
+    "by": "The Roboto Flex Project Authors; read out by tools/glyphs.py",
+    "from": "https://fonts.google.com/specimen/Roboto+Flex",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/badinerie.mp3",
+    "title": "Badinerie, from the second orchestral suite, arranged by tune/make.py",
+    "by": "Johann Sebastian Bach, about 1738; played by FluidR3 GM",
+    "from": "https://en.wikipedia.org/wiki/Orchestral_suites_(Bach)",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  }
+]
