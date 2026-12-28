@@ -1,0 +1,4 @@
+[
+  {"file": "fonts/parkinsans.woff2", "title": "Parkinsans", "by": "The Parkinsans Project Authors", "from": "https://fonts.google.com/specimen/Parkinsans", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/night-music.mp3", "title": "Eine kleine Nachtmusik, for drums, a broom, drips, a trombone, a violin and then everybody", "by": "Wolfgang Amadeus Mozart, 1787; arranged by Open Captions, played by the FluidR3 GM sounds", "from": "tune/make.py in this folder", "licence": "Public domain tune; arrangement and sounds MIT"}
+]

@@ -1,0 +1,36 @@
+<!doctype html>
+<!--
+  For: launch, winner | Told by: series, acting, reveal | Look: screen, drawn | Needs: nothing
+  A 37.6 second launch film for an app that answers everybody who lives in your building. "1 new message" opens into a window with one flat: Ines
+  bangs a broom on the ceiling, "Somebody is drumming above me." The next pane is the flat above: "Somebody is banging on my floor." "In time,
+  though." It rains in Mr Holm's kitchen, because Theo's bath runs over. "Do you need a trombone?" Lou needs quiet to practise, the dog has
+  started to sing. Then one message to the whole house: "Saturday, 8 pm. Same song, please." They play it, Mrs Pohl under her headphones finds it
+  "so quiet today", a roof lands on the window, and it is the house. Last joke: "Next door: can we join?"
+  Suits property, support, inboxes, team tools, scheduling, and any product that brings many people into one window.
+  Why it works: every pane explains the one before it, so one wants the next. The noises are there from the start and turn out to be one tune.
+  Change first: who lives where and what they write, in `FLATS` and `SAID` in `js/words.js`, and the rooms in `js/rooms.js`, one short function
+  each. Keep a window that grows by one pane at a time, a cause next to its effect, and one message that settles it.
+  The parts: `human` in `js/kit.js` is a person from a few shapes, given by hands, hair, mouth and lean. `frame` in `js/film.js` is the window: it
+  grows to hold whatever panes are open. `VIEW` in `js/words.js` is the camera: which panes to look at, from which beat.
+  Flicker: panes of strong colours with dark lines between them flash when the camera passes them (5 a second). A shutter four pictures long,
+  only while the camera moves (`OPEN` in `js/film.js`), cured it.
+  Sound: Eine kleine Nachtmusik, written out in `tune/make.py`: drums, broom, drips, trombone and a violin half learnt keep its rhythm from the
+  start and play it together from beat 64. `js/sound.js` adds clicks and the dog, and muffles it all while one looks at Mrs Pohl.
+  Fonts: Parkinsans, in `assets`. 1920x1080, 60 fps; the whole film takes three minutes on four cores without a graphics card.
+    oc stage DIR --size 1920x1080 --length 37.6 --fps 60
+  After: Claude Code's film for its desktop app, https://bestlaunchvideos.com/l/claude-code-2044131493966909862 (6.2M views, 42K likes by
+  2026-12-28), in which a small button grows into a window that gets one pane after another. The product, the house, the people, the timing, the
+  look and the music are ours.
+-->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Park; font-weight: 300 800; src: url(assets/fonts/parkinsans.woff2); }
+  html, body { margin: 0; background: #cfe3ff; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
