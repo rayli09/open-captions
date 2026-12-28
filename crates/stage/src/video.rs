@@ -454,27 +454,33 @@ pub(crate) fn join(
     finished(ffmpeg)
 }
 
-/// The VP9 frames of `film.html` as H.264 that stands alone, for `join`.
-pub(crate) fn remade(frames: &[u8], (width, height): (u32, u32), rate: &str) -> Result<Vec<u8>, String> {
-    let (vp9, h264) = (Scratch::new("ivf"), Scratch::new("h264"));
+/// The frames of `film.html`, by the video chip or as VP9, as H.264 that stands alone, for `join`.
+pub(crate) fn remade(
+    frames: &[u8],
+    chip: bool,
+    (width, height): (u32, u32),
+    rate: &str,
+    quality: Quality,
+) -> Result<Vec<u8>, String> {
+    let kind = if chip { "h264" } else { "ivf" };
+    let (made, h264) = (Scratch::new(kind), Scratch::new("h264"));
     let (top, bottom) = rate.split_once('/').unwrap_or((rate, "1"));
     let [top, bottom] = [top, bottom].map(|n| n.parse::<u32>().unwrap_or(1).to_le_bytes());
     let [width, height] = [width, height].map(|n| (n as u16).to_le_bytes());
-    let head = [
-        &b"DKIF\0\0\x20\0VP90"[..], &width, &height, &top, &bottom, &[0; 8], frames,
-    ]
-    .concat();
-    std::fs::write(&vp9.0, head).map_err(|e| format!("writing the frames: {e}"))?;
+    let head = [&b"DKIF\0\0\x20\0VP90"[..], &width, &height, &top, &bottom, &[0; 8]].concat();
+    let head = if chip { &[] } else { &head[..] };
+    std::fs::write(&made.0, [head, frames].concat()).map_err(|e| format!("writing the frames: {e}"))?;
+    // Without a chip, Chrome uses the full range of a screen.
+    let full = "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p";
     let mut ffmpeg = Command::new("ffmpeg");
     ffmpeg
         .args(["-y", "-v", "error", "-nostdin", "-filter_threads", "1"])
         // Several run at once, for a few frames each. Left alone, each starts threads for all
         // cores, and with many of those the threads take longer than the frames.
-        .args(["-threads", "4", "-f", "ivf", "-i"])
-        .arg(&vp9.0)
-        // Chrome uses the full range of a screen.
-        .args(["-vf", "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p"])
-        .args(Quality::Fast.encoder())
+        .args(["-threads", "4", "-f", kind, "-i"])
+        .arg(&made.0)
+        .args(["-vf", if chip { "format=yuv420p" } else { full }])
+        .args(quality.encoder())
         .args(["-threads", "4"])
         // `join` gives the frames their times in the order they are stored.
         .args(["-bf", "0", "-fps_mode", "passthrough"])

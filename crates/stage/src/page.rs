@@ -467,7 +467,7 @@ pub fn render(
     let stage = &Stage { scale, ..stage.clone() };
     let size = [stage.width, stage.height].map(|side| (f64::from(side) * scale).ceil() as u32);
     let size = (size[0], size[1]);
-    if quality == Quality::Fast && !(sharp && over) {
+    if !(sharp && over) {
         let heard = OnceLock::new();
         let film = std::thread::scope(|s| {
             s.spawn(|| {
@@ -477,7 +477,7 @@ pub fn render(
                     Ok((sound.flatten(), made))
                 }));
             });
-            film(stage, name, &part, shutter, &mut |done| {
+            film(stage, name, &part, shutter, quality, &mut |done| {
                 progress(done);
                 // Nobody waits for the last picture to hear that the sound is wrong.
                 heard.get().map_or(Ok(()), |made| made.as_ref().map(|_| ()).map_err(String::clone))

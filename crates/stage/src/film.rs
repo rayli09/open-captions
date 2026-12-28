@@ -17,7 +17,7 @@ use crate::chrome::{ended, ALIVE};
 use crate::clip::Stage;
 use crate::footage::Footage;
 use crate::page::{begin, broken, hands, surely, told, Page, Shutter, LOST};
-use crate::video::{remade, Scratch};
+use crate::video::{remade, Quality, Scratch};
 
 /// Where Chrome finds `film.html`.
 pub(crate) const PATH: &str = "/__film";
@@ -30,6 +30,8 @@ const ALIKE: u8 = 10;
 /// How coarse the video is, 0 to 51: closer to the picture than `Quality::Fast`, which it
 /// stands for.
 const QUANTIZER: u32 = 22;
+/// For `Quality::Best`, where `remade` makes the film of it.
+const FINE: u32 = 10;
 
 /// Frames one Chrome encodes at a time. The first of them stands alone.
 const GROUP: u32 = if cfg!(target_os = "macos") { 60 } else { 30 };
@@ -48,9 +50,10 @@ pub(crate) fn film(
     name: &str,
     part: &Range<u32>,
     shutter: Shutter,
+    quality: Quality,
     progress: &mut impl FnMut(u32) -> Result<(), String>,
 ) -> Result<Option<(Scratch, Vec<String>)>, String> {
-    match shoot(stage, name, part, shutter, progress) {
+    match shoot(stage, name, part, shutter, quality, progress) {
         Ok(done) => Ok(Some(done)),
         Err(e) if [NO_CHIP, UNLIKE, LOST].contains(&e.as_str()) || ended(&e) => Ok(None),
         Err(e) => Err(e),
@@ -62,6 +65,7 @@ fn shoot(
     name: &str,
     part: &Range<u32>,
     shutter: Shutter,
+    quality: Quality,
     progress: &mut impl FnMut(u32) -> Result<(), String>,
 ) -> Result<(Scratch, Vec<String>), String> {
     let video = Scratch::new("h264");
@@ -95,12 +99,12 @@ fn shoot(
                 }
             };
             let _ = tell.send(Ok(()));
-            work(&mut page, open, part, shutter, next, &sender);
+            work(&mut page, open, part, shutter, quality, next, &sender);
             (page.faults(), page.console())
         };
         let films = |sender: Sender<Part>| match begin(open, |_| Ok(())) {
             Ok((mut page, ())) => {
-                work(&mut page, open, part, shutter, next, &sender);
+                work(&mut page, open, part, shutter, quality, next, &sender);
                 (page.faults(), page.console())
             }
             Err(e) => {
@@ -133,6 +137,7 @@ fn work(
     open: impl Fn() -> Result<Page, String>,
     part: &Range<u32>,
     shutter: Shutter,
+    quality: Quality,
     next: &AtomicU32,
     sender: &Sender<Part>,
 ) {
@@ -145,19 +150,19 @@ fn work(
                 return;
             }
             let frames = || from..(from + GROUP).min(part.end);
-            let made = surely(page, &open, |page| page.encoded(frames(), shutter));
+            let made = surely(page, &open, |page| page.encoded(frames(), shutter, quality));
             // One at a time, so that ffmpeg never falls far behind.
             if let Some(before) = remaking.take() {
                 let _ = before.join();
             }
             match made {
-                Ok(frames) if !page.chip => {
-                    let (sender, stage) = (sender.clone(), page.stage.clone());
+                Ok(frames) if !page.chip || quality == Quality::Best => {
+                    let (sender, stage, chip) = (sender.clone(), page.stage.clone(), page.chip);
                     // Chrome goes on drawing meanwhile.
                     remaking = Some(s.spawn(move || {
                         let side = |points: u32| (f64::from(points) * stage.scale).ceil() as u32 & !1;
                         let size = (side(stage.width), side(stage.height));
-                        let made = remade(&frames, size, &stage.rate);
+                        let made = remade(&frames, chip, size, &stage.rate, quality);
                         let _ = sender.send(made.map(|made| (run, made)));
                     }));
                 }
@@ -250,13 +255,14 @@ impl Page {
     }
 
     /// One run of frames as finished video, or as what `remade` finishes.
-    fn encoded(&mut self, Range { start: from, end: to }: Range<u32>, shutter: Shutter) -> Result<Vec<u8>, String> {
+    fn encoded(&mut self, Range { start: from, end: to }: Range<u32>, shutter: Shutter, quality: Quality) -> Result<Vec<u8>, String> {
         let fps = self.stage.fps();
         let shutters: Vec<_> = (from..to).map(|frame| shutter.exposure(&self.stage, frame)).collect();
         let shutters = json!(shutters);
+        let quantizer = if quality == Quality::Best { FINE } else { QUANTIZER };
         let video = self
             .chrome
-            .run(&format!("__encode({from}, {to}, {fps}, {QUANTIZER}, {shutters})"))
+            .run(&format!("__encode({from}, {to}, {fps}, {quantizer}, {shutters})"))
             .map_err(|e| format!("in frames {from} to {to}: {e}"))?;
         if video.is_null() {
             return Err(NO_CHIP.to_string());
@@ -324,7 +330,7 @@ mod tests {
             let film = |page: &mut Page| {
                 page.enter("index.html", true)?;
                 page.chrome.patience = Duration::from_secs(3);
-                page.encoded(0..20, Shutter::OFF)
+                page.encoded(0..20, Shutter::OFF, Quality::Fast)
             };
             begin(open, film).map(|(_, film)| film)
         };

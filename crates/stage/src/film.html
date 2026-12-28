@@ -146,7 +146,8 @@
     const add = program("vec3 v = texelFetch(a, p, 0).rgb; o = vec4(mix(pow((v + .055) / 1.055, vec3(2.4)), v / 12.92, lessThan(v, vec3(.0405))), 1.);");
     const differ = program("if (texelFetch(a, p, 0).rgb == texelFetch(b, p, 0).rgb) discard; o = vec4(1.);");
     const show = program("vec3 l = texelFetch(a, ivec2(p.x, high - 1 - p.y), 0).rgb / samples; o = vec4(mix(1.055 * pow(l, vec3(1. / 2.4)) - .055, l * 12.92, lessThan(l, vec3(.0031308))), 1.);");
-    if (!add || !differ || !show) return null;
+    const weigh = program("o = vec4(texelFetch(a, p, 0).rgb / samples, 1.);");
+    if (!add || !differ || !show || !weigh) return null;
     const texture = (format) => {
       const made = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, made);
@@ -155,10 +156,15 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       return made;
     };
-    const first = texture(gl.RGBA8), other = texture(gl.RGBA8), sums = texture(gl.RGBA32F), into = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, into);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sums, 0);
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return null;
+    // A texture that can be drawn into.
+    const sheet = (format) => {
+      const made = { all: texture(format), into: gl.createFramebuffer() };
+      gl.bindFramebuffer(gl.FRAMEBUFFER, made.into);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, made.all, 0);
+      return gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE ? made : null;
+    };
+    const first = texture(gl.RGBA8), other = texture(gl.RGBA8), sums = sheet(gl.RGBA32F);
+    if (!sums || !sheet(gl.RGBA16F)) return null;
     gl.viewport(0, 0, film.width, film.height);
     gl.blendFunc(gl.ONE, gl.ONE);
     const bind = (unit, made) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, made); };
@@ -181,17 +187,28 @@
       gl.deleteQuery(query);
       return passed;
     };
-    // Leaves the finished picture on the film.
-    return async (start, open, samples) => {
+    const onto = (into, clear) => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, into);
+      if (clear) gl.clear(gl.COLOR_BUFFER_BIT);
+    };
+    const divided = (made, by) => {
+      gl.useProgram(made);
+      gl.uniform1f(gl.getUniformLocation(made, "samples"), by);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    gl.clearColor(0, 0, 0, 0);
+    // Sums the light of a frame and gives of how many pictures. With 1 nothing moved: the film
+    // shows it, and `first` holds it.
+    const light = async (start, open, samples) => {
       const gap = open / samples;
       await draw(start);
       take(first);
+      if (!open || samples < 2) return 1;
       await draw(start + gap * (samples - 1));
       take(other);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, into);
-      if (!await moved()) return;
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
+      onto(sums.into);
+      if (!await moved()) return 1;
+      onto(sums.into, true);
       gl.enable(gl.BLEND);
       sum(first);
       sum(other);
@@ -201,14 +218,48 @@
         sum(other);
       }
       gl.disable(gl.BLEND);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return samples;
+    };
+    const finish = (samples) => {
+      onto(null);
       gl.useProgram(show);
-      gl.uniform1f(gl.getUniformLocation(show, "samples"), samples);
       gl.uniform1i(gl.getUniformLocation(show, "high"), film.height);
-      bind(0, sums);
-      pass(show);
+      bind(0, sums.all);
+      divided(show, samples);
       if (gl.isContextLost()) throw new Error("the graphics card gave up");
       pen.drawImage(canvas, 0, 0);
+    };
+    // The light of frames that the next one may need as well, and sheets for others.
+    const near = new Map(), free = [];
+    const forget = (before) => {
+      for (const [n, kept] of near) if (n < before) { near.delete(n); free.push(kept); }
+    };
+    // Leaves the finished picture on the film.
+    return async ({ open, samples, mix }, fps) => {
+      if (mix.length < 2) {
+        const seen = await light(mix[0][0] / fps, open / fps, samples);
+        if (seen > 1) finish(seen);
+        return;
+      }
+      forget(mix[0][0]);
+      for (const [n] of mix) {
+        if (near.has(n)) continue;
+        const seen = await light(n / fps, open / fps, samples), kept = free.pop() ?? sheet(gl.RGBA16F);
+        if (!kept) throw new Error("the graphics card gave up");
+        onto(kept.into, true);
+        bind(0, seen > 1 ? sums.all : first);
+        if (seen > 1) divided(weigh, seen); else pass(add);
+        near.set(n, kept);
+      }
+      const whole = mix.reduce((sum, [, part]) => sum + part, 0);
+      onto(sums.into, true);
+      gl.enable(gl.BLEND);
+      for (const [n, part] of mix) {
+        bind(0, near.get(n).all);
+        divided(weigh, whole / part);
+      }
+      gl.disable(gl.BLEND);
+      finish(1);
     };
   }
   let card;
@@ -217,9 +268,12 @@
   async function expose({ open, samples, mix }, fps) {
     const own = (n) => lit(n / fps, open / fps, samples);
     let all, how;
+    if (mix.length > 1 || open && samples > 1) {
+      card ??= onCard() ?? false;
+      if (card) return card({ open, samples, mix }, fps);
+    }
     if (mix.length < 2) {
       near.clear();
-      if (open && samples > 1 && (card ??= onCard() ?? false)) return card(mix[0][0] / fps, open / fps, samples);
       const one = await own(mix[0][0]);
       if (!one || one.still) return;
       ({ how } = one);
