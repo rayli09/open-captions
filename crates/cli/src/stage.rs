@@ -1828,11 +1828,25 @@ fn flashes(found: &Flashes, text: &[check::Text]) {
     let tell = |one: &Flashing| flashing(one, text);
     match (&found.over[..], &found.worst) {
         ([], None) => println!("flashes: none"),
-        ([], Some(worst)) => println!("flashes: at most\n  {}", tell(worst)),
+        ([], Some(worst)) => {
+            println!("flashes: at most\n  {}{}", tell(worst), at_limit(worst.most));
+        }
         (over, _) => println!(
             "flashes: more than three in a second can cause seizures (WCAG 2.3.1)\n  {}",
             over.iter().map(tell).collect::<Vec<_>>().join("\n  ")
         ),
+    }
+}
+
+/// A film with as many flashes as are allowed can have more in another version of itself: a draft of
+/// 30 pictures a second had three where the film of 60 had seven.
+fn at_limit(most: usize) -> &'static str {
+    match most {
+        3 => {
+            "\n  That is the limit. With more pictures a second or as a smaller file it can go over it: \
+             count a few seconds there as they will be shown, before all of it is drawn"
+        }
+        _ => "",
     }
 }
 
@@ -1989,6 +2003,12 @@ mod tests {
         let slower = about(blank(&dir, None, None, Some("24".to_string()), None).unwrap());
         assert_eq!(slower, ((1080, 1080), 120, "24".to_string(), 1));
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn only_a_film_at_the_limit_is_told_to_count_again() {
+        assert_eq!(at_limit(2), "");
+        assert!(at_limit(3).starts_with("\n  "), "still a part of what `flashes:` tells");
     }
 
     #[test]
