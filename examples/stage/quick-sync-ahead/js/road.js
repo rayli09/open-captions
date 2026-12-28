@@ -4,7 +4,7 @@ const F = 930;
 const bend = (s) => 26 * Math.sin(s / 95) + 9 * Math.sin(s / 41 + 1), climb = (s) => 3.4 * Math.sin(s / 70) + 1.1 * Math.sin(s / 27 + 2);
 const slopeOf = (f, s) => (f(s + .5) - f(s - .5));
 // eye: s along the road, x beside its middle, up above it, hor where the horizon is, k how near
-function look(eye) { const bx = bend(eye.s), bs = slopeOf(bend, eye.s), cy = climb(eye.s), cs = slopeOf(climb, eye.s), k = F * (eye.k || 1), flat = eye.flat || 0; return (z, x = 0, y = 0) => { const X = (bend(eye.s + z) - bx - bs * z) * (1 - flat) + x - eye.x, Y = (climb(eye.s + z) - cy - cs * z) * (1 - flat) + y - eye.up; return [CX + (eye.cx || 0) + X * k / z, eye.hor - Y * k / z, k / z]; }; }
+function look(eye) { const bx = bend(eye.s), bs = slopeOf(bend, eye.s), cy = climb(eye.s), cs = slopeOf(climb, eye.s), k = F * (eye.k || 1), flat = eye.flat || 0; return (z, x = 0, y = 0) => { const X = (bend(eye.s + z) - bx - bs * z) * (1 - flat) + x - eye.x, Y = (climb(eye.s + z) - cy - cs * z) * (1 - flat) + y - eye.up; return [CX + (eye.cx || 0) + X * k / z, eye.hor + CY - 540 - Y * k / z, k / z]; }; }
 
 // ---------------------------------------------------------------- the countries it goes through
 
@@ -30,7 +30,7 @@ const WORDS = {}; function painted(text) { return WORDS[text] ??= (() => { const
 
 // everything but the car. things: [s, x, draw(b), size]; letters: [s, text, length]
 function land(l, eye, b, things = [], letters = []) {
-  const at = look(eye), sky = Math.max(eye.hor, 60); g.fillStyle = slope(0, 0, 0, sky, ...l.sky); g.fillRect(0, 0, W, H);
+  const at = look(eye); eye = { ...eye, hor: eye.hor + CY - 540 }; const sky = Math.max(eye.hor, 60); g.fillStyle = slope(0, 0, 0, sky, ...l.sky); g.fillRect(0, 0, W, H);
   if (l.sun) { const [x, y, r, c] = l.sun; g.globalAlpha = .25; dot(x, y + eye.hor - 470, r * 1.7, c); g.globalAlpha = .3; dot(x, y + eye.hor - 470, r * 1.32, c); g.globalAlpha = 1; dot(x, y + eye.hor - 470, r, c); }
   const drift = -bend(eye.s) * 0 - slopeOf(bend, eye.s) * 900; for (let i = 0; i < 6; i++) { const x = ((i * 430 + drift * .4 + b * 5 + 4000) % 2500) - 280, y = eye.hor - 390 + 210 * rand(i + 3), k = .7 + rand(i) * .8; moved(x, y, k, () => { block(-150, -26, 300, 52, l.cloud, 26); dot(-50, -30, 52, l.cloud); dot(34, -44, 66, l.cloud); }); }
   for (const [c, h, q, m] of [[l.far, 120, .8, 230], [l.mid, 62, 1.1, 150]]) { g.beginPath(); g.moveTo(-10, H); for (let x = -10; x <= W + 20; x += 24) { const u = (x - drift * q) / m; g.lineTo(x, eye.hor + 18 - h * (.5 + .32 * Math.sin(u) + .18 * Math.sin(u * 2.3 + 1))); } g.lineTo(W + 20, H); g.lineTo(-10, H); g.closePath(); fill(c); }

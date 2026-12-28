@@ -1,10 +1,11 @@
 // ---------------------------------------------------------------- numbers and shapes
 
-const W = 1920, H = 1080, CX = 960, TAU = Math.PI * 2, B = 60 / 150;   // one beat of the drive, in seconds
+// Both shapes: CY is the height a close look is centred on, w_(wide, tall) a value for each.
+const W = stage.width, H = stage.height, TALL = H > W, CX = W / 2, CY = TALL ? 880 : 540, w_ = (a, b) => TALL ? b : a, TAU = Math.PI * 2, B = 60 / 150;   // one beat of the drive, in seconds
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, p) => a + (b - a) * p, soft = (p) => { p = clamp(p); return p * p * (3 - 2 * p); }, out = (p, k = 3) => 1 - (1 - clamp(p)) ** k, back = (p) => { p = clamp(p) - 1; return 1 + 2.6 * p ** 3 + 1.6 * p ** 2; };
 const rand = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const INK = "#16181d", RED = "#d9291c", YELLOW = "#ffc814", BLUE = "#0a5bb5", WHITE = "#fffdf6";
-const canvas = document.getElementById("film"), g = canvas.getContext("2d");
+const canvas = document.getElementById("film"); canvas.width = W; canvas.height = H; const g = canvas.getContext("2d");
 const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), blend = (a, b, p) => { const x = hex(a), y = hex(b); return "#" + x.map((v, i) => Math.round(mix(v, y[i], clamp(p))).toString(16).padStart(2, "0")).join(""); };
 
 const fill = (c) => { g.fillStyle = c; g.fill(); }, line = (c, w) => { g.strokeStyle = c; g.lineWidth = w; g.stroke(); };

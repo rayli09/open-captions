@@ -1,4 +1,5 @@
-const C = document.getElementById("film").getContext("2d"), TAU = Math.PI * 2;
+const W = stage.width, H = stage.height, film = document.getElementById("film"); film.width = W; film.height = H;   // paper, border and camera follow the stage; the places in film.js are for 1920x1080
+const C = film.getContext("2d"), TAU = Math.PI * 2;
 const GREEN = "#143a2c", DEEP = "#0e2a20", CREAM = "#f7f0e0", GOLD = "#c9a24b", WINE = "#8e1b33", INK = "#1b3a2e";
 const NEON = ["#ffe600", "#ff2fa0", "#18c8ff", "#ff5a1f", "#8cff2e"];
 const FONTS = { g: "Garamond", i: "italic Garamond", s: "Pinyon", b: "Archivo Black", n: "Barlow" };
@@ -13,7 +14,7 @@ const timeAt = (b) => { const i = clamp(Math.floor(b), 0, BEATS.length - 2); ret
 const box = (x, y, w, h, r = 0) => { C.beginPath(); C.roundRect(x, y, w, h, r); };
 const fill = (c) => { C.fillStyle = c; C.fill(); }, line = (c, w) => { C.strokeStyle = c; C.lineWidth = w; C.stroke(); };
 const inside = (f) => { C.save(); f(); C.restore(); };
-const camera = (x, y, z) => { C.translate(960, 540); C.scale(z, z); C.translate(-x, -y); };
+const camera = (x, y, z) => { C.translate(W / 2, H / 2); C.scale(z, z); C.translate(-x, -y); };
 const font = (size, kind = "g") => ({ g: `500 ${size}px Garamond`, i: `italic 500 ${size}px Garamond`, s: `${size}px Pinyon`, b: `${size}px Archivo`, n: `700 ${size}px Barlow` })[kind];
 function words(s, x, y, size, colour, kind = "g", align = "left") { C.font = font(size, kind); C.textAlign = align; C.textBaseline = "alphabetic"; C.fillStyle = colour; C.fillText(s, x, y); }
 const wide = (s, size, kind = "g") => { C.font = font(size, kind); return C.measureText(s).width; };
@@ -21,11 +22,11 @@ const lift = (blur = 40, y = 16, a = .28) => { C.shadowColor = `rgba(8,24,18,${a
 // ---------------------------------------------------------------- stationery: a sheet of paper with an engraved frame
 const kept = {};
 function sheet(dark) {
-  const id = dark ? "d" : "l"; if (!kept[id]) { const c = kept[id] = new OffscreenCanvas(1920, 1080), g = c.getContext("2d"), r = g.createRadialGradient(960, 500, 100, 960, 540, 1200);
-    if (dark) { r.addColorStop(0, "#1b4a39"); r.addColorStop(1, DEEP); } else { r.addColorStop(0, "#fbf6ea"); r.addColorStop(1, "#efe5cf"); } g.fillStyle = r; g.fillRect(0, 0, 1920, 1080);
-    let s = 7; const n = () => (s = s * 16807 % 2147483647) / 2147483647; g.lineWidth = 1; for (let i = 0; i < 2600; i++) { const x = n() * 1920, y = n() * 1080, a = n() * TAU, l = 6 + 16 * n(); g.strokeStyle = dark ? "rgba(255,255,255,.028)" : "rgba(120,90,40,.05)"; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * .5 + 3, y + Math.sin(a) * l * .5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
-    g.strokeStyle = GOLD; g.lineWidth = 3; const m = 44, k = 74; g.beginPath(); for (const [cx, cy, a] of [[m, m, 0], [1920 - m, m, 1], [1920 - m, 1080 - m, 2], [m, 1080 - m, 3]]) g.arc(cx, cy, k, Math.PI * (.5 - a * -.5), Math.PI * (0 + a * .5), true); g.closePath(); g.stroke(); g.lineWidth = 1.4; g.strokeRect(m + 22 + k * .0 + 26, m + 48, 1920 - 2 * m - 96, 1080 - 2 * m - 96);
-    for (const [cx, cy] of [[m, m], [1920 - m, m], [1920 - m, 1080 - m], [m, 1080 - m]]) { g.beginPath(); g.arc(cx, cy, 14, 0, TAU); g.fillStyle = GOLD; g.fill(); g.beginPath(); g.arc(cx, cy, 25, 0, TAU); g.stroke(); } }
+  const id = dark ? "d" : "l"; if (!kept[id]) { const c = kept[id] = new OffscreenCanvas(W, H), g = c.getContext("2d"), r = g.createRadialGradient(W / 2, H / 2 - 40, 100, W / 2, H / 2, 1200);
+    if (dark) { r.addColorStop(0, "#1b4a39"); r.addColorStop(1, DEEP); } else { r.addColorStop(0, "#fbf6ea"); r.addColorStop(1, "#efe5cf"); } g.fillStyle = r; g.fillRect(0, 0, W, H);
+    let s = 7; const n = () => (s = s * 16807 % 2147483647) / 2147483647; g.lineWidth = 1; for (let i = 0; i < 2600; i++) { const x = n() * W, y = n() * H, a = n() * TAU, l = 6 + 16 * n(); g.strokeStyle = dark ? "rgba(255,255,255,.028)" : "rgba(120,90,40,.05)"; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * .5 + 3, y + Math.sin(a) * l * .5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+    g.strokeStyle = GOLD; g.lineWidth = 3; const m = 44, k = 74; g.beginPath(); for (const [cx, cy, a] of [[m, m, 0], [W - m, m, 1], [W - m, H - m, 2], [m, H - m, 3]]) g.arc(cx, cy, k, Math.PI * (.5 - a * -.5), Math.PI * (0 + a * .5), true); g.closePath(); g.stroke(); g.lineWidth = 1.4; g.strokeRect(m + 22 + k * .0 + 26, m + 48, W - 2 * m - 96, H - 2 * m - 96);
+    for (const [cx, cy] of [[m, m], [W - m, m], [W - m, H - m], [m, H - m]]) { g.beginPath(); g.arc(cx, cy, 14, 0, TAU); g.fillStyle = GOLD; g.fill(); g.beginPath(); g.arc(cx, cy, 25, 0, TAU); g.stroke(); } }
   C.drawImage(kept[id], 0, 0);
 }
 // a flourish, drawn from the middle outwards
@@ -64,4 +65,4 @@ function basket(x, y, s, half) { inside(() => { C.translate(x, y); C.scale(s, s)
   C.beginPath(); C.moveTo(-118, -110); C.quadraticCurveTo(-104, 10, -84, 110); C.quadraticCurveTo(0, 134, 84, 110); C.quadraticCurveTo(104, 10, 118, -110); C.ellipse(0, -110, 118, 26, 0, 0, Math.PI); C.closePath(); fill("#b98a35"); C.save(); C.clip(); C.lineWidth = 6; for (let r = 0; r < 9; r++) for (let q = -8; q < 9; q++) if ((r + q) & 1) { C.fillStyle = "#8f6722"; const w = 27 - r * 1.0; C.fillRect(q * w - w / 2, -92 + r * 25 + 12 * Math.sqrt(Math.max(0, 1 - (q / 5) ** 2)), w - 4, 20); } C.restore(); C.beginPath(); C.moveTo(-118, -110); C.quadraticCurveTo(-104, 10, -84, 110); C.quadraticCurveTo(0, 134, 84, 110); C.quadraticCurveTo(104, 10, 118, -110); line("#5a3f16", 5); C.beginPath(); C.ellipse(0, -110, 118, 26, 0, 0, Math.PI); line(GOLD, 14); }); }
 function calling(s, x, y, w, k = 1, turn = 0, size = .165) { if (k <= 0) return; inside(() => { C.translate(x, y); C.rotate(turn); C.scale(k, k); const h = w * .56; inside(() => { lift(50, 22, .4); box(-w / 2, -h / 2, w, h, 10); fill("#fdf8ec"); }); box(-w / 2 + w * .03, -h / 2 + w * .03, w * .94, h - w * .06, 6); line(GOLD, w * .005); words(s, 0, w * size * .24, w * size, INK, "s", "center"); flourish(0, h * .3, w * .22, 1); }); }
 function toggle(x, y, w, on) { const h = w * .56; box(x - w / 2, y - h / 2, w, h, h / 2); fill(on > .5 ? "#ff2fa0" : "#cdc3a8"); C.beginPath(); C.arc(x + (on - .5) * (w - h), y, h * .38, 0, TAU); fill("#fffdf8"); }
-function seal(x, y, s, k) { if (k <= 0) return; inside(() => { C.translate(x, y); C.scale(s * k, s * k); C.rotate(-.12); lift(26, 12, .4); C.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU, r = 100 + 7 * Math.sin(a * 5 + 1) + 5 * Math.sin(a * 9); C.lineTo(Math.cos(a) * r, Math.sin(a) * r); } C.closePath(); fill(WINE); C.shadowColor = "transparent"; C.beginPath(); C.arc(0, 0, 76, 0, TAU); line("#6b1024", 7); C.beginPath(); C.arc(-3, -3, 76, Math.PI, Math.PI * 1.6); line("#c0475e", 4); words("No", 4, 30, 96, "#6b1024", "s", "center"); words("No", 0, 26, 96, "#e7a9b4", "s", "center"); }); }
+function seal(x, y, s, k) { if (k <= 0) return; inside(() => { C.translate(x, y); C.scale(s * k, s * k); C.rotate(-.12); lift(26, 12, .4); C.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU, r = 100 + 7 * Math.sin(a * 5 + 1) + 5 * Math.sin(a * 9); C.lineTo(Math.cos(a) * r, Math.sin(a) * r); } C.closePath(); fill(WINE); C.shadowColor = "transparent"; C.beginPath(); C.arc(0, 0, 76, 0, TAU); line("#6b1024", 7); C.beginPath(); C.arc(-3, -3, 76, Math.PI, Math.PI * 1.6); line("#c0475e", 4); words(SEAL, 4, 30, 96, "#6b1024", "s", "center"); words(SEAL, 0, 26, 96, "#e7a9b4", "s", "center"); }); }
