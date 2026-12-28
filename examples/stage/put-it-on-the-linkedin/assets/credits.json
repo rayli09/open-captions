@@ -1,0 +1,30 @@
+[
+ {
+  "file": "fonts/figtree.woff2",
+  "title": "Figtree",
+  "by": "The Figtree Project Authors",
+  "from": "https://fonts.google.com/specimen/Figtree",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "fonts/shrikhand.woff2",
+  "title": "Shrikhand",
+  "by": "Jonny Pinhorn",
+  "from": "https://fonts.google.com/specimen/Shrikhand",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "A man in a chair on a lawn talks about his mom, cut from three takes, small",
+  "by": "NeverSkipped",
+  "from": "made with AI (Kie). He is not a real person",
+  "licence": "MIT"
+ }
+]

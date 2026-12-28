@@ -41,6 +41,7 @@ four-at-once 005b654236d6df9b 2
 friday-at-five a9b6403fd0b43bd9 3
 further-back 765702b3df9e4280 1
 gerd-has-a-fax 456d56e4c16422a9 3
+getting-married-at-two 2024ea8c91df343f 1
 goes-above-the-bucket 4db189945abe0185 1
 has-seen-the-invoice d5e2a01f55ea0d44 3
 herein-is-the-api 4be9518210851339 3
@@ -115,6 +116,7 @@ out-of-the-sea 7362c1f74b8a4fe5 unchecked
 paper-collage 312964de1162e2bc unchecked
 plain-characters 03e50fc48564ecde 1
 pop-up-book d724daa73cf4b94a 3
+put-it-on-the-linkedin 31f12cd7e78d3ba4 3
 quick-one 8be070622c1fc419 unchecked
 quick-sync-ahead 1d701d7de59e3661 3
 quiet-pages 8803c43fe87d5c61 unchecked
@@ -172,6 +174,7 @@ turn-it-over bcbc64959107d3a2 2
 two-inks 2dc800d5446a713c 3
 two-person-chat 6ce8e7d1a80d87c4 unchecked
 two-shapes-forty-verbs a63422842f19ee2f 3
+two-words-i-quit b6a978af76845acf 2
 up-again 239f7278163fd9b0 2
 visual-evidence 8c0e85687e09d4dd unchecked
 voice-weight 32f8e4bfa5a9bc66 unchecked

@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story | Told by: voice, sides | Look: type | Needs: video
+  A man in an armchair on a lawn: his mom has put the chair on LinkedIn. What he tells is small, white and always in the same
+  place. What she says comes out of the sky, in fat orange letters with a cream edge, the colours of her own chair, and gets
+  larger each time she insists. "My mom" and "my uncle" wear their colour in his lines, so one knows who is meant.
+  It works because one person tells it and one sees two: the captions act the part that nobody filmed. The joke needs no sound.
+  For another clip: SAYS has who speaks, from when till when, and the words. Find whom the speaker quotes, and give each one
+  lettering and a colour from something in the picture. Give the quote the empty part of the frame, never the speaker's head.
+  Only the quoted voices move. A quote comes with its first sound and is never seen early.
+  Fonts: Shrikhand for her, Figtree for him. To see the page as it was, copy the folder and run
+  `oc stage assets/clip.mp4 NEW --words assets/words.json`, then put this page and its folders in NEW: the clip is a small copy.
+  No cut-out. The person and the story are made with AI.
+-->
+<style>
+  @font-face { font-family: Shrikhand; src: url(assets/fonts/shrikhand.woff2); }
+  @font-face { font-family: Figtree; src: url(assets/fonts/figtree.woff2); font-weight: 300 900; }
+  body { margin: 0; background: #000; overflow: hidden; }
+  body > * { position: absolute; inset: 0; }
+  body > canvas { width: 1080px; height: 1920px; }
+  p { margin: 0; position: absolute; text-wrap: balance; white-space: pre; }
+  /* He tells it: calm, always here, never moving. */
+  .me { inset: 1270px 90px auto; text-align: center; font: 700 72px/1.14 Figtree; letter-spacing: -.02em; color: #fff;
+    text-shadow: 0 2px 5px rgb(0 0 0 / .5), 0 4px 34px rgb(0 0 0 / .7); }
+  /* His own words of that day, quoted. */
+  .then { font-style: normal; font-weight: 900; font-size: 88px; }
+  /* Whoever is meant wears their colour, his mother's or his uncle's. */
+  .me i { font-style: normal; color: #ffb061; } .me u { text-decoration: none; color: #9fd8ff; }
+  /* His mother: from the sky, in the letters and the colours of her chair. */
+  .mom { left: 0; right: 0; text-align: center; font: 150px/.94 Shrikhand; color: #ff9130; transform-origin: 50% 60%;
+    -webkit-text-stroke: 16px #fff3dc; paint-order: stroke fill; filter: drop-shadow(0 10px 0 #7a2c10) drop-shadow(0 18px 20px rgb(30 10 0 / .4)); }
+  #note { inset: auto auto 26px 34px; font: 600 25px Figtree; color: rgb(255 255 255 / .85); text-shadow: 0 1px 5px #000a; }
+</style>
+<canvas data-layer="plate" data-under></canvas>
+<div id="says"></div>
+<div id="note">AI-generated person</div>
+<script src="js/film.js"></script>
