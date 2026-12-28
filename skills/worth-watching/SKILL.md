@@ -83,6 +83,7 @@ beside a man asleep. Something can be lost, even something tiny. Noise, shock an
 - One person with one flaw, in a new place each time, beats several jokes about several things.
 - It builds by worse decisions, not louder voices.
 - If it is as funny without the product, you have sponsored a sketch.
+- When it should be odd, rude or divisive, or a correct script gets no laugh, read [absurd.md](absurd.md). The joke is a person who believes something, not a line.
 - It needn't be funny. A straight answer to the question people are embarrassed to ask can hold as well.
 - End where it's still alive: on something done, a silence, a picture, a line. Not on a slogan, and not on the same dry remark each time.
 
