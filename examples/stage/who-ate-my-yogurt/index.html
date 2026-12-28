@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: acting, reveal | Look: solid, paper | Needs: blender
+  A 28 second launch film for an app that settles who does what at home, told in sticky notes on a fridge. "Who ate my yogurt?" "What yogurt?"
+  "The one with INES on it." "I thought that was the flavour." "I AM NOT A FLAVOUR." "Tasted like peach." Then somebody mentions the mugs. Notes
+  cover the fridge, then the kitchen, then the cat's face: "Don't look at me." All of them fall down at once, one list on a tablet settles it in four
+  lines, and in the fridge stands a yogurt with a better label: "INES (a person)". The name is spelled in six notes. Then: "Who ate my OTHER
+  yogurt?" The cat has some on its nose.
+  Suits anything that ends a quarrel or a mess of messages: shared homes, rotas, handovers, group chats, tickets, wedding lists.
+  Why it works: everybody has lived with this fridge. It is a play with four voices and no actors, because each housemate is a colour, a handwriting and
+  a way of answering, and the crowd at the end is only the same joke grown too big.
+  Change first: `TALK` in `js/film.js` (beat, who, words, where), then `CROWD` for the small ones, `ROWS` for what settles it. Who writes how is
+  `WHO` in `js/notes.js`.
+  Craft: a note is drawn once and then only moved, with the lower corner lifted. About 260 of them are up at the end. The camera skips what lies between two notes: it
+  leaves one and arrives at the next.
+  Flicker: rows of light notes that race past, or hundreds that fall, flash. What passed: the camera skips, notes land from close by, they fall from the
+  bottom row up, and while they fall the shutter is a third of a beat long for them and a tenth of that for the camera.
+  Without Blender: use the kitchen that is here, any fridge or door or wall seen straight on in a photograph, or a plain coloured wall; places are in metres
+  from the foot of the fridge.
+  With Blender: `blender/kitchen.py` draws the kitchen, open and closed, the cat and the yogurt in about 20 minutes without a graphics card.
+  Honest: Kindly is made up. An app can share out the bins; it can't prove who ate a yogurt.
+  Sound: 150 beats a minute, Scott Joplin's The Entertainer, and each housemate answers on an instrument of their own. `tune/make.py` writes it out.
+  Type: Handlee, Reenie Beanie, Permanent Marker, Gochi Hand, and Onest for the app. No graphics card needed, 1920x1080, 28.4 s:
+    oc stage DIR --size 1920x1080 --length 28.4 --fps 60
+  After: twidge's film, https://x.com/i/status/2133822137370866140. A wall that fills with sticky notes until nothing else is left, and is
+  cleared, comes from there. The quarrel, the four of them, the cat, the kitchen, the product, the words and the music are ours.
+-->
+<style>
+  html, body { margin: 0; background: #2c7a70; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/notes.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

@@ -1,0 +1,72 @@
+[
+  {
+    "file": "fonts/handlee.woff2",
+    "title": "Handlee",
+    "by": "The Handlee project authors",
+    "from": "https://fonts.google.com/specimen/Handlee",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/reeniebeanie.woff2",
+    "title": "Reenie Beanie",
+    "by": "The Reenie Beanie project authors",
+    "from": "https://fonts.google.com/specimen/Reenie+Beanie",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/permanentmarker.woff2",
+    "title": "Permanent Marker",
+    "by": "The Permanent Marker project authors",
+    "from": "https://fonts.google.com/specimen/Permanent+Marker",
+    "licence": "Apache License 2.0"
+  },
+  {
+    "file": "fonts/gochihand.woff2",
+    "title": "Gochi Hand",
+    "by": "The Gochi Hand project authors",
+    "from": "https://fonts.google.com/specimen/Gochi+Hand",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/onest.woff2",
+    "title": "Onest",
+    "by": "The Onest project authors",
+    "from": "https://fonts.google.com/specimen/Onest",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/entertainer.mp3",
+    "title": "The Entertainer, arranged by tune/make.py",
+    "by": "Scott Joplin, 1902; played by FluidR3 GM",
+    "from": "https://en.wikipedia.org/wiki/The_Entertainer_(rag)",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  },
+  {
+    "file": "pics/closed.webp",
+    "title": "A kitchen with a fridge",
+    "by": "Open Captions",
+    "from": "blender/kitchen.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "pics/open.webp",
+    "title": "The kitchen with the fridge open",
+    "by": "Open Captions",
+    "from": "blender/kitchen.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "pics/cat.webp",
+    "title": "A ginger cat without eyes",
+    "by": "Open Captions",
+    "from": "blender/kitchen.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "pics/yogurt.webp",
+    "title": "A pot of yogurt without a label",
+    "by": "Open Captions",
+    "from": "blender/kitchen.py",
+    "licence": "Made for this page"
+  }
+]
