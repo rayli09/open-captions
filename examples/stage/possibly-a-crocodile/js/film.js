@@ -1,6 +1,6 @@
 let N = 0;
 const landed = (s) => s < 0 ? out(-s * 2, 1.5) : s < .5 ? .10 * Math.sin(s / .5 * Math.PI) * (1 - s) : 0;    // how high a thing is, it lands at 0 and hops once
-const camera = (s, seed, zoom = .925) => { const j = s > 0 ? Math.exp(-s * 5) * 16 : 0; c.translate(960, 540); c.rotate((luck(seed) - .5) * .05); const z = zoom + .012 * s + (s > 0 ? .02 * Math.exp(-s * 4) : 0); c.scale(z, z); c.translate(-960 + Math.sin(N * 2.3) * j, -540 + Math.cos(N * 2.9) * j); };
+const camera = (s, seed, zoom = .925) => { const j = s > 0 ? Math.exp(-s * 5) * 16 : 0; c.translate(960, 540); c.rotate((luck(seed) - .5) * .05); const z = zoom + (s > 0 ? .02 * Math.exp(-s * 4) : 0); c.scale(z, z); c.translate(-960 + Math.sin(N * 2.3) * j, -540 + Math.cos(N * 2.9) * j); };
 const caption = (one, two, s, at, pace = 1.15) => { if (s >= 0 && one) { c.save(); const k = out(s * 4); c.globalAlpha = clamp(s * 6); c.translate(960, 868 + 24 * (1 - k)); text(one, 0, 0, 74, 1, { font: "Print", weight: 700 }); c.restore(); } if (two) text(two, 960, 1000, 136, (s - at) / pace); };
 
 function show(q, s, seed) {                                       // one thing lands, is drawn round and comes alive
