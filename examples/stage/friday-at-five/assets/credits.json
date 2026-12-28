@@ -1,0 +1,6 @@
+[
+  {"file": "fonts/schibsted-grotesk-latin-wght-normal.woff2", "title": "Schibsted Grotesk", "by": "The Schibsted Grotesk Project Authors", "from": "https://fonts.google.com/specimen/Schibsted+Grotesk", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/martian-mono.woff2", "title": "Martian Mono", "by": "The Martian Mono Project Authors", "from": "https://fonts.google.com/specimen/Martian+Mono", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/band.mp3", "title": "Dawn of the Apocalypse", "by": "Rafael Krux", "from": "https://archive.org/details/freepd", "licence": "Public domain (FreePD)", "changed": "12 seconds, 2% faster"},
+  {"file": "pictures", "title": "Swimmers, faces and eyes, cut out of generated pictures", "by": "Open Captions, with Nano Banana 3 and Muse Video 2.0", "from": "made for this page", "licence": "Generated for this page; shows nobody and nothing that exists"}
+]
