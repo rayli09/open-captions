@@ -34,6 +34,7 @@ home-is-delayed 7fa2cdca06b4bce2 unchecked
 how-come 5dfbecb5a658489e unchecked
 how-git-feels 7b128696dc78eb4e unchecked
 how-hard-to-hold 57f3a0493f35cc16 unchecked
+how-was-tuesday a42ebb0a9a259d5c unchecked
 in-the-tunnel f3559101832466bf unchecked
 in-there-somewhere 675efa39b2f1612b unchecked
 it-cannot-do-that 87ca7f50bd8d0dea unchecked
