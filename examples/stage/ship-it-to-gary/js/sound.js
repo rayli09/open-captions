@@ -1,0 +1,18 @@
+// The Bolero comes from tune/make.py. The clicks, pops and thuds of the screens are made here, from the same times as the pictures.
+stage.score(async (audio) => {
+  const RATE = audio.sampleRate, desk = audio.createGain(), roof = audio.createDynamicsCompressor(); for (const [k, v] of [["threshold", -6], ["knee", 2], ["ratio", 18], ["attack", .001], ["release", .09]]) roof[k].value = v; desk.gain.value = .8; desk.connect(roof).connect(audio.destination);
+  let dice = 5; const toss = () => (dice = dice * 48271 % 2147483647) / 2147483647, hiss = audio.createBuffer(1, RATE, RATE); hiss.getChannelData(0).forEach((_, i, d) => { d[i] = toss() * 2 - 1; });
+  const shape = (node, t, long, vol, side) => { const v = audio.createGain(), p = audio.createStereoPanner(); v.gain.setValueAtTime(0, 0); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(vol, t + .002); v.gain.exponentialRampToValueAtTime(.0003, t + .002 + long); p.pan.value = side; node.connect(v).connect(p).connect(desk); };
+  const tone = (t, from, to, long, vol, side = 0, kind = "sine") => { const o = audio.createOscillator(); o.type = kind; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + long); shape(o, t, long, vol, side); o.start(t); o.stop(t + long + .03); };
+  const air = (t, from, to, long, vol, side = 0, q = .9) => { const n = audio.createBufferSource(), f = audio.createBiquadFilter(); n.buffer = hiss; n.loop = true; f.type = "bandpass"; f.Q.value = q; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + long); n.connect(f); shape(f, t, long, vol, side); n.start(t, toss() * .5); n.stop(t + long + .03); };
+  const on = (b) => b * BEAT, click = (b, side = 0) => { air(on(b), 3200, 1900, .018, .8, side); tone(on(b), 1500, 700, .02, .3, side); air(on(b) + .07, 2300, 1500, .014, .4, side); }, pop = (b, f, vol = .26, side = 0) => tone(on(b), f, f * 1.7, .07, vol, side), thud = (b, big = 1) => { tone(on(b), 170 / big, 52 / big, .12 * big + .05, .6); air(on(b), 1300, 240, .06 * big, .5); }, rush = (b, long, vol = .3) => air(on(b), 500, 2600, long, vol, 0, .7), slide = (b, up = 1) => { tone(on(b), up ? 300 : 620, up ? 620 : 260, .13, .22, 0, "triangle"); click(b + .3); };
+  const tune = audio.createBufferSource(), level = audio.createGain(); tune.buffer = await audio.decodeAudioData(await (await fetch("assets/sounds/bolero.mp3")).arrayBuffer()); level.gain.value = 1.1; tune.connect(level).connect(desk); tune.start(0);
+  GROWS.forEach(([b], i) => thud(b + .02, .6 + i * .15));
+  DOUBT.forEach(([b], i) => pop(b, 420 - 60 * i)); FIRST.forEach(([b]) => thud(b, 1.1));
+  rush(9.1, .3); thud(10.15, .8); slide(12); click(15.2, .1); pop(15.6, 880); pop(16, 380); pop(17, 520, .34, .3);
+  DRAG.forEach(([b], i) => { click(b - .3); for (let n = 0; n < 6 + 6 * i; n++) pop(b + .05 + n * .16 / (1 + i * .35), 500 + 60 * ((n * 5) % 9) + 60 * i, .09, toss() * 1.4 - .7); });
+  tone(on(29), 700, 90, .5, .34, 0, "triangle"); thud(30, 1.9); [32, ...PAYS[1], PAYS[2]].forEach((b, i) => { thud(b, .8); tone(on(b), 150 + 24 * i, 210 + 30 * i, .1, .3, 0, "sawtooth"); }); tone(on(35), 240, 130, .3, .22, 0, "sawtooth");
+  LANDS.forEach((_, i) => { rush(36 + i * .16, .06, .3); thud(36.2 + i * .16, .5); }); click(37.95); rush(38.1, .25); slide(39.25, 0); pop(40, 420, .34); rush(41.5, .2); thud(42.5, .7); click(43.35); pop(43.6, 880); slide(44.28);
+  COUNT.forEach(([b]) => thud(b, 1.3)); TILES.forEach((_, i) => pop(51 + i * .2, 420 + 70 * i, .3, (i % 3 - 1) * .4)); for (const b of [54, 55, 56]) thud(b, .9); rush(56.4, .35, .4); AT.forEach((b, i) => thud(b, .5 + i * .07)); thud(59.5, 1.6);
+  rush(61.5, .12); pop(62.4, 480, .34, .1);
+});

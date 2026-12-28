@@ -1,0 +1,5 @@
+[
+  {"file": "fonts/funnel-display.woff2", "title": "Funnel Display", "by": "The Funnel Project Authors", "from": "https://fonts.google.com/specimen/Funnel+Display", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/anybody.woff2", "title": "Anybody", "by": "The Anybody Project Authors", "from": "https://fonts.google.com/specimen/Anybody", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/bolero.mp3", "title": "Bolero, for a flute, a snare drum and then everybody", "by": "Maurice Ravel, 1928; arranged by Open Captions, played by the FluidR3 GM sounds", "from": "tune/make.py in this folder", "licence": "Public domain tune; arrangement and sounds MIT"}
+]
