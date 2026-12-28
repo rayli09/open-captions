@@ -19,11 +19,11 @@ const VERSIONS = [
 ];
 
 // ---- When. The hand on the slider: [time, version]; between two versions the sheet is wiped from one to the other. ----
-const HAND = [[0, 0], [.8, 0], [1.15, 1], [2.3, 1], [2.65, 2], [3.35, 2], [3.5, 2.06], [3.72, 2], [4, 2], [4.8, 3], [6, 3], [6.35, 2.5], [6.6, 2.5], [6.95, 3], [7.7, 3], [8.5, 4], [10.3, 4], [11.1, 5], [13.1, 5], [13.9, 6], [15.7, 6], [16.5, 7], [18.3, 7], [19.6, 8]];
-const AT = { clay: 19.6, ask: 20.9, press: 22.3, home: 22.5, there: 23.4, wipe: 24.1, plain: 24.7, strike: 24.8, shut: 25.55, name: 26.2 };
+const HAND = [[0, 0], [.3, 0], [.65, 1], [1.5, 1], [1.85, 2], [2.55, 2], [2.7, 2.06], [2.92, 2], [3.2, 2], [4, 3], [4.85, 3], [5.2, 2.5], [5.45, 2.5], [5.8, 3], [6.2, 3], [7, 4], [8.3, 4], [9.1, 5], [10.5, 5], [11.3, 6], [12.6, 6], [13.4, 7], [14.6, 7], [15.9, 8]];
+const AT = { clay: 15.9, ask: 17.2, press: 18.3, home: 18.5, there: 19.4, wipe: 20.1, plain: 20.7, strike: 20.8, shut: 21.55, name: 22.2 };
 const pos = (t) => { let i = HAND.length - 1; while (i && HAND[i][0] > t) i--; const [a, from] = HAND[i], [b, to] = HAND[i + 1] ?? [a + 1, from]; return mix(from, to, heavy(ramp(t, a, b))); };
 const NOTCH = [1760, 1500, 1240, 1065, 890, 715, 540, 365, 190], along = (v) => { const i = Math.min(7, Math.floor(v)); return mix(NOTCH[i], NOTCH[i + 1], v - i); };
-const reached = (t) => { if (t < 4) return Math.max(2, pos(t)); let far = 2; for (let s = 4; s < t; s += 1 / 30) far = Math.max(far, pos(s)); return Math.max(far, pos(t)); };
+const reached = (t) => { if (t < 3.2) return Math.max(2, pos(t)); let far = 2; for (let s = 3.2; s < t; s += 1 / 30) far = Math.max(far, pos(s)); return Math.max(far, pos(t)); };
 
 // ---- The sheet: 1000 by 810 at (130, 64), on a board with room for its edge and shadow. ----
 const X = 130, Y = 64, SW = 1000, SH = 810, PAD = 60, BW = SW + 2 * PAD, BH = SH + 2 * PAD, ROW = (i) => PAD + 155 + 132 * i, COUNT = PAD + 232, WORD = PAD + 290;

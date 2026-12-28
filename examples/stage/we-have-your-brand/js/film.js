@@ -321,7 +321,9 @@ function word(g, w, f, places = w.letters, shift = 0) {
   const low = (s) => s?.name === "thorns" || s?.name === "block"; for (const under of [true, false]) w.letters.forEach((_, i) => { const s = worn(w, i, f); if (!s || low(s) !== under) return; const l = places[i], age = f - s.f, fresh = s.lands ? age < 2 : age < 2 && s === w.plan[i][0], size = s.size * (fresh ? 1.13 : 1); lay(g, letter(l.ch, s.name, l.wide / l.tall * TALL, s.seed, s.colours, s.more), l.x, l.y + s.up * l.tall * (l.ch === "." ? 0 : 1) + (fresh ? l.tall * .05 : 0), l.tall, l.ch === "." ? 0 : s.turn, size); });
 }
 
-stage.draw((t) => {
+const ready = document.fonts.load('40px "Anton"');
+stage.draw(async (t) => {
+  await ready;
   const f = Math.floor(t * FPS + 1e-4), out = f >= AT.page; over.reset(); over.canvas.style.opacity = out || f < AT.bang ? 1 : 0;
   if (f < AT.bang) { over.fillStyle = "#050505"; over.fillRect(0, 0, W, H); over.textAlign = "center"; over.font = SANS(40); over.fillStyle = "#dedbd4"; stage.says("Dear marketing,", () => over.fillText("Dear marketing,", W / 2, H / 2 + 14)); return; }
   if (out) return page(over, t);

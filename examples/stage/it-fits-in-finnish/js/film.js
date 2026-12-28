@@ -6,29 +6,29 @@ const dice = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const sheet = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c.getContext("2d", SOFT); };
 
 // ---------------------------------------------------------------- WORDS
-const NAME = "Otherwise", DOES = "translates software.";
+const NAME = "Literally", DOES = "translates software.";
 const LATIN = "'Avenir Next'", ARAB = "'Geeza Pro'", HEBREW = "'Arial Hebrew'", THAI = "Thonburi", HAN = "'PingFang SC'", KANA = "'Hiragino Sans'", HANGUL = "'Apple SD Gothic Neo'";
 // One minute, all round the earth: 20:00 in Greenwich, 21 June 2027.
 const NOW = Date.UTC(2027, 5, 21, 20, 0);
 // at: when it comes. ask, no, yes: the dialog. note: what the tool did; {..} is measured on the page.
 const STOPS = [
   { at: -9, name: "English", city: "London", zone: "Europe/London", lat: 51.5, lon: -.1, ask: "Delete this photo?", no: "Delete", yes: "Keep", note: "" },
-  { at: 2.4, name: "German", city: "Berlin", zone: "Europe/Berlin", lat: 52.5, lon: 13.4, ask: "Dieses Foto wirklich löschen?", no: "Löschen", yes: "Behalten", note: "Button let out by {belt} px." },
-  { at: 4, name: "Finnish", city: "Helsinki", zone: "Europe/Helsinki", lat: 60.2, lon: 24.9, ask: "Haluatko varmasti poistaa tämän valokuvan?", no: "Poista", yes: "Säilytä", note: "Too long." },
-  { at: 5.6, same: true, ask: "Poistetaanko tämä valokuva?", no: "Poista", yes: "Säilytä", note: "Reworded, not squeezed." },
-  { at: 7.2, name: "Turkish", city: "Istanbul", zone: "Europe/Istanbul", lat: 41, lon: 29, ask: "Bu fotoğraf silinsin mi?", no: "Sil", yes: "Kalsın", note: "The i keeps its dot." },
-  { at: 8.8, name: "Ukrainian", city: "Kyiv", zone: "Europe/Kiev", lat: 50.5, lon: 30.5, ask: "Видалити це фото?", no: "Видалити", yes: "Залишити", note: "" },
-  { at: 9.6, name: "Arabic", city: "Cairo", zone: "Africa/Cairo", lat: 30, lon: 31.2, ask: "هل تريد حذف هذه الصورة؟", no: "حذف", yes: "احتفاظ", note: "Turned round.", face: ARAB, rtl: true, size: 80 },
-  { at: 11.2, name: "Hebrew", city: "Jerusalem", zone: "Asia/Jerusalem", lat: 31.8, lon: 35.2, ask: "למחוק את התמונה הזאת?", no: "למחוק", yes: "להשאיר", note: "The dog did that himself.", face: HEBREW, rtl: true, size: 80 },
-  { at: 12.8, name: "Thai", city: "Bangkok", zone: "Asia/Bangkok", lat: 13.8, lon: 100.5, ask: "ต้องการลบรูปนี้ไหม", no: "ลบ", yes: "เก็บไว้", note: "Raised by {rise} px, for the marks.", face: THAI, tall: 34, photo: 350 },
-  { at: 14.4, name: "Vietnamese", city: "Hanoi", zone: "Asia/Ho_Chi_Minh", lat: 21, lon: 105.8, ask: "Bạn có muốn xóa ảnh này không?", no: "Xóa", yes: "Giữ lại", note: "", tall: 20, photo: 334 },
-  { at: 15.3, name: "Chinese", city: "Beijing", zone: "Asia/Shanghai", lat: 39.9, lon: 116.4, ask: "删除这张照片？", no: "删除", yes: "保留", note: "Taken in by {in} px.", face: HAN, photo: 262 },
-  { at: 16.9, name: "Korean", city: "Seoul", zone: "Asia/Seoul", lat: 37.6, lon: 127, ask: "이 사진을 삭제할까요?", no: "삭제", yes: "유지", note: "", face: HANGUL },
-  { at: 17.7, name: "Japanese", city: "Tokyo", zone: "Asia/Tokyo", lat: 35.7, lon: 139.7, ask: "この写真を削除しますか？", no: "削除", yes: "残す", note: "", face: KANA, size: 68 },
-  { at: 18.6, name: "Portuguese", city: "São Paulo", zone: "America/Sao_Paulo", lat: -23.5, lon: 313.4, ask: "Quer mesmo apagar esta foto?", no: "Apagar", yes: "Manter", note: "Asks if you really mean it." },
-  { at: 20.2, name: "Icelandic", city: "Reykjavík", zone: "Atlantic/Reykjavik", lat: 64.1, lon: 338.1, ask: "Eyða þessari mynd?", no: "Eyða", yes: "Geyma", note: "" },
+  { at: 1.6, name: "German", city: "Berlin", zone: "Europe/Berlin", lat: 52.5, lon: 13.4, ask: "Dieses Foto wirklich löschen?", no: "Löschen", yes: "Behalten", note: "Button let out by {belt} px." },
+  { at: 3.2, name: "Finnish", city: "Helsinki", zone: "Europe/Helsinki", lat: 60.2, lon: 24.9, ask: "Haluatko varmasti poistaa tämän valokuvan?", no: "Poista", yes: "Säilytä", note: "Too long." },
+  { at: 4.8, same: true, ask: "Poistetaanko tämä valokuva?", no: "Poista", yes: "Säilytä", note: "Reworded, not squeezed." },
+  { at: 6.4, name: "Turkish", city: "Istanbul", zone: "Europe/Istanbul", lat: 41, lon: 29, ask: "Bu fotoğraf silinsin mi?", no: "Sil", yes: "Kalsın", note: "The i keeps its dot." },
+  { at: 8, name: "Ukrainian", city: "Kyiv", zone: "Europe/Kiev", lat: 50.5, lon: 30.5, ask: "Видалити це фото?", no: "Видалити", yes: "Залишити", note: "" },
+  { at: 8.8, name: "Arabic", city: "Cairo", zone: "Africa/Cairo", lat: 30, lon: 31.2, ask: "هل تريد حذف هذه الصورة؟", no: "حذف", yes: "احتفاظ", note: "Turned round.", face: ARAB, rtl: true, size: 80 },
+  { at: 10.4, name: "Hebrew", city: "Jerusalem", zone: "Asia/Jerusalem", lat: 31.8, lon: 35.2, ask: "למחוק את התמונה הזאת?", no: "למחוק", yes: "להשאיר", note: "The dog did that himself.", face: HEBREW, rtl: true, size: 80 },
+  { at: 12, name: "Thai", city: "Bangkok", zone: "Asia/Bangkok", lat: 13.8, lon: 100.5, ask: "ต้องการลบรูปนี้ไหม", no: "ลบ", yes: "เก็บไว้", note: "Raised by {rise} px, for the marks.", face: THAI, tall: 34, photo: 350 },
+  { at: 13.6, name: "Vietnamese", city: "Hanoi", zone: "Asia/Ho_Chi_Minh", lat: 21, lon: 105.8, ask: "Bạn có muốn xóa ảnh này không?", no: "Xóa", yes: "Giữ lại", note: "", tall: 20, photo: 334 },
+  { at: 14.5, name: "Chinese", city: "Beijing", zone: "Asia/Shanghai", lat: 39.9, lon: 116.4, ask: "删除这张照片？", no: "删除", yes: "保留", note: "Taken in by {in} px.", face: HAN, photo: 262 },
+  { at: 16.1, name: "Korean", city: "Seoul", zone: "Asia/Seoul", lat: 37.6, lon: 127, ask: "이 사진을 삭제할까요?", no: "삭제", yes: "유지", note: "", face: HANGUL },
+  { at: 16.9, name: "Japanese", city: "Tokyo", zone: "Asia/Tokyo", lat: 35.7, lon: 139.7, ask: "この写真を削除しますか？", no: "削除", yes: "残す", note: "", face: KANA, size: 68 },
+  { at: 17.8, name: "Portuguese", city: "São Paulo", zone: "America/Sao_Paulo", lat: -23.5, lon: 313.4, ask: "Quer mesmo apagar esta foto?", no: "Apagar", yes: "Manter", note: "Asks if you really mean it." },
+  { at: 19.4, name: "Icelandic", city: "Reykjavík", zone: "Atlantic/Reykjavik", lat: 64.1, lon: 338.1, ask: "Eyða þessari mynd?", no: "Eyða", yes: "Geyma", note: "" },
 ];
-const REPLY = 21.8, SAYS = "Amma getur notað þetta núna.", MEANS = "Grandma can use this now.", LAST = 23.4, KEPT = "She kept the dog.";
+const REPLY = 21, SAYS = "Amma getur notað þetta núna.", MEANS = "Grandma can use this now.", LAST = 22.6, KEPT = "She kept the dog.";
 
 // ---------------------------------------------------------------- MEASURES
 const HORIZON = 846, MID = 474, R = 48, EDGE = 16, IN = 28, PAD = 46, BAR = 92, GAP = 12, MOST = 1400;
