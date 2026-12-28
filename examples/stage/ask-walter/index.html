@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: voice, series, reveal | Look: real, drawn | Needs: nothing
+  A 37.5 second launch film for an app that knows who knows, told with public-domain films from the 1940s and 50s. "This is Walter. Walter has a question. Where is the
+  stapler?" He asks Carol, Carol asks Frank, Frank asks everybody, everybody writes it down, in triplicate. A meeting is called, then a meeting about the meeting. Head
+  office sends a train, the Air Force takes a look, the finest minds are consulted (a chimpanzee in a white coat), a computer is built and thinks for nine days. "And at
+  last, an answer!" The slip says: ASK WALTER. He looks at us for a long time, and the question lands on his forehead. Then the app: "It's under your elbow, Walter."
+  Suits search inside a company, support, onboarding, knowledge bases, anything that ends asking around.
+  Why it works: one red question mark goes through forty shots that never had anything to do with each other, so they become one story. The stapler lies in plain sight in
+  the fourth shot, crossed out all around.
+  Change first: `SAID` in `js/words.js` with the question your customers' people ask, and who they ask. Then `DRAWN` in `js/film.js`: what the red pencil draws in each
+  shot, by the beat (`ask`, `mark`, `ring`, `arrow`, `name`, `shout`).
+  Other shots: `cut.py` lists them as beat, film, second, crop. Get the films from archive.org/details/NAME (the .mp4 of the same name), then
+    python3 prep.py FOLDER_WITH_FILMS assets/shots      (numbered pictures, 640x360, grey, all about equally light)
+  The names in `cut.py` are the films. More: archive.org/details/prelinger, and take only what is marked public domain. Crop out logos.
+  Craft: `js/lens.js` is the projector: footage, pencil and words go through one warm, grainy gate; the pencil is drawn again on every third picture and leaves holes like
+  wax. The product comes without grain and in colour. The music stops for ASK WALTER.
+  Sound: one finished file. `tune/make.py` is Yankee Doodle at 150 beats a minute with a new instrument for everybody who hears the question, `tune/voice.py` the newsreel
+  man (Kokoro, free on your own machine), `tune/mix.py` adds telephone, typewriters, train, jet and rocket.
+  Honest: Normally is made up, and so is the story; nobody in these films looked for a stapler.
+  Type: Jost, Caveat Brush, Special Elite, in `assets`. 1920x1080, 24 fps, WebGL2, about half a second a picture without a graphics card; needs no motion blur.
+    oc stage DIR --size 1920x1080 --length 37.5 --fps 24
+  After: the launch film of Aurora, https://x.com/i/status/2120927102946202029. A search engine that asks by telephone, told with old film of telephones, comes from there.
+  Walter, the stapler, the red pencil, every word, the choice of shots and the music are ours.
+-->
+<style>
+  @font-face { font-family: Jost; src: url(assets/fonts/jost.ttf); font-weight: 100 900; }
+  @font-face { font-family: Pencil; src: url(assets/fonts/caveat-brush.ttf); }
+  @font-face { font-family: Type; src: url(assets/fonts/type.ttf); }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/cut.js"></script>
+<script src="js/words.js"></script>
+<script src="js/lens.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

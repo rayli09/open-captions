@@ -1,0 +1,135 @@
+[
+  {
+    "file": "shots",
+    "title": "Ulcer at Work, 1957: Walter, Carol, the meetings and the stapler",
+    "by": "Oklahoma State Department of Health",
+    "from": "https://archive.org/details/ulcer_at_work",
+    "licence": "Public domain (marked so in the Prelinger Archives)"
+  },
+  {
+    "file": "shots",
+    "title": "Telephone and Telegraph, 1946: the dial, Frank, the poles, the typists, the teletypes",
+    "by": "Vocational Guidance Films",
+    "from": "https://archive.org/details/Telephon1946",
+    "licence": "Public domain (marked so in the Prelinger Archives)"
+  },
+  {
+    "file": "shots",
+    "title": "Operator Toll Dialing: Teamwork, 1949: the operators",
+    "by": "Audio Productions for the Bell System",
+    "from": "https://archive.org/details/Operator1949_4",
+    "licence": "Public domain (marked so in the Prelinger Archives)"
+  },
+  {
+    "file": "shots",
+    "title": "I Want to Be a Secretary, 1941: the pencil and the duplicator",
+    "by": "Coronet Instructional Films",
+    "from": "https://archive.org/details/IWanttoB1941",
+    "licence": "Public domain (marked so in the Prelinger Archives)"
+  },
+  {
+    "file": "shots",
+    "title": "Machine: Master or Slave?, 1941: the board, the train and the trucks",
+    "by": "New York University Film Library",
+    "from": "https://archive.org/details/machine-master_or_slave",
+    "licence": "Public domain (marked so in the Prelinger Archives)"
+  },
+  {
+    "file": "shots",
+    "title": "On Guard! The Story of SAGE, 1956: the Air Force and the computer",
+    "by": "IBM Corporation, Military Products Division",
+    "from": "https://archive.org/details/OnGuard1956",
+    "licence": "Public domain (marked so in the Prelinger Archives)"
+  },
+  {
+    "file": "shots",
+    "title": "Trail of the Rocket, 1951: two gentlemen in helmets",
+    "by": "Wilding Picture Productions for Oldsmobile",
+    "from": "https://archive.org/details/Trailoft1951",
+    "licence": "Public domain (marked so in the Prelinger Archives)"
+  },
+  {
+    "file": "shots",
+    "title": "#Bfl O {ggGX = STwWcfl x 2s4, 1963: the professor",
+    "by": "Calvin Workshop",
+    "from": "https://archive.org/details/BflOggGX1963",
+    "licence": "Public domain (marked so in the Prelinger Archives)"
+  },
+  {
+    "file": "fonts/jost.ttf",
+    "title": "Jost",
+    "by": "The Jost project authors",
+    "from": "https://fonts.google.com/specimen/Jost",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/caveat-brush.ttf",
+    "title": "Caveat Brush",
+    "by": "The Caveat project authors",
+    "from": "https://fonts.google.com/specimen/Caveat+Brush",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/type.ttf",
+    "title": "Special Elite",
+    "by": "Astigmatic",
+    "from": "https://fonts.google.com/specimen/Special+Elite",
+    "licence": "Apache License 2.0"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Yankee Doodle, arranged by tune/make.py",
+    "by": "Traditional; the band is FluidR3 GM",
+    "from": "https://en.wikipedia.org/wiki/Yankee_Doodle",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "The newsreel man, said by tune/voice.py",
+    "by": "Open Captions, with Kokoro 82M (voice am_fenrir)",
+    "from": "https://github.com/thewh1teagle/kokoro-onnx",
+    "licence": "Kokoro: Apache License 2.0"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Rocket",
+    "by": "Kenney",
+    "from": "https://opengameart.org/content/sci-fi-sounds",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Book",
+    "by": "Kenney",
+    "from": "https://opengameart.org/content/50-rpg-sound-effects",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Key clicks",
+    "by": "Kenney",
+    "from": "https://opengameart.org/content/interface-sounds",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Knock and bell",
+    "by": "rubberduck",
+    "from": "https://opengameart.org/content/100-cc0-sfx",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Switch",
+    "by": "rubberduck",
+    "from": "https://opengameart.org/content/100-cc0-sfx-2",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Dial, telephone, typewriters, train, jet, projector, stamp, pencil",
+    "by": "Open Captions",
+    "from": "tune/mix.py",
+    "licence": "Made for this page"
+  }
+]
