@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: series, change | Look: screen, light | Needs: nothing
+  A 40 second launch film for an app that asks again, so you don't have to. One cursor does everything. It pulls a frame open, draws a
+  bill in it, types STILL UNPAID, drops a letter into a flow, and pulls a wait from 1 day to 14. "@Whenever be nicer about it": four
+  letters fill themselves in, A tiny nudge, Still here!, Hello??, Meet Biscuit ("This is my dog. He has seen the invoice."). A missing
+  button is made. The tone goes from Polite to Firm to Your mum ("I'm not angry. I'm disappointed."), and Dana starts typing. "Do this for
+  everything I chase", and eight more fill in. PAID. "Stop chasing."
+  Suits reminders, billing, automations, design tools, or any app where one works on a canvas and a helper works beside you.
+  Why it works: the product is shown by using it, never by talking about it. There is always one thing to follow, the cursor, so the
+  picture may change 35 times in ten seconds and nobody gets lost. The joke grows in small steps on real screens.
+  Change first: `js/words.js`, all of the words, the four letters and the three tones. `js/tools.js` has the colours, the cursor and the
+  small drawings (`ART`).
+  Craft: `js/film.js` has one function for each scene, all drawn on one canvas and all told in beats. `path(b, [[beat, x, y], ...])` moves
+  the camera and the cursor. A new scene begins where the last one's movement went. While the helper thinks, a page is a soft moving
+  field (`dream`), then its colour is wiped down from the top and the pieces land.
+  Big words that slide past, and rows of pages that slide past, flicker. So the words stand still while the camera moves back, and the
+  row moves slowly while it fills.
+  Honest: the app, the bill, Dana and Biscuit are made up. Show your own screens, and only what your app really does.
+  Sound (`js/sound.js`): "House H The Builder", 124 beats a minute, from its start, in `band.mp3`. Its quiet bars fall on the question,
+  and it comes back when everything fills in. The keys, clicks, pops and the bark are made by the page. Take other music for yours, and
+  set `BEAT` to its tempo.
+  Fonts: League Gothic and Schibsted Grotesk, in `assets`. 1920x1080, 30 fps, about a tenth of a second a frame without a graphics card.
+    oc stage DIR --size 1920x1080 --length 39.67 --fps 30
+  After: Wonder's first film, https://x.com/aibek_design/status/1957856991608512898 (910k views, 2.9k likes by 2026-12-28). The cursor
+  that does everything, the order of the scenes and most of their times come from there. The app, the story, the words, the look, the
+  drawings and the music are ours.
+-->
+<style>
+  @font-face { font-family: League; src: url(assets/fonts/leaguegothic.woff2); }
+  @font-face { font-family: Schib; src: url(assets/fonts/schibsted.woff2); font-weight: 400 900; }
+  html, body { margin: 0; overflow: hidden; background: #050f0b; }
+  canvas { position: absolute; left: 0; top: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/words.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
