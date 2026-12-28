@@ -74,6 +74,6 @@ function intro(b) { if (b < 7.4) { const o = swing((b - 5.6) / 1.1); put(-1000 *
   if (b >= RAISE && b < 94) { const o = swing((b - 92) / 1.1); put(-1100 * o, 0, 1, () => { slam(NAME[1], 80, 470, 196, b - NAME[0], WHITE); const k = out((b - TAG[0]) / .8); if (k > 0) put(92, 580 + 40 * (1 - k), 1, () => say(TAG[1], 0, 0, 62, INK, 700), 0, k * 2); }); } }
 const ready = Promise.all([600, 700, 800].map((w) => document.fonts.load(`${w} 60px Think`))), DRAFT = innerWidth < 1900, CUTS = [45.2, 54, 57, 60, 63, 66, 69, 72, RAISE], MOVES = [[5.6, 7.4], [36, 38.6], [92, 93.6]], sum = document.createElement("canvas"); sum.width = film.width; sum.height = film.height; const total = sum.getContext("2d");
 stage.draw(async (t) => {
-  await ready; const b0 = t / BEAT + 1e-4, fast = MOVES.some(([a, z]) => b0 >= a && b0 < z), many = fast ? (DRAFT ? 8 : 20) : DRAFT ? 4 : 9, cut = CUTS.find((c) => c > b0) ?? 1e9;
+  await ready; const b0 = shown(t / BEAT) + 1e-4, fast = MOVES.some(([a, z]) => b0 >= a && b0 < z), many = fast ? (DRAFT ? 8 : 20) : DRAFT ? 4 : 9, cut = CUTS.find((c) => c > b0) ?? 1e9;
   for (let i = 0; i < many; i++) { g.setTransform(ALL, 0, 0, ALL, 0, 0); g.globalAlpha = 1; world(Math.min(cut - 1e-4, b0 + i / many * (fast ? 2 : .8) / 60 / BEAT)); total.globalAlpha = 1 / (i + 1); total.drawImage(film, 0, 0); } g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(sum, 0, 0); if (b0 > END - .9) { g.globalAlpha = clamp((b0 - END + .9) / .8); g.fillStyle = INK; g.fillRect(0, 0, film.width, film.height); g.globalAlpha = 1; }
 });

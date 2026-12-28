@@ -1,4 +1,4 @@
-// The band is a jig from a tavern, a bar every 0.79 seconds. It stops dead where Anna turns back, and one frog is left.
+// The band is a jig from a tavern, a bar every 0.65 seconds. It stops dead where Anna turns back, and one frog is left.
 // Pen, paper, steps, frog and hammer are made here.
 const TAU = Math.PI * 2;
 stage.score(async (audio) => {

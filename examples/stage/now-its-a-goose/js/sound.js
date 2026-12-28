@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------- the sound
-// The tune is already cut to the film (assets/sounds/band.mp3): 160 beats a minute, thin at first, full when the animals come.
+// The tune is already cut to the film (assets/sounds/band.mp3): 186 beats a minute, thin at first, full when the animals come.
 // The honks, landings and clicks are made here, sample by sample.
 stage.score(async (audio) => {
   const band = await audio.decodeAudioData(await (await fetch("assets/sounds/band.mp3")).arrayBuffer());
@@ -12,14 +12,14 @@ stage.score(async (audio) => {
   const land = (b, big, pan = 0) => { let q = 0; add(b + .3, .2, pan, (s) => { q += TAU * (70 + 130 * Math.exp(-s * 38)) / RATE; return Math.sin(q) * .5 * big * Math.exp(-s * 20) + noise() * .12 * big * Math.exp(-s * 130); }); };
   const pop = (b, up, loud, pan = 0) => { let q = 0; add(b, .07, pan, (s) => { q += TAU * (up + s * 5200) / RATE; return Math.sin(q) * loud * Math.exp(-s * 45); }); };
   const click = (b, loud) => add(b, .03, 0, (s) => noise() * loud * Math.exp(-s * 300));
-  land(CUT.goose + .5, 1, .3); honks(6, 330, .5, -.1); honks(8, 370, .42, .3, .22); for (let i = 0; i < 6; i++) click(CUT.run + i * .35, .3);
+  land(CUT.goose + .5, 1, .3); honks(HONKS[0], 330, .5, -.1); honks(HONKS[1], 370, .42, .3, .22); for (let i = 0; i < 6; i++) click(CUT.run + i * .35, .3);
   for (let i = 0; i < 10; i++) pop(CUT.count + .2 + i * .19, 420 + i * 60, .2, (i % 5) / 2.5 - .8);
-  ALONE.forEach(([b]) => land(b, 1)); GROUPS.forEach(([b, ...them]) => them.forEach((_, i) => land(b + i * (them.length === 3 ? .75 : 1), .9, i - (them.length - 1) / 2))); honks(53.3, 210, .6, .4, .5);
+  ALONE.forEach(([b]) => land(b, 1)); GROUPS.forEach(([b, ...them]) => them.forEach((_, i) => land(b + i * (them.length === 3 ? .75 : 1), .9, i - (them.length - 1) / 2))); honks(49.3, 210, .6, .4, .5);
   for (let i = 0; i < 21; i++) pop(CUT.all + .2 + i * .07, 500 + (i % 7) * 70, .1, (i % 7) / 3.5 - .85);
-  for (let i = 0; i < 5; i++) pop(CUT.inbox + .5 + i * .22, 380 + i * 40, .16); click(CUT.inbox + 2.05, .7); pop(CUT.inbox + 2.5, 300, .25, .5); for (let i = 0; i < 3; i++) click(CUT.inbox + 3.6 + i * .5, .3);
-  for (let i = 0; i < 24; i++) click(CUT.many + i * .07, .25); land(CUT.many + 2.8, 1.2); honks(CUT.many + 4.1, 330, .45, 0, .24);
+  for (let i = 0; i < 5; i++) pop(CUT.inbox + .5 + i * .22, 380 + i * 40, .16); click(CUT.inbox + 2.05, .7); pop(CUT.inbox + 2.5, 300, .25, .5); for (let i = 0; i < 3; i++) click(CUT.inbox + 3.1 + i * .4, .3);
+  for (let i = 0; i < 24; i++) click(CUT.many + i * .07, .25); land(CUT.many + 1.6, 1.2); honks(CUT.many + 2.6, 330, .45, 0, .24);
   for (let i = 0; i < 4; i++) honks(CUT.loud + i, 350 - i * 45, .5 + i * .08, -.2 + i * .1, .26 + i * .04);
-  for (let i = 0; i < 7; i++) click(CUT.pull + i * .36, .25); honks(85, 330, .5, .4, .28);
+  for (let i = 0; i < 7; i++) click(CUT.pull + i * .36, .25); honks(LAST, 330, .5, .4, .28);
   const lid = audio.createDynamicsCompressor(); lid.threshold.value = -10; lid.ratio.value = 4; lid.attack.value = .003; lid.release.value = .1; lid.connect(audio.destination);
   for (const [buffer, loud] of [[band, .62], [made, .75]]) { const s = audio.createBufferSource(), v = audio.createGain(); s.buffer = buffer; v.gain.value = loud; s.connect(v).connect(lid); s.start(0); }
 });

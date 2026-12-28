@@ -3,14 +3,14 @@ const GROUND = "#eaeaea", DISC = "#e3b23c", TEXT = "#0b0b0d", RED = "#d9384a";
 const OPEN = ["Your alerts are boring.", "Now it’s a goose."];
 const PLAIN = ["CRITICAL", "Threshold exceeded", "svc-7f3a · p95 > 400"];
 const COUNT = [21, "ways to break"]; // as many as there are animals
-const ALONE = [[16, "elephant", "Memory leak"], [19, "sloth", "Slow query"], [22, "dog", "Infinite loop"], [24, "turtles", "Stack overflow"], [26, "goats", "Deadlock"], [28, "ostrich", "404 not found"], [30, "spider", "Off by one"]];
+const ALONE = [[12, "elephant", "Memory leak"], [15, "sloth", "Slow query"], [18, "dog", "Infinite loop"], [20, "turtles", "Stack overflow"], [22, "goats", "Deadlock"], [24, "ostrich", "404 not found"], [26, "spider", "Off by one"]];
 const GROUPS = [ // [beat, [animal, words, how it is], ...]; each comes a beat after the last
-  [32, ["hares", "Race condition"], ["cat", "Timeout"], ["chameleon", "Null pointer"]],
-  [36, ["hamster", "CPU at 100%"], ["octopus", "Merge conflict"], ["crab", "Panic"]],
-  [40, ["parrots", "Duplicate event"], ["goldfish", "Cache miss"], ["hedgehog", "Access denied"]],
-  [44, ["penguin", "Zombie process"], ["snake", "Python error"], ["beetle", "An actual bug"]],
-  [48, ["duck", "On your machine", { cool: true }], ["duck", "In production", { wet: true }]],
-  [52, ["goose", "Warning", { size: .55 }], ["goose", "Critical", { size: 1.55, open: 1 }]],
+  [28, ["hares", "Race condition"], ["cat", "Timeout"], ["chameleon", "Null pointer"]],
+  [32, ["hamster", "CPU at 100%"], ["octopus", "Merge conflict"], ["crab", "Panic"]],
+  [36, ["parrots", "Duplicate event"], ["goldfish", "Cache miss"], ["hedgehog", "Access denied"]],
+  [40, ["penguin", "Zombie process"], ["snake", "Python error"], ["beetle", "An actual bug"]],
+  [44, ["duck", "On your machine", { cool: true }], ["duck", "In production", { wet: true }]],
+  [48, ["goose", "Warning", { size: .55 }], ["goose", "Critical", { size: 1.55, open: 1 }]],
 ];
 const ALL = ["You see it,", "you know what broke."];
 const INBOX = { title: "Tonight", rows: [["goose", "Checkout is down", "checkout-api", "now"], ["elephant", "Memory leak", "cart-worker", "2 min"], ["sloth", "Slow query", "orders-db", "9 min"], ["ostrich", "404 on /pricing", "website", "14 min"], ["cat", "Timeout", "mailer", "31 min"]],

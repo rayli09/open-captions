@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------- everything you change for your own product
-const BAR = 60 / 76; // the music is a jig: one bar of three quick steps. Every change is on a bar.
+const BAR = 60 / 92; // the music is a jig: one bar of three quick steps. Every change is on a bar.
 const LOOK = { paper: "#ecdcb6", ink: "#2b2118", red: "#c22a1c", sea: "#7fa6a0", wood: "#8f9c5c", rock: "#a98d68", bog: "#8a9468", table: "#3a281b" };
 const SAY = [ // [from bar, to bar, words]
   [.15, 3, "The road to your product."], [3, 4.8, "This is Anna."], [4.8, 8, "She looks at the prices. Twice."], [8, 12, "She fights through eleven fields."],

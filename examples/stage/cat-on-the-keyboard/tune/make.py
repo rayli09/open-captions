@@ -1,18 +1,24 @@
 """Chopsticks (The Celebrated Chop Waltz, Euphemia Allen, 1877), three beats to a bar. A tidy little band plays it while the app does what it is told.
 Then the cat sits down on the piano, and plays the first two notes of it, over and over. The team loves it, so the whole band plays it.
-A beat is .3 s, as in js/words.js. Played by FluidR3 GM through fluidsynth. Needs mido, fluidsynth, fluid-soundfont-gm.
+A beat is .27 s, as in js/words.js. Played by FluidR3 GM through fluidsynth. Needs mido, fluidsynth, fluid-soundfont-gm.
 
     python3 make.py OUT.wav
 """
 import subprocess, sys
 import mido
 
-B = .3
+B = .27
+PACE = [[0, 0], [6, 5], [18, 14], [30, 23], [36, 28], [37.5, 29.5], [44, 34.5], [54, 42], [72, 60], [81, 67.5], [93, 76.5], [108, 88.5]]  # beat of the story, beat of the tune, as in js/words.js
+def heard(b):
+    k = next((i for i, p in enumerate(PACE) if b < p[0]), len(PACE) - 1); (a, x), (z, y) = PACE[max(1, k) - 1], PACE[max(1, k)]; return x + (b - a) * (y - x) / (z - a)
+STORY = True    # beats are the story's; the band itself counts in the tune's
 PNO, CLA, PIZZ, TUBA, BANJO, GLOCK, TRUMP, FLUTE, BASSOON = 0, 1, 2, 3, 4, 5, 6, 7, 8
 SOUNDS = {PNO: 3, CLA: 71, PIZZ: 45, TUBA: 58, BANJO: 105, GLOCK: 9, TRUMP: 56, FLUTE: 72, BASSOON: 70}
 ev = []
-def n(ch, p, b, d, v): ev.append((b * B, 1, mido.Message("note_on", channel=ch, note=p, velocity=max(1, min(127, int(v)))))); ev.append(((b + d) * B - .003, 0, mido.Message("note_off", channel=ch, note=p)))
-def hit(p, b, v): ev.append((b * B, 1, mido.Message("note_on", channel=9, note=p, velocity=max(1, min(127, int(v))))))
+def n(ch, p, b, d, v):
+    b = heard(b) if STORY else b; ev.append((b * B, 1, mido.Message("note_on", channel=ch, note=p, velocity=max(1, min(127, int(v)))))); ev.append(((b + d) * B - .003, 0, mido.Message("note_off", channel=ch, note=p)))
+def hit(p, b, v):
+    b = heard(b) if STORY else b; ev.append((b * B, 1, mido.Message("note_on", channel=9, note=p, velocity=max(1, min(127, int(v))))))
 def bend(ch, b, k): ev.append((b * B, 0, mido.Message("pitchwheel", channel=ch, pitch=int(max(-8191, min(8191, k * 4096))))))
 FG, EG, DB, EA, CC = (65, 67), (64, 67), (62, 71), (64, 69), (60, 72)
 G7, C = (43, 50, 55, 59, 65), (36, 43, 55, 60, 64)     # the two basses, then the chord
@@ -20,11 +26,13 @@ TUNE = [([FG] * 3, G7), ([FG] * 3, G7), ([EG] * 3, C), ([EG] * 3, C), ([DB] * 3,
 SHORT = [([FG] * 3, G7), ([EG] * 3, C), ([DB, EA, DB], G7), ([CC] * 3, C)]
 
 def tidy(start, bars):      # clarinet and pizzicato
+    global STORY; STORY = False
     for i, (three, ch) in enumerate(bars):
         b = start + 3 * i; n(TUBA, ch[i % 2], b, .8, 92); hit(37, b + 1, 52); hit(37, b + 2, 52); hit(36, b, 78)
         for k, (lo, hi) in enumerate(three): n(CLA, lo + 12, b + k, .5, 88); n(CLA, hi + 12, b + k, .5, 96); n(GLOCK, hi + 24, b + k, .4, 66 if k else 84)
         for k in (1, 2): [n(PIZZ, x, b + k, .4, 92) for x in ch[2:]]
 def loud(start, bars, top=True):
+    global STORY; STORY = False
     for i, (three, ch) in enumerate(bars):
         b = start + 3 * i; n(TUBA, ch[i % 2], b, 1, 124); n(BASSOON, ch[i % 2] + 12, b, 1, 104)
         for k, (lo, hi) in enumerate(three):
@@ -37,7 +45,7 @@ def loud(start, bars, top=True):
 
 for b, p in ((.6, 67), (3, 65), (3.5, 67)): n(PIZZ, p, b, .4, 104); n(PIZZ, p + 12, b, .4, 84)
 for i in range(6): n(CLA, 60 + 2 * i, 5 + i / 6, .16, 72 + 4 * i)
-tidy(6, TUNE); tidy(30, TUNE[:2])
+tidy(5, SHORT + SHORT); STORY = True
 # something jumps
 for i in range(14): n(FLUTE, 74 + i, 36.2 + i * .09, .1, 60 + 4 * i)
 for p in (36, 37, 43, 48, 50, 53, 54, 59, 60, 61, 65, 66, 71, 72): n(PNO, p, 37.5, .7, 122)
@@ -50,14 +58,14 @@ n(PIZZ, 67, 46, .5, 96); n(PIZZ, 65, 48, .4, 100); n(PIZZ, 66, 48.5, .6, 104); [
 for i in range(6): n(PNO, 65, 51 + i * .16, .12, 92); n(PNO, 67, 51 + i * .16, .12, 92)
 for i in range(18): hit(38, 52.2 + i * .1, 34 + 4.6 * i)
 # everybody loves it
-loud(54, TUNE[:6])
+loud(42, TUNE[:6]); STORY = True
 # who was it?
 [n(PNO, p, 72, 1.4, 104) for p in (60, 72)]; n(TUBA, 36, 72, 1, 104)
 for b, p in ((74.4, 79), (74.7, 83), (75, 86)): n(GLOCK, p, b, 1.4, 100)
 for b in (75.5, 76.2, 76.9): n(BASSOON, 43 if b != 76.2 else 50, b, .4, 92)
 for i in range(3): [n(PNO, p, 77.6 + i, .4, 100) for p in (CC, DB, EA)[i]]
 for i in range(10): hit(38, 79.8 + i * .12, 44 + 7 * i)
-loud(81, SHORT)
+loud(67.5, [SHORT[0], SHORT[1], SHORT[3]]); STORY = True
 [n(c, p, 93, .6, 118) for c, p in ((TUBA, 36), (PNO, 60), (PNO, 72), (TRUMP, 72), (TRUMP, 64), (CLA, 84))]; hit(49, 93, 110); hit(36, 93, 120)
 for b in (93.8, 94.2, 94.6): [n(PNO, p, b, .35, 104) for p in FG]
 n(GLOCK, 91, 95.6, .8, 86); n(PIZZ, 65, 99, .4, 96); n(PIZZ, 66, 99.5, .5, 98)

@@ -1,5 +1,5 @@
 // Every word, colour and time of the film. b is a beat: BEAT seconds, three to a bar. The tune in tune/make.py uses the same beats.
-const BEAT = .3, END = 108, GREEN = "#0b9a72", DEEP = "#077a5a", ORANGE = "#ff8a1f", RUST = "#e0640c", PINK = "#ff8fcf", INK = "#1c1b3a", CREAM = "#fff6e6", YELLOW = "#ffd23c", BLUE = "#4a6bff", RED = "#ff4f3f", WHITE = "#ffffff";
+const BEAT = .27, END = 108, GREEN = "#0b9a72", DEEP = "#077a5a", ORANGE = "#ff8a1f", RUST = "#e0640c", PINK = "#ff8fcf", INK = "#1c1b3a", CREAM = "#fff6e6", YELLOW = "#ffd23c", BLUE = "#4a6bff", RED = "#ff4f3f", WHITE = "#ffffff";
 const INTRO = [[.6, "You’re out."], [3, "Your laptop isn’t."]], JAY = "jjjjjjjjjjjjjj";
 const CHAT = [ // [beat, 1 you, 0 the laptop, lines]. "photo" is what the laptop's camera sees
   [7.6, 1, ["Send the contract", "to Mr Berg."]], [15, 0, ["Done."]], [18, 1, ["Move my 3 o’clock."]], [26, 0, ["Done."]], [30, 1, ["And write to the", "whole team."]],
@@ -11,3 +11,7 @@ const REPLIES = [ // [beat, wall, letters, what they say, who]
   [54, YELLOW, INK, ["Bold."], "Anna, Design"], [57, BLUE, WHITE, ["Finally, somebody", "says it."], "Tom, Sales"], [60, PINK, INK, ["I cried."], "Legal"], [63, "#9bdcff", INK, "poster"], [66, RED, WHITE, "shirt"], [69, INK, YELLOW, ["That’s our", "new slogan."], "The board"], [72]];
 const RAISE = 81, NAME = [82.4, "Remotely"], TAG = [85.4, "Your laptop, from anywhere."], TITLE = "Head of Marketing", FISH = 93;
 const TAPS = [38, 38.5, 39, 39.5, 40, 40.5, 41, 41.33, 41.66, 42, 42.33, 42.66, 43, SEND, 93.8, 94.2, 94.6, 101, 101.5]; // when a paw comes down
+// How fast it goes: beat of the story, beat of the tune. The orders at the start and the talk after it are hurried, the replies are not. `heard` says when
+// a beat of the story sounds, `shown` which one a moment of the film shows. The same table is in tune/make.py.
+const PACE = [[0, 0], [6, 5], [18, 14], [30, 23], [36, 28], [37.5, 29.5], [44, 34.5], [54, 42], [72, 60], [81, 67.5], [93, 76.5], [108, 88.5]];
+const along = (x, i, o) => { let k = PACE.findIndex((p) => x < p[i]); if (k < 0) k = PACE.length - 1; k = Math.max(1, k); const a = PACE[k - 1], z = PACE[k]; return a[o] + (x - a[i]) * (z[o] - a[o]) / (z[i] - a[i]); }, heard = (b) => along(b, 0, 1), shown = (b) => along(b, 1, 0);
