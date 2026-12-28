@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: acting, series | Look: solid, type | Needs: nothing
+  A 35 second launch film for an app that opens old files. Somebody switches on a computer from 1996. "GOOD MORNING." Morning. "WHAT YEAR IS IT?" 2027.
+  "HA HA." Really. "DID THEY FIX THE PRINTER?" No. "THEN I AM HOME." We need your files. "WHICH ONES?" All of them. "OH NO." Six words follow, each as
+  wide as the picture, and behind each is something Kevin once saved: a novel of five words, a band with one member, a home page with three visitors, a
+  photograph that takes its time, a diary Mum has read, high scores that are all Mum's. Nothing opens these now. Formerly does. Everything flies open,
+  the name, "ANYTHING ELSE?" No, thanks. "IT IS NOW SAFE TO GO OUTSIDE."
+  Suits anything that brings back or takes along what is old: file openers, archives, migrations, backups, photo scanning, support for old systems.
+  Why it works: a film about file formats would be about file formats. This one has somebody who slept for thirty years, and asks the one question
+  everybody wants answered. The great words are us, the screen is the computer, so nobody needs a voice.
+  Change first: the year, `YEAR` in `blender/main.py`, if it is over; what the computer says in `blender/talk.json`, the great words in `LINES` and `ITEMS` in `blender/main.py`, what was on the disks in
+  `blender/tex.cjs`; then `node tex.cjs` (any Chrome will do) and the exporter below. The name and the line under it are in `js/words.js`.
+  The scene: `assets/model.glb.gz` holds the things, `film.json.gz` where they, the camera and the lamps are in each picture. `js/rooms.js` draws them, so
+  no Blender is needed to draw the film. To change it, edit `blender/main.py` and write the files again, in two minutes:
+    cd blender && node tex.cjs && python export.py main.py ../assets 0 1045     (needs `pip install bpy`; `tex.cjs` draws the screens into `tex`)
+  Without Blender: colours, lamps and moves can still be changed in `film.json.gz` (`looks`, `lamps`, `ways`), and the name; the words can't.
+  Craft: `pose(yaw, nod, roll, squash, lift)` is all the acting the computer does. A screen is one picture out of about 140, `show(name)` puts it on.
+  Each shot is a function, times are in beats of 11 pictures; look at one with `WIDE=640 SPP=8 python main.py 14.6b`, about two seconds.
+  A new room colour comes with each file, on the beat, and the computer never leaves the middle, so the eye always knows where to look.
+  Sound: Harry Dacre's Daisy Bell, the first song a computer ever sang (1961), at 164 beats a minute, written out in `tune/make.py`: first on three floppy
+  disk drives, whose motors are made of numbers, then a small band joins them. It stops after "No.", as one would. Switch, keys, disks and modem: `js/sound.js`.
+  Honest: Formerly is made up. Say which files yours really opens.
+  Type: Bagel Fat One, VT323, Press Start 2P, Comic Neue, in `assets`. 1920x1080, 30 fps; a few minutes on a Mac mini, about nine seconds a picture
+  without a graphics card.
+    oc stage DIR --size 1920x1080 --length 34.834 --fps 30
+  After: Fivo's film, https://x.com/i/status/2127767534896046195 (1.3M views by 2026-12-28). An old computer in the middle, one great word at a time
+  behind it and a new screen for every word come from there. This computer, its talk, Kevin, his files, the words and the music are ours.
+-->
+<style>
+  @font-face { font-family: Bagel; src: url(assets/fonts/BagelFatOne-Regular.ttf); }
+  html, body { margin: 0; background: #8ed8c0; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

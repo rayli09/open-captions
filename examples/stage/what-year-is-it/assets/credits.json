@@ -1,0 +1,58 @@
+[
+  {
+    "file": "fonts/BagelFatOne-Regular.ttf",
+    "title": "Bagel Fat One",
+    "by": "The Bagel Fat One project authors",
+    "from": "https://fonts.google.com/specimen/Bagel+Fat+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/VT323-Regular.ttf",
+    "title": "VT323",
+    "by": "The VT323 project authors",
+    "from": "https://fonts.google.com/specimen/VT323",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/PressStart2P-Regular.ttf",
+    "title": "Press Start 2P",
+    "by": "The Press Start 2P project authors",
+    "from": "https://fonts.google.com/specimen/Press+Start+2P",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/ComicNeue-Bold.ttf",
+    "title": "Comic Neue",
+    "by": "The Comic Neue project authors",
+    "from": "https://fonts.google.com/specimen/Comic+Neue",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/daisy.mp3",
+    "title": "Daisy Bell, arranged by tune/make.py",
+    "by": "Harry Dacre, 1892; the disk drives are made of numbers, the band is FluidR3 GM",
+    "from": "https://en.wikipedia.org/wiki/Daisy_Bell",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  },
+  {
+    "file": "model.glb.gz",
+    "title": "The computer, its disks, its screens and the great words",
+    "by": "Open Captions",
+    "from": "blender/main.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "film.json.gz",
+    "title": "Where everything is in each picture",
+    "by": "Open Captions",
+    "from": "blender/main.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "tone.bin.gz",
+    "title": "Colour table",
+    "by": "Open Captions",
+    "from": "blender/main.py",
+    "licence": "Made for this page"
+  }
+]
