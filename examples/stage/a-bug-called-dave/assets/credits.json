@@ -2,5 +2,6 @@
   {"file": "fonts/schibsted-grotesk.woff2", "title": "Schibsted Grotesk", "by": "The Schibsted Grotesk Project Authors", "from": "https://fonts.google.com/specimen/Schibsted+Grotesk", "licence": "SIL Open Font License 1.1"},
   {"file": "fonts/jetbrains-mono.woff2", "title": "JetBrains Mono", "by": "The JetBrains Mono Project Authors", "from": "https://www.jetbrains.com/lp/mono/", "licence": "SIL Open Font License 1.1"},
   {"file": "pictures", "title": "Dave and everything he sits on", "by": "Open Captions", "from": "made for this page", "licence": "MIT"},
-  {"file": "sounds/band.mp3", "title": "Rap Bad Brass Groove, cut to the film", "by": "Frank Nora, in the FreePD.com library", "from": "https://archive.org/details/freepd", "licence": "Public domain, as FreePD.com gave it"}
+  {"file": "sounds/band.mp3", "title": "Rap Bad Brass Groove, cut to the film", "by": "Frank Nora, in the FreePD.com library", "from": "https://archive.org/details/freepd", "licence": "Public domain, as FreePD.com gave it"},
+  {"file": "../blender/fonts", "title": "Schibsted Grotesk (f700, f800) and twelve display fonts, for the lettering in the pictures", "by": "Their authors, on Google Fonts", "from": "https://fonts.google.com", "licence": "SIL Open Font License 1.1; Permanent Marker and Special Elite: Apache License 2.0"}
 ]
