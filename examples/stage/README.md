@@ -33,6 +33,7 @@ comment alone.
 | [hero-behind](hero-behind) | One huge word rises behind the person |
 | [signs-in-the-room](signs-in-the-room) | Words are neon and lit glass that belong to the place |
 | [marker-notes](marker-notes) | Someone draws on the picture while he talks |
+| [that-was-hrs](that-was-hrs) | A founder talks to the camera and what she names is drawn beside her as a cast: a wiki page with a face, robots that believe it |
 | [paper-collage](paper-collage) | People and words cut from paper act out the story |
 | [loud-tiles](loud-tiles) | Words shove each other, and the footage, around the frame |
 | [racing-clock](racing-clock) | A clock as big as the room races down, and its hour lights the room |
@@ -535,6 +536,9 @@ Small pieces that work in any design.
 - A line that takes most of the room while it is said, and gives it up after:
   `voice-weight`, `share`.
 - Letters that look cut out by hand, from any heavy font: `sliced-titles`, `set`.
+- Drawn figures that walk, bow and panic: a few centre-line paths each, painted three times a little differently so that the
+  lines shiver, then only moved, turned and squashed: `that-was-hrs`, `thrice` and `act`.
+- Captions broken by cost: even lines, none that ends on a leaning word, a comma as a gift: `that-was-hrs`, `best`.
 - Handwriting with no font, from centre lines and a bristle nib: `marker-notes`,
   `strokes` and `pull`.
 - One map of distances from the edge of each letter gives the metal face, its slopes, the dent in the paper

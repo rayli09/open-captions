@@ -1,0 +1,30 @@
+[
+ {
+  "file": "fonts/schibsted-grotesk.woff2",
+  "title": "Schibsted Grotesk",
+  "by": "The Schibsted Grotesk Project Authors",
+  "from": "https://fonts.google.com/specimen/Schibsted+Grotesk",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "sounds/tune.mp3",
+  "title": "Managing Mischief, its first 44 seconds",
+  "by": "Bryan Teoh, in the FreePD.com library",
+  "from": "https://archive.org/details/freepd",
+  "licence": "Public domain, as its own tag says"
+ },
+ {
+  "file": "sounds/chipper.mp3",
+  "title": "A wood chipper",
+  "by": "Open Captions",
+  "from": "made for the film Emend",
+  "licence": "MIT"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ }
+]

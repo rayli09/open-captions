@@ -1,0 +1,44 @@
+[
+ {
+  "clip": "talk.mp4",
+  "words": "talk.json",
+  "from": 18.95,
+  "to": 21.2
+ },
+ {
+  "clip": "talk.mp4",
+  "words": "talk.json",
+  "from": 0.55,
+  "to": 8.45
+ },
+ {
+  "clip": "talk.mp4",
+  "words": "talk.json",
+  "from": 10.12,
+  "to": 18.35
+ },
+ {
+  "clip": "talk.mp4",
+  "words": "talk.json",
+  "from": 21.4,
+  "to": 29.75
+ },
+ {
+  "clip": "talk.mp4",
+  "words": "talk.json",
+  "from": 30.15,
+  "to": 37.1
+ },
+ {
+  "clip": "talk.mp4",
+  "words": "talk.json",
+  "from": 45.12,
+  "to": 49.55
+ },
+ {
+  "clip": "talk.mp4",
+  "words": "talk.json",
+  "from": 52.4,
+  "to": 57.3
+ }
+]
