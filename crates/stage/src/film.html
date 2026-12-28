@@ -118,6 +118,100 @@
     }
     return { sums, how: first.how };
   }
+  // The same on a graphics card, where the pictures are anyway: to fetch each one takes longer
+  // than most pages need to draw it. Null where it can't sum.
+  function onCard() {
+    const canvas = document.createElement("canvas");
+    canvas.width = film.width;
+    canvas.height = film.height;
+    const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: true });
+    if (!gl?.getExtension("EXT_color_buffer_float") || !gl.getExtension("EXT_float_blend")) return null;
+    const program = (body) => {
+      const made = gl.createProgram();
+      for (const [kind, code] of [
+        [gl.VERTEX_SHADER, "void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0., 1.); }"],
+        [gl.FRAGMENT_SHADER, `precision highp float; precision highp sampler2D; uniform sampler2D a, b; uniform float samples; uniform int high; out vec4 o; void main() { ivec2 p = ivec2(gl_FragCoord.xy); ${body} }`],
+      ]) {
+        const shader = gl.createShader(kind);
+        gl.shaderSource(shader, `#version 300 es\n${code}`);
+        gl.compileShader(shader);
+        gl.attachShader(made, shader);
+      }
+      gl.linkProgram(made);
+      if (!gl.getProgramParameter(made, gl.LINK_STATUS)) return null;
+      gl.useProgram(made);
+      gl.uniform1i(gl.getUniformLocation(made, "b"), 1);
+      return made;
+    };
+    const add = program("vec3 v = texelFetch(a, p, 0).rgb; o = vec4(mix(pow((v + .055) / 1.055, vec3(2.4)), v / 12.92, lessThan(v, vec3(.0405))), 1.);");
+    const differ = program("if (texelFetch(a, p, 0).rgb == texelFetch(b, p, 0).rgb) discard; o = vec4(1.);");
+    const show = program("vec3 l = texelFetch(a, ivec2(p.x, high - 1 - p.y), 0).rgb / samples; o = vec4(mix(1.055 * pow(l, vec3(1. / 2.4)) - .055, l * 12.92, lessThan(l, vec3(.0031308))), 1.);");
+    if (!add || !differ || !show) return null;
+    const texture = (format) => {
+      const made = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, made);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, format, film.width, film.height);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      return made;
+    };
+    const first = texture(gl.RGBA8), other = texture(gl.RGBA8), sums = texture(gl.RGBA32F), into = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, into);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sums, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return null;
+    gl.viewport(0, 0, film.width, film.height);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    const bind = (unit, made) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, made); };
+    const pass = (made) => { gl.useProgram(made); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+    const take = (made) => { bind(0, made); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, film); };
+    const sum = (made) => { bind(0, made); pass(add); };
+    const moved = async () => {
+      const query = gl.createQuery();
+      bind(0, first);
+      bind(1, other);
+      gl.beginQuery(gl.ANY_SAMPLES_PASSED, query);
+      pass(differ);
+      gl.endQuery(gl.ANY_SAMPLES_PASSED);
+      gl.flush();
+      while (!gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) {
+        if (gl.isContextLost()) throw new Error("the graphics card gave up");
+        await new Promise((done) => setTimeout(done));
+      }
+      const passed = gl.getQueryParameter(query, gl.QUERY_RESULT);
+      gl.deleteQuery(query);
+      return passed;
+    };
+    // Leaves the finished picture on the film.
+    return async (start, open, samples) => {
+      const gap = open / samples;
+      await draw(start);
+      take(first);
+      await draw(start + gap * (samples - 1));
+      take(other);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, into);
+      if (!await moved()) return;
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND);
+      sum(first);
+      sum(other);
+      for (let k = 1; k < samples - 1; k++) {
+        await draw(start + gap * k);
+        take(other);
+        sum(other);
+      }
+      gl.disable(gl.BLEND);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.useProgram(show);
+      gl.uniform1f(gl.getUniformLocation(show, "samples"), samples);
+      gl.uniform1i(gl.getUniformLocation(show, "high"), film.height);
+      bind(0, sums);
+      pass(show);
+      if (gl.isContextLost()) throw new Error("the graphics card gave up");
+      pen.drawImage(canvas, 0, 0);
+    };
+  }
+  let card;
   // Those that the next frame may need as well.
   const near = new Map();
   async function expose({ open, samples, mix }, fps) {
@@ -125,6 +219,7 @@
     let all, how;
     if (mix.length < 2) {
       near.clear();
+      if (open && samples > 1 && (card ??= onCard() ?? false)) return card(mix[0][0] / fps, open / fps, samples);
       const one = await own(mix[0][0]);
       if (!one || one.still) return;
       ({ how } = one);
