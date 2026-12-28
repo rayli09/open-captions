@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: change, series, reveal | Look: real | Needs: nothing
+  A 20 second launch film for an app that finds what you forgot to cancel. Coffee, popcorn, flowers, vitamins: everything you pay for by the month, folded
+  into patterns by a kaleidoscope. "What a lovely pattern." The mirrors move apart, and the pattern is a dumbbell in a spider's web: "It's the
+  gym. Again." The music, an ice cream van, runs down, and a spider walks home. Then coins and the name, Repeatedly, and cat food, flowers, eggs,
+  coffee and sweets in cuts: "Finds what you forgot to cancel".
+  Suits subscriptions, spending, bills, duplicates, recurring bugs: any product that finds what comes back again and again.
+  Why it works: a kaleidoscope makes a thing pretty by repeating it, which is exactly what a forgotten payment does. The reveal explains the joke
+  and the product at once, and everybody has had that gym.
+  Change first: `lines`, then `PLACES`, what lies under the glass, from when and how it comes: a strip pushed in, or a cut. `OPEN`, `CLOSE`,
+  `TURNS` and the spider go by the same clock, 0.72 seconds a beat: move them too.
+  Flashes: turning patterns count quickly. So the early things come by turns pushed in and as cuts, the tube hardly turns under the cuts, and the
+  brightest light of the web, the vitamins, popcorn and eggs was pulled down after drawing (`blender/calm.py`). Run `oc check` after a change.
+  Pictures: `blender/heaps.py` makes each of them in half a minute or a few, `python heaps.py OUT.png flowers 1400 32`. Give a new heap things with an
+  edge, a stripe or a ring; plain round ones make a dull star, and corks, tried first, folded into arms. The dumbbell is symmetrical and only its
+  right half is used: the mirror makes it whole.
+  Craft: `js/shaders.js` is the tube of the page `kaleidoscope`: three mirrors, words between mirrors of their own, the lens and the film. The
+  web is bright and busy, so the words carry a soft shadow and the last line sits on the floor. The spider sits on the seam, and is made whole too.
+  Honest: the app is made up.
+  Sound (`js/sound.js`): Kevin MacLeod's "Improved Ice Cream Truck", cut in `band.mp3`: its first bars run down as if the van's battery died, a
+  few seconds without music, then its end with drums, on the beat of the cuts. Strips of glass, the spider's feet and a coin are made by the page.
+  Font: Young Serif, in `assets`. 1920x1080, 30 fps, about 7 s a frame without a graphics card.
+    oc stage DIR --size 1920x1080 --length 20.16 --fps 30
+  After: the film with which Anthropic introduced Claude Conjectures, https://x.com/i/status/2133613460378243115 (7.8M views, 29k likes by
+  2026-12-28). The tube, the strips, the words that unfold, the pattern that opens into one thing and the times come from there. The app, the
+  story, the words, every thing under the glass, the spider and the music are ours.
+-->
+<style>
+  @font-face { font-family: Young; src: url(assets/fonts/young-serif.woff2); }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="glass" width="1920" height="1080"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

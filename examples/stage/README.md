@@ -48,6 +48,7 @@ comment alone.
 | [out-of-the-sea](out-of-the-sea) | Letters rise behind the horizon and light the water; the clip is one still photo |
 | [one-horizon](one-horizon) | One curve holds still while the world changes at every cut, from a cell to a planet, with something small alive in most; the page makes its own sound; needs no footage |
 | [kaleidoscope](kaleidoscope) | Words unfold between mirrors over fruit, a leaf and a feather, until the pattern is a butterfly; needs no footage |
+| [its-the-gym](its-the-gym) | The same tube over popcorn, coffee, flowers and vitamins, for an app that finds forgotten payments; the lovely pattern opens into a dumbbell in a spider's web |
 | [log-of-a-film](log-of-a-film) | A drawn film that holds itself is unrolled into tiles, tilted and rolled up into a spiral, as a lesson in maths; needs no footage |
 | [every-circle](every-circle) | Sixteen round things, photographed, swap round one black pupil that never moves; needs no footage |
 | [one-dot](one-dot) | One dot is the caret, the guesses for the next word, a crowd and the dot of every "i" and "?"; the page makes its own sound; needs no footage |
