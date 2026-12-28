@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: change, series, acting | Look: paper, type | Needs: nothing
+  A 26 second launch film for an app that signs you in without a password. A polite form asks "Choose a password." Somebody types fluffy. Torn pink strips
+  answer: needs a capital letter, a number, a symbol, a different symbol, not your cat's name. Each rule sticks a letter cut from a magazine over the word, until
+  it reads like a ransom note: Br0cc0li! twice, too short, too long, "You used this one in 2014.", "Expires in 3 2 1". The page tears in two. Behind it is a brick
+  wall, and punk posters go up: NO MORE PASSWORDS, LET ME IN, IT'S MY OWN EMAIL, I AM NOT A TRAFFIC LIGHT, FREE FLUFFY. Fists. Quiet. "You are the password."
+  Then "Put your thumb here.", and a paw comes. "Welcome, Fluffy."
+  Suits sign-in, forms, onboarding, and any product that takes away small rules everybody hates.
+  Why it works: everybody has had this argument with a form. The look tells the story without a word: tidy type gets ruder with every rule, till it is a riot.
+  Change first: `js/words.js`. `RULES` holds the rules with their beats, `PATCH` what each does to the word; the posters are in `make()` in `js/film.js`.
+  Craft: `js/paper.js` makes the paper: `torn()` for an edge with a white core, `letter()` for one cut from a magazine, `photo()` prints any drawing in coarse dots.
+  Each piece is drawn once and then only moved, so a still takes under a second and the whole film about a minute without a graphics card.
+  `VIEW` cuts nearer and further with each rule. Over the full wall the picture jumps back in three steps: a slow pull-back flickered six times a second.
+  Sound: Pachelbel's Canon at 180 beats a minute. A string quartet, one player more for each rule, then guitars and drums, then the quartet as if nothing had
+  happened. Written out in `tune/make.py`. Typing, tearing, slapping and the cat are made by `js/sound.js`.
+  Honest: Simply is made up.
+  Type: eleven faces, in `assets/fonts`. 1920x1080, 30 fps.
+    oc stage DIR --size 1920x1080 --length 25.667 --fps 30
+  After: Cloaked's film for its Scramble Serif, https://x.com/abhijay_cloaked/status/2136182321850302904. Torn poster paper in one hot colour comes from
+  there. The form, the rules, every word, the posters, the cat, the colours, the story and the music are ours.
+-->
+<style>
+  @font-face { font-family: letter; src: url(assets/fonts/letter.ttf); font-weight: 200 800; }
+  @font-face { font-family: alfa; src: url(assets/fonts/alfa.ttf); }
+  @font-face { font-family: anton; src: url(assets/fonts/anton.ttf); }
+  @font-face { font-family: bowlby; src: url(assets/fonts/bowlby.ttf); }
+  @font-face { font-family: abril; src: url(assets/fonts/abril.ttf); }
+  @font-face { font-family: bungee; src: url(assets/fonts/bungee.ttf); }
+  @font-face { font-family: chango; src: url(assets/fonts/chango.ttf); }
+  @font-face { font-family: fraktur; src: url(assets/fonts/fraktur.ttf); }
+  @font-face { font-family: rozha; src: url(assets/fonts/rozha.ttf); }
+  @font-face { font-family: rubik; src: url(assets/fonts/rubik.ttf); }
+  @font-face { font-family: type; src: url(assets/fonts/type.ttf); }
+  html, body { margin: 0; background: #f7f0df; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/paper.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

@@ -1,0 +1,86 @@
+[
+  {
+    "file": "fonts/letter.ttf",
+    "title": "Newsreader",
+    "by": "The Newsreader project authors",
+    "from": "https://fonts.google.com/specimen/Newsreader",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/alfa.ttf",
+    "title": "Alfa Slab One",
+    "by": "The Alfa Slab One project authors",
+    "from": "https://fonts.google.com/specimen/Alfa+Slab+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/anton.ttf",
+    "title": "Anton",
+    "by": "The Anton project authors",
+    "from": "https://fonts.google.com/specimen/Anton",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/bowlby.ttf",
+    "title": "Bowlby One",
+    "by": "The Bowlby One project authors",
+    "from": "https://fonts.google.com/specimen/Bowlby+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/abril.ttf",
+    "title": "Abril Fatface",
+    "by": "The Abril Fatface project authors",
+    "from": "https://fonts.google.com/specimen/Abril+Fatface",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/bungee.ttf",
+    "title": "Bungee",
+    "by": "The Bungee project authors",
+    "from": "https://fonts.google.com/specimen/Bungee",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/chango.ttf",
+    "title": "Chango",
+    "by": "The Chango project authors",
+    "from": "https://fonts.google.com/specimen/Chango",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/fraktur.ttf",
+    "title": "UnifrakturCook",
+    "by": "The UnifrakturCook project authors",
+    "from": "https://fonts.google.com/specimen/UnifrakturCook",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/rozha.ttf",
+    "title": "Rozha One",
+    "by": "The Rozha One project authors",
+    "from": "https://fonts.google.com/specimen/Rozha+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/rubik.ttf",
+    "title": "Rubik Mono One",
+    "by": "The Rubik Mono One project authors",
+    "from": "https://fonts.google.com/specimen/Rubik+Mono+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/type.ttf",
+    "title": "Special Elite",
+    "by": "The Special Elite project authors",
+    "from": "https://fonts.google.com/specimen/Special+Elite",
+    "licence": "Apache License 2.0"
+  },
+  {
+    "file": "sounds/canon.mp3",
+    "title": "Canon in D, politely and then as punk, arranged by tune/make.py",
+    "by": "Johann Pachelbel, about 1690; the band is FluidR3 GM",
+    "from": "https://en.wikipedia.org/wiki/Pachelbel%27s_Canon",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  }
+]
