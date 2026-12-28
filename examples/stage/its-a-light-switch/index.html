@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: reveal, series | Look: real, screen, light | Needs: nothing
+  A 32.6 second launch film for an app that turns work off. A dark studio, one thin edge of light, a new product: "Two screws. One moving part. No screen. No notifications.
+  And it does exactly one thing." Somebody turns the light on: it is a light switch, on flowered wallpaper. The label below says WORK. Click. Your inbox: off. Your meeting:
+  off, but for you ("You're on mute"). "Quick question": off. Your office, floor by floor; everybody's office, in rings through the whole town; Tuesday, in the mountains; the
+  sun. One window is still lit. "Who is that? Dave." Click. "Good night, Dave." At the end it comes back on: "Good morning. Sorry."
+  Suits anything that ends, stops, switches off, focuses or simplifies; and any real product that deserves the dark studio.
+  Why it works: the premium film is told with a straight face about the plainest thing in the house, and then the plain thing turns off the sun.
+  Change first: `SAID` in `js/words.js` (what is turned off, and when), MAILS, CHAT and PEOPLE beside it, `app()` in `js/film.js` for your product. A shot is one line in
+  `SHOTS`: beats, camera from and to, lights.
+  Another product in the studio: write its shape as `thing()` in `js/switch.js` (a distance function of about 15 lines, about one unit high, the wall at z = 0) and keep the
+  lights: `box(where, half width, half height, how bright)` is a soft box, a narrow one that moves draws a thin line along an edge.
+  Places: `town()` (a night town of blocks; `wave` turns floors or rings off, `dave` is one lit window), `land()` (mountains with a lake or the sea, `day` from 1 to 0, the
+  product stands in it as tall as a house), `screens()` (whatever you draw on the sheet G shines in a dark room and on its floor), all in `js/places.js`.
+  Craft: a lamp cools down for a moment (`off`). Words go with the light. The last movement's two hard chords after each run are the clicks.
+  Sound: one finished file by `tune/make.py`: Beethoven's Moonlight Sonata at 160 beats a minute, the slow first movement for the studio, the last for the clicks, a celesta
+  for Dave; and nothing but the lamp's hum when the light is on.
+  Honest: Nightly is made up.
+  Type: Instrument Sans, in `assets`. 1920x1080, 24 fps, WebGL2, every light and shadow drawn by the page: seconds a picture without a graphics card (set SMALL to 3 in
+  `js/lens.js` for a quick look), needs no motion blur.
+    oc stage DIR --size 1920x1080 --length 32.625 --fps 24
+  After: the launch film of Starlink's Mini 2, https://x.com/i/status/2120206875581186293. A product shown as thin lines of light in the dark, with a few calm words, then out in
+  the mountains and at the sea, comes from there. The switch, the joke, every place, every word and the music are ours.
+-->
+<style>
+  @font-face { font-family: Sans; src: url(assets/fonts/instrument-sans.woff2); font-weight: 400 700; }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/words.js"></script>
+<script src="js/switch.js"></script>
+<script src="js/places.js"></script>
+<script src="js/lens.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

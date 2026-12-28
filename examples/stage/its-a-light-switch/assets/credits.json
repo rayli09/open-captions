@@ -1,0 +1,37 @@
+[
+  {
+    "file": "fonts/instrument-sans.woff2",
+    "title": "Instrument Sans",
+    "by": "The Instrument Sans project authors",
+    "from": "https://github.com/Instrument/instrument-sans",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Piano Sonata no. 14, Moonlight, first and last movement, arranged by tune/make.py",
+    "by": "Ludwig van Beethoven; the band is FluidR3 GM",
+    "from": "https://imslp.org/wiki/Piano_Sonata_No.14%2C_Op.27_No.2_(Beethoven%2C_Ludwig_van)",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "The switch",
+    "by": "rubberduck",
+    "from": "https://opengameart.org/content/100-cc0-sfx-2",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Key clicks",
+    "by": "Kenney",
+    "from": "https://opengameart.org/content/interface-sounds",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "The lamp's hum, the crickets, the low hits",
+    "by": "Open Captions",
+    "from": "tune/make.py",
+    "licence": "Made for this page"
+  }
+]
