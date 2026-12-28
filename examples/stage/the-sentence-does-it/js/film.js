@@ -39,13 +39,9 @@ function box(x, y, w, h, r, fill) { g.beginPath(); g.roundRect(x, y, w, h, r); g
 
 const face = (size) => `${size}px Young`, ruler = sheet(8, 8);
 const wide = (text, size) => { ruler.font = face(200); ruler.letterSpacing = "-3px"; return ruler.measureText(text).width / 200 * size; };
-// Words are plain; ["below 4°", "if"] is a button that says when, ["…", "do"] one that says what.
-const LINES = {
-  oven: [["When", "it’s", ["below 4°", "if"], ","], ["start", "the", "oven", "at", ["4:10", "do", "5:00"], "."]],
-  sign: [["When", "the", "last", ["bun", "if", "loaf"], "goes,"], [["turn the sign", "do"], "."]],
-  ask: [["When", ["Edith", "if"], "isn’t", "in,"], [["ask after her", "do"], "."]],
-  lock: [["When", "we", ["lock up", "if"], ","], [["lights out", "do"], "."]],
-};
+// The rules are in `words.js`: [so] is a button that says when, {so} one that says what. A comma or full stop behind a button stands by itself.
+const NAMES = ["oven", "sign", "ask", "lock"], WORD = FILM.word;
+const LINES = Object.fromEntries(NAMES.map((name, i) => [name, FILM.rules[i].lines.map((line) => [...line.matchAll(/\[([^\]]+)\]|\{([^}]+)\}|[^\s[{]+/g)].map(([all, when, what]) => when ? [when, "if"] : what ? [what, "do"] : all))]));
 const PAD = .27;
 function set(name, x, y, size, lead) {
   const out = []; let at = x, row = y;
@@ -55,13 +51,13 @@ function set(name, x, y, size, lead) {
       const button = Array.isArray(word), text = button ? word[0] : word, tight = /^[,.]$/.test(text);
       if (!tight && (j || i && !lead)) at += size * .27;
       const w = wide(text, size) + (button ? size * PAD * 2 : 0);
-      out.push({ id: `${name}.${i}.${j}`, text, was: button ? word[2] : undefined, kind: button ? word[1] : "", x: at + (tight ? size * .03 : 0), y: row, size, w });
+      out.push({ id: button ? `${name}.${word[1]}` : "", text, first: !i && !j, kind: button ? word[1] : "", x: at + (tight ? size * .03 : 0), y: row, size, w });
       at += w;
     });
   });
   return out;
 }
-const X = 130, SIZE = 136, TOP = 420, LEAD = 206;
+const X = 130, TOP = 420, LEAD = 206; let SIZE = 136;
 
 // One word or button. `up` is how far it has come out of the wall, 0 to 1; `lit` its own light.
 function word(k, { up = () => 1, lit = 0, down = 0, own = 0, label, shift = 0, roll } = {}) {
@@ -110,7 +106,7 @@ const leave = (t, at, n) => (i) => 1 - soft((t - at - n * .025 - i * .006) / .2)
 function sentence(t, name, from, to, extra = {}) {
   if (t < from - .01 || t > to + .75) return;
   set(name, X, TOP, SIZE, LEAD).forEach((k, n) => {
-    if (k.text === "When") return;
+    if (k.first) return;
     const come = from < 0 ? () => 1 : arrive(t, from + .16, n), go = leave(t, to, n);
     word(k, { up: (i) => come(i) * go(i), ...extra.all, ...extra[k.id] });
   });
@@ -161,78 +157,105 @@ function bubble(t, at, x, y, text, mine, dots) {
   });
 }
 
-const ROWS = [["oven", "4:10"], ["sign", "11:32"], ["ask", "15:20"], ["lock", ""]];
+const ROWS = NAMES.map((name, i) => [name, FILM.rules[i].ran]);
 const PAGE = { x: 200, y: 112, w: 1520, h: 840 }, ROW = (i) => PAGE.y + 304 + i * 142;
 const dies = (i) => T.out + .3 + i * .22;               // the lamps go off one row after another
 const lamp = (t, at) => t < at ? 1 : t < at + .05 ? .25 : t < at + .09 ? .7 : Math.exp(-(t - at - .09) * 16) * .5;
+// With `stays`, the page goes dark and the rules go on shining: the work goes on by itself.
+const STAYS = Boolean(FILM.stays), NIGHT = [46, 30, 30], closed = (t) => STAYS ? soft((t - T.out - .1) / .25) : 0;
 function page(t) {
   const p = settle((t - T.list) * 1.9); if (t < T.list || t > T.when) return;
-  const y = (1 - p) * 1080, all = lamp(t, dies(4));
+  const y = (1 - p) * 1080, all = STAYS ? 1 : lamp(t, dies(4)), shut = closed(t), card = CREAM.map((v, n) => mix(v, NIGHT[n], shut)), type = INK.map((v, n) => mix(v, CREAM[n], shut));
   lifted(2.2, true, () => {
     g.translate(0, y); const { x, y: top, w, h } = PAGE;
-    box(x, top, w, h, 34, paint(mode === "ink" ? CREAM.map((v) => v * .72) : CREAM, .8 * all));
+    box(x, top, w, h, 34, paint(mode === "ink" ? card.map((v) => v * .72) : card, .8 * all));
     if (mode !== "ink" && mode !== "emit") return;
-    g.fillStyle = paint(INK, .8 * all); g.font = face(54); g.letterSpacing = "-1px"; g.fillText("Tilda’s Bakery", x + 78, top + 122);
-    g.font = "500 32px Small"; g.letterSpacing = "0px"; g.textAlign = "right"; g.fillStyle = paint(INK, .8 * all, .62); g.fillText("Tuesday", x + w - 78, top + 118); g.textAlign = "left";
+    g.fillStyle = paint(type, .8 * all); g.font = face(54); g.letterSpacing = "-1px"; g.fillText(shut > .5 ? FILM.stays.title : FILM.page.title, x + 78, top + 122);
+    g.font = "500 32px Small"; g.letterSpacing = "0px"; g.textAlign = "right"; g.fillStyle = paint(type, .8 * all, .62); g.fillText(FILM.page.day, x + w - 78, top + 118); g.textAlign = "left";
     ROWS.forEach(([, ran], i) => {
-      const own = lamp(t, dies(i)), line = ROW(i);
-      g.fillStyle = paint(INK, .8 * all, .13); g.fillRect(x + 78, line - 92, w - 156, 2);
+      const own = STAYS ? 1 : lamp(t, dies(i)), line = ROW(i), beat = STAYS ? 6 * Math.exp(-(((t - dies(i) - .06) / .09) ** 2)) : 0;
+      g.fillStyle = paint(type, .8 * all, .13); g.fillRect(x + 78, line - 92, w - 156, 2);
       const show = settle((t - T.list - .75 - i * .1) * 3), done = i < 3 ? 1 : ramp(t, T.out, T.out + .08);
-      g.textAlign = "right"; g.fillStyle = paint(INK, .8 * all, .62 * show); g.fillText(ran || (t < T.out ? "tonight" : "21:00"), x + w - 124, line - 6); g.textAlign = "left";
-      g.beginPath(); g.arc(x + w - 90, line - 15, 9, 0, 7); g.fillStyle = paint(done ? [70, 142, 84] : [190, 176, 156], own * .9, show); g.fill();
+      g.textAlign = "right"; g.fillStyle = paint(type, .8 * all, .62 * show); g.fillText(i === 3 && t < T.out ? FILM.rules[3].before : i < 3 && shut > .5 ? FILM.stays.ran : ran, x + w - 124, line - 6); g.textAlign = "left";
+      g.beginPath(); g.arc(x + w - 90, line - 15, 9 + beat, 0, 7); g.fillStyle = paint(done ? [70, 142, 84] : [190, 176, 156], own * .9, show); g.fill();
     });
   });
   // The sentences: the one just seen flies to its line, the others are there already.
   ROWS.forEach(([name], i) => {
-    const small = set(name, PAGE.x + 78, ROW(i), 50, 0), large = set(name, X, TOP, SIZE, LEAD), early = arrive(t, T.list + .62 + i * .12, 0), own = .8 * lamp(t, dies(i));
+    const small = set(name, PAGE.x + 78, ROW(i), 50, 0), large = set(name, X, TOP, SIZE, LEAD), early = arrive(t, T.list + .62 + i * .12, 0), own = .8 * (STAYS ? 1 : lamp(t, dies(i))), lit = closed(t) * .9;
     small.forEach((k, n) => {
       let up = () => 1, dy = 0;
       if (name === "ask") { const q = soft((t - T.list - n * .018) / .85), b = large[n]; const second = b.y > TOP, lead = second ? soft((t - T.list - n * .018) / .6) : q, late = second ? soft((t - T.list - .22 - n * .018) / .75) : q; k.x = mix(b.x, k.x, lead); k.y = mix(b.y, k.y, late) + (second ? 95 * Math.sin(Math.PI * late) : 0); for (const v of ["size", "w"]) k[v] = mix(b[v], k[v], lead); dy = 0; }
       else if (name !== "lock") { up = early; dy = 0; } else up = arrive(t, T.last, n);
-      const down = k.id === "lock.1.0" ? press(t, T.out) : 0;
-      word({ ...k, y: k.y + dy }, { up, own: name === "ask" ? own * soft((t - T.list) / .7) : own, down });
+      const down = k.id === "lock.do" ? press(t, T.out) : 0;
+      word({ ...k, y: k.y + dy }, { up, own: name === "ask" ? own * soft((t - T.list) / .7) : own, lit, down });
     });
   });
 }
 
 // ---------------------------------------------------------------- the name
 
+// If the word opens into the name (When, Whereupon), it does. Otherwise the word goes out and the name comes on.
+const HEAD = [...WORD].findLastIndex((_, i) => i && FILM.name.startsWith(WORD.slice(0, i)) && FILM.name.endsWith(WORD.slice(i)) && FILM.name.length > WORD.length), OPENS = HEAD > 0;
+let BIG = 262;
 function name(t) {
-  // "When" never moves until the end: every sentence hangs on it. Then it opens.
-  const open = settle((t - T.opens) * 2.1), grow = soft((t - T.opens + .1) / 1.1), z = mix(SIZE, 262, grow);
-  const full = wide("Whereupon", 262), x = mix(X, (W - full) / 2, grow), y = mix(TOP, 590, grow);
-  const on = t < T.second + .1 ? lamp(t, T.day) : t < T.when ? 0 : flicker(t - T.when);
+  // The word never moves until the end: every sentence hangs on it.
   const hidden = t > T.list && t < T.when - .02; if (hidden) return;
-  const a = wide("Whe", z), gap = wide("Whereupo", z) - wide("Whe", z);
-  word({ x, y, size: z, text: "Whe", kind: "" }, { lit: on });
-  [..."reupo"].forEach((c, i) => {
-    const at = T.opens + .28 + i * .07, p = spring((t - at) * 1.6, 7, 6.5), here = x + wide("Whe" + "reupo".slice(0, i + 1), z) - wide(c, z);
+  const on = t < T.second + .1 ? lamp(t, T.day) : t < T.when ? 0 : flicker(t - T.when), full = wide(FILM.name, BIG), say = () => { if (t > T.say) { const s = 78, text = FILM.tagline; word({ x: (W - wide(text, s)) / 2, y: 748, size: s, text, kind: "" }, { up: (i) => spring((t - T.say - i * .03) * 1.6, 7, 6.5), lit: .92 }); } };
+  if (FILM.ends) { // the word finishes one last sentence, and the name answers it
+    const move = soft((t - T.opens + .1) / .8), z = Math.min(92, 92 * 1660 / wide(`${WORD} ${FILM.ends}`, 92)), rest = FILM.ends.split(" "), line = `${WORD} ${FILM.ends}`; let at = (W - wide(line, z)) / 2;
+    const centred = (text, size, y, from, step) => { if (t > from) word({ x: (W - wide(text, size)) / 2, y, size, text, kind: "" }, { up: (i) => spring((t - from - i * step) * 1.6, 7, 6.5), lit: .92 }); };
+    word({ x: mix(X, at, move), y: mix(TOP, 320, move), size: mix(SIZE, z, move), text: WORD, kind: "" }, { lit: on }); at += wide(`${WORD} `, z);
+    rest.forEach((text, n) => { const from = T.opens + .2 + n * .07; if (t > from) word({ x: at, y: 320, size: z, text, kind: "" }, { up: (i) => spring((t - from - i * .012) * 1.6, 7, 6.5), lit: .92 }); at += wide(`${text} `, z); });
+    centred(FILM.name, BIG, 640, T.say - .3, .05); return centred(FILM.tagline, 72, 820, T.say, .008);
+  }
+  if (!OPENS) {
+    const gone = t < T.opens ? 0 : soft((t - T.opens) / .25); if (gone < 1) word({ x: X, y: TOP, size: SIZE, text: WORD, kind: "" }, { up: () => 1 - gone, lit: on * (1 - gone) });
+    [...FILM.name].forEach((c, i) => { const at = T.opens + .2 + i * .55 / FILM.name.length, p = spring((t - at) * 1.6, 7, 6.5); if (t > at) word({ x: (W - full) / 2 + wide(FILM.name.slice(0, i + 1), BIG) - wide(c, BIG), y: 590, size: BIG, text: c, kind: "" }, { up: () => p, lit: flicker(t - at) }); });
+    return say();
+  }
+  const open = settle((t - T.opens) * 2.1), grow = soft((t - T.opens + .1) / 1.1), z = mix(SIZE, BIG, grow), x = mix(X, (W - full) / 2, grow), y = mix(TOP, 590, grow);
+  const head = WORD.slice(0, HEAD), rest = WORD.slice(HEAD), inner = FILM.name.slice(HEAD, FILM.name.length - rest.length), a = wide(head, z), gap = wide(head + inner, z) - a;
+  word({ x, y, size: z, text: head, kind: "" }, { lit: on });
+  [...inner].forEach((c, i) => {
+    const at = T.opens + .28 + i * .07, p = spring((t - at) * 1.6, 7, 6.5), here = x + wide(head + inner.slice(0, i + 1), z) - wide(c, z);
     if (t > at) word({ x: here, y, size: z, text: c, kind: "" }, { up: () => p, lit: flicker(t - at) });
   });
-  word({ x: x + a + gap * open, y, size: z, text: "n", kind: "" }, { lit: on });
-  if (t > T.say) { const s = 78, text = "Say when."; word({ x: (W - wide(text, s)) / 2, y: 748, size: s, text, kind: "" }, { up: (i) => spring((t - T.say - i * .03) * 1.6, 7, 6.5), lit: .92 }); }
+  word({ x: x + a + gap * open, y, size: z, text: rest, kind: "" }, { lit: on });
+  say();
 }
 const flicker = (x) => x < 0 ? 0 : x < .05 ? .8 : x < .1 ? .1 : x < .15 ? .6 : x < .19 ? .3 : 1;
 
 // ---------------------------------------------------------------- what each button does
 
-const TIMES = ["5:00", "4:50", "4:40", "4:30", "4:20", "4:10"];
+const TIMES = FILM.rules[0].from;
+// A small line in the same letters: who is being told, and what came of it.
+function note(t, text, y, size, from, to) {
+  if (text && t > from && t < to + .3) word({ x: X, y, size, text, kind: "" }, { up: (i) => (from < 0 ? 1 : spring((t - from - i * .008) * 1.6, 7, 6.5)) * (1 - soft((t - to) / .25)), lit: lamp(t, T.day) });
+}
 function things(t) {
   const pull = soft((t - T.drag - .1) / (T.drop - T.drag - .2)) * 5, step = Math.min(4, Math.floor(pull)), q = soft((pull - step - .25) / .5);
   const held = soft(ramp(t, T.drag - .1, T.drag)) * (1 - settle((t - T.drop) * 5));
-  if (t < T.second + 1) sentence(t, "oven", -1, T.second, { all: { lit: lamp(t, T.day) }, "oven.1.4": { down: held, shift: -20 * soft((t - T.drag) / (T.drop - T.drag)) * (1 - spring((t - T.drop) * 1.4, 8, 6)), roll: [TIMES[step], TIMES[step + 1], q] } });
-  if (t > T.second && t < T.third + 1) sentence(t, "sign", T.second, T.third, { "sign.0.3": { down: press(t, T.pick), roll: ["loaf", "bun", soft((t - T.pick - .05) / .32)] }, "sign.1.0": { down: press(t, T.turn) } });
-  if (t > T.third && t < T.list) sentence(t, "ask", T.third, 99, { "ask.1.0": { down: press(t, T.ask) } });
+  if (t < T.second + 1) sentence(t, "oven", -1, T.second, { all: { lit: lamp(t, T.day) }, "oven.do": { down: held, shift: -20 * soft((t - T.drag) / (T.drop - T.drag)) * (1 - spring((t - T.drop) * 1.4, 8, 6)), roll: [TIMES[step], TIMES[step + 1], q] } });
+  if (t > T.second && t < T.third + 1) sentence(t, "sign", T.second, T.third, { "sign.if": { down: press(t, T.pick), roll: [FILM.rules[1].was, FILM.rules[1].now, soft((t - T.pick - .05) / .32)] }, "sign.do": { down: press(t, T.turn) } });
+  if (t > T.third && t < T.list) sentence(t, "ask", T.third, 99, { "ask.do": { down: press(t, T.ask) } });
+  note(t, FILM.to, 215, 58, -1, T.list - .25); note(t, FILM.did, 830, 66, T.oven + .25, T.second - .1);
   sign(t);
-  bubble(t, T.sent, 1790, 716, "Hello Edith, it’s the bakery. All well?", true);
-  bubble(t, T.types, 820, 862, "New hip! Could you send two?", false, T.back);
-  g.save(); g.globalAlpha = 1 - ramp(t, T.dark + .1, T.when - .15); page(t); g.restore();
+  bubble(t, T.sent, 1790, 716, FILM.message.sent, true);
+  bubble(t, T.types, 820, 862, FILM.message.back, false, T.back);
+  g.save(); g.globalAlpha = 1 - (STAYS ? ramp(t, T.dark + .4, T.when - .05) : ramp(t, T.dark + .1, T.when - .15)); page(t); g.restore();
   name(t);
 }
 
 // ---------------------------------------------------------------- the hand
 
-const HAND = [[0, 1500, 1160], [.35, 1500, 1160], [T.drag - .15, 1570, 640, 1], [T.drag, 1570, 640], [T.drop, 1470, 640], [T.drop + .5, 1470, 640], [4.9, 1290, 900], [T.second + .8, 1290, 900], [T.pick - .15, 1310, 428], [T.pick + .35, 1310, 428], [T.turn - .15, 860, 610], [T.turn + .3, 860, 610], [T.turn + 1.5, 930, 860], [T.third + .9, 930, 860], [T.ask - .15, 830, 612], [T.ask + .3, 830, 612], [T.ask + 1.4, 560, 850], [T.list + .3, 560, 850], [T.last + .2, 1150, 990], [T.last + .6, 1150, 990], [T.out - .2, 890, ROW(3) - 2], [T.out + 1.2, 890, ROW(3) - 2]];
+// It goes to the buttons, wherever their words put them.
+let HAND = [];
+function path() {
+  const at = (id, dx, dy) => { const k = set(id.split(".")[0], X, TOP, SIZE, LEAD).find((k) => k.id === id); return [Math.round(k.x + k.w / 2 + Math.min(dx, k.w * .5)), k.y + dy]; }, last = set("lock", PAGE.x + 78, ROW(3), 50, 0).find((k) => k.id === "lock.do");
+  const drag = at("oven.do", 156, 14), drop = [drag[0] - 100, drag[1]], pick = at("sign.if", 48, 8), turn = at("sign.do", 263, -16), ask = at("ask.do", 238, -14), out = [Math.round(last.x + last.w / 2 + 12), ROW(3) - 2];
+  return [[0, 1500, 1160], [.35, 1500, 1160], [T.drag - .15, ...drag], [T.drag, ...drag], [T.drop, ...drop], [T.drop + .5, ...drop], [4.9, 1290, 900], [T.second + .8, 1290, 900], [T.pick - .15, ...pick], [T.pick + .35, ...pick], [T.turn - .15, ...turn], [T.turn + .3, ...turn], [T.turn + 1.5, 930, 860], [T.third + .9, 930, 860], [T.ask - .15, ...ask], [T.ask + .3, ...ask], [T.ask + 1.4, 560, 850], [T.list + .3, 560, 850], [T.last + .2, 1150, 990], [T.last + .6, 1150, 990], [T.out - .2, ...out], [T.out + 1.2, ...out]];
+}
 const TAPS = [T.pick, T.turn, T.ask, T.out], pen = document.getElementById("hand").getContext("2d");
 function hand(t) {
   pen.clearRect(0, 0, W, H); const gone = ramp(t, T.dark - .35, T.dark - .1); if (gone >= 1) return;
@@ -303,9 +326,25 @@ function hour(t) {
   return a.map((u, n) => of(u, b[n]));
 }
 
+// Lines that would not fit stop the film, by name. The name gets smaller instead.
+function tooWide() {
+  const long = [], fits = (what, w, most) => { if (w > most) long.push(`${what}: ${Math.round(w)} wide, ${most} fit`); }, end = (k) => k.x + k.w;
+  if (FILM.rules.length !== 4 || TIMES.length !== 6) long.push("there are 4 rules, and `from` has 6 steps");
+  // Longer sentences make the type smaller, in all of them alike, down to four fifths.
+  const most = Math.max(...NAMES.map((name, i) => Math.max(...set(name, 0, 0, 136, LEAD).map((k) => end(k) / (i === 1 && k.y ? 1100 : 1700))))); SIZE = Math.min(136, Math.max(110, Math.floor(136 / most)));
+  FILM.rules.forEach((r, i) => {
+    if (r.lines.length !== 2) return long.push(`rule ${i + 1} needs two lines`); const all = r.lines.join(" "); if (all.split("[").length !== 2 || all.split("{").length !== 2 || !r.lines[0].startsWith(`${WORD} `)) return long.push(`rule ${i + 1} needs one [button], one {button}, and "${WORD}" in front`);
+    const big = set(NAMES[i], 0, 0, SIZE, LEAD); [0, 1].forEach((n) => fits(`rule ${i + 1}, line ${n + 1}`, Math.max(...big.filter((k) => k.y === n * LEAD).map(end)), n && i === 1 ? 1100 : 1700)); fits(`rule ${i + 1}, small on the page`, end(set(NAMES[i], 0, 0, 50, 0).at(-1)), 1130);
+  });
+  const slot = (id, shown, what) => { const k = set(id.split(".")[0], 0, 0, SIZE, LEAD).find((k) => k.id === id); if (k) for (const s of shown) fits(`${what} "${s}"`, wide(s, SIZE), k.w - SIZE * .2); };
+  slot("oven.do", TIMES, "rule 1, from"); slot("sign.if", [FILM.rules[1].was, FILM.rules[1].now], "rule 2, was"); for (const side of ["front", "back"]) { fits(`sign.${side}`, wide(FILM.sign[side][0], 190), 900); fits(`sign.${side}, small`, wide(FILM.sign[side][1], 66), 900); }
+  fits("message.sent", wide(FILM.message.sent, 58), 1450); fits("message.back", wide(FILM.message.back, 58), 940); fits("tagline", wide(FILM.tagline, 78), 1700); fits("page.title", wide(FILM.page.title, 54), 1000); fits("to", wide(FILM.to, 58), 1660); fits("ends", FILM.ends ? wide(`${WORD} ${FILM.ends}`, 72) : 0, 1660); fits("did", wide(FILM.did, 66), 1200); if (STAYS) { fits("stays.title", wide(FILM.stays.title, 54), 1000); fits("stays.ran", wide(FILM.stays.ran, 32), 230); } BIG = Math.min(262, 262 * 1640 / wide(FILM.name, 262));
+  if (long.length) throw new Error(`words.js: ${long.join("; ")}`);
+}
+
 stage.draw(async (t) => {
   await document.fonts.load("80px Young"); await document.fonts.load("500 32px Small");
-  SIGNS.open ??= letterSign(CREAM, INK, "Open", "come in, it’s warm"); SIGNS.gone ??= letterSign(INK, CREAM, "All gone", "back at six");
+  if (!SIGNS.open) { tooWide(); HAND = path(); SIGNS.open = letterSign(CREAM, INK, ...FILM.sign.front); SIGNS.gone = letterSign(INK, CREAM, ...FILM.sign.back); }
   const [, air, sunlight, wx, wy, lean, softly, dir] = hour(t); sun = dir;
   for (const [c, m, k] of [[ink, "ink", 1], [emit, "emit", 1], [low, "low", .5], [high, "high", .25]]) { g = c; mode = m; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(k, 0, 0, k, 0, 0); things(t); }
   shade.clearRect(0, 0, W, H); shade.filter = "blur(2.6px)"; shade.globalAlpha = .9; shade.drawImage(low.canvas, 0, 0); shade.filter = "blur(11px)"; shade.globalAlpha = .75; shade.drawImage(high.canvas, 0, 0, W / 2, H / 2); shade.filter = "none"; shade.globalAlpha = 1;
