@@ -18,7 +18,7 @@ turn, or is already at work.
 
 ## Something is wrong, and it gets worse until it stops
 
-- **[Video Shrink](https://x.com/KingMrock/status/2136512361309888780)**, 24 s, 141k views, 1.8k likes. A clip bounces off a chat: "File too large", and the friend asks for it twice. The number falls from 101.7 to 9.83 MB, and the same clip goes into the same chat. *Why:* It begins inside a failure everybody has had, and ends in the very place where it failed, so nobody has to say that it works.
+- **[Video Shrink](https://x.com/KingMrock/status/2136512361309888780)**, 24 s, 141k views, 1.8k likes. A clip bounces off a chat: "File too large", and the friend asks for it twice. The number falls from 101.7 to 9.83 MB, and the same clip goes into the same chat. Remade as `one-page-please`. *Why:* It begins inside a failure everybody has had, and ends in the very place where it failed, so nobody has to say that it works.
 - **[Vit, git for video editing](https://x.com/lucashjin/status/2036805674491875424)**, 62 s, 2.1M views, 17k likes. Four students round one laptop, a day before their film is due. One colours, one waits for him, two stand about. "WHAT ARE WE GONNA DO", in red over a shouting face, and then the tool, one label to a step. *Why:* They act out their own mess in bad light, so it is funny and one believes them. The problem has faces before the product has a name.
 - **[Wondering](https://x.com/HcwXd/status/2082874894308843939)**, 52 s, 214k views, 2.1k likes. "AI shouldn't make you dumber" while windows pile up over each other, then one calm page. *Why:* The heap is the argument. One can feel it before one has read a word about the product.
 
