@@ -36,6 +36,7 @@ fade-by-hand 8ff46b079755e7f7 unchecked
 fast-from-here 83357f6860d74b5e 3
 fee-forever 21594cfc614c18e1 3
 firstly-lunch 5ee58740686ab955 3
+five-desks 46b3f0b40b33e3f4 2
 five-legs d9a78192a2e0c7b0 3
 five-more-minutes 0f86b4e6a089163b unchecked
 footnotes 7dec03a7880c127e unchecked

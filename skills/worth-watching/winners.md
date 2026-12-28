@@ -40,6 +40,10 @@ turn, or is already at work.
 - **[Slop Sans](https://x.com/michael_chomsky/status/2135554079753711864)**, 24 s, 1.5M views, 12k likes. "We made a font that flags AI clichés." The red squiggle under the last two words grows until it is the whole background, and at the end "Let that sink in" sinks into sand. Remade as `some-terms-apply`. *Why:* The product works on the film's own sentence. The mark of the product is also the wipe, the wallpaper and the joke.
 - **[Arrow 2](https://x.com/QuiverAI/status/2100295136261349802)**, 44 s, 2.4M views, 11k likes. Drawings are built from their points and handles, then become an app icon, a stamp, a poster, a running dog. *Why:* One sees how it is made, which is what the product sells. It has no story, though, and the middle feels long.
 
+## The viewer guesses along
+
+- **["Can guess your phone password from a video", by Intelligence](https://x.com/i/status/2132995321836052915)**, 30 s, 19.6M views, 39k likes. Somebody types on a phone whose screen one can't see. Lines follow the thumb, four boxes fill, ten guesses, the real one, five times over, and a score. *Why:* One guesses too, the answer comes after five seconds, and the round it loses makes the others believable. Remade as `five-desks`, where the clues are what people keep on their desks and the round it loses is the point.
+
 ## Two at once, and one is ahead
 
 - **[Ultrafast](https://x.com/OpenAI/status/2104993966043320759)**, 45 s, 1.4M views, 7.3k likes. Two identical workshops build a rocket. The right one has flown into space before the left one has a wing. *Why:* Speed is something one watches and not a number. Afterwards the slow one stays on the screen, still working, and that is the joke. Remade as `who-approved-the-chair`.

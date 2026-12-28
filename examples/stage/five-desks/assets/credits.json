@@ -1,0 +1,30 @@
+[
+ {
+  "file": "fonts/bricolage-grotesque.woff2",
+  "title": "Bricolage Grotesque",
+  "by": "The Bricolage Grotesque project authors",
+  "from": "https://github.com/ateliertriay/bricolage",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "fonts/caveat-brush.woff2",
+  "title": "Caveat Brush",
+  "by": "The Caveat project authors",
+  "from": "https://github.com/googlefonts/caveat",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "desks",
+  "title": "The desks: laptop, cake, football, thermos, potted plant, security camera, gas mask, mousetrap, chest, garden gnome, tea set, cat, apple",
+  "by": "Poly Haven, put together in Blender by Open Captions",
+  "from": "https://polyhaven.com/models",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "sounds/score.mp3",
+  "title": "Swan Lake, scene from act 2, by Pyotr Ilyich Tchaikovsky, 1876, public domain",
+  "by": "Written out and played by Open Captions with FluidR3 GM (MIT)",
+  "from": "https://github.com/rayli09/open-captions",
+  "licence": "Made for this page"
+ }
+]

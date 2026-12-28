@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: counting, reveal | Look: solid, real | Needs: blender
+  A 42 second launch film for an app that guesses a team's passwords before somebody else does. It is shown five desks. At each one it finds three things, a birthday cake, a dog
+  bowl, a snow globe, turns them into pieces of a password, makes ten guesses, and then the real one appears. Brenda falls on guess 1, Keith's dog on guess 4. The desk of
+  IT Security has a camera, a gas mask and two mousetraps, and the password is "admin": guess 10. Olga at the front desk has a gnome, and it has no idea.
+  Suits security, passwords, training, fraud, research, analytics, anything that finds out more than one thinks.
+  Why it works: the viewer guesses along, every round lasts five and a half seconds and ends with an answer, and each round breaks the rule of the one before.
+  Change first: `js/story.js`. One entry is one desk: its three finds (picture, box, words, piece of the password), its ten guesses, the truth and what is said about it.
+  New desks: `blender/scene.py` builds them in Blender from Poly Haven models and flat pictures from `blender/tex.cjs`, `blender/cams.json` holds the cameras. One desk is about ten
+  lines, a draft picture takes 5 seconds and a full one two to three minutes on a machine without a graphics card.
+  Without Blender: photographs do as well, one of each desk and one close to each find; or things cut out on one flat colour with a soft shadow. Set the boxes in `js/story.js`.
+  Pieces to reuse: `finder` (corners that close in on a thing), `chips` (what is known so far), `guesses` (a list, the truth, the hit), `photo` (a still that comes nearer),
+  `app` (the rows of a small product window). In `blender/scene.py`: `tent` and `sheet` (anything flat that stands on a desk), the snow globe, the dog bowl.
+  Craft: every desk has one colour, for table and wall alike, so a cut is a new place at once. The pieces are lower right, where the hand on the site doesn't cover them.
+  Sound: one finished file by `tune/make.py`: Swan Lake at 172 beats a minute over fast drums, another instrument and a step higher for each desk, a held breath before each truth.
+  Honest: Evidently, the people and their passwords are made up.
+  Type: Bricolage Grotesque and Caveat Brush, in `assets`. 1920x1080, 30 fps, drawn on a plain canvas: the whole film takes a minute or two to render.
+    oc stage DIR --size 1920x1080 --length 41.68 --fps 30
+  After: "GPT-6.3 Astra can guess your phone password from a video", by Intelligence, https://x.com/i/status/2132995321836052915, 19.6M views and 39k likes on 28 December 2026.
+  Five rounds, a thing followed by lines, boxes that fill, ten guesses, the real one, and a score at the end come from there. The desks, the people, the words, the turn at the
+  end, every picture and the music are ours.
+-->
+<style>
+  @font-face { font-family: Print; src: url(assets/fonts/bricolage-grotesque.woff2); font-weight: 200 800; }
+  @font-face { font-family: Hand; src: url(assets/fonts/caveat-brush.woff2); }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/story.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
