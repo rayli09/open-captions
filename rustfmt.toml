@@ -1,0 +1,2 @@
+# The sources are laid out by hand. Without this, one `cargo fmt` rewrites all of them.
+disable_all_formatting = true
