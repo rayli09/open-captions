@@ -20,8 +20,8 @@
   place in the next, so that a line can break anew, a column fold up or a headline grow without a cut.
   The search counts what it finds; the words turn from black to white where the sky behind them
   has become too dark for black.
-  Fonts: Times, Inter, in `assets`, Hiragino Sans and Geeza Pro, which come
-  with macOS. 1920x1080, 60 fps, shutter 180, samples 8.
+  Fonts: Times, and in `assets` Inter, Noto Sans Arabic and Noto Sans JP, the last with the
+  kana and the characters used here: for other words fetch it again. 1920x1080, 60 fps, shutter 180, samples 8.
   Needs no footage, and makes its own sound (`stage.score`); the first seven seconds are silent on
   purpose. The stage only gives the length:
     oc stage DIR --size 1920x1080 --length 58.5 --fps 60
@@ -30,6 +30,8 @@
   have a plot are theirs. The words, the look and what happens are this page's own.
 -->
 <style>
+  @font-face { font-family: "Noto Sans JP"; src: url(assets/fonts/noto-sans-jp.woff2); font-weight: 400 700; }
+  @font-face { font-family: "Noto Sans Arabic"; src: url(assets/fonts/noto-sans-arabic.woff2); font-weight: 400 700; }
   @font-face { font-family: Inter; src: url(assets/fonts/InterVariable.ttf); font-weight: 100 900; }
   body { margin: 0; overflow: hidden; background: #000; }
   canvas { position: absolute; inset: 0; }

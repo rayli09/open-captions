@@ -420,9 +420,8 @@ mod tests {
     }
 
     /// Older pages that name a font which only their maker had. Take one out when it has the font in `assets`.
-    const OWN_FONTS: [&str; 11] = [
+    const OWN_FONTS: [&str; 8] = [
         "after-midnight",
-        "further-back",
         "in-the-tunnel",
         "not-responding",
         "paper-collage",
@@ -430,8 +429,6 @@ mod tests {
         "said",
         "seconds-minutes-hours",
         "spent-on-the-servers",
-        "true-as-you-read",
-        "we-have-your-brand",
     ];
 
     /// The fonts a script or a page asks for: `font-family: X, "Y"`, `40px "X"`, and `$ "X"` where the size comes later.

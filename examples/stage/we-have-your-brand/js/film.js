@@ -84,7 +84,7 @@ function shatter(L, r, many) {
 }
 const trace = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); };
 
-const FACE = { slab: '700 $ "Futura"', clarendon: '900 $ "Superclarendon"', typed: '700 $ "American Typewriter"', black: '900 $ "Arial Black"', impact: '$ "Impact"', didone: '700 $ "Bodoni 72"', round: '700 $ "Arial Rounded MT Bold"', marker: '700 $ "Marker Felt"', rock: '700 $ "Rockwell"', heavy: '900 $ "Avenir Next Condensed"', didot: '700 $ "Didot"', hoefler: '900 $ "Hoefler Text"', anton: '$ "Anton"', script: '700 $ "Brush Script MT"' };
+const FACE = { slab: '700 $ "Futura"', clarendon: '900 $ "Superclarendon"', typed: '700 $ "American Typewriter"', black: '900 $ "Arial Black"', impact: '$ "Impact"', didone: '700 $ "Bodoni 72"', round: '700 $ "Nunito"', marker: '700 $ "Marker Felt"', rock: '700 $ "Rockwell"', heavy: '900 $ "Avenir Next Condensed"', didot: '700 $ "Didot"', hoefler: '900 $ "Hoefler Text"', anton: '$ "Anton"', script: '700 $ "Kaushan Script"' };
 const P = (ch, face, wide, more) => printed(ch, FACE[face], { wide, ...more });
 
 // Each takes a sheet, a letter, its width, dice and its colours: the main one, the second, the third.
@@ -254,7 +254,7 @@ const made = {}, ground = (name) => made[name] ??= { note: () => brushed(4, "#02
 const BLUES = ["#1b3ff2", "#2450e8", "#1746d1", "#2f5bff", "#1a39c4", "#2a63e6", "#3a55f5", "#1f4fd8", "#1238b0", "#3b6cf0", "#2247ff", "#1c57c9", "#4470ff", "#2b3fd6", "#1d4ae0", "#3560dd", "#142fa6", "#2f74e8", "#2036e0"];
 const halfmoon = (g, x, y, s, { ink = "#fff", line = 0, wide = 1 } = {}) => { g.save(); g.translate(x, y - s * .2); g.scale(wide, 1); g.fillStyle = g.strokeStyle = ink; g.lineWidth = line; g.lineJoin = "round"; for (const [a, down] of [[.25, 0], [-.25, .4]]) { g.beginPath(); g.arc(0, s * down, s, TAU * a, TAU * (a + .5)); g.closePath(); line ? g.stroke() : g.fill(); } g.restore(); };
 const BEHIND = {
-  fonts(g, p) { const F = ['900 $ "Superclarendon"', '$ "Impact"', '700 $ "Didot"', '700 $ "Brush Script MT"', '700 $ "American Typewriter"', '$ "Luminari"', '700 $ "Arial Rounded MT Bold"', '$ "Phosphate"', '900 $ "Snell Roundhand"', '700 $ "Courier New"', '700 $ "Marker Felt"']; g.fillStyle = "#ff8f7a"; g.globalAlpha = .5; g.textBaseline = "alphabetic"; g.textAlign = "center"; F.forEach((f, i) => { const upper = i < 6; g.font = f.replace("$", "470px"); g.fillText("R", upper ? 150 + i * 324 + p * 36 - 18 : 280 + (i - 6) * 340 - p * 36 + 18, upper ? 440 : 990); }); g.globalAlpha = 1; g.textAlign = "left"; },
+  fonts(g, p) { const F = ['900 $ "Superclarendon"', '$ "Impact"', '700 $ "Didot"', '700 $ "Kaushan Script"', '700 $ "American Typewriter"', '$ "MedievalSharp"', '700 $ "Nunito"', '$ "Phosphate"', '900 $ "Snell Roundhand"', '700 $ "Courier Prime"', '700 $ "Marker Felt"']; g.fillStyle = "#ff8f7a"; g.globalAlpha = .5; g.textBaseline = "alphabetic"; g.textAlign = "center"; F.forEach((f, i) => { const upper = i < 6; g.font = f.replace("$", "470px"); g.fillText("R", upper ? 150 + i * 324 + p * 36 - 18 : 280 + (i - 6) * 340 - p * 36 + 18, upper ? 440 : 990); }); g.globalAlpha = 1; g.textAlign = "left"; },
   blues(g, p) { BLUES.forEach((c, i) => { const w = W / 19; g.fillStyle = c; g.globalAlpha = 1; g.fillRect(i * w, -30, w + 1, H + 60); g.save(); g.translate(i * w + w * .5 + 12, 1015 - p * 22); g.rotate(-TAU / 4); g.font = '500 36px "Futura"'; g.fillStyle = "rgb(255 255 255 / .78)"; g.fillText(c, 0, 0); g.restore(); }); },
   logos(g, p) { const c = "#ffd27a", y = 300, x = [270, 735, 1175, 1600].map((x) => x + 14 - p * 28); g.globalAlpha = .8; halfmoon(g, x[0], y, 145, { ink: c }); halfmoon(g, x[1], y, 141, { ink: c, line: 9 }); g.save(); g.translate(x[2], y); g.rotate(-.3); for (let i = 24; i > 0; i--) halfmoon(g, i * 1.5, i * 1.5, 138, { ink: "#7c4200" }); halfmoon(g, 0, 0, 138, { ink: c }); g.restore(); halfmoon(g, x[3], y, 141, { ink: c, wide: 1.6 }); g.globalAlpha = 1; g.fillStyle = "#ffe9bd"; g.font = '500 40px "Futura"'; g.textAlign = "center"; ["logo", "logo new", "logo new 2", "logo wide"].forEach((n, i) => g.fillText(n, x[i], 84)); g.textAlign = "left"; },
 };
@@ -321,7 +321,7 @@ function word(g, w, f, places = w.letters, shift = 0) {
   const low = (s) => s?.name === "thorns" || s?.name === "block"; for (const under of [true, false]) w.letters.forEach((_, i) => { const s = worn(w, i, f); if (!s || low(s) !== under) return; const l = places[i], age = f - s.f, fresh = s.lands ? age < 2 : age < 2 && s === w.plan[i][0], size = s.size * (fresh ? 1.13 : 1); lay(g, letter(l.ch, s.name, l.wide / l.tall * TALL, s.seed, s.colours, s.more), l.x, l.y + s.up * l.tall * (l.ch === "." ? 0 : 1) + (fresh ? l.tall * .05 : 0), l.tall, l.ch === "." ? 0 : s.turn, size); });
 }
 
-const ready = document.fonts.load('40px "Anton"');
+const ready = Promise.all(['40px "Anton"', '700 40px "Nunito"', '700 40px "Kaushan Script"', '40px "MedievalSharp"', '700 40px "Courier Prime"'].map((f) => document.fonts.load(f)));
 stage.draw(async (t) => {
   await ready;
   const f = Math.floor(t * FPS + 1e-4), out = f >= AT.page; over.reset(); over.canvas.style.opacity = out || f < AT.bang ? 1 : 0;

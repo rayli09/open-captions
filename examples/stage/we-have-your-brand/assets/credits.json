@@ -1,3 +1,7 @@
 [
-  {"file": "fonts/anton.woff2", "title": "Anton", "by": "The Anton Project Authors", "from": "https://fonts.google.com/specimen/Anton", "licence": "SIL Open Font License 1.1"}
+  {"file": "fonts/anton.woff2", "title": "Anton", "by": "The Anton Project Authors", "from": "https://fonts.google.com/specimen/Anton", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/nunito-extrabold.woff2", "title": "Nunito", "by": "The Nunito Project Authors", "from": "https://fonts.google.com/specimen/Nunito", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/kaushan-script.woff2", "title": "Kaushan Script", "by": "The Kaushan Script Project Authors", "from": "https://fonts.google.com/specimen/Kaushan+Script", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/medieval-sharp.woff2", "title": "MedievalSharp", "by": "The MedievalSharp Project Authors", "from": "https://fonts.google.com/specimen/MedievalSharp", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/courier-prime.woff2", "title": "Courier Prime", "by": "The Courier Prime Project Authors", "from": "https://fonts.google.com/specimen/Courier+Prime", "licence": "SIL Open Font License 1.1"}
 ]

@@ -27,12 +27,16 @@
   Sound: a note for each notch, lower the older; each age sounds of what it was written with; a small fire from 1612 on.
   `oc check` cannot read the sheet, which is a picture, so look at it with `see`; and its lowest contrasts, about 4,
   last a few frames in which the room goes from day to night.
-  Layers: the page alone, no footage. Fonts: Seravek, Courier New, Comic Sans MS, Verdana, all with macOS; the hands need none.
+  Layers: the page alone, no footage. Fonts: Seravek (`oc` has one like it), and in `assets` Courier Prime, Comic Relief and DejaVu Sans; the hands need none.
   1920x1080, 24 s, 30 a second, no motion blur; about 100 MB of pictures on the graphics card.
   After "Spaceman" by Kit Langton: a calm demo that goes on being one while it turns into something else. Its story is a
   dark one; the list, the ages, the slider that gives and the ending are this page's own. Hitherto is an invented product.
 -->
 <style>
+  @font-face { font-family: "Comic Relief"; src: url(assets/fonts/comic-relief.woff2); }
+  @font-face { font-family: "Courier Prime"; src: url(assets/fonts/courier-prime.woff2); }
+  @font-face { font-family: "DejaVu Sans"; src: url(assets/fonts/dejavu-sans.woff2); font-weight: 400; }
+  @font-face { font-family: "DejaVu Sans"; src: url(assets/fonts/dejavu-sans-bold.woff2); font-weight: 700; }
   body { margin: 0; overflow: hidden; background: #000; font-family: "Seravek"; }
   canvas { position: absolute; inset: 0; }
   #marks { z-index: 1; }

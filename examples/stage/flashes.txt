@@ -33,7 +33,7 @@ found-a-bug 4eb8e8d0aba53fdd 2
 founder-to-camera 44cd6f05634a2ed0 unchecked
 four-at-once 005b654236d6df9b 2
 friday-at-five a9b6403fd0b43bd9 3
-further-back ab678f8c9f9eafc6 1
+further-back 765702b3df9e4280 1
 goes-above-the-bucket 4db189945abe0185 1
 has-seen-the-invoice d5e2a01f55ea0d44 3
 herein-is-the-api 4be9518210851339 3
@@ -144,7 +144,7 @@ to-do bfaaa0b2d2578385 unchecked
 together-youre-close fa6f35ac59fc4b98 3
 told-the-duck c1db4d6c4302f1fe 3
 totality 3f5d71a572535e6b 0
-true-as-you-read 87235b29a2a43e0e 3
+true-as-you-read 5bb7aad66779429d 3
 tuned-to-lena 6fb4147ab5203b81 3
 turn-it-over bcbc64959107d3a2 2
 two-inks 2dc800d5446a713c 3
@@ -155,7 +155,7 @@ visual-evidence 8c0e85687e09d4dd unchecked
 voice-weight 32f8e4bfa5a9bc66 unchecked
 warm-at-the-back 1f05c2569ee3372b unchecked
 warned-the-cat 56a1b91c4264e372 3
-we-have-your-brand a4c480d44ad6b50f 3
+we-have-your-brand e2ad6442affac8cc 3
 what-do-they-want 9fa831f66b00748f 3
 what-you-point-at 1ddfd34a0a33b8a6 3
 when-you-have-said-it fea577d7124a7803 unchecked

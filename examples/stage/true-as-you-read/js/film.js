@@ -36,8 +36,8 @@ const UNDO = 43, PRESS = [[43, 41.4], [43.4, 37.9], [43.75, 31.9], [44.05, 26.9]
 const FASTER = 46.4, AGAIN = 47.85, TIMES = 20, ON = AGAIN + UNDO / TIMES;
 const LANG = {
   de: { face: "Inter", title: ["Versions-", "hinweise"], intro: "Neu in Version 2 dieser Seite:", items: ["Neue Schrift.", "Ränder.", "Ton.", "Überschriften, die man hinten noch liest.", "Behoben: Das letzte Wort steht nicht mehr allein.", "Dunkel, sobald die Sonne untergeht.", "Suche beim Tippen."], hero: ["Deutsch,", "Japanisch und", "Arabisch."] },
-  ja: { face: "Hiragino Sans", title: ["リリース", "ノート"], intro: "このページのバージョン2の新機能：", items: ["新しい書体。", "余白。", "音。", "後ろの席からも読める見出し。", "修正：最後の一語が独りぼっちにならない。", "日没とともにダークモード。", "入力と同時に検索。"], hero: ["ドイツ語、", "日本語、", "アラビア語。"] },
-  ar: { face: "Geeza Pro", right: true, title: ["ملاحظات", "الإصدار"], intro: "الجديد في الإصدار 2 من هذه الصفحة:", items: ["خط جديد.", "هوامش.", "صوت.", "عناوين تُقرأ من الصف الأخير.", "إصلاح: الكلمة الأخيرة لم تعد وحيدة.", "الوضع الداكن عند الغروب.", "بحث أثناء الكتابة."], hero: ["الألمانية", "واليابانية", "والعربية."] },
+  ja: { face: "Noto Sans JP", title: ["リリース", "ノート"], intro: "このページのバージョン2の新機能：", items: ["新しい書体。", "余白。", "音。", "後ろの席からも読める見出し。", "修正：最後の一語が独りぼっちにならない。", "日没とともにダークモード。", "入力と同時に検索。"], hero: ["ドイツ語、", "日本語、", "アラビア語。"] },
+  ar: { face: "Noto Sans Arabic", right: true, title: ["ملاحظات", "الإصدار"], intro: "الجديد في الإصدار 2 من هذه الصفحة:", items: ["خط جديد.", "هوامش.", "صوت.", "عناوين تُقرأ من الصف الأخير.", "إصلاح: الكلمة الأخيرة لم تعد وحيدة.", "الوضع الداكن عند الغروب.", "بحث أثناء الكتابة."], hero: ["الألمانية", "واليابانية", "والعربية."] },
 };
 
 // ---------------------------------------------------------------- the clock of the film
@@ -57,7 +57,7 @@ function clock(t) {
 // ---------------------------------------------------------------- setting type
 
 const g = document.getElementById("page").getContext("2d"), widths = new Map();
-const TIGHT = { Times: 0, Inter: -.028, "Hiragino Sans": -.02, "Geeza Pro": 0 };
+const TIGHT = { Times: 0, Inter: -.028, "Noto Sans JP": -.02, "Noto Sans Arabic": 0 };
 function type(face, size, weight) { g.font = `${weight} ${size}px ${face === "Inter" || face === "Times" ? face : `"${face}"`}`; g.letterSpacing = `${size * (TIGHT[face] - (face === "Inter" && size > 60 ? .012 * ramp(size, 60, 200) : 0))}px`; }
 // Inter has a cut of its own for each size below 32, a little wider; anything larger is measured once.
 function wide(text, face, weight, size) {
@@ -206,7 +206,7 @@ function other(now, ink, accent) {
   for (const [what, i = 0] of rows) {
     const k = TONGUES.findLastIndex((at) => now >= at + order(what, i) * .035), key = ["de", "ja", "ar"][k], lang = LANG[key] ?? { face: "Inter", title: TITLE, intro: INTRO, items: ITEMS, hero: ["German,", "Japanese", "and Arabic."] };
     const text = what === "intro" ? lang.intro : lang[what][i]; if (!text) continue;
-    const face = lang.face, heavy = { "Hiragino Sans": 700, "Geeza Pro": 700 }[face]; let size = { title: 236, intro: 40, hero: 104, items: 40 }[what], weight = heavy && what !== "items" && what !== "intro" ? heavy : { title: 700, intro: heavy ? 400 : 480, hero: 640, items: heavy ? 400 : 480 }[what];
+    const face = lang.face, heavy = { "Noto Sans JP": 700, "Noto Sans Arabic": 700 }[face]; let size = { title: 236, intro: 40, hero: 104, items: 40 }[what], weight = heavy && what !== "items" && what !== "intro" ? heavy : { title: 700, intro: heavy ? 400 : 480, hero: 640, items: heavy ? 400 : 480 }[what];
     let own = wide(text, face, weight, size); const room = what === "items" || what === "intro" ? 736 : 850; if (own > room) { size *= room / own; own = room; }
     let x = { title: 120 - size * .055, intro: 1064, hero: 120 - size * .05, items: 1064 }[what]; const y = { title: 292 + i * 212, intro: 149, hero: 962 - (2 - i) * 107.1, items: 245 + i * 59.75 }[what];
     if (lang.right) x = W - x - own; type(face, size, weight); g.direction = lang.right ? "rtl" : "ltr"; g.textAlign = "left";
@@ -262,5 +262,5 @@ function mark(now) {
   g.save(); g.translate(x, y); g.rotate(turn); type("Inter", one.size, 640); stage.says("!", () => put("!", -one.size * .14, 32, ACCENT[1])); g.restore();
 }
 
-const ready = Promise.all([document.fonts.load("500 40px Inter"), document.fonts.load("48px Times"), document.fonts.load('700 40px "Hiragino Sans"', "ノート"), document.fonts.load('700 40px "Geeza Pro"', "خط")]);
+const ready = Promise.all([document.fonts.load("500 40px Inter"), document.fonts.load("48px Times"), document.fonts.load('700 40px "Noto Sans JP"', "ノート"), document.fonts.load('700 40px "Noto Sans Arabic"', "خط")]);
 stage.draw(async (t) => { await ready; g.clearRect(0, 0, W, H); const now = clock(t + 1e-4); rushing = t >= AGAIN && t < ON && now > 27.6 && now < 38; film(now); faster(t); keys(t); if (t >= ON) mark(now); });

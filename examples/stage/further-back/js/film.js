@@ -44,12 +44,12 @@ function tube() {
   const say = (text, x, y, font, colour, align = "left") => { const s = sheet(w, h); s.font = font; s.textAlign = align; s.fillText(text, x, y); const d = s.getImageData(0, 0, w, h); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 118 ? 255 : 0; s.putImageData(d, 0, 0); s.globalCompositeOperation = "source-in"; s.fillStyle = colour; s.fillRect(0, 0, w, h); g.drawImage(s.canvas, 0, 0); };
   const raised = (x, y, a, b, down) => { px("#c3c0ba", x, y, a, b); px(down ? "#7e7b76" : "#fff", x, y, a, 1); px(down ? "#7e7b76" : "#fff", x, y, 1, b); px(down ? "#fff" : "#55534f", x, y + b - 1, a, 1); px(down ? "#fff" : "#55534f", x + a - 1, y, 1, b); };
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], dither = (x, y, a, b, from, to, shade) => { for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) px(shade(i / a, j / b) * 16 > BAYER[(j & 3) * 4 + (i & 3)] + .5 ? to : from, x + i, y + j, 1, 1); };
-  px("#fff", 0, 0, w, h); raised(0, 0, w, 29); dither(2, 2, w - 4, 13, "#0a1560", "#3f86c8", (u) => u * 1.05); say("list.doc", 6, 12, 'bold 10px "Verdana"', "#fff");
+  px("#fff", 0, 0, w, h); raised(0, 0, w, 29); dither(2, 2, w - 4, 13, "#0a1560", "#3f86c8", (u) => u * 1.05); say("list.doc", 6, 12, 'bold 10px "DejaVu Sans"', "#fff");
   [w - 14, w - 26, w - 38].forEach((x, i) => { raised(x, 3, 11, 11); if (i === 0) for (let k = 0; k < 5; k++) { px("#000", x + 3 + k, 6 + k, 1, 1); px("#000", x + 7 - k, 6 + k, 1, 1); } if (i === 1) { px("#000", x + 3, 5, 6, 1); px("#000", x + 3, 5, 1, 6); px("#000", x + 8, 5, 1, 6); px("#000", x + 3, 10, 6, 1); } if (i === 2) px("#000", x + 3, 10, 4, 1); });
-  ["File", "Edit", "Font", "Help"].forEach((m, i) => say(m, 7 + i * 32, 25, '10px "Verdana"', "#000")); 
+  ["File", "Edit", "Font", "Help"].forEach((m, i) => say(m, 7 + i * 32, 25, '10px "DejaVu Sans"', "#000")); 
   dither(w - 13, 29, 13, h - 42, "#c3c0ba", "#fff", () => .5); raised(w - 13, 29, 13, 13); raised(w - 13, h - 26, 13, 13); raised(w - 13, 46, 13, 96); for (let k = 0; k < 4; k++) { px("#000", w - 7 - k, 34 + k, 1 + 2 * k, 1); px("#000", w - 10 + k, h - 21 + k, 7 - 2 * k, 1); }
-  raised(0, h - 13, w, 13); say("Page 1", 6, h - 3, '10px "Verdana"', "#000"); raised(52, h - 11, 60, 10, true); say("Saved", 56, h - 3, '10px "Verdana"', "#000");
-  LIST.with(4, ["3", "milk"]).forEach(([count, word], i) => { const y = Math.round((ROW(i) - PAD + 34) / DOT); say(count, Math.round((COUNT - PAD) / DOT), y, '34px "Comic Sans MS"', "#000", "right"); say(word, Math.round((WORD - PAD) / DOT), y, '34px "Comic Sans MS"', "#000"); });
+  raised(0, h - 13, w, 13); say("Page 1", 6, h - 3, '10px "DejaVu Sans"', "#000"); raised(52, h - 11, 60, 10, true); say("Saved", 56, h - 3, '10px "DejaVu Sans"', "#000");
+  LIST.with(4, ["3", "milk"]).forEach(([count, word], i) => { const y = Math.round((ROW(i) - PAD + 34) / DOT); say(count, Math.round((COUNT - PAD) / DOT), y, '34px "Comic Relief"', "#000", "right"); say(word, Math.round((WORD - PAD) / DOT), y, '34px "Comic Relief"', "#000"); });
   px("#000", 176, Math.round((ROW(4) - PAD + 38) / DOT) - 36, 1, 34);
   return g.canvas;
 }
@@ -57,7 +57,7 @@ function tube() {
 // 1961: every letter is struck by itself. Red is the letter, green the one beneath, blue how hard and how straight it was hit.
 function typed() {
   const one = [sheet(BW, BH), sheet(BW, BH), sheet(BW, BH)], pitch = 63; let n = 0;
-  const strike = (g, c, x, y, hard = 1) => { n++; const dx = (dice(n, 1) - .5) * 5, dy = (dice(n, 2) - .5) * 7, turn = (dice(n, 3) - .5) * .035; for (const s of g === one[1] ? [one[1]] : [g]) { s.save(); s.translate(x + dx, y + dy); s.rotate(turn); s.font = '106px "Courier New"'; s.fillStyle = s.strokeStyle = "#fff"; s.lineWidth = 5.2; s.lineJoin = "round"; s.textAlign = "center"; s.fillText(c, 0, 0); s.strokeText(c, 0, 0); s.restore(); }
+  const strike = (g, c, x, y, hard = 1) => { n++; const dx = (dice(n, 1) - .5) * 5, dy = (dice(n, 2) - .5) * 7, turn = (dice(n, 3) - .5) * .035; for (const s of g === one[1] ? [one[1]] : [g]) { s.save(); s.translate(x + dx, y + dy); s.rotate(turn); s.font = '106px "Courier Prime"'; s.fillStyle = s.strokeStyle = "#fff"; s.lineWidth = 5.2; s.lineJoin = "round"; s.textAlign = "center"; s.fillText(c, 0, 0); s.strokeText(c, 0, 0); s.restore(); }
     const a = dice(n, 4) * TAU, f = one[2].createLinearGradient(x - 34 * Math.cos(a), y - 34 - 40 * Math.sin(a), x + 34 * Math.cos(a), y - 34 + 40 * Math.sin(a)), v = (k) => { const s = Math.round(255 * clamp(hard * k)); return `rgb(${s},${s},${s})`; }, low = .28 + .4 * dice(n, 5), high = .72 + .28 * dice(n, 6); f.addColorStop(0, v(low)); f.addColorStop(1, v(high)); if (g === one[0]) { one[2].fillStyle = f; one[2].fillRect(x - pitch / 2, y - 100, pitch, 140); } };
   LIST.with(4, ["3", "milk"]).forEach(([count, word], i) => { const y = ROW(i) + 32; [...count].reverse().forEach((c, k) => strike(one[0], c, COUNT - pitch * (k + .5), y)); [...word].forEach((c, k) => strike(one[0], c, WORD + pitch * (k + .5), y, i === 1 && (k === 2 || k === 3) ? 1.35 : 1)); });
   [["o", 2], ["i", 3]].forEach(([c, k]) => strike(one[1], c, WORD + pitch * (k + .5), ROW(1) + 32, .42));
@@ -258,7 +258,7 @@ const CRUMBS = Array.from({ length: 22 }, (_, i) => { const big = 1.6 + 8.5 * di
 const crumbs = (till) => CRUMBS.forEach(({ x, y, big, edge }) => { if (x > till) return; const way = (dx, dy, k) => { m.beginPath(); edge.forEach(([a, r]) => m.lineTo(x + dx + Math.cos(a) * r * k, y + dy + Math.sin(a) * r * k)); m.closePath(); m.fill(); }; m.fillStyle = "rgb(60 50 40 / .13)"; way(big * .8, big * 1.1, 1.12); m.fillStyle = "rgb(60 50 40 / .22)"; way(big * .35, big * .5, 1); m.fillStyle = "#7d6750"; way(0, 0, 1); m.fillStyle = "#b39a7c"; way(-big * .14, -big * .2, .72); m.fillStyle = "#cbb597"; way(-big * .22, -big * .34, .36); });
 
 stage.draw(async (t) => {
-  await Promise.all(['104px "Seravek"', '500 68px "Seravek"', '34px "Comic Sans MS"', '106px "Courier New"', '10px "Verdana"', 'bold 10px "Verdana"'].map((f) => document.fonts.load(f)));
+  await Promise.all(['104px "Seravek"', '500 68px "Seravek"', '34px "Comic Relief"', '106px "Courier Prime"', '10px "DejaVu Sans"', 'bold 10px "DejaVu Sans"'].map((f) => document.fonts.load(f)));
   const homing = heavy(ramp(t, AT.home, AT.there)), v = t < AT.home ? pos(t) : 8 * (1 - homing), back = t >= AT.there - .15, i = Math.min(7, Math.floor(v)), p = v - i, near = Math.round(v);
   // the two boards, and the line between them
   let A, B, wipe, light;

@@ -1,3 +1,5 @@
 [
-  {"file": "fonts/InterVariable.ttf", "title": "Inter 4.001", "by": "The Inter Project Authors, 2016", "from": "https://rsms.me/inter", "licence": "SIL Open Font License 1.1"}
+  {"file": "fonts/InterVariable.ttf", "title": "Inter 4.001", "by": "The Inter Project Authors, 2016", "from": "https://rsms.me/inter", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/noto-sans-jp.woff2", "title": "Noto Sans JP", "by": "The Noto Sans JP Project Authors", "from": "https://fonts.google.com/specimen/Noto+Sans+JP", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/noto-sans-arabic.woff2", "title": "Noto Sans Arabic", "by": "The Noto Sans Arabic Project Authors", "from": "https://fonts.google.com/specimen/Noto+Sans+Arabic", "licence": "SIL Open Font License 1.1"}
 ]

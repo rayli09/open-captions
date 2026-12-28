@@ -1,0 +1,6 @@
+[
+  {"file": "fonts/comic-relief.woff2", "title": "Comic Relief", "by": "The Comic Relief Project Authors", "from": "https://fonts.google.com/specimen/Comic+Relief", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/courier-prime.woff2", "title": "Courier Prime", "by": "The Courier Prime Project Authors", "from": "https://fonts.google.com/specimen/Courier+Prime", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/dejavu-sans.woff2", "title": "DejaVu Sans", "by": "The DejaVu fonts team", "from": "https://dejavu-fonts.github.io", "licence": "Bitstream Vera License"},
+  {"file": "fonts/dejavu-sans-bold.woff2", "title": "DejaVu Sans Bold", "by": "The DejaVu fonts team", "from": "https://dejavu-fonts.github.io", "licence": "Bitstream Vera License"}
+]
