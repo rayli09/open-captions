@@ -1,0 +1,36 @@
+<!doctype html>
+<!--
+  For: launch, winner | Told by: journey, acting, counting | Look: screen, solid, light | Needs: nothing
+  A 35.1 second launch film for an app that does something when something happens. A dark canvas, glossy cards, glowing lines, and two cursors with
+  names: YOU and AGENT. You write "When a customer complains, say sorry." The agent makes it "send a cake", then asks "how angry?" and builds four
+  cakes, from cupcake to all the cake. It works, so everybody complains: 2,418 today, and "2,406 of them are Dave." One more card, "is it Dave?",
+  and he gets a salad. "Fair." Last joke: "It's my birthday. I'm furious." The salad gets a candle.
+  Suits automation, agents, workflows, integrations, support tools, and any product in which boxes and lines do the work.
+  Why it works: the sentence on the first two cards is the whole product, and every later card only bends it. The machine is right each time, and
+  that is what makes it funny. The things that come out are solid and good to eat, on a canvas that is usually grey.
+  Change first: `TYPED`, `LEVELS`, `MAILS`, `SAYS` and `COUNT` in `js/words.js`, and what stands on the cards in `js/cakes.js`. Keep two cards that
+  read as one sentence, a scale with a far end, and one person who spoils it.
+  The parts: `js/gl.js` is a small WebGL2 renderer for glossy things in a dark room: one mesh for boxes, cylinders and balls, cards with words
+  written by a 2D canvas (`face`), glowing lines (`line`), light that spills from them (`LAMPS`), a floor that mirrors, bloom, and a lens that is
+  open (`look`), averaged with the motion blur. `card`, `wires` and `PULSES` in `js/film.js` are the canvas; `PLACE` says where a card is, so lines
+  follow. `TRACK` moves the cursors, `VIEW` the camera.
+  Sound: Für Elise as electronic music, played by the small synth in `tune/make.py`. `js/sound.js` adds keys, messages, plates and lines.
+  Font: Bricolage Grotesque, in `assets`. 1920x1080, 60 fps; needs WebGL. Stills take about a second each in the cloud; the whole film wants a
+  graphics card.
+    oc stage DIR --size 1920x1080 --length 35.1 --fps 60
+  After: Comfy Agent's launch film, https://bestlaunchvideos.com/l/comfy-agent-2105697121190178891 (10M views, 5.2K likes by 2026-12-28), in which
+  a person and an agent work on one dark canvas, each with a named cursor. The product, the cards, the cakes, Dave, the story, the timing and the
+  music are ours.
+-->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Say; font-weight: 400 800; src: url(assets/fonts/bricolage.woff2); }
+  html, body { margin: 0; background: #07080f; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/cakes.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
