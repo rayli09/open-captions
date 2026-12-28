@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, launch | Told by: voice, acting | Look: drawn | Needs: cutout
+  A founder explains the product to a camera, and somebody draws on the picture what is said: the wiki is a page with
+  a face, whose nose grows; robots read it and fall in love; at the end another page runs into the wood chipper behind her.
+  "Emend" is an invented company, and the person is AI-generated.
+  It works because the drawings are not labels but a cast. The page comes back in three scenes and has a story of its own
+  beside hers, and it can do what the footage can't: be the thing she is talking about, with feelings.
+  For another clip: `cut.json` for the best sentences, then `oc words` and the scenes in js/film.js, one for each shot. Each
+  hangs on stage.cue("the words"), and stands in the half of the picture where the speaker isn't. Give the thing that
+  changes a face and let it react; write no more than two or three words at a time, those the sentence turns on.
+  js/pen.js is the pen of `marker-notes`, with more letters. The clip isn't here: assets/words.json has its words.
+  Needs a "subject" cut-out for the first two shots only (0 to 10.17 s). Two seconds a picture without a graphics card.
+-->
+<style>
+  @font-face { font-family: Schib; src: url(assets/fonts/schibsted-grotesk.woff2); font-weight: 400 900; }
+  body { margin: 0; background: #000; overflow: hidden; font-family: Schib; color: #fff; }
+  body > * { position: absolute; inset: 0; }
+  body > canvas { width: 1920px; height: 1080px; }
+  #room { filter: brightness(var(--dim)) saturate(.85); --dim: .5; }
+  #sub { inset: auto 0 54px; text-align: center; font-weight: 550; font-size: 46px; letter-spacing: -.01em; text-shadow: 0 1px 4px #000c, 0 0 28px #000d, 0 0 60px #000a; }
+  #note { inset: auto 36px 20px auto; font-size: 22px; font-weight: 500; opacity: .85; text-shadow: 0 1px 6px #000c; }
+</style>
+<canvas data-layer="plate" id="room"></canvas>
+<canvas id="behind" width="1920" height="1080"></canvas>
+<canvas data-layer="subject" id="her"></canvas>
+<canvas id="ink" width="1920" height="1080"></canvas>
+<div id="sub"></div>
+<div id="note">Invented company. The person is AI-generated.</div>
+<script src="js/pen.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

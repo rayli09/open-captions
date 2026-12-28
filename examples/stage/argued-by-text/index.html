@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: story | Told by: sides | Look: screen | Needs: nothing
+  A petty argument by text, sung word for word over a black screen. A niece bills her aunt five dollars per app for posting one picture
+  of a lemon loaf "everywhere". The aunt finds a thing that does it at once. "that was my car".
+  Suits an app that makes songs. The winners of this kind all sell one, and the singing is the joke: with the music box alone it is only a chat, and
+  the first people to see it that way didn't get it. For another product, choose another page. Upright, no camera, no faces.
+  Why it works: the whole situation stands above the chat from the first frame, so nobody has to catch up. Both have a point, so the viewers
+  decide who is right. The words are dull and polite, and the music takes them seriously. It stops on a line that nobody answers.
+  Change first: `js/words.js`. It holds the caption, the messages with the silence before each, the card, the colours and the pace. Nothing else needs touching for
+  the next ad. How to find a quarrel worth singing: `skills/worth-watching/from-winners.md`.
+  The card stands for what the product made. Put a real picture of the product's own screen there: `card: "posted.png"`, in assets.
+  Craft: a message is shown whole and dim, and each word lights as it is sung, so one can read ahead and still wait. The dots appear only in a silence
+  long enough to wonder in.
+  With a song: have the messages sung word for word, find the words with `oc words`, then
+    ffmpeg -f lavfi -i color=black:s=1080x1920:r=30 -i song.mp3 -shortest song.mp4
+    oc stage song.mp4 shot --size 1080x1920 --words words.json
+  The page finds its own words in what was heard and lights them then. Without a song it keeps its own time and plays a music box, to judge the pace:
+    oc stage DIR --size 1080x1920 --length 35.5 --fps 30
+  Font: Figtree, in `assets`. The people are invented, and the picture says so.
+-->
+<style>
+  @font-face { font-family: Say; src: url(assets/fonts/figtree.woff2); font-weight: 300 900; }
+  body { margin: 0; overflow: hidden; font-family: Say; color: #fff; }
+  #caption { position: absolute; left: 80px; right: 80px; top: 170px; margin: 0; font: 700 56px/1.2 Say; text-align: center; text-wrap: balance; z-index: 2; }
+  #label { position: absolute; left: 80px; bottom: 330px; margin: 0; font: 500 27px Say; color: #8d8d95; }
+  #window { position: absolute; left: 0; right: 0; top: 430px; height: 1090px; overflow: hidden; mask: linear-gradient(transparent, #000 50px); }
+  #chat { position: absolute; left: 64px; right: 64px; top: 0; padding-top: 40px; }
+  .row { display: flex; flex-direction: column; align-items: flex-start; padding: 9px 0; }
+  .row.you { align-items: flex-end; }
+  .row i { font: 500 28px Say; padding: 10px 30px 8px; }
+  .bubble { max-width: 700px; padding: 24px 34px 26px; border-radius: 46px; font: 500 50px/1.22 Say; transform-origin: 0 100%; }
+  .you .bubble, .you .card { transform-origin: 100% 100%; }
+  .card { width: 620px; padding: 40px 38px; box-sizing: border-box; border-radius: 40px; display: flex; flex-direction: column; gap: 10px; }
+  .card:has(img) { padding: 0; overflow: hidden; } .card img { width: 100%; display: block; }
+  .card b { font: 700 48px Say; } .card small { font: 600 40px Say; color: #55d98a; }
+  .typing { position: absolute; left: 64px; display: flex; gap: 13px; padding: 28px 32px; border-radius: 44px; }
+  .typing u { width: 17px; height: 17px; border-radius: 50%; background: #fff; }
+</style>
+<p id="caption"></p>
+<div id="window"><div id="chat"></div></div>
+<p id="label"></p>
+<script src="js/words.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

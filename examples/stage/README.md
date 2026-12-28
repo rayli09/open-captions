@@ -27,12 +27,14 @@ comment alone.
 
 | Page | Idea |
 |---|---|
+| [argued-by-text](argued-by-text) | A petty argument by text, sung over a black screen; for an app that makes songs, and only with a real song |
 | [quiet-pages](quiet-pages) | Still magazine pages; crops of the shot act out the verbs |
 | [footnotes](footnotes) | A podcast clip: calm captions, and a gold number that leads to a note beside him, a source, a name or a chart; wide or upright |
 | [visual-evidence](visual-evidence) | A sentence is stopped and checked against its own picture: the words found on the wall, laid beside the sound, measured, and the hidden wall put together from 24 moments |
 | [hero-behind](hero-behind) | One huge word rises behind the person |
 | [signs-in-the-room](signs-in-the-room) | Words are neon and lit glass that belong to the place |
 | [marker-notes](marker-notes) | Someone draws on the picture while he talks |
+| [that-was-hrs](that-was-hrs) | A founder talks to the camera and what she names is drawn beside her as a cast: a wiki page with a face, robots that believe it |
 | [paper-collage](paper-collage) | People and words cut from paper act out the story |
 | [loud-tiles](loud-tiles) | Words shove each other, and the footage, around the frame |
 | [racing-clock](racing-clock) | A clock as big as the room races down, and its hour lights the room |
@@ -179,6 +181,7 @@ comment alone.
 | [say-it-then-turn-it](say-it-then-turn-it) | A launch film for a tool that makes things and then gives you dials for them: one button becomes the box one types in, the paper turns to night at the word "Dark", and a chart of the sky over Whitby on 23 January 1991 puts itself together; the hour, the size of the names and night or paper are turned from very near and the whole picture answers; a tide clock in six paints, a folded sheet with two plates like old lithographs, a slide whose bars fall to beans, a menu of ways out; then thirty-six finished works on one wall, some of them still moving, which stands on a mantelpiece, which is the mark; one camera without a cut that stands still where there is something to see; the page makes its own sound; needs no footage and a graphics card |
 | [up-again](up-again) | An opening of six seconds on old black and white film: a fuse, a rocket out of focus and then found, three looks into the workshop, and the lower edge of the fire becomes the edge of a planet; real photographs and generated pictures under one camera; one word flies past as large as the picture and stops beside the far-off rocket as a label, "again"; the page makes its own sound; needs no footage |
 | [what-you-point-at](what-you-point-at) | A 36 second launch film for an app whose AI changes only what you point at: a goose, a white kitchen that gets its colours one thing at a time, a lamp, a coat and a scarf, a new picture every sixth of a second while everything else stays still; needs no footage, but its 98 pictures were drawn in Blender, scripts included; reggae horns at 120 beats a minute |
+| [a-bug-called-dave](a-bug-called-dave) | A 40 second launch film for an app that finds bugs, told as a bedtime story: a small beetle called Dave looks like whatever he sits on, hides in fourteen places in two and a half seconds, and then a torch finds him in every one of them and on line 214; every word stands on another thing; needs no footage, but its 119 pictures were drawn in Blender, scripts included; brass funk at 176 beats a minute |
 | [drawn-once](drawn-once) | A 29 second launch film for a design tool: one "Go" button goes from a pencil sketch through outline, corner, colour and versions to eight real places, one every fifth of a second, and then says itself in ten languages; needs no footage, but its nine pictures were drawn in Blender, scripts included; hard electronic drums at 120 beats a minute |
 | [how-git-feels](how-git-feels) | A 37 second launch film for a developer tool: nine git commands are typed on black, a few white lines are drawn, and they turn into pictures that take the word at its word (a car at a fork in the road, a lump under the rug, two trains in conflict); then the app has done all nine and "GIT" becomes "Got it"; needs no footage, but its pictures were drawn in Blender, scripts included; surf rock at 172 beats a minute |
 | [you-say-aye](you-say-aye) | An 18 second launch film for an app on a phone, here one where AI agents ask for a yes: the phone stays still in the middle while the hand and the place change 43 times in 6.7 seconds, from an oven mitt to a claw under the sea, until a finger presses at sunrise; needs no footage, but its pictures were drawn in Blender, scripts included; funk at 125 beats a minute that ends on the press |
@@ -535,6 +538,9 @@ Small pieces that work in any design.
 - A line that takes most of the room while it is said, and gives it up after:
   `voice-weight`, `share`.
 - Letters that look cut out by hand, from any heavy font: `sliced-titles`, `set`.
+- Drawn figures that walk, bow and panic: a few centre-line paths each, painted three times a little differently so that the
+  lines shiver, then only moved, turned and squashed: `that-was-hrs`, `thrice` and `act`.
+- Captions broken by cost: even lines, none that ends on a leaning word, a comma as a gift: `that-was-hrs`, `best`.
 - Handwriting with no font, from centre lines and a bristle nib: `marker-notes`,
   `strokes` and `pull`.
 - One map of distances from the edge of each letter gives the metal face, its slopes, the dent in the paper

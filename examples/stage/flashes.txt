@@ -1,7 +1,9 @@
+a-bug-called-dave fbb704e6b5ce2e3b 3
 a-postcard-to-your-doctor 17f0cf33a8a485db unchecked
 after-midnight a39f9f0763ffb5c5 unchecked
 all-this-for-a-button 40a9c8fe84c2c5be unchecked
 are-you-up 997d6d7fb3408b9f unchecked
+argued-by-text 1e1bf60abb9bd2aa 1
 as-advertised-in-1974 06f20154a96dc7df unchecked
 blue-and-yellow 03e0e83e064bad55 unchecked
 can-i-see-the-first-one ce9605cacb0ba648 unchecked
@@ -114,6 +116,7 @@ spent-on-the-servers e5cc8b355669a2f9 unchecked
 spinning-a-yarn 4ec633bd9e96b896 unchecked
 still-on-the-board 371fe2861c9fe73f unchecked
 ten-figures c0dc11c7701d998b unchecked
+that-was-hrs 83ed770e86f05d73 3
 the-blue-door 2a0c1342f6b88984 unchecked
 the-day-goes-down f8c2cc6b030a47ec unchecked
 the-fan-in-the-basement 86fdca05d8a68093 unchecked

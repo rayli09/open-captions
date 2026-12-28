@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: journey, reveal | Look: solid, type | Needs: nothing
+  A 40 second launch film for an app that finds bugs, told as a bedtime story: once upon a deploy there was a bug called Dave. Each word
+  stands on another thing, a coffee cup, a keyboard, a cake. Dave is a small beetle who looks like whatever he sits on, so he hides in
+  fourteen places in two and a half seconds. Then he meets a torch, and it finds him in every one of them, and on line 214. Suits tools that
+  find something: errors, leaks, search, tests, security.
+  Why it works: a sentence that comes one word at a time makes you wait for the next, and the hero is somebody you like, so the product is
+  not a list of features but the end of his story. What it finds is a real mistake in real code.
+  Change first: `SHOTS` in `js/film.js`, which picture is on from which half beat, and `CODE`, the page the light goes over. The words stand
+  in the pictures, which come from `blender/`: `python main.py` with Blender's free Python module (`pip install bpy`), OUT, WIDE and SPP set
+  outside, then `fill.py`. `dave()` in `bug.py` takes any skin; a new place is one more `if` in `places.py`. The lettering needs the fonts
+  named there from Google Fonts in `blender/fonts`; `f700` and `f800` are
+  Schibsted Grotesk at those weights.
+  Craft: in the fourteen places neither the camera nor Dave moves, only the world. A scene that stays has two pictures, one step apart, that
+  take turns on every half beat. The torch is no picture: the same photograph, once dark and once inside a circle.
+  Sound (`js/sound.js`): the band stops when he meets the torch and comes back with its light. Six feet, a shutter, a small voice.
+  Fonts: Schibsted Grotesk, JetBrains Mono.
+  Plain canvas, without a graphics card, 1920x1080, 60 fps, 40.2 s:
+    oc stage DIR --size 1920x1080 --length 40.2 --fps 60
+  After: ChatGPT Images 2.0, https://x.com/i/status/2046670977145372771 (13M views by 2026-12-28). A name with a picture in the middle, a
+  story whose words stand on things, an animal that takes on the look of every place, a fast row of hats. The order of the scenes comes from
+  there. Dave, all pictures, the story, the product and the music are ours.
+-->
+<style>
+  @font-face { font-family: Grotesk; src: url(assets/fonts/schibsted-grotesk.woff2); font-weight: 400 900; }
+  @font-face { font-family: Mono; src: url(assets/fonts/jetbrains-mono.woff2); font-weight: 500; }
+  html, body { margin: 0; background: #fdfdfb; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
