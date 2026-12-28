@@ -264,6 +264,47 @@
     const { backgroundColor, borderTopWidth, paddingLeft, backgroundImage } = css(el), { height } = el.getBoundingClientRect();
     return el.matches("a") && height > 24 && height < 100 && parseFloat(paddingLeft) >= 8 && (hex(backgroundColor).alpha > .05 || backgroundImage !== "none" || parseFloat(borderTopWidth) > 0);
   };
+  const barLike = (el) => Boolean(el.closest("nav, footer, [role=navigation], [role=contentinfo]") || el.closest("header, [role=banner]") && !el.closest("main, article, section"));
+  // What a click would unfold: answers to questions, other tabs. Nothing is clicked for it.
+  function folded() {
+    const panels = [...all("details:not([open])").flatMap((el) => [...el.children].filter((kid) => kid.localName !== "summary")),
+      ...all("[aria-controls]").map((el) => document.getElementById(el.getAttribute("aria-controls"))).filter(Boolean)]
+      .filter((el) => !shown(el) || el.getBoundingClientRect().height < 2).filter((el) => !barLike(el) && !el.closest("dialog, [role=dialog]"));
+    const said = new Set();
+    for (const el of new Set(panels)) {
+      const copy = el.cloneNode(true);
+      all("script, style, template, noscript, svg", copy).forEach((it) => it.remove());
+      all("p, li, div, h1, h2, h3, h4, h5, h6, td, br", copy).forEach((it) => it.append(" "));
+      const says = clean(copy.textContent).slice(0, 1500);
+      if (says) said.add(says);
+    }
+    return [...said].slice(0, 80);
+  }
+  // The word above a column of links.
+  function above(link) {
+    for (let up = link.parentElement, n = 0; up && n < 5; up = up.parentElement, n++) {
+      const copy = up.cloneNode(true);
+      all("a, svg, script, style", copy).forEach((it) => it.remove());
+      const says = clean(copy.textContent);
+      if (says) return says.slice(0, 60);
+    }
+    return "";
+  }
+  // Where the page leads, also from menus that are closed. Some make their menus only when they
+  // are opened, so what the foot lists under the product counts as one.
+  function links() {
+    const found = new Map();
+    for (const el of deep("a[href]")) {
+      if (typeof el.href !== "string" || !/^https?:/.test(el.href)) continue;
+      const to = el.href.split(/[?#]/)[0];
+      const place = el.closest("footer, [role=contentinfo]") ? /^(core |our )?(products?|features?|platform|solutions|use cases)\b/i.test(above(el)) ? "menu" : "foot" : barLike(el) ? "menu" : "page";
+      const says = clean(el.getAttribute("aria-label") || el.textContent).slice(0, 80);
+      const had = found.get(to);
+      if (!had || place === "menu" && had.place !== "menu") found.set(to, { to, says, place });
+      if (found.size > 1500) break;
+    }
+    return [...found.values()];
+  }
   function texts() {
     const found = [], owners = new Set();
     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -284,20 +325,22 @@
       }
       owners.add(owner);
     }
-    for (const el of owners) {
+    const rows = all("tr");
+    [...owners].forEach((el, nth) => {
       const inner = [...owners].some((other) => other !== el && el.contains(other));
       // A list item that holds a heading of its own only says what is left of it.
       const says = inner ? clean([...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(" ")) : text(el);
-      if (!says) continue;
+      if (!says) return;
       const kind = el.matches("h1, h2, h3, h4, h5, h6, [role=heading]") ? `heading ${level(el)}` : button(el) ? "button"
         : el.closest("a") ? "link" : el.closest("blockquote") ? "quote" : el.closest("li") ? "list item" : el.matches("label") ? "label" : "text";
       const place = box(el), said = found.find((other) => other.text === says && other.kind === kind);
       // Rows that run in a loop, and menus made twice, say it once.
-      if (said) { said.times = (said.times ?? 1) + 1; continue; }
+      if (said) { said.times = (said.times ?? 1) + 1; return; }
       const deepest = [el, ...all("*", el)].findLast((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) ?? el;
       const link = el.closest("a[href]")?.href;
-      found.push({ kind, text: says, place, looks: letters(deepest), ...(link && { to: link }) });
-    }
+      const row = rows.indexOf(el.closest("tr"));
+      found.push({ kind, text: says, place, looks: letters(deepest), nth, bar: barLike(el), ...(row >= 0 && { row }), ...(link && { to: link }) });
+    });
     return found.sort((a, b) => a.place[1] - b.place[1] || a.place[0] - b.place[0]).slice(0, 1500);
   }
 
@@ -477,5 +520,5 @@
     return Promise.race([new Promise((done) => setTimeout(done, 8000)), Promise.all(all)]).then(() => sizes);
   }
 
-  window.__grab = { extent, go, loaded, arriving, rest, clear, bars, sections, section, texts, pictures, drawings, colours, films, about, ask, said: () => said };
+  window.__grab = { extent, go, loaded, arriving, rest, clear, bars, sections, section, texts, pictures, drawings, colours, films, about, ask, folded, links, said: () => said };
 })();

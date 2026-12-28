@@ -189,11 +189,43 @@ impl Shared {
             }
             return Err("403 Forbidden");
         }
+        if let Some(proxy) = way_out().filter(|_| whole.ends_with(":443")) {
+            return through(&proxy, &whole).ok_or(MISSING);
+        }
         let mut open = all
             .iter()
             .map(|address| TcpStream::connect_timeout(address, CONNECT));
         open.find_map(Result::ok).ok_or(MISSING)
     }
+}
+
+/// The proxy to go through where a computer has no other way out, such as `http://127.0.0.1:3128`
+/// in `OPEN_CAPTIONS_PROXY`. It has a name of its own because such a proxy looks names up once
+/// more itself: that a name stays what it was is then the proxy's promise and no longer ours.
+fn way_out() -> Option<String> {
+    let proxy = std::env::var("OPEN_CAPTIONS_PROXY").ok()?;
+    let host = proxy.strip_prefix("http://")?.trim_end_matches('/');
+    Some(host.to_string())
+}
+
+fn through(proxy: &str, host: &str) -> Option<TcpStream> {
+    let all = proxy.to_socket_addrs().ok()?;
+    let mut there = all
+        .into_iter()
+        .find_map(|address| TcpStream::connect_timeout(&address, CONNECT).ok())?;
+    let ask = format!("CONNECT {host} HTTP/1.1\r\nHost: {host}\r\n\r\n");
+    there.write_all(ask.as_bytes()).ok()?;
+    // Byte by byte, so that nothing of what follows is taken.
+    let mut head = Vec::new();
+    let mut byte = [0];
+    while !head.ends_with(b"\r\n\r\n") {
+        if head.len() > 16 << 10 || there.read(&mut byte).ok()? == 0 {
+            return None;
+        }
+        head.push(byte[0]);
+    }
+    let answer = String::from_utf8_lossy(&head);
+    (answer.split(' ').nth(1) == Some("200")).then_some(there)
 }
 
 fn lock<T>(what: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -249,6 +281,31 @@ mod tests {
         let mut answer = String::new();
         let _ = stream.read_to_string(&mut answer);
         (answer, guard.refused())
+    }
+
+    #[test]
+    fn a_proxy_is_asked_for_the_host_and_may_say_no() {
+        for (says, open) in [("200 OK", true), ("403 Forbidden", false)] {
+            let proxy = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+            let address = proxy.local_addr().unwrap().to_string();
+            let asked = std::thread::spawn(move || {
+                let (mut stream, _) = proxy.accept().unwrap();
+                let mut line = String::new();
+                let mut from = BufReader::new(stream.try_clone().unwrap());
+                from.read_line(&mut line).unwrap();
+                let answer = format!("HTTP/1.1 {says}\r\nVia: us\r\n\r\nfirst");
+                stream.write_all(answer.as_bytes()).unwrap();
+                line
+            });
+            let there = through(&address, "a.com:443");
+            assert_eq!(asked.join().unwrap(), "CONNECT a.com:443 HTTP/1.1\r\n");
+            assert_eq!(there.is_some(), open);
+            if let Some(mut there) = there {
+                let mut rest = [0; 5];
+                there.read_exact(&mut rest).unwrap();
+                assert_eq!(&rest, b"first");
+            }
+        }
     }
 
     #[test]

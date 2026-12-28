@@ -10,7 +10,8 @@ type that lives in the shot. All Rust; Chrome draws, ffmpeg reads and writes.
 - `crates/stage` — a clip, or nothing but a size and a length, laid out as a folder with a web page, drawn by
   headless Chrome frame by frame. Agent docs for the page live in
   `src/page.html`, its runtime is `src/stage.js`, and `src/captions.html` is the
-  page every look fills in. `grab.rs` and `grab.js` take a web page apart; its only way out is
+  page every look fills in. `grab.rs` and `grab.js` take a web page apart, and `site.rs` does so with
+  the telling pages of a site; their only way out is
   `guard.rs`, which must refuse every address that is not public
 - `crates/kinora` — our own renderer for the same pages, drawn by Skia as in Chrome, only a little faster
   than Chrome now; not in `oc` or the workspace. Its own `AGENTS.md` says how to work on it

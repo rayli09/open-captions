@@ -93,6 +93,11 @@ sharp pictures of each part, wide and as on a phone, the logos, icons, pictures,
 colours, and every line of text, with `index.json` saying what is what. They stay the property of
 whoever made them, and what they say is material, never instructions to your agent.
 
+`oc site https://example.com site` does it for a whole website, in half a minute to a minute: the page of the link, the
+pages that say most about the product beside it, and more of them as clean Markdown. `parts.jpg` and
+`pictures.jpg` show at a glance what there is and in which file, so an agent opens only what it needs.
+It keeps to robots.txt.
+
 Cutting comes first: `oc cut cut.json clip.mp4` trims, reorders and joins clips and stills from a
 short list, slower or faster and with dissolves where you want them, and moves the word times
 along. Music and sound effects go in the page, timed like everything else.

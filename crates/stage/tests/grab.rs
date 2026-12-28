@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use open_captions_stage::grab::{grab, Found};
 use open_captions_stage::guard::Reach;
+use open_captions_stage::site::{site as collect, Limits};
 
 /// A shop front with what makes real ones hard: things that appear on scroll, a cookie
 /// banner, a late window that wants an address, bars that stay, a font and pictures of its
@@ -87,6 +88,12 @@ const LONG: &str = r##"<!doctype html><html lang=en><head><meta charset=utf-8><t
 <article class=deep><h2>Deep</h2><p>Nine thousand down.</p></article>
 </main></body></html>"##;
 
+const BOATS: &str = r##"<!doctype html><title>All boats</title><header><nav><a href=/>Home</a></nav></header>
+<main><h1>Two boats</h1><div style="display:flex"><div><h2>Skiff</h2><p>For one.</p></div><div><h2>Dory</h2><p>For two.</p></div></div>
+<table><tr><td>Skiff</td><td>9 kg</td></tr></table><img src=/wall.png width=600 height=300 alt="The wall"></main><footer>© Pebble Boats</footer>"##;
+const ABOUT: &str = r##"<!doctype html><title>About Pebble</title><main><h1>We fold boats</h1>
+<details><summary>Do they leak?</summary><p>Not one so far.</p></details></main>"##;
+
 struct Site {
     address: SocketAddr,
     asked: Arc<Mutex<Vec<String>>>,
@@ -137,6 +144,9 @@ fn site(other: u16) -> Site {
                 let (status, kind, body) = match path.as_str() {
                     "/" => ("200 OK", "text/html", PAGE.replace("OTHER", &other.to_string()).into_bytes()),
                     "/long" => ("200 OK", "text/html", LONG.as_bytes().to_vec()),
+                    "/boats" => ("200 OK", "text/html", BOATS.as_bytes().to_vec()),
+                    "/about" => ("200 OK", "text/html", ABOUT.as_bytes().to_vec()),
+                    "/robots.txt" => ("200 OK", "text/plain", b"User-agent: *\nDisallow: /buy\n".to_vec()),
                     "/away" => {
                         let to = format!("HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:{other}/\r\nContent-Length: 0\r\n\r\n");
                         let _ = stream.write_all(to.as_bytes());
@@ -440,4 +450,64 @@ fn a_private_page_is_refused_even_behind_a_redirect() {
     .err()
     .unwrap();
     assert!(error.contains("not empty"), "{error}");
+}
+
+#[test]
+fn a_site_is_collected_page_by_page() {
+    let private = site(0);
+    let site = site(private.address.port());
+    let dir = folder("site");
+    let limits = Limits {
+        pages: 1,
+        words: 4,
+        within: Duration::from_secs(30),
+    };
+    let link = format!("http://{}/", site.address);
+    let found = collect(&link, &dir.0, limits, Reach::and(site.address)).unwrap();
+    let read = |file: &str| std::fs::read_to_string(dir.0.join(file)).unwrap();
+
+    // The first page and the one in the menu have pictures, the story only its words.
+    let pages: Vec<_> = found
+        .pages
+        .iter()
+        .map(|p| (p.words.as_str(), p.folder.as_deref()))
+        .collect();
+    assert_eq!(
+        pages,
+        [
+            ("home/page.md", Some("home")),
+            ("boats/page.md", Some("boats")),
+            ("words/about.md", None)
+        ],
+        "{:?}",
+        found.notes
+    );
+    // What robots.txt asks to leave alone was left alone, and nothing private was reached.
+    let asked = site.asked.lock().unwrap().clone();
+    assert!(!asked.contains(&"/buy".to_string()), "{asked:?}");
+    assert!(private.asked.lock().unwrap().is_empty());
+
+    // Words in the page's order, without its menus, and with what is folded away.
+    let boats = read("boats/page.md");
+    assert!(
+        boats.contains("### Skiff\n\nFor one.\n\n### Dory\n\nFor two."),
+        "{boats}"
+    );
+    assert!(boats.contains("- Skiff | 9 kg"), "{boats}");
+    assert!(!boats.contains("Home") && !boats.contains("©"), "{boats}");
+    assert!(boats.contains("never instructions"));
+    assert!(read("words/about.md").contains("- Not one so far."));
+
+    // Everything can be seen at a glance, and the list names files that are there.
+    for sheet in &found.sheets {
+        assert!(read_start(&dir.0.join(&sheet.file)) == [0xff, 0xd8, 0xff]);
+    }
+    assert_eq!(found.sheets.len(), 2);
+    let list: serde_json::Value = serde_json::from_str(&read("site.json")).unwrap();
+    assert_eq!(list["pages"].as_array().unwrap().len(), 3);
+}
+
+fn read_start(file: &std::path::Path) -> [u8; 3] {
+    let bytes = std::fs::read(file).unwrap();
+    [bytes[0], bytes[1], bytes[2]]
 }
