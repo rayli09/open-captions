@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: change, series, acting | Look: solid, screen | Needs: blender
+  A 31 second launch film for an app that shows you things while you type. "a pea" is a pea. One letter more and it is a pear, then a pearl. Car, carp, carpet. Pin,
+  pine, pineapple. Bee, beet, beetle. The cursor goes back and puts "uni" before the corn. At "a butt" a sign says "I'll wait.", until it is butter, then a butterfly.
+  Ham, hams, a hamster, in a hat, in a pan. The music stops, the hob is on, the cursor blinks. "Keep typing." "...da suit." Then 1, 10, 100, 1000 of them.
+  "Pictures while you type." And "the end" becomes "the endive".
+  Suits search, autocomplete, live previews, image and design tools, no-code editors, and anything that answers before you have finished asking.
+  Why it works: after three words everybody has the rule and guesses the next one, and the film is a little faster than the guess. Then the rule is a danger to somebody.
+  Change first: `TYPED` in `js/words.js` is the whole film: from which beat, what stands in the box, what it shows, where the cursor is.
+  Craft: the page finds out by itself which letters are new (blue, then dark), lets the old thing go and the new one jump in. `act()` in `js/film.js` is the hamster's part.
+  New things: a function each in `blender/things.py`, 5 pictures turning there and back or 6 to 16 of its own movement, 6 seconds each without a graphics card.
+  Without Blender: photographs cut out on a clear ground do as well, one for each word, with the same `m` and `shade` in `THINGS`; or keep these 21.
+  Sound: Caprice no. 24 by Paganini, one small figure changed again and again, at 160 beats a minute, with other instruments for each family of words. It stops in the
+  pan. Written out in `tune/make.py`. A key for every letter, the pops, the gas and the squeaks are made by `js/sound.js`.
+  Honest: Immediately is made up.
+  Type: Funnel Display, and Caveat Brush for the sign and the bubble, in `assets/fonts`. 1920x1080, 30 fps.
+    oc stage DIR --size 1920x1080 --length 30.75 --fps 30
+  After: Realtime Edit, a launch film on X, https://x.com/i/status/2014363086212493777. A box one types in, and a picture beside it that changes before the sentence is
+  over, come from there. The words that grow, the things, the hamster, the story, the drawing and the music are ours.
+-->
+<style>
+  @font-face { font-family: funnel; src: url(assets/fonts/funnel-display.woff2); font-weight: 300 800; }
+  @font-face { font-family: brush; src: url(assets/fonts/caveat-brush.ttf); }
+  html, body { margin: 0; background: #d8ecc4; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="assets/things/cells.js"></script>
+<script src="js/words.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

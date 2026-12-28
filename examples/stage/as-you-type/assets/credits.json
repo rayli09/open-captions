@@ -1,0 +1,30 @@
+[
+  {
+    "file": "fonts/funnel-display.woff2",
+    "title": "Funnel Display",
+    "by": "The Funnel Display project authors",
+    "from": "https://fonts.google.com/specimen/Funnel+Display",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/caveat-brush.ttf",
+    "title": "Caveat Brush",
+    "by": "The Caveat Brush project authors",
+    "from": "https://fonts.google.com/specimen/Caveat+Brush",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/caprice.mp3",
+    "title": "Caprice no. 24, a set of instruments for each family of words, arranged by tune/make.py",
+    "by": "Niccolò Paganini, published 1820; the band is FluidR3 GM",
+    "from": "https://en.wikipedia.org/wiki/Caprice_No._24_(Paganini)",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  },
+  {
+    "file": "things",
+    "title": "The pea, the pear, the hamster and the eighteen others",
+    "by": "Made for this film with blender/things.py",
+    "from": "https://github.com/rayli09/open-captions",
+    "licence": "MIT"
+  }
+]
