@@ -73,6 +73,7 @@ oc check shot                                 # can people read it, is it on tim
 oc render shot part.mp4 --from 8 --for 2      # two seconds of it, with their sound
 oc render shot rough.mp4 --draft              # half the size: much sooner for heavy 3D, also with `see`
 oc render shot out.mp4 --shutter 180          # finished video, with motion blur (slower)
+oc render shot out.mp4 --blur 10.6-13.2:0.05  # longer exposure only there, against flashing (`oc calm` tells where)
 oc check shot --film out.mp4                  # the same check, much quicker once there is a film
 oc calm out.mp4 calm.mp4                      # takes out flashes, which can cause seizures
 ```

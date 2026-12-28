@@ -49,6 +49,6 @@ mod vision;
 #[cfg(any(test, not(target_os = "macos")))]
 mod whisper;
 
-pub use clip::Stage;
+pub use clip::{Blur, Stage};
 pub use footage::Footage;
 pub use page::{Page, Shutter};

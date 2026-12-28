@@ -252,10 +252,11 @@ impl Page {
     /// One run of frames as finished video, or as what `remade` finishes.
     fn encoded(&mut self, Range { start: from, end: to }: Range<u32>, shutter: Shutter) -> Result<Vec<u8>, String> {
         let fps = self.stage.fps();
-        let shutter = json!({"open": shutter.open() / fps, "samples": shutter.samples});
+        let shutters: Vec<_> = (from..to).map(|frame| shutter.exposure(&self.stage, frame)).collect();
+        let shutters = json!(shutters);
         let video = self
             .chrome
-            .run(&format!("__encode({from}, {to}, {fps}, {QUANTIZER}, {shutter})"))
+            .run(&format!("__encode({from}, {to}, {fps}, {QUANTIZER}, {shutters})"))
             .map_err(|e| format!("in frames {from} to {to}: {e}"))?;
         if video.is_null() {
             return Err(NO_CHIP.to_string());
@@ -283,6 +284,7 @@ fn decoded(text: &Value) -> Result<Vec<u8>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::clip::Blur;
     use std::time::Duration;
 
     #[test]
@@ -292,15 +294,20 @@ mod tests {
         let page = "<style>body { margin: 0; background: #123 } div { width: 32px; height: 64px; background: #fc8 }</style>
             <div></div><script>stage.draw((t) => { document.querySelector('div').style.transform = `translateX(${t * 240}px)`; })</script>";
         std::fs::write(stage.dir.join("index.html"), page).unwrap();
-        let shutter = Shutter { angle: 360.0, samples: 4 };
-        let mut page = Page::open(&stage, "index.html").unwrap();
-        let shown = page.frame(3, shutter).unwrap();
-        assert_ne!(shown, page.frame(3, Shutter::OFF).unwrap());
-        page.enter("index.html", true).unwrap();
-        let blurred = "expose(3 / 30, { open: 1 / 30, samples: 4 }).then(() => new Promise((done) => film.toBlob(done))).then(text)";
-        let own = decoded(&page.chrome.run(blurred).unwrap()).unwrap();
-        let own = image::load_from_memory(&own).unwrap().to_rgb8();
-        assert!(own.iter().zip(shown.iter()).all(|(a, b)| a.abs_diff(*b) <= 1));
+        let open = Shutter { angle: 360.0, samples: 4 };
+        let long = Stage { blur: vec![Blur { from: 0.0, to: 1.0, long: 0.067 }], ..stage.clone() };
+        for (stage, shutter) in [(&stage, open), (&long, Shutter::OFF)] {
+            let mut page = Page::open(stage, "index.html").unwrap();
+            let shown = page.frame(3, shutter).unwrap();
+            let sharp = Page::open(&Stage { blur: Vec::new(), ..stage.clone() }, "index.html").unwrap().frame(3, Shutter::OFF);
+            assert_ne!(shown, sharp.unwrap());
+            page.enter("index.html", true).unwrap();
+            let how = json!(shutter.exposure(stage, 3));
+            let blurred = format!("expose({how}, 30).then(() => new Promise((done) => film.toBlob(done))).then(text)");
+            let own = decoded(&page.chrome.run(&blurred).unwrap()).unwrap();
+            let own = image::load_from_memory(&own).unwrap().to_rgb8();
+            assert!(own.iter().zip(shown.iter()).all(|(a, b)| a.abs_diff(*b) <= 1));
+        }
         std::fs::remove_dir_all(&folder.0).unwrap();
     }
 

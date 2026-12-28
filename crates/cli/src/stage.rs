@@ -21,7 +21,7 @@ use open_captions_stage::speech::{self, Listen};
 use open_captions_stage::video::Quality;
 use open_captions_stage::viewer::{self, Missed};
 use open_captions_stage::{
-    blind, captions, cut, fonts, grab, guard, layer, letters, matte, page, probe, room, site, track, Shutter, Stage,
+    blind, captions, cut, fonts, grab, guard, layer, letters, matte, page, probe, room, site, track, Blur, Shutter, Stage,
 };
 
 use crate::away;
@@ -519,6 +519,11 @@ pub enum Tools {
         /// single OUT.wav holds
         #[arg(long)]
         silent: bool,
+        /// Seconds that would flash, each with how long its frames are exposed, as `calm` tells
+        /// them: 10.6-13.2:0.05,27.8-29.1:0.067. They are drawn so at once, and the finished film
+        /// needn't be taken apart for it
+        #[arg(long, value_delimiter = ',', value_parser = blur)]
+        blur: Vec<Blur>,
         /// The only Mac to render on: one that ssh reaches without a password, or '' for this
         /// one. It needs ffmpeg; the rest is sent. Without this, work goes to the first with
         /// room, this one or the one OPEN_CAPTIONS_ON names
@@ -1058,12 +1063,13 @@ pub fn run(tool: Tools) -> Result<(), String> {
             size,
             best,
             silent,
+            blur,
             on,
         } => {
             if silent && out.extension().is_some_and(|e| e == "wav") {
                 return Err("a .wav holds nothing but the sound: leave out --silent".to_string());
             }
-            let how = How { size, best, silent };
+            let how = How { size, best, silent, blur };
             render(&dir, &out, &look, &part, how, on.as_deref())
         }
     }
@@ -1254,7 +1260,7 @@ pub fn burn(
                 samples: 1,
             },
             &Part::default(),
-            How { size: Size::default(), best, silent: false },
+            How { size: Size::default(), best, silent: false, blur: Vec::new() },
             on,
         )
     });
@@ -1266,6 +1272,20 @@ struct How {
     size: Size,
     best: bool,
     silent: bool,
+    blur: Vec<Blur>,
+}
+
+/// Seconds and an exposure, like 10.6-13.2:0.05.
+fn blur(said: &str) -> Result<Blur, String> {
+    let read = || {
+        let (span, long) = said.split_once(':')?;
+        let (from, to) = span.split_once('-')?;
+        let [from, to, long] = [from, to, long].map(|v| v.trim().parse::<f64>().ok());
+        Some(Blur { from: from?, to: to?, long: long? })
+    };
+    read()
+        .filter(|blur| blur.from >= 0.0 && blur.to > blur.from && blur.long > 0.0 && blur.long <= 0.5)
+        .ok_or_else(|| format!("{said}: write it like 10.6-13.2:0.05, with at most half a second"))
 }
 
 fn render(
@@ -1273,10 +1293,10 @@ fn render(
     out: &Path,
     look: &Drawing,
     part: &Part,
-    How { size, best, silent }: How,
+    How { size, best, silent, blur }: How,
     on: Option<&str>,
 ) -> Result<(), String> {
-    let stage = Stage { silent, ..size.of(Stage::open(dir)?) };
+    let stage = Stage { silent, blur, ..size.of(Stage::open(dir)?) };
     let frames = part.frames(&stage)?;
     if out.extension().is_some_and(|e| e == "wav") {
         if !part.is_all() {
@@ -1299,6 +1319,8 @@ fn render(
     options.extend(size.draft.then(|| "--draft".to_string()));
     options.extend(best.then(|| "--best".to_string()));
     options.extend(silent.then(|| "--silent".to_string()));
+    let told = |b: &Blur| format!("--blur={}-{}:{}", b.from, b.to, b.long);
+    options.extend(stage.blur.iter().map(told));
     options.push(format!("--from={}", part.from));
     options.extend(part.length.map(|long| format!("--for={long}")));
     away::share(

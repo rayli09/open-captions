@@ -37,6 +37,31 @@ pub struct Stage {
     /// Rendered without its sound, which is then not made either.
     #[serde(skip)]
     pub silent: bool,
+    /// Seconds in which each frame is exposed for longer than it is shown.
+    #[serde(skip)]
+    pub blur: Vec<Blur>,
+}
+
+/// What races by here is drawn out into a trail, so that it doesn't flash: as `calm` does it to a
+/// finished film, but drawn so from the start.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Blur {
+    pub from: f64,
+    pub to: f64,
+    /// The exposure, in seconds.
+    pub long: f64,
+}
+
+impl Blur {
+    /// Seconds over which a trail grows before a stretch, and goes after it.
+    const EDGE: f64 = 0.1;
+
+    /// How long a frame at a time is exposed, in seconds: never less than it is `shown`.
+    pub fn exposure(self, time: f64, shown: f64) -> f64 {
+        let inside = (time - self.from).min(self.to - time);
+        let share = (1.0 + inside / Self::EDGE).clamp(0.0, 1.0);
+        shown + (self.long - shown).max(0.0) * share
+    }
 }
 
 /// Half as wide and half as high: a quarter of the points to work out.
@@ -85,6 +110,7 @@ impl Stage {
             words: shift(words, from, to)?,
             scale: 1.0,
             silent: false,
+            blur: Vec::new(),
         };
         let footage = Footage::open(&stage)?;
         stage.frames = footage.count(promised)?;
@@ -120,6 +146,7 @@ impl Stage {
             words: shift(words, 0.0, length)?,
             scale: 1.0,
             silent: false,
+            blur: Vec::new(),
         };
         stage.lay_out()
     }

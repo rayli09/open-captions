@@ -37,9 +37,41 @@ impl Shutter {
     };
 
     /// How much of a frame it is open.
-    pub(crate) fn open(self) -> f64 {
+    fn open(self) -> f64 {
         (self.angle / 360.0).clamp(0.0, 1.0)
     }
+
+    /// How a frame is taken: by the shutter, or where the stage has a blur, mixed with those around it.
+    pub(crate) fn exposure(self, stage: &Stage, frame: u32) -> Exposure {
+        // Not frame * step: that can be a hair early, before what starts at this frame.
+        let time = f64::from(frame) / stage.fps();
+        let long = stage.blur.iter().map(|blur| blur.exposure(time, 1.0 / stage.fps()) * stage.fps());
+        let long = long.fold(1.0, f64::max);
+        if long < 1.0 + 1e-6 {
+            return Exposure { open: self.open(), samples: self.samples, mix: vec![(frame, 1.0)] };
+        }
+        let reach = (long / 2.0).ceil() as u32;
+        let near = frame.saturating_sub(reach)..(frame + reach + 1).min(stage.frames);
+        let mix = near.map(|n| (n, part_of(long, frame.abs_diff(n)))).filter(|(_, part)| *part > 0.0);
+        Exposure { open: 1.0, samples: LOOKS, mix: mix.collect() }
+    }
+}
+
+/// How much of a frame so far away an exposure covers. It is `long` in frames, to both sides alike.
+pub(crate) fn part_of(long: f64, away: u32) -> f64 {
+    (long / 2.0 + 0.5 - f64::from(away)).clamp(0.0, 1.0)
+}
+
+/// Pictures blended for each frame of a blur.
+pub(crate) const LOOKS: u32 = 8;
+
+/// How a frame of film is made: from these frames, each in part, and each looked at so often while a
+/// shutter is open for so much of it.
+#[derive(serde::Serialize)]
+pub(crate) struct Exposure {
+    pub open: f64,
+    pub samples: u32,
+    pub mix: Vec<(u32, f64)>,
 }
 
 pub struct Page {
@@ -206,23 +238,33 @@ impl Page {
 
     /// The picture of one frame, its motion blurred by the shutter.
     pub fn frame(&mut self, frame: u32, shutter: Shutter) -> Result<RgbImage, String> {
-        let step = 1.0 / self.stage.fps();
-        // Not frame * step: that can be a hair early, before what starts at this frame.
+        let Exposure { open, samples, mix } = shutter.exposure(&self.stage, frame);
+        if let [_, _, ..] = mix[..] {
+            let mut shots = Vec::new();
+            for (n, part) in mix {
+                shots.push((part, self.exposed(n, open, samples)?));
+            }
+            return Ok(blend(&shots));
+        }
+        self.exposed(frame, open, samples)
+    }
+
+    /// The picture of a frame while a shutter is open for so much of it.
+    fn exposed(&mut self, frame: u32, open: f64, samples: u32) -> Result<RgbImage, String> {
         let start = f64::from(frame) / self.stage.fps();
         let first = self.shot(start)?;
-        if shutter.angle <= 0.0 || shutter.samples < 2 {
+        if open <= 0.0 || samples < 2 {
             return Ok(first);
         }
-        let open = step * shutter.open();
-        let gap = open / f64::from(shutter.samples);
-        let last = self.shot(start + gap * f64::from(shutter.samples - 1))?;
+        let gap = open / self.stage.fps() / f64::from(samples);
+        let last = self.shot(start + gap * f64::from(samples - 1))?;
         // Nothing moved while the shutter was open.
         if last == first {
             return Ok(first);
         }
-        let mut shots = vec![first, last];
-        for k in 1..shutter.samples - 1 {
-            shots.push(self.shot(start + gap * f64::from(k))?);
+        let mut shots = vec![(1.0, first), (1.0, last)];
+        for k in 1..samples - 1 {
+            shots.push((1.0, self.shot(start + gap * f64::from(k))?));
         }
         Ok(blend(&shots))
     }
@@ -418,7 +460,7 @@ pub fn render(
     mut progress: impl FnMut(u32),
 ) -> Result<Vec<String>, String> {
     // Motion blur mixes light, footage and all.
-    let sharp = shutter.angle <= 0.0;
+    let sharp = shutter.angle <= 0.0 && stage.blur.is_empty();
     let over = lies_over(stage, name);
     // What only lies over the footage is quick as it is, and the footage stays whole.
     let scale = if sharp && over { 1.0 } else { stage.scale };
@@ -577,17 +619,18 @@ pub(crate) fn screen(light: f64) -> f64 {
 }
 
 /// The average as a camera sees it: in light, not in screen values.
-fn blend(shots: &[RgbImage]) -> RgbImage {
+fn blend(shots: &[(f64, RgbImage)]) -> RgbImage {
+    let whole: f64 = shots.iter().map(|(part, _)| part).sum();
     let light: Vec<f32> = (0..256)
         .map(|v| light(f64::from(v) / 255.0) as f32)
         .collect();
-    let mut out = shots[0].clone();
+    let mut out = shots[0].1.clone();
     for (i, value) in out.iter_mut().enumerate() {
-        if shots.iter().all(|s| s.as_raw()[i] == *value) {
+        if shots.iter().all(|(_, s)| s.as_raw()[i] == *value) {
             continue;
         }
-        let sum: f32 = shots.iter().map(|s| light[s.as_raw()[i] as usize]).sum();
-        *value = (screen(f64::from(sum) / shots.len() as f64) * 255.0).round() as u8;
+        let sum: f32 = shots.iter().map(|(part, s)| *part as f32 * light[s.as_raw()[i] as usize]).sum();
+        *value = (screen(f64::from(sum) / whole) * 255.0).round() as u8;
     }
     out
 }
@@ -679,6 +722,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_blur_mixes_a_frame_with_those_around_it() {
+        let folder = Scratch::new("stage");
+        let mut stage = Stage::blank(&folder.0, (64, 64), 1.0, "30", &[]).unwrap();
+        stage.blur = vec![crate::Blur { from: 0.4, to: 1.0, long: 0.1 }];
+        let mix = |frame| Shutter::OFF.exposure(&stage, frame).mix;
+        assert_eq!(mix(5), [(5, 1.0)]);
+        let near = mix(20);
+        assert_eq!(near.iter().map(|(n, _)| *n).collect::<Vec<_>>(), [19, 20, 21]);
+        assert!(near.iter().all(|(_, part)| (part - 1.0).abs() < 1e-6));
+        // The film ends there.
+        assert_eq!(mix(29).len(), 2);
+        std::fs::remove_dir_all(&folder.0).unwrap();
+    }
+
+    #[test]
     fn a_card_that_others_overload_is_waited_for() {
         let folder = Scratch::new("stage");
         let stage = Stage::blank(&folder.0, (64, 64), 1.0, "30", &[]).unwrap();
@@ -701,7 +759,7 @@ mod tests {
     fn blur_averages_light() {
         let black = RgbImage::from_pixel(1, 1, image::Rgb([0; 3]));
         let white = RgbImage::from_pixel(1, 1, image::Rgb([255; 3]));
-        assert_eq!(blend(&[black, white]).get_pixel(0, 0).0, [188; 3]);
+        assert_eq!(blend(&[(1.0, black), (1.0, white)]).get_pixel(0, 0).0, [188; 3]);
     }
 
     #[test]

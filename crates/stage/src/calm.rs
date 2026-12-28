@@ -10,19 +10,15 @@ use std::path::Path;
 use image::RgbImage;
 
 use crate::check;
-use crate::clip::Stage;
+use crate::clip::{Blur, Stage};
 use crate::flash::{Counter, Flashes, Flashing};
-use crate::page::{self, Shutter};
+use crate::page::{self, Shutter, LOOKS};
 use crate::video::{self, Fit, Info, Pixels, Planes, Quality, Scratch, Writer};
 
 /// How long a frame may be exposed, in seconds, tried one after the other.
 const TRAILS: [f64; 9] = [0.033, 0.05, 0.067, 0.083, 0.1, 0.125, 0.15, 0.175, 0.2];
 /// The longest without a blurred film: any longer and one sees double.
 const SHARP: f64 = 0.125;
-/// Seconds over which a trail grows before a stretch, and goes after it.
-const EDGE: f64 = 0.1;
-/// Pictures blended for each frame with an open shutter.
-const SAMPLES: u32 = 8;
 /// Seconds drawn with an open shutter before and after a part that flashes: its trails begin and
 /// end there, and with a trail it may flash a little earlier or later than it did.
 const AROUND: f64 = 0.25;
@@ -134,7 +130,7 @@ fn redrawn<'a>(
         ));
     }
     let stage = &Stage { silent: true, ..stage.clone() };
-    let shutter = Shutter { angle: 360.0, samples: SAMPLES };
+    let shutter = Shutter { angle: 360.0, samples: LOOKS };
     let draw = |part: &Calmed| {
         let from = ((part.from - AROUND).max(0.0) * fps) as u32;
         let to = (((part.to + AROUND) * fps).ceil() as u32).min(stage.frames);
@@ -342,7 +338,7 @@ impl<'a> Trail<'a> {
         let long = self.exposure(self.first + self.given as f64 / self.fps) * self.fps;
         let here = self.given;
         // Of the frames at both ends only as much as the exposure still covers.
-        let weight = |n: usize| (long / 2.0 + 0.5 - here.abs_diff(n) as f64).clamp(0.0, 1.0) as f32;
+        let weight = |n: usize| page::part_of(long, here.abs_diff(n) as u32) as f32;
         let mixed: Vec<(f32, &Vec<u8>)> = (self.start..)
             .zip(&self.near)
             .map(|(n, frame)| (weight(n), frame))
@@ -372,9 +368,8 @@ impl<'a> Trail<'a> {
     fn exposure(&self, time: f64) -> f64 {
         let shown = 1.0 / self.fps;
         let asked = self.parts.iter().filter_map(|part| {
-            let inside = (time - part.from).min(part.to - time);
-            let share = (1.0 + inside / EDGE).clamp(0.0, 1.0);
-            Some(shown + (part.trail? - shown) * share)
+            let Calmed { from, to, trail } = *part;
+            Some(Blur { from, to, long: trail? }.exposure(time, shown))
         });
         asked.fold(shown, f64::max)
     }
