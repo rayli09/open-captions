@@ -1,0 +1,80 @@
+---
+name: bloodshot-films
+description: Make 3D films with real light, shadows and materials in Bloodshot, a path tracer driven by code. Use for any film or shot with 3D things in it, such as a model city, a product or a machine, when a browser's 3D looks flat or plastic, or when Blender is too slow.
+---
+
+# 3D films with Bloodshot
+
+[Bloodshot](https://github.com/anomalyco/bloodshot) (MIT) draws 3D scenes with traced light. We use it for 3D and lay words, cards
+and sound over its pictures. Blender stays the way back when it can't do something.
+
+Measured on Underway, a model city, 1920x1080, 16 samples, 2026-12-28:
+
+| Machine | Bloodshot | Blender's Cycles |
+|---|---|---|
+| Mac mini, its graphics card | 2.4 to 2.6 s a picture | 8.9 s |
+| Cloud machine, 4 cores, no graphics card | 87 s | 127 s |
+
+So stills are made anywhere, and films where there is a graphics card. A rented NVIDIA card hasn't been tried.
+
+## Set up
+
+On Ubuntu 24.04: `sudo bash skills/bloodshot-films/setup.sh`, one to three minutes. It installs one fixed version, because the project
+changes many times a day, checks every download, and builds the player to `/opt/bloodshot-films/player`. If a download has changed,
+put the right archives into a folder and set `CACHE` to it. On a Mac, take the same commit (it is in the script), run
+`./scripts/bloodshot setup --no-oidn` there and build `player.blood` with it.
+
+## A film without new code
+
+[player.blood](player.blood) films two files, which any language can write:
+
+- `model.glb`: the things, in metres, y up. A node that moves is called `thing:material`, one that stands still `material`. Moving
+  things are modelled around their own middle. Things that share a shape should share the mesh: 3,000 trees then cost five.
+- `film.json`: `shots`, one per picture, with `eye`, `at`, `fov`, `focus`, `lens` (blur); `ways`, for each moving thing its place per
+  picture, `[x, y, z, turn]` or `[x, y, z, qx, qy, qz, qw, size]`; `looks`, how each material is worn, and what glows; `cuts`, the
+  pictures at which the camera jumps; and the light: `sun_from`, `sun`, `sky`, `zenith`, `haze`, `exposure`, `contrast`.
+
+Start from [small-set/make.py](../../examples/bloodshot/small-set/make.py), a train that sets off at a green light: it writes both with
+nothing but numpy. Blender's Python (`pip install bpy`) can build finer shapes and export the GLB.
+
+```sh
+python3 make.py
+BLOODSHOT_SPP=8 /opt/bloodshot-films/player --size 640x360 --scale 1 --stills look --at f0,f45,f89
+```
+
+[underway](../../examples/bloodshot/underway) is a whole film made this way, with code of its own (`underway.blood`) because its haze
+and its windows change with the camera's height.
+
+## What made it look good
+
+- **Colours pale by themselves** through the film look, so they go in 20% stronger (`rich`), greens hardly at all. Exposure 0.74,
+  contrast 1.2.
+- **Sun and sky are counted differently.** With a sky of about 0.15 the sun needs about 9, or no shadows show.
+- **Wear, but little.** `mottle` 0.35, `micro_bump` 0.1 to 0.35 and a few `streaks` make stone, plaster and grass. More looks dirty.
+- **Cut the edges** of every box a little, so that they catch light. Give windows depth when the camera comes near.
+- **Haze starts behind what the shot is about.** Haze from the lens on makes everything grey.
+- **A thing that glows shows no sunlight.** Don't use `glow` to brighten paint, make the paint lighter.
+- The empty sky is dark blue: look down a little, or put something behind.
+
+## Grain and flicker
+
+- 16 samples are enough for a film in motion, 8 for a draft. 32 cost twice the time and could hardly be told apart.
+- Its denoiser for Macs (OIDN) crashed on the Mac mini and isn't needed.
+- **Many small dark things on pale ones flicker when the camera moves**, such as windows on houses. Underway's draft counted up to 7
+  flashes a second for that. Lighter, duller windows from afar and a wider shutter are the remedy to try first.
+
+## In this order
+
+1. Stills at 640x360 over the whole film, in one sheet. Fix shape, light and colour here: a still costs seconds.
+2. The whole film at 640x360 with 8 samples. On the Mac mini all 686 pictures of Underway took two minutes.
+3. `oc check DRAFT.mp4` for flashes. More than three in a second must go before anything larger is drawn.
+4. Full size, 16 samples, then words and sound ([join.sh](../../examples/bloodshot/underway/join.sh); words from a page:
+   [words.cjs](../../examples/bloodshot/underway/words.cjs)), then `oc check` once more and a look from start to end.
+
+`BLOODSHOT_SPP` sets the samples. On a machine without a graphics card set `BLOODSHOT_TRACE=cpu`.
+
+## For more
+
+Bloodshot brings its own skill, and it is good: `/opt/bloodshot-films/bloodshot/skills/bloodshot/SKILL.md` with 17 chapters on
+materials, light, cameras, cloth, water, breaking things and sound. Read the chapter for the job before writing Blood code; its commands
+run in `/opt/bloodshot-films/bloodshot` through `/opt/bloodshot-films/as.sh`. `/opt/bloodshot-films/build FILM.blood` builds a film with code of its own.

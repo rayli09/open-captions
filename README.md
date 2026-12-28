@@ -132,6 +132,7 @@ oc stage shot --size 1920x1080 --length 26 --example monday-by-itself
 [Agent skill](skills/editorial-captions/SKILL.md) ·
 [Ideas and scripts](skills/worth-watching/SKILL.md) ·
 [Improving skills](skills/improve-videos/SKILL.md) ·
+[3D films](skills/bloodshot-films/SKILL.md) ·
 [Working on the code](AGENTS.md)
 
 MIT license. Photo in the pictures: [Picsum 1019](https://picsum.photos/id/1019/info).
