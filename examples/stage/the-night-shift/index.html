@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: acting, series | Look: solid | Needs: nothing
+  A 35 second launch film for an app that does the small jobs while you sleep. "I'll do it all tomorrow." The light goes out. The clock strikes twelve, and
+  with every stroke a thing on the desk opens its eyes: clock, cactus, duck, mug, stapler, calculator, lamp, rubber, punch, tape, scissors, pencil. They do
+  the list on the wall. The stapler chases an invoice until it is PAID, the calculator types 0.7734 and stands on its head to say hELLO, the rubber
+  makes "final_FINAL_v7_use-this-one" just "final", the duck answers 43 emails with its feet ("Dear Tom, Quack. Quack. Kind regards"), and the mug means
+  well by the cactus. "Hello?" says somebody at the door, and nobody moves. In the morning: "Huh. I already did it all."
+  Suits anything that works while nobody looks: agents, automations, backups, accounting, support at night.
+  Why it works: "agents" are nothing to look at. Here each job has somebody who does it, in the way only that thing could, and the person takes the credit.
+  Change first: the words in `js/words.js`; the list, the invoice, the file name, the letters and the drafts in `blender/tex.cjs`, then `node tex.cjs` (any
+  Chrome will do) and the exporter below. Three or four jobs of yours are enough. Find for each the thing that does it literally.
+  The scene: `assets/model.glb.gz` holds the things, `film.json.gz` where they, the camera and the lamps are in each picture. `js/rooms.js` draws them, so
+  no Blender is needed to draw the film. To change it, edit `blender/main.py` and write the files again, in two minutes:
+    cd blender && python export.py main.py ../assets 0 1053     (needs `pip install bpy`, draws nothing)
+  Without Blender: colours, lamps and moves can still be changed in `film.json.gz` (`looks`, `lamps`, `ways`), things can't be made anew.
+  Craft: `Toy` in `blender/main.py` gives anything two eyes with lids: `pose(where, look, lid, squash, lean, side, wide)`. That is all the acting there is.
+  Each shot is a function, times are in bars; look at one with `WIDE=640 SPP=8 python main.py 12.6b`, about three seconds.
+  Each job has a caption with a box, ticked at the moment it is done, so the film can be followed without sound.
+  Sound: Saint-Saens' Danse macabre, 200 beats a minute in three, written out in `tune/make.py`: twelve strokes, a fiddle tuned wrong, a dance, and a cock that
+  ends it. It stops dead when somebody is at the door, and comes back in major with the sun. Bites, feet, keys, tape and doors are made by `js/sound.js`.
+  Honest: Quietly is made up. Show jobs that yours really does, and don't let it answer letters nobody has read.
+  Type: Gloock, Patrick Hand, Figtree, in `assets`. 1920x1080, 30 fps; a few minutes on a Mac mini, about ten seconds a picture without a graphics card.
+    oc stage DIR --size 1920x1080 --length 35.1 --fps 30
+  After: Notion's film for its agents, https://x.com/i/status/2026338860557545901 (1.2M views by 2026-12-28). That work gets done at night while its
+  owner sleeps comes from there. The desk, the twelve, the list, the jokes, the words and the music are ours.
+-->
+<style>
+  @font-face { font-family: Gloock; src: url(assets/fonts/gloock.woff2); }
+  @font-face { font-family: Fig; font-weight: 300 900; src: url(assets/fonts/figtree.woff2); }
+  html, body { margin: 0; background: #0c1026; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

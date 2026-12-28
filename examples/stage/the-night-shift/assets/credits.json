@@ -1,0 +1,51 @@
+[
+  {
+    "file": "fonts/gloock.woff2",
+    "title": "Gloock",
+    "by": "The Gloock project authors",
+    "from": "https://fonts.google.com/specimen/Gloock",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/patrick-hand.woff2",
+    "title": "Patrick Hand",
+    "by": "The Patrick Hand project authors",
+    "from": "https://fonts.google.com/specimen/Patrick+Hand",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/figtree.woff2",
+    "title": "Figtree",
+    "by": "The Figtree project authors",
+    "from": "https://fonts.google.com/specimen/Figtree",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/danse-macabre.mp3",
+    "title": "Danse macabre, arranged by tune/make.py",
+    "by": "Camille Saint-Saëns, 1874; played by FluidR3 GM",
+    "from": "https://en.wikipedia.org/wiki/Danse_macabre_(Saint-Sa%C3%ABns)",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  },
+  {
+    "file": "model.glb.gz",
+    "title": "The desk and the twelve on it",
+    "by": "Open Captions",
+    "from": "blender/main.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "film.json.gz",
+    "title": "Where everything is in each picture",
+    "by": "Open Captions",
+    "from": "blender/main.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "tone.bin.gz",
+    "title": "Colour table",
+    "by": "Open Captions",
+    "from": "blender/main.py",
+    "licence": "Made for this page"
+  }
+]

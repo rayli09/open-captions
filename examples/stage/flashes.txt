@@ -149,6 +149,7 @@ the-fan-in-the-basement 86fdca05d8a68093 3
 the-goldfish-remembers b7ff633979324e64 2
 the-keys-have-the-day-off a33834c2adcbc7df 3
 the-next-word c0748e893658f398 3
+the-night-shift 373e07b9efd34ef8 3
 the-other-sock 9d51ac36bdea0776 3
 the-rest-is-a-drawing b2b1b4947313e848 unchecked
 the-sentence-does-it 3e37ca145727a954 3
