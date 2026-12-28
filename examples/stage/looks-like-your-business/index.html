@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: change, journey | Look: drawn, screen | Needs: nothing
+  A 42 second launch film for an app that turns numbers into boards that look like the business they come from. A table of lift rides becomes
+  a building in which floor 9 is furious; one sentence hangs a fourth lift on it. A launderette shows which socks are nearly done, a shark
+  eats the customers who left, and "Make it an actual pie" does that to a pie chart. Then the camera goes back and all twenty boards are
+  alive on one wall. Suits dashboards, analytics, reports, monitoring, anything that has to make numbers worth a look.
+  Why it works: every board is a small joke that explains itself without a word, and each answers a sentence somebody would really say. The
+  app is used from the first second to the last, with one large hand, so you see how it works while you wait for the next picture.
+  Change first: `SLIPS` in `js/film.js`, what is said to each board, and the four boards in `js/boards.js`: a board is a function that draws
+  1600 x 860 at a beat, so a new business is one new function. `js/small.js` has sixteen more for the wall. `SHOTS` says where the camera is,
+  `HAND` where the hand is, both in beats.
+  Craft: the camera moves over one real wall, so each board is sharp at any distance and keeps running when you leave it. While it travels, 24
+  pictures of the last few frames are laid over each other (`exposed`), or everything it passes would flicker.
+  Sound (`js/sound.js`): lift music from a tin speaker until the doors open, then the floor they open on. It comes back when they shut.
+  Font: Gabarito.
+  Plain canvas, without a graphics card, 1920x1080, 60 fps, 42.1 s:
+    oc stage DIR --size 1920x1080 --length 42.1 --fps 60
+  After: Claude Design, https://x.com/i/status/2045156267690213649 (65M views by 2026-12-28). A product used from a typed sentence to the
+  export, a large pointer, one change after another, and a wall of all works between the scenes. The order of the scenes comes from there. The
+  product, its look, the boards, the words and the music are ours.
+-->
+<style>
+  @font-face { font-family: Gabarito; src: url(assets/fonts/gabarito.woff2); font-weight: 400 900; }
+  html, body { margin: 0; background: #fff; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/kit.js"></script>
+<script src="js/boards.js"></script>
+<script src="js/small.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
