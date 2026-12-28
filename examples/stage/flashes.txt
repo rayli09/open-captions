@@ -32,6 +32,7 @@ everything-is-urgent 04c02889e74c907d 3
 exactly-one-user d3fe4769cd95bb56 3
 fade-by-hand 8ff46b079755e7f7 unchecked
 fast-from-here 20c69dff50450286 3
+fee-forever 21594cfc614c18e1 3
 firstly-lunch 5ee58740686ab955 3
 five-legs d9a78192a2e0c7b0 3
 five-more-minutes 0f86b4e6a089163b unchecked
