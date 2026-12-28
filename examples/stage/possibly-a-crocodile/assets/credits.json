@@ -1,0 +1,58 @@
+[
+  {
+    "file": "fonts/bricolage-grotesque.woff2",
+    "title": "Bricolage Grotesque",
+    "by": "The Bricolage Grotesque project authors",
+    "from": "https://github.com/ateliertriay/bricolage",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/caveat-brush.woff2",
+    "title": "Caveat Brush",
+    "by": "The Caveat project authors",
+    "from": "https://github.com/googlefonts/caveat",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "things",
+    "title": "Stapler, sunglasses, light bulb, kiwi, oil can, watch, croissant, lemon, banana, avocado, pliers, duck, broom, spoon",
+    "by": "Poly Haven",
+    "from": "https://polyhaven.com/models",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "things/pen.webp",
+    "title": "The pen",
+    "by": "Open Captions",
+    "from": "https://github.com/rayli09/open-captions",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "wood.webp",
+    "title": "Oak Veneer 01",
+    "by": "Poly Haven",
+    "from": "https://polyhaven.com/a/oak_veneer_01",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Piano Sonata no. 16 in C, K. 545, first movement, arranged by tune/make.py",
+    "by": "Wolfgang Amadeus Mozart; the band is FluidR3 GM",
+    "from": "https://imslp.org/wiki/Piano_Sonata_No.16_in_C_major,_K.545_(Mozart,_Wolfgang_Amadeus)",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Thuds, clicks, splashes, bell",
+    "by": "Kenney and rubberduck",
+    "from": "https://kenney.nl/assets, https://opengameart.org/content/100-cc0-sfx-2",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "The pen's scratch, the duck, the elephant, squeaks, pops",
+    "by": "Open Captions",
+    "from": "tune/make.py",
+    "licence": "Made for this page"
+  }
+]

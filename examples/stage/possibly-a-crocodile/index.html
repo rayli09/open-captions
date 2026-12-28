@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: series, reveal | Look: real, drawn | Needs: nothing
+  A 42 second launch film for an app that shows what things could be. Real things drop on a cutting mat, a pen draws round them, and they come alive. "A stapler. Possibly a
+  crocodile." It snaps at the pen. Sunglasses are a bicycle, a light bulb is a way out, a kiwi is a kiwi, a pocket watch is late, pliers are Dave. "A duck. Definitely a duck."
+  "A napkin. Possibly a company." Then "What have you got?": everything falls on the desk, finds its place, and the pen joins it to a plane. "A duck. Possibly a pilot."
+  The crocodile comes back for the pen.
+  Suits ideas, whiteboards, notes, design and making tools, workshops, anything that turns what you have into something.
+  Why it works: every thing asks a question and answers it within three seconds, the rule is learned at once, and then it is broken (the kiwi, the duck) and paid back (the pilot).
+  Change first: `js/things.js`. One entry is one thing: its words, its picture, the pen's lines in the picture's own units (10 wide, 10 high), and what moves once it lives.
+  New things: any cutout seen flat (from the front or straight from above) with light from the upper left, as a square webp in `assets/things`; add its name to NAMES in `js/desk.js`.
+  To place lines, put a grid of ten by ten over the picture and read the points off.
+  Pieces to reuse: `S`, `L`, `O` (soft line, line with corners, circle), `share` (the pen draws a list of lines one after the other), `text` (written by the pen), `thing` (with a
+  shadow that knows how high it floats), `mat`. In `js/film.js`: `PLANE` says where every thing falls and where it ends up, `HULL` is the line that joins them.
+  Craft: a thing lands exactly on the beat, half a beat after the cut. Once it lives, its lines tremble eight times a second. The mats have about the same lightness, and the pen
+  is grey, so that fast cuts and a fast pen don't flash. Spokes that turn over dark glass do: keep them slow and dim.
+  Sound: one finished file by `tune/make.py`: Mozart's little sonata in C at 168 beats a minute, the tune while a thing lies there, the running scales while the pen draws.
+  Honest: Possibly is made up.
+  Type: Bricolage Grotesque and Caveat Brush, in `assets`. 1920x1080, 30 fps, drawn on a plain canvas, no graphics card needed: the whole film takes about two minutes to render.
+    oc stage DIR --size 1920x1080 --length 42.33 --fps 30
+  After: the launch film of the Blueprint desk mat, https://x.com/i/status/2130779410693566796. A blue mat seen from above with colourful things on it, and a white pen that draws
+  round them, comes from there. The things that come alive, every drawing, the plane, every word and the music are ours.
+-->
+<style>
+  @font-face { font-family: Print; src: url(assets/fonts/bricolage-grotesque.woff2); font-weight: 200 800; }
+  @font-face { font-family: Hand; src: url(assets/fonts/caveat-brush.woff2); }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/desk.js"></script>
+<script src="js/things.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
