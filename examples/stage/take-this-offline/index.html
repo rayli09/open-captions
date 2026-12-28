@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: acting, series | Look: solid, drawn | Needs: blender
+  A 31 second launch film for an app that says what office talk means. It is Otto's first day at work, and Otto, a ball with a tie, takes
+  everybody at their word. "Hit the ground running!": Otto falls from the sky, and runs. "Let's circle back.": in a circle, backwards,
+  beeping. "Can you make it pop?": a balloon and a pin. The needle gets moved and falls back; outside the box Otto thinks of a box; the ocean
+  boils in a pot; Otto goes up the flagpole. "Let's take this offline.": the plug comes out, and it is dark. "Nobody meant any of that." Otto
+  jumps on a switch, from office talk to plain words, and all eight are said again: "Not in front of Greg." "Ask the boss." "No."
+  Suits anything that turns jargon into sense: translation, contracts, doctors' letters, invoices, error messages, terms and conditions.
+  Why it works: everybody has nodded at these eight sentences. Each one is a joke by itself in two seconds, and the second round pays every one of
+  them off with the truth, which is also the product.
+  Change first: `PLACES` in `js/film.js` (what is said, what is meant, where it happens), then the function of the same name in `SCENE`.
+  Craft: `js/otto.js` draws eyes, mouth, tie and glasses on the sphere itself, so the ball can turn, roll and squash with one photograph and a pose
+  of a few numbers. Every thing is one photograph from the same place in the same light, so they stand together on one white floor, and the
+  camera can leave to see them all.
+  Flicker: a camera that crosses the empty floor between two places flashes twice each time. Here it leaves one and arrives at the next, Otto and
+  the bubble stay with it, and a bubble turns from blue to yellow without going thin.
+  Without Blender: use the things that are here; or cut-out pictures of others, with the point they stand on and their pixels a metre in
+  `assets/props/places.json`. Otto takes another colour with a filter.
+  With Blender: `blender/props.py` photographs all of them in about 6 minutes without a graphics card.
+  Honest: Plainly is made up. A real app can only guess what somebody meant, and should say so.
+  Sound: 144 beats a minute, Mozart's Turkish March, which takes orders as literally as Otto: it plays backwards in the circle, stops for the pop, is
+  muffled in the box and dies with the plug; in plain words it is in major. `tune/make.py` writes it out.
+  Type: Gabarito. No graphics card needed, 1920x1080, 31.25 s:
+    oc stage DIR --size 1920x1080 --length 31.25 --fps 60
+  After: Krea's film for its bots, https://x.com/i/status/2120917039435198863. A round character with two eyes on a white floor, bubbles, a camera
+  that whips from place to place and leaves at the end come from there. Otto, Greg, the product, the scenes, the words and the music are ours.
+-->
+<style>
+  html, body { margin: 0; background: #f5f5f8; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/otto.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

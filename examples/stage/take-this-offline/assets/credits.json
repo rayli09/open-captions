@@ -1,0 +1,114 @@
+[
+  {
+    "file": "fonts/gab.woff2",
+    "title": "Gabarito",
+    "by": "The Gabarito Project Authors",
+    "from": "https://fonts.google.com/specimen/Gabarito",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/march.mp3",
+    "title": "Turkish March, from the piano sonata no. 11, arranged by tune/make.py",
+    "by": "Wolfgang Amadeus Mozart, 1783; played by FluidR3 GM",
+    "from": "https://en.wikipedia.org/wiki/Piano_Sonata_No._11_(Mozart)",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  },
+  {
+    "file": "props/ball.webp",
+    "title": "Otto, a yellow ball",
+    "by": "Open Captions",
+    "from": "blender/props.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "props/greg.webp",
+    "title": "Greg, a green ball",
+    "by": "Open Captions",
+    "from": "blender/props.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "props/balloon.webp",
+    "title": "A red balloon",
+    "by": "Open Captions",
+    "from": "blender/props.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "props/pole.webp",
+    "title": "A flagpole",
+    "by": "Open Captions",
+    "from": "blender/props.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "props/gauge.webp",
+    "title": "A dial from red to green",
+    "by": "Open Captions",
+    "from": "blender/props.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "props/needle.webp",
+    "title": "Its needle",
+    "by": "Open Captions",
+    "from": "blender/props.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "props/boxback.webp",
+    "title": "A cardboard box, the back half",
+    "by": "Open Captions",
+    "from": "blender/props.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "props/boxfront.webp",
+    "title": "The box, the front half",
+    "by": "Open Captions",
+    "from": "blender/props.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "props/pin.webp",
+    "title": "A drawing pin",
+    "by": "Open Captions",
+    "from": "blender/props.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "props/plug.webp",
+    "title": "A plug",
+    "by": "Open Captions",
+    "from": "blender/props.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "props/socket.webp",
+    "title": "A socket",
+    "by": "Open Captions",
+    "from": "blender/props.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "props/pot.webp",
+    "title": "A pot on a hob",
+    "by": "Open Captions",
+    "from": "blender/props.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "props/boat.webp",
+    "title": "A small sailing boat",
+    "by": "Open Captions",
+    "from": "blender/props.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "props/places.json",
+    "title": "Where each thing stands in its picture",
+    "by": "Open Captions",
+    "from": "blender/props.py",
+    "licence": "Made for this page"
+  }
+]
