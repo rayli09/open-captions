@@ -155,12 +155,16 @@ fn average(picture: &RgbImage, cells: [usize; 2]) -> Vec<[f64; 3]> {
     let table: [f64; 256] = std::array::from_fn(|v| light(v as f64 / 255.0));
     let (w, h) = (picture.width() as usize, picture.height() as usize);
     let mut sums = vec![[0.0; 4]; cells[0] * cells[1]];
-    for (i, pixel) in picture.pixels().enumerate() {
-        let cell = i / w * cells[1] / h * cells[0] + i % w * cells[0] / w;
-        for (sum, v) in sums[cell].iter_mut().zip(pixel.0) {
-            *sum += table[v as usize];
+    let across: Vec<usize> = (0..w).map(|x| x * cells[0] / w).collect();
+    for (y, row) in picture.chunks_exact((w * 3).max(1)).enumerate() {
+        let sums = &mut sums[y * cells[1] / h * cells[0]..][..cells[0]];
+        for (&cell, pixel) in across.iter().zip(row.chunks_exact(3)) {
+            let [r, g, b, n] = &mut sums[cell];
+            *r += table[usize::from(pixel[0])];
+            *g += table[usize::from(pixel[1])];
+            *b += table[usize::from(pixel[2])];
+            *n += 1.0;
         }
-        sums[cell][3] += 1.0;
     }
     let mean = |[r, g, b, n]: [f64; 4]| [r, g, b].map(|v| v / f64::max(n, 1.0));
     sums.into_iter().map(mean).collect()
@@ -243,8 +247,10 @@ impl Counter {
 
                 // Or each part flashes by itself, whichever way the others go.
                 let mut each: Vec<usize> = cells.iter().map(|c| c.changes.flashes()).collect();
-                each.sort_unstable_by(|a, b| b.cmp(a));
-                let each = each.get(quarter).copied().unwrap_or(0);
+                let each = match quarter < each.len() {
+                    true => *each.select_nth_unstable_by(quarter, |a, b| b.cmp(a)).1,
+                    false => 0,
+                };
                 let most = each.max(field.flashes());
                 let worst = most > self.found.most;
                 self.found.most = self.found.most.max(most);

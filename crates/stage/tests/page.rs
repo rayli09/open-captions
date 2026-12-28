@@ -1479,7 +1479,7 @@ fn a_page_draws_the_trails_that_calm_its_film() {
     let (film, out) = (folder.0.join("film.mp4"), folder.0.join("calm.mp4"));
     render(&stage, "index.html", 0..105, &film, Shutter::OFF, Quality::Fast, |_| {}).unwrap();
     assert!(!check::flashes(&film).unwrap().over.is_empty());
-    let parts = calm(&film, Some(Open::Page(&stage, "index.html")), Quality::Fast, &out).unwrap();
+    let (parts, _) = calm(&film, Some(Open::Page(&stage, "index.html")), Quality::Fast, &out).unwrap();
     assert!(parts.iter().all(|part| part.trail.is_some()), "{parts:?}");
     assert!(check::flashes(&out).unwrap().over.is_empty());
     // Another length is another film.
