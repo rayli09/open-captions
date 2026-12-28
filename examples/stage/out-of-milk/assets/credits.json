@@ -1,0 +1,128 @@
+[
+  {
+    "file": "fonts/base.ttf",
+    "title": "Bricolage Grotesque",
+    "by": "The Bricolage Grotesque project authors",
+    "from": "https://fonts.google.com/specimen/Bricolage+Grotesque",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/office.ttf",
+    "title": "Arimo",
+    "by": "The Arimo project authors",
+    "from": "https://fonts.google.com/specimen/Arimo",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/pirate.ttf",
+    "title": "Pirata One",
+    "by": "The Pirata One project authors",
+    "from": "https://fonts.google.com/specimen/Pirata+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/lawyer.ttf",
+    "title": "Abril Fatface",
+    "by": "The Abril Fatface project authors",
+    "from": "https://fonts.google.com/specimen/Abril+Fatface",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/mum.ttf",
+    "title": "Caveat Brush",
+    "by": "The Caveat Brush project authors",
+    "from": "https://fonts.google.com/specimen/Caveat+Brush",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/poet.ttf",
+    "title": "Great Vibes",
+    "by": "The Great Vibes project authors",
+    "from": "https://fonts.google.com/specimen/Great+Vibes",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/sleuth.ttf",
+    "title": "Special Elite",
+    "by": "The Special Elite project authors",
+    "from": "https://fonts.google.com/specimen/Special+Elite",
+    "licence": "Apache License 2.0"
+  },
+  {
+    "file": "fonts/teen.ttf",
+    "title": "VT323",
+    "by": "The VT323 project authors",
+    "from": "https://fonts.google.com/specimen/VT323",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/gps.ttf",
+    "title": "B612 Mono",
+    "by": "The B612 Mono project authors",
+    "from": "https://fonts.google.com/specimen/B612+Mono",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/viking.ttf",
+    "title": "Metamorphous",
+    "by": "The Metamorphous project authors",
+    "from": "https://fonts.google.com/specimen/Metamorphous",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/wine.ttf",
+    "title": "Cormorant Garamond",
+    "by": "The Cormorant Garamond project authors",
+    "from": "https://fonts.google.com/specimen/Cormorant+Garamond",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/stars.ttf",
+    "title": "Limelight",
+    "by": "The Limelight project authors",
+    "from": "https://fonts.google.com/specimen/Limelight",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/sport.ttf",
+    "title": "Anton",
+    "by": "The Anton project authors",
+    "from": "https://fonts.google.com/specimen/Anton",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/grandpa.ttf",
+    "title": "Rye",
+    "by": "The Rye project authors",
+    "from": "https://fonts.google.com/specimen/Rye",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/founder.ttf",
+    "title": "Space Grotesk",
+    "by": "The Space Grotesk project authors",
+    "from": "https://fonts.google.com/specimen/Space+Grotesk",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/baby.ttf",
+    "title": "Gochi Hand",
+    "by": "The Gochi Hand project authors",
+    "from": "https://fonts.google.com/specimen/Gochi+Hand",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/cat.ttf",
+    "title": "Chicle",
+    "by": "The Chicle project authors",
+    "from": "https://fonts.google.com/specimen/Chicle",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/voices.mp3",
+    "title": "Twinkle, twinkle in fifteen voices, arranged by tune/make.py",
+    "by": "French folk tune (Ah! vous dirai-je, maman), about 1761; the band is FluidR3 GM",
+    "from": "https://en.wikipedia.org/wiki/Ah!_vous_dirai-je,_maman",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  }
+]

@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: change, series, acting | Look: solid, type | Needs: nothing
+  A 35 second launch film for an app that writes in any voice. A drop with two eyes says "We're out of milk." As customer service it becomes a grey block: "We
+  are experiencing a temporary dairy shortfall." Nobody talks like that. Then one voice each second and a half, and the drop flows into what speaks: a pirate's
+  ship, a lawyer's scales, mum's teapot, a poet's swan, a magnifying glass, a controller, a map pin, a Viking, a wine glass, a moon, a megaphone, grandpa, a
+  rocket, a bottle, the cat ("You had one job."). Eight of them once more in six beats. "Say it in any voice. Even yours." Last a cow: "Speak for yourself."
+  Suits writing tools, translation, brand voice, voices for support, and anything that gives one thing many forms.
+  Why it works: the sentence never changes, so each voice is understood at once and the joke is only in how it is said. Every voice has a shape, a type, a
+  colour and an instrument of its own; one hero stays the same behind them all.
+  Change first: `js/words.js`. `SAID` holds a line for each voice; take a sentence your customers really send, and who they send it to. Keep each to six words.
+  Craft: `js/shapes.js` describes a shape as stretched balls, up to 22, e.g. `[x, y, r, x2, y2, r2]`; a new one takes five minutes and needs no 3D program.
+  Balls with the same number flow into each other. `js/drop.js` is the shader that melts them (`k` says how much) and lights them. `js/film.js` moves them.
+  Sound: "Twinkle, twinkle" at 164 beats a minute, one phrase for each voice, played as that voice would: harpsichord with trills for the lawyer, eight bits for
+  the teenager. Written out in `tune/make.py`, which also makes them equally loud. The gulps are made by `js/sound.js`.
+  Honest: Tonally is made up.
+  Type: seventeen faces, in `assets/fonts`. 1920x1080, 30 fps; a few minutes on a computer with a graphics card, slow without one.
+    oc stage DIR --size 1920x1080 --length 35.2 --fps 30
+  After: Fulcrum's film for Echo, its writing model, https://bestlaunchvideos.com/l/x-2105416317834817871 (4.8 million views). Ink that takes another shape for
+  each voice it writes in comes from there. These shapes, the voices, every word, the look, the story and the music are ours.
+-->
+<style>
+  @font-face { font-family: base; src: url(assets/fonts/base.ttf); font-weight: 200 900; }
+  @font-face { font-family: office; src: url(assets/fonts/office.ttf); font-weight: 200 900; }
+  @font-face { font-family: pirate; src: url(assets/fonts/pirate.ttf); font-weight: 200 900; }
+  @font-face { font-family: lawyer; src: url(assets/fonts/lawyer.ttf); font-weight: 200 900; }
+  @font-face { font-family: mum; src: url(assets/fonts/mum.ttf); font-weight: 200 900; }
+  @font-face { font-family: poet; src: url(assets/fonts/poet.ttf); font-weight: 200 900; }
+  @font-face { font-family: sleuth; src: url(assets/fonts/sleuth.ttf); font-weight: 200 900; }
+  @font-face { font-family: teen; src: url(assets/fonts/teen.ttf); font-weight: 200 900; }
+  @font-face { font-family: gps; src: url(assets/fonts/gps.ttf); font-weight: 200 900; }
+  @font-face { font-family: viking; src: url(assets/fonts/viking.ttf); font-weight: 200 900; }
+  @font-face { font-family: wine; src: url(assets/fonts/wine.ttf); font-weight: 200 900; }
+  @font-face { font-family: stars; src: url(assets/fonts/stars.ttf); font-weight: 200 900; }
+  @font-face { font-family: sport; src: url(assets/fonts/sport.ttf); font-weight: 200 900; }
+  @font-face { font-family: grandpa; src: url(assets/fonts/grandpa.ttf); font-weight: 200 900; }
+  @font-face { font-family: founder; src: url(assets/fonts/founder.ttf); font-weight: 200 900; }
+  @font-face { font-family: baby; src: url(assets/fonts/baby.ttf); font-weight: 200 900; }
+  @font-face { font-family: cat; src: url(assets/fonts/cat.ttf); font-weight: 200 900; }
+  html, body { margin: 0; background: #ffe9c9; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/shapes.js"></script>
+<script src="js/drop.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
