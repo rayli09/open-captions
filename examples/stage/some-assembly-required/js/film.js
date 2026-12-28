@@ -1,12 +1,10 @@
-// ---------------------------------------------------------------- the pictures come from Blender (blender/main.py), the words are written here
+// ---------------------------------------------------------------- the scene comes from blender/main.py and is drawn by js/rooms.js, the words are written here
 const film = document.getElementById("film"), W = film.width = innerWidth, H = film.height = innerHeight, g = film.getContext("2d");
 const ready = Promise.all([500, 700, 900].map((w) => document.fonts.load(`${w} 60px Rubik`)));
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), back = (x) => { x = clamp(x) - 1; return 1 + 2.4 * x * x * x + 1.4 * x * x; };
-const store = new Map();
-function picture(i) { // decoded once and kept for a moment
-  if (!store.has(i)) { const im = new Image(); im.src = `assets/pictures/${String(i).padStart(3, "0")}.webp`; store.set(i, im.decode().then(() => im)); for (const k of store.keys()) if (Math.abs(k - i) > 4) store.delete(k); }
-  return store.get(i);
-}
+// the floor and what lies on it: a model that js/rooms.js draws, one picture at a time, because stop motion holds still
+const table = Object.assign(document.createElement("canvas"), { width: W, height: H }), scene = rooms(table); let drawn = -1;
+async function picture(i) { const draw = await scene; if (i !== drawn) draw(i / 24); drawn = i; return table; }
 // A paper label, stuck on a little crooked. It lands on the same six steps to a beat as everything else.
 function label(x, y, words, p, { size = 76, turn = -.03, clock } = {}) {
   if (p <= 0) return; g.save(); g.translate(x, y); g.rotate(turn + .05 * (1 - clamp(p))); const k = 1 + .35 * (1 - back(p)); g.scale(k, k); g.font = `800 ${size}px Rubik`;

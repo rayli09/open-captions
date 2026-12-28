@@ -1298,6 +1298,11 @@ fn render(
 ) -> Result<(), String> {
     let stage = Stage { silent, blur, ..size.of(Stage::open(dir)?) };
     let frames = part.frames(&stage)?;
+    // Parts of one film are told of all its blurs, so this may be meant.
+    let drawn = [frames.start, frames.end].map(|n| f64::from(n) / stage.fps());
+    for blur in stage.blur.iter().filter(|b| b.to <= drawn[0] || b.from >= drawn[1]) {
+        eprintln!("--blur {}-{} is outside of what is drawn: its seconds count from the start of the film", blur.from, blur.to);
+    }
     if out.extension().is_some_and(|e| e == "wav") {
         if !part.is_all() {
             return Err("a .wav is always the whole sound, without --from and --for".to_string());

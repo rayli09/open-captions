@@ -1,7 +1,7 @@
-// node labels.cjs (needs Playwright): draws the box labels and the tablet's screens as pictures into tex/, for main.py
-const { chromium } = require('playwright'), fs = require('fs');
+// node labels.cjs (any Chrome will do): draws the box labels and the tablet's screens as pictures into tex/, for main.py
+const { chromium } = require('./browser.cjs'), fs = require('fs');
 const font = fs.readFileSync(`${__dirname}/../assets/fonts/rubik.woff2`).toString('base64');
-const css = `<style>@font-face{font-family:R;src:url(data:font/woff2;base64,${font});font-weight:300 900}*{margin:0;box-sizing:border-box}body{font-family:R;background:transparent;width:1400px;height:900px;position:relative;overflow:hidden}svg{overflow:visible}</style>`;
+const css = `<style>@font-face{font-family:R;src:url(data:font/woff2;base64,${font});font-weight:300 900}*{margin:0;box-sizing:border-box}body{font-family:R;background:#c39a66;width:1400px;height:900px;position:relative;overflow:hidden}svg{overflow:visible}</style>`;
 // a small line-drawing kit: boxes seen from above at an angle
 const pt = (x, y, z) => [(x - y) * .866, (x + y) * .5 - z];
 const poly = (a, f = 'none') => `<path d="M${a.map((p) => pt(...p).map((v) => v.toFixed(1)).join(' ')).join('L')}Z" fill="${f}"/>`;
@@ -30,10 +30,10 @@ const screen = (n, title, d, of = 12) => `<div style="position:absolute;inset:0;
   <div style="position:absolute;left:60px;right:50px;top:960px;font-weight:800;font-size:96px;line-height:1.05;color:#17171a">${title}</div>`;
 (async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1400, height: 900 } });
   const L = { LOGIN: '340', BILLING: '912', WEBHOOKS: '460', REFUNDS: '275', MIGRATION: '3,000', SEARCH: '518', EMAILS: '640', TAX: '7,777', ROLES: '386', EXPORT: '204', SYNC: '1,204' };
-  for (const [n, c] of Object.entries(L)) { await p.setContent(css + label(n, c)); await p.evaluate(() => document.fonts.ready); await p.screenshot({ path: `${__dirname}/tex/${n}.png`, omitBackground: true }); }
+  for (const [n, c] of Object.entries(L)) { await p.setContent(css + label(n, c)); await p.evaluate(() => document.fonts.ready); await p.screenshot({ path: `${__dirname}/tex/${n}.jpg` }); }
   await p.setViewportSize({ width: 900, height: 1260 });
   const S = [['s0', '', 'Connect my shop to my books', 'find'], ['s1', 1, 'Sort the pieces.', 'sort'], ['s2', 2, 'Put the shop up high.', 'shop'], ['s3', 3, 'Add a way down.', 'ramp'], ['s4', 6, 'Tax goes round here.', 'bowl'], ['s5', 9, 'Refunds turn here.', 'turn'], ['s6', 12, 'Your books catch it all.', 'book'], ['s7', '', 'Done. Let an order go.', 'done']];
-  for (const [f, n, t, d] of S) { await p.setContent(css + `<style>body{width:900px;height:1260px}</style>` + screen(n, t, d)); await p.evaluate(() => document.fonts.ready); await p.screenshot({ path: `${__dirname}/tex/${f}.png` }); }
+  for (const [f, n, t, d] of S) { await p.setContent(css + `<style>body{width:900px;height:1260px}</style>` + screen(n, t, d)); await p.evaluate(() => document.fonts.ready); await p.screenshot({ path: `${__dirname}/tex/${f}.jpg` }); }
   // the manual that nobody reads
-  await p.setContent(css + `<style>body{width:900px;height:1260px;background:#fff}</style><div style="position:absolute;left:70px;top:70px;font-weight:900;font-size:130px;line-height:.95;color:#17171a">Step 1<br>of 96</div><svg style="position:absolute;left:450px;top:760px" width="1" height="1"><g transform="scale(1.35)" fill="none" stroke="#17171a" stroke-width="6" stroke-linejoin="round">${icons.SYNC}</g></svg><div style="position:absolute;left:70px;top:1080px;font-weight:600;font-size:54px;color:#17171a">You will need: one engineer</div>`); await p.evaluate(() => document.fonts.ready); await p.screenshot({ path: `${__dirname}/tex/manual.png` });
+  await p.setContent(css + `<style>body{width:900px;height:1260px;background:#fff}</style><div style="position:absolute;left:70px;top:70px;font-weight:900;font-size:130px;line-height:.95;color:#17171a">Step 1<br>of 96</div><svg style="position:absolute;left:450px;top:760px" width="1" height="1"><g transform="scale(1.35)" fill="none" stroke="#17171a" stroke-width="6" stroke-linejoin="round">${icons.SYNC}</g></svg><div style="position:absolute;left:70px;top:1080px;font-weight:600;font-size:54px;color:#17171a">You will need: one engineer</div>`); await p.evaluate(() => document.fonts.ready); await p.screenshot({ path: `${__dirname}/tex/manual.jpg` });
   await b.close(); })();

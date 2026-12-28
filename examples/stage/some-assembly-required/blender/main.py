@@ -4,7 +4,7 @@ import sys, os, math, random, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 HERE = os.path.dirname(os.path.abspath(__file__)); PER = 6
-S = fresh(); S.render.use_motion_blur = False; S.view_settings.exposure = .55; S.view_settings.look = "AgX - Punchy"; S.cycles.max_bounces = 5
+S = fresh(); S.render.use_motion_blur = False; S.render.motion_blur_shutter = 0; S.view_settings.exposure = .55; S.view_settings.look = "AgX - Punchy"; S.cycles.max_bounces = 5
 try: S.cycles.denoising_use_gpu = S.cycles.device == "GPU"
 except Exception: pass
 R = random.Random(7); V = Vector; TAU = math.tau
@@ -13,12 +13,10 @@ RED, BLUE, OCHRE, GREEN, PINK, WHITE = "#d8371f", "#2350b8", "#f2a71b", "#2f8a57
 # ---------------------------------------------------------------- stuff
 def wood(name, a, b, stretch=(1, 9, 9), rough=.5): return mat(name, a, rough, color2=b, scale=2.2, stretch=stretch, bump=.12, bscale=9, detail=8)
 beech = wood("beech", "#d9a86c", "#e8c08a"); paints = {k: mat(k, c, .42, coat=.08, bump=.05, bscale=30) for k, c in dict(red=RED, blue=BLUE, ochre=OCHRE, green=GREEN, pink=PINK, white=WHITE).items()}
-card = mat("card", "#c39a66", .85, color2="#b98f5c", scale=14, bump=.1, bscale=120); card_in = mat("card_in", "#a87f50", .9); tape = mat("tape", "#e9dcc0", .25, coat=.4); steel = mat("steel", "#d8d8dc", .18, metal=1.); brass = mat("brass", "#e8b04a", .2, metal=1.); black = mat("black", "#17171a", .35, coat=.5)
-def picture(name, file, glow=0., rough=.7, alpha=False):
-    m = D.materials.new(name); m.use_nodes = True; n = m.node_tree; b = n.nodes["Principled BSDF"]; t = n.nodes.new("ShaderNodeTexImage"); t.image = D.images.load(f"{HERE}/tex/{file}.png"); t.extension = "EXTEND"; b.inputs["Roughness"].default_value = rough
-    if alpha:
-        x = n.nodes.new("ShaderNodeMix"); x.data_type = "RGBA"; x.inputs[6].default_value = srgb("#c39a66"); n.links.new(t.outputs[0], x.inputs[7]); n.links.new(t.outputs[1], x.inputs[0]); n.links.new(x.outputs[2], b.inputs["Base Color"])
-    else: n.links.new(t.outputs[0], b.inputs["Base Color"])
+card = mat("card", "#c39a66", .85, color2="#be9561", scale=14, bump=.1, bscale=120); card_in = mat("card_in", "#a87f50", .9); tape = mat("tape", "#e9dcc0", .25, coat=.4); steel = mat("steel", "#d8d8dc", .18, metal=1.); brass = mat("brass", "#e8b04a", .2, metal=1.); black = mat("black", "#17171a", .35, coat=.5)
+def picture(name, file, glow=0., rough=.7):
+    m = D.materials.new(name); m.use_nodes = True; n = m.node_tree; b = n.nodes["Principled BSDF"]; t = n.nodes.new("ShaderNodeTexImage"); t.image = D.images.load(f"{HERE}/tex/{file}.jpg"); t.extension = "EXTEND"; b.inputs["Roughness"].default_value = rough
+    n.links.new(t.outputs[0], b.inputs["Base Color"])
     if glow: n.links.new(t.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = glow
     return m
 def sheet(w, d, m, z=0, parent=None):
@@ -27,18 +25,9 @@ def sheet(w, d, m, z=0, parent=None):
     return o
 
 # ---------------------------------------------------------------- the room: old floorboards, a rug's edge, the sun through a window
-def floor():
-    m = D.materials.new("floor"); m.use_nodes = True; n = m.node_tree; b = n.nodes["Principled BSDF"]; L = n.links.new; tc = n.nodes.new("ShaderNodeTexCoord")
-    br = n.nodes.new("ShaderNodeTexBrick"); br.offset = .37; br.inputs["Scale"].default_value = 1; br.inputs["Brick Width"].default_value = 6.5; br.inputs["Row Height"].default_value = 1.05; br.inputs["Mortar Size"].default_value = .012; br.inputs["Mortar Smooth"].default_value = .1
-    br.inputs["Color1"].default_value = (0, 0, 0, 1); br.inputs["Color2"].default_value = (1, 1, 1, 1); br.inputs["Mortar"].default_value = (.5, .5, .5, 1); L(tc.outputs["Object"], br.inputs["Vector"])
-    mp = n.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (.35, 3.2, 1); add = n.nodes.new("ShaderNodeVectorMath"); L(tc.outputs["Object"], mp.inputs[0]); L(mp.outputs[0], add.inputs[0]); sc = n.nodes.new("ShaderNodeVectorMath"); sc.operation = "SCALE"; sc.inputs[3].default_value = 13; L(br.outputs["Color"], sc.inputs[0]); L(sc.outputs[0], add.inputs[1])
-    g = n.nodes.new("ShaderNodeTexNoise"); g.inputs["Scale"].default_value = 2.1; g.inputs["Detail"].default_value = 9; g.inputs["Distortion"].default_value = .8; L(add.outputs[0], g.inputs["Vector"])
-    r = n.nodes.new("ShaderNodeValToRGB"); r.color_ramp.elements[0].position = .3; r.color_ramp.elements[0].color = srgb("#7d9196"); r.color_ramp.elements[1].position = .72; r.color_ramp.elements[1].color = srgb("#a9b8b6"); L(g.outputs[0], r.inputs[0])
-    tone = n.nodes.new("ShaderNodeMix"); tone.data_type = "RGBA"; tone.blend_type = "MULTIPLY"; tone.inputs[0].default_value = .22; L(r.outputs[0], tone.inputs[6]); L(br.outputs["Color"], tone.inputs[7])
-    gap = n.nodes.new("ShaderNodeMix"); gap.data_type = "RGBA"; L(br.outputs["Fac"], gap.inputs[0]); L(tone.outputs[2], gap.inputs[6]); gap.inputs[7].default_value = srgb("#2d3638"); L(gap.outputs[2], b.inputs["Base Color"])
-    bp = n.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = .25; bp.inputs["Distance"].default_value = .03; ma = n.nodes.new("ShaderNodeMath"); ma.operation = "SUBTRACT"; L(g.outputs[0], ma.inputs[0]); L(br.outputs["Fac"], ma.inputs[1]); L(ma.outputs[0], bp.inputs["Height"]); L(bp.outputs[0], b.inputs["Normal"]); b.inputs["Roughness"].default_value = .42
-    o = sheet(60, 60, m); return o
-floor()
+boards = D.materials.new("floor"); boards.use_nodes = True; n = boards.node_tree; t = n.nodes.new("ShaderNodeTexImage"); t.image = D.images.load(f"{HERE}/tex/floor.webp"); n.nodes["Principled BSDF"].inputs["Roughness"].default_value = .5; n.links.new(t.outputs[0], n.nodes["Principled BSDF"].inputs["Base Color"])
+ground = sheet(78, 50.4, boards)
+for d in ground.data.uv_layers[0].data: d.uv = (d.uv[0] * 3, d.uv[1] * 3)      # the picture repeats every 26 by 16.8
 rug = mat("rug", "#e0573a", .95, sheen=.6, bump=.9, bscale=70, color2="#cf4a30", scale=30); box((-1, 8.75, .03), (17, 4.2, .08), rug, bevel=.03)
 for i in range(86): box((-9.3 + i * .195, 6.57, .02), (.045, .3, .03), paints["white"], (0, 0, R.uniform(-.25, .25)), bevel=0)
 world("#cfe0ee", .42); SUN = sun((.62, -.42, -.78), 6.4, "#ffe2b8", .012)
@@ -55,7 +44,7 @@ for i in range(13): a = -.9 + i * .2; bar(6.6 + 2.2 * math.cos(a * 2.3), 1 + 2.4
 BOXES = [("LOGIN", 4.6, 2.9, .5, .5), ("WEBHOOKS", 6.6, 3.0, .45, -.18), ("TAX", 3.6, 3.6, .7, .22), ("BILLING", 6.9, 3.2, .4, -.55), ("ROLES", 4.0, 3.0, .6, .08), ("MIGRATION", 8.4, 4.3, .8, -.07), ("SEARCH", 4.8, 2.6, .5, .35), ("REFUNDS", 6.0, 3.4, .5, -.3), ("EMAILS", 4.4, 2.6, .35, .16), ("EXPORT", 5.6, 3.0, .6, -.12)]
 boxes = []
 for n, w, d, h, a in BOXES:
-    o = box((-.3, .1, h / 2), (w, d, h), card, (0, 0, a), bevel=.03); s = sheet(d * .93 * 1.4 if d * .93 * 1.4 < w * .93 else w * .93, min(d * .93, w * .93 / 1.4), picture("l" + n, n, alpha=True, rough=.85), h / 2 + .004, o); s.location.x = -(w * .96 - s.dimensions.x) / 2 if w > d * 1.5 else 0
+    o = box((-.3, .1, h / 2), (w, d, h), card, (0, 0, a), bevel=.03); s = sheet(d * .93 * 1.4 if d * .93 * 1.4 < w * .93 else w * .93, min(d * .93, w * .93 / 1.4), picture("l" + n, n, rough=.85), h / 2 + .004, o); s.location.x = -(w * .96 - s.dimensions.x) / 2 if w > d * 1.5 else 0
     t = box((w * .5 - .5, 0, h / 2 - .1 if w > d * 1.5 else -9), (.34, d + .02, .22), tape, bevel=.005, parent=o); boxes.append((o, s, t))
 # SYNC can be opened: a tray, two lids with half the label each
 BW, BD, BH = 6.2, 4.2, .75; tray = empty((-.3, .1, 0))
@@ -63,14 +52,14 @@ box((0, 0, .03), (BW, BD, .06), card_in, bevel=0, parent=tray)
 for s in (-1, 1): box((s * BW / 2, 0, BH / 2), (.06, BD, BH), card, bevel=.01, parent=tray); box((0, s * BD / 2, BH / 2), (BW, .06, BH), card, bevel=.01, parent=tray)
 lids = []
 for s in (-1, 1):
-    hinge = empty((0, s * BD / 2, BH)); hinge.parent = tray; box((0, -s * BD / 4, .03), (BW, BD / 2 - .01, .05), card, bevel=.01, parent=hinge); l = sheet(BD * .97 * 1.4, BD / 2 - .02, picture("lsync%d" % s, "SYNC", alpha=True, rough=.85), .058, hinge); l.location.y = -s * BD / 4
+    hinge = empty((0, s * BD / 2, BH)); hinge.parent = tray; box((0, -s * BD / 4, .03), (BW, BD / 2 - .01, .05), card, bevel=.01, parent=hinge); l = sheet(BD * .97 * 1.4, BD / 2 - .02, picture("lsync%d" % s, "SYNC", rough=.85), .058, hinge); l.location.y = -s * BD / 4
     for i, c in enumerate([(0, 0), (1, 0), (1, .5), (0, .5)]): l.data.uv_layers[0].data[i].uv = (c[0], c[1] + (.5 if s > 0 else 0))
     lids.append((hinge, s))
 strip = box((0, 0, BH + .065), (BW + .02, .3, .012), tape, bevel=0, parent=tray)
 # the manual
 manual = box((0, 0, .06), (1.75, 2.45, .05), paints["white"], bevel=.01); sheet(1.75, 2.45, picture("man", "manual"), .03, manual)
 # the tablet
-tab = box((0, 0, .09), (2.5, 3.42, .14), black, bevel=.06, seg=5); TX = [picture("s%d" % i, "s%d" % i, glow=.95, rough=.25) for i in range(8)]; glass = sheet(2.24, 3.136, TX[0], .074, tab)
+tab = box((0, 0, .09), (2.5, 3.42, .14), black, bevel=.06, seg=5); TX = [D.images.load(f"{HERE}/tex/s{i}.jpg") for i in range(8)]; screen = picture("screen", "s0", glow=.95, rough=.25); glass = sheet(2.24, 3.136, screen, .074, tab)
 
 # ---------------------------------------------------------------- the pieces, each built where it belongs (home) and remembered with its size when it lies flat
 P = []   # dicts: o, home (loc, rot), step, flat (w, d, z, rot), group
@@ -179,7 +168,7 @@ def marble(k, b):
     q = seat(k); e = clamp((t - 1) * T / .5); a = on(LONG); return a.lerp(q, e) + V((0, 0, .25 * math.sin(math.pi * e)))
 
 # ---------------------------------------------------------------- the cat
-fur = mat("fur", "#1b1a1d", .7, sheen=.5, bump=.6, bscale=60); cat = empty((-6.0, 3.35, 0)); ball((0, 0, .5), 1., fur, (1.15, .86, .62), lumps=.06, parent=cat); head = empty((-.72, -.62, .82)); head.parent = cat
+fur = mat("fur", "#3b393e", .85, bump=.6, bscale=60); cat = empty((-6.0, 3.35, 0)); ball((0, 0, .5), 1., fur, (1.15, .86, .62), lumps=.06, parent=cat); head = empty((-.72, -.62, .82)); head.parent = cat
 ball((0, 0, 0), .5, fur, (1.08, .92, .82), parent=head)
 for s in (-1, 1): e = lathe([(.2, 0), (.12, .2), (.02, .36), (0, .37)], fur, (s * .3, .06, .3), (-.1, s * .3, 0), n=20, parent=head); e.scale.y = .5
 eyes = [ball((s * .19, -.36, .17), .105, mat("eye%d" % s, "#f7c531", .1, coat=1., glow=.25), parent=head) for s in (-1, 1)]; pup = [ball((s * .19, -.43, .23), .05, black, (.5, 1, 1), parent=head) for s in (-1, 1)]
@@ -219,7 +208,7 @@ def scene(k):
     if 27.9 <= b < 28.6 or b > 31.5 and k % 4 == 0 and not end: bell.rotation_euler = (0, .28 * math.sin(k * 2.6), 0)
     hide(manual, not 9.6 <= b < 12.4); e = clamp((b - 9.6) / .4); manual.location = (.2, -.3, mix(3, .5, e)); manual.rotation_euler = (0, 0, mix(1.2, -.12, e))
     if b > 11.9: manual.location.x -= (b - 11.9) * 14
-    hide(tab, b < 11.2 or end); e = soft((b - 11.2) / .8); tab.location = (mix(9.5, 5.15, e), .1, .09); tab.rotation_euler = (0, 0, mix(-.8, -.07, e)); i = 0 if b < 12 else 1 if b < 16 else 2 if b < 17 else 3 if b < 18 else 4 if b < 19.5 else 5 if b < 21 else 6 if b < 22.3 else 7; glass.data.materials[0] = TX[i]
+    hide(tab, b < 11.2 or end); e = soft((b - 11.2) / .8); tab.location = (mix(9.5, 5.15, e), .1, .09); tab.rotation_euler = (0, 0, mix(-.8, -.07, e)); i = 0 if b < 12 else 1 if b < 16 else 2 if b < 17 else 3 if b < 18 else 4 if b < 19.5 else 5 if b < 21 else 6 if b < 22.3 else 7; next(n for n in screen.node_tree.nodes if n.type == "TEX_IMAGE").image = TX[i]
     for i, m in enumerate(marbles): m.location = marble(i, b) if b >= 22.4 and not end else HID
     if 22.4 <= b < GO: marbles[0].location = A + V((.2, 0, 3.2 - .1 * (k % 2))) if b < 22.8 else on(0)
     c = 34 <= b < 38; hide(cat, not c); cat.location = (-6.0, 3.35, .1 + (.35 if k == 34 * PER else 0)); cat.rotation_euler = (0, 0, .16); cat.scale = (.95,) * 3; blink = 35.6 < b < 35.9; [setattr(o, "scale", (1, 1, .12 if blink else 1)) for o in eyes]; head.rotation_euler = (0, 0, -.25 if b < 35 else .3)

@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <!--
-  For: launch, winner | Told by: change, journey | Look: solid, paper | Needs: blender
+  For: launch, winner | Told by: change, journey | Look: solid, paper | Needs: nothing
   A 22 second launch film for a tool that sets things up step by step. Ten flat boxes land on one spot, two a beat: LOGIN, WEBHOOKS,
   TAX. SYNC stays, "1,204 pieces". It opens, "Some assembly required.", and everything rains out, with a manual, "Step 1 of 96". A
   tablet slides in, "Sort the pieces.", and they lie down in rows. Step by step they become a marble run from a shop to its books.
@@ -9,19 +9,23 @@
   Suits integrations, onboarding, setup, migration, or anything else that comes in too many parts.
   Why it works: the camera hangs still, so one watches one thing get finished. Everybody has stood before such a box. The mess gets a
   whole second of silence, and the rows after it are a relief.
-  Change first: `js/words.js`, and the names on the boxes and the steps on the tablet in `blender/labels.cjs`. They are in the pictures,
-  so run it and then `blender/main.py` again. For another product, change what is built, and let it be used once it stands.
-  Without Blender: 246 pictures. Boxes and planks are plain bodies that a page can draw in WebGL, and stop motion lets one keep each
-  picture longer.
+  Change first: `js/words.js`, and the names on the boxes and the steps on the tablet in `blender/labels.cjs`. Run
+  `node labels.cjs` (any Chrome will do) and then the exporter below. For another product, change what is built, and let it be used
+  once it stands.
+  The scene: `assets/model.glb.gz` holds the things, `film.json.gz` where they, the camera and the sun are in each picture.
+  `js/rooms.js` draws them, so no Blender is needed to draw the film. To change it, edit `blender/main.py` and write the files again,
+  in about half a minute:
+    python blender/export.py blender/main.py assets 0 246     (needs `pip install bpy`, draws nothing)
+  Without Blender: colours, light and moves can still be changed in `film.json.gz` (`looks`, `lamps`, `ways`), things can't be made anew.
   Craft: stop motion, 12.5 pictures a second and 6 to a beat, so a move is three pictures and things may jump. `blender/main.py` builds
   each piece where it belongs, and works out from the time whether it flies, lies in the heap, lies in its row or stands. Look at one
-  moment with `KIND=JPEG WIDE=640 SPP=10 python main.py 15.6b` (b for beats). It needs `pip install bpy`. All 246 pictures at 1920
-  took an M6 Mac mini 10 minutes. They are kept here at 1600x900.
+  moment with `KIND=JPEG WIDE=640 SPP=10 python main.py 15.6b` (b for beats). The floorboards are a picture
+  that `blender/floor.py` makes.
   Honest: the tool, the shop and the minutes are made up. Say "12 minutes later" only if it is true of yours.
   Sound (`js/sound.js`): "Mallet Chaos", a marimba piece at 125 beats a minute, cut in `band.mp3`. It stops while the pieces rain and
   comes back with step 1. Boxes, wood, marbles, the bell and the purring are made by the page.
-  Take other music for yours, and set `BEAT` to its tempo; then the pictures must be drawn anew only if you change `PER`.
-  Font: Rubik, in `assets`. 1920x1080, 25 fps, plain canvas, without a graphics card:
+  Take other music for yours, and set `BEAT` to its tempo.
+  Font: Rubik, in `assets`. 1920x1080, 25 fps, about five seconds a picture without a graphics card:
     oc stage DIR --size 1920x1080 --length 22.08 --fps 25
   After: "Bygga" by Hassan (@nutlope), https://x.com/nutlope/status/2115159545307619695 (313k views, 3.5k likes by 2026-12-28). The
   boxes that follow each other on one spot, the camera that hangs above, the steps beside the work, "minutes later", and the times of
@@ -34,5 +38,6 @@
 </style>
 <canvas id="film"></canvas>
 <script src="js/words.js"></script>
+<script src="js/rooms.js"></script>
 <script src="js/film.js"></script>
 <script src="js/sound.js"></script>
