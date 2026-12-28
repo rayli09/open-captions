@@ -174,13 +174,16 @@ impl Chrome {
             std::process::id(),
             COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ));
+        // What Chrome says about itself, read only if it doesn't start.
+        let told = profile.with_extension("log");
         // Chrome reads its pipe from descriptor 3 and writes to 4.
         let mut shell = Command::new("sh");
         shell
             .args([
                 "-c",
-                r#"exec "$0" "$@" 3<&0 4>&1 </dev/null >/dev/null 2>&1"#,
+                r#"exec 3<&0 4>&1 </dev/null >/dev/null 2>"$0"; exec "$@""#,
             ])
+            .arg(&told)
             .arg(find()?);
         if cfg!(target_os = "linux") && !has_card() {
             by_processor(&mut shell);
@@ -259,7 +262,12 @@ impl Chrome {
             faults: Vec::new(),
             console: Vec::new(),
         };
-        let target = chrome.call("Target.createTarget", json!({"url": "about:blank"}))?;
+        let target = chrome
+            .call("Target.createTarget", json!({"url": "about:blank"}))
+            .map_err(|error| chrome.refused(&told).unwrap_or(error));
+        // Chrome keeps the file open, and nobody else needs it.
+        let _ = std::fs::remove_file(&told);
+        let target = target?;
         let attached = chrome.call(
             "Target.attachToTarget",
             json!({"targetId": target["targetId"], "flatten": true}),
@@ -271,6 +279,23 @@ impl Chrome {
         let all = chrome.browser(|chrome| chrome.call(PROCESSES, json!({})))?;
         chrome.painter = painter(&all);
         Ok(chrome)
+    }
+
+    /// Why Chrome gave up by itself while starting, in its own words. Trying again won't
+    /// help then, unlike after a crash, so this isn't an error that `ended` knows.
+    fn refused(&mut self, told: &Path) -> Option<String> {
+        let until = Instant::now() + Duration::from_secs(1);
+        let code = loop {
+            match self.child.try_wait() {
+                Ok(Some(status)) => break status.code().filter(|code| *code < 128)?,
+                Ok(None) if Instant::now() < until => std::thread::sleep(Duration::from_millis(20)),
+                _ => return None,
+            }
+        };
+        let said = String::from_utf8_lossy(&std::fs::read(told).unwrap_or_default()).into_owned();
+        let last = said.lines().rfind(|line| !line.trim().is_empty());
+        let last = last.unwrap_or("it did not say why").trim();
+        Some(format!("Chrome does not start (it left with {code}): {last}"))
     }
 
     fn send(&mut self, method: &str, params: Value) -> Result<u64, String> {
