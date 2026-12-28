@@ -1,0 +1,4 @@
+[
+  {"file": "fonts/dela.woff2", "title": "Dela Gothic One", "by": "The Dela Gothic Project Authors", "from": "https://fonts.google.com/specimen/Dela+Gothic+One", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/march.mp3", "title": "Funeral March of a Marionette, on tiptoe", "by": "Charles Gounod (1872); arranged by Open Captions, played by the FluidR3 GM sounds", "from": "tune/make.py in this folder", "licence": "Public domain tune; arrangement and sounds MIT"}
+]
