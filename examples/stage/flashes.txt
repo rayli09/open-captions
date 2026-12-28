@@ -39,7 +39,7 @@ herein-is-the-api 4be9518210851339 unchecked
 hero-behind 55bc97f53baa1653 unchecked
 home-is-delayed 7fa2cdca06b4bce2 unchecked
 how-come 5dfbecb5a658489e unchecked
-how-git-feels 7b128696dc78eb4e unchecked
+how-git-feels dec32764dd0d0f36 3
 how-hard-to-hold 57f3a0493f35cc16 unchecked
 how-was-tuesday a42ebb0a9a259d5c 3
 i-feel-weird 579b2d0d5df61f97 3
@@ -106,7 +106,7 @@ said 053c21d172ffcc98 unchecked
 same-door e4b0c7082463a48d unchecked
 same-five-stars e869421209445660 unchecked
 say-it-then-turn-it b170f082038848b0 unchecked
-second-draft 31e75698eb7e7a44 unchecked
+second-draft 31e75698eb7e7a44 2
 seconds-minutes-hours 9cafeba53799cfe0 unchecked
 set-in-type d201505e57534408 unchecked
 she-would-know b4481fd0a4d26d50 unchecked
