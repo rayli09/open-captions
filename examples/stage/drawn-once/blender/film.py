@@ -90,7 +90,7 @@ def roof():
                 if R.random() < .3: box((x - w / 2 + .2 + a * .32, y - w / 2 - .01, -5 + .3 + b * .42), (.14, .02, .2), lm, bevel=0)
     area((-3, -3, 1.5), (0, 0, 0), 2., 45, "#ffb08a"); sun((.6, .5, -.25), 1.6, "#ffa070"); cam(9.6, z=-.5, f=5.)
 def note():
-    world("#c8c8c8", .5); im = D.images.load(os.path.join(HERE, "sketch.png")); m = mat("paper", "#ffffff", .85); n = m.node_tree; t = n.nodes.new("ShaderNodeTexImage"); t.image = im; n.links.new(t.outputs[0], n.nodes["Principled BSDF"].inputs["Base Color"]); NX, NY = 60, 40; W, H = 3.0, 2.125; v = []; f = []
+    world("#c8c8c8", .5); import subprocess, shutil; os.path.exists(os.path.join(HERE, "sketch.png")) or subprocess.run([shutil.which("python3") or sys.executable, "sketch.py"], cwd=HERE, check=True); im = D.images.load(os.path.join(HERE, "sketch.png")); m = mat("paper", "#ffffff", .85); n = m.node_tree; t = n.nodes.new("ShaderNodeTexImage"); t.image = im; n.links.new(t.outputs[0], n.nodes["Principled BSDF"].inputs["Base Color"]); NX, NY = 60, 40; W, H = 3.0, 2.125; v = []; f = []
     hill = lambda x: .30 * math.exp(-((x + 1.75) / .34) ** 2) + .02 * math.sin(x * 2.1)
     for j in range(NY + 1):
         for i in range(NX + 1): x = -W / 2 + W * i / NX; v.append((x, -hill(x), -H / 2 + H * j / NY))

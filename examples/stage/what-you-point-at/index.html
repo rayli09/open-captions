@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: change, reveal | Look: solid, type | Needs: nothing
+  A 36 second launch film for an app whose AI changes only what you point at. A goose at a window in space sees five different views, tries
+  on five hats and becomes a king. A white kitchen gets its colours one thing at a time. A lamp, a floor, a coat, a scarf: something in the
+  picture is always being swapped, and a thin white box says what. "Changes what you point at and nothing else." Suits editing tools, AI
+  that edits, themes, settings, anything that promises to leave the rest alone.
+  Why it works: the picture stays still, so the eye finds the one change by itself, six times a second. That is the promise, shown and not
+  told. Everything happens to the same goose, so nobody has to start again with each scene.
+  Change first: `SHOTS` in `js/film.js`, which picture is on from which sixth of a second, and `BOXES`, the places the boxes stand. The words
+  are in `white()` and `ending()`. The pictures come from `blender/`: `python main.py` with Blender's free Python module (`pip install bpy`),
+  OUT, WIDE and SPP set outside, then `ink.py` for the drawn ones. A new thing in the kitchen needs one more name there.
+  Craft: all pictures of a scene come from one camera, and `MOVES` gives a whole scene one slow push, so a cut never moves what should stay.
+  Each kitchen picture is the real room with every other thing painted white. The drawings are the same models, only their edges.
+  Sound (`js/sound.js`): the band plays behind a wall while the kitchen is white and comes through colour by colour. A string for each box, a
+  shutter for each picture, and a goose.
+  Font: Bricolage Grotesque.
+  Plain canvas, without a graphics card, 1920x1080, 60 fps, 36.5 s:
+    oc stage DIR --size 1920x1080 --length 36.5 --fps 60
+  After: Reve 2.0, https://x.com/i/status/2062260665121919101 (12M views by 2026-12-28). Boxes that say what may change, three pictures to a
+  beat, a white room that gets its colours one by one. The order and the length of the scenes come from there. The goose, all pictures, the
+  words, the product and the music are ours.
+-->
+<style>
+  @font-face { font-family: Grotesk; src: url(assets/fonts/bricolage-grotesque.woff2); font-weight: 200 800; }
+  html, body { margin: 0; background: #000; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
