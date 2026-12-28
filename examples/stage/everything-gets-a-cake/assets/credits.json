@@ -1,0 +1,4 @@
+[
+  {"file": "fonts/bricolage.woff2", "title": "Bricolage Grotesque", "by": "The Bricolage Grotesque Project Authors", "from": "https://fonts.google.com/specimen/Bricolage+Grotesque", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/elise.mp3", "title": "Für Elise, as dark electronic music", "by": "Ludwig van Beethoven, 1810; arranged and played by Open Captions' own small synth", "from": "tune/make.py in this folder", "licence": "Public domain tune; arrangement and sounds MIT"}
+]
