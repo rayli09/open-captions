@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: acting, series | Look: solid, drawn | Needs: blender
+  A 37 second launch film for a calendar that spreads the work. The seven days are characters, each living in its square: Monday is a tired
+  stone ("Not before coffee."), nobody remembers Tuesday, Wednesday is the hump, Thursday thinks it's Friday, Friday has left, Saturday is a
+  fried egg, Sunday is lovely until about six. Then everybody books Monday: twelve meetings land on its head, and one more, "Got a sec?".
+  Weekly asks what a day can take. Tuesday is overjoyed, Friday lets its shutter down. Monday gets its coffee, and everybody dances.
+  Suits calendars, planning, workload, support queues, on-call: anything that decides who gets how much.
+  Why it works: everybody already knows these seven people. Each gets one line and one closer look that turns it round, so there is a
+  joke every two beats, and the product's idea is told by who says yes and who says no.
+  Change first: `WEEK` in `js/film.js`: name, colours, what is said, what is said after. Then `MEETINGS`, `SAY` and who catches what.
+  Craft: `blender/days.py` has a function for each day and a pose of a few numbers (squash, lean, arms, lids, mouth, look): 16 pictures of a
+  dance and a few of acting each, about 5 s a picture without a graphics card. `blender/pack.py` lays them into one sheet a day.
+  Everything else, squares, shutter, meetings and the year of 364 days, is drawn by the page.
+  Flicker: outlines that dance on every beat flash, so the dance takes four; where the camera races (`RACES`) the page exposes longer.
+  Without Blender: use other cut-out pictures with the same names in `cells.json` (x, y, width, height, place of the feet, pixels a
+  metre), or keep the seven and change what they say.
+  Honest: Weekly is made up. A real calendar must really ask or know how full a day may get.
+  Sound: 144 beats a minute, La Cucaracha for trumpets in thirds, tuba and organ; a bassoon has it on Monday, a marimba on Tuesday. It
+  stops dead under the twelfth meeting. `tune/make.py` writes it out.
+  Fonts: Bagel Fat One, Gabarito. No graphics card needed, 1920x1080, 37.5 s:
+    oc stage DIR --size 1920x1080 --length 37.5 --fps 60
+  After: Charm by Meta, https://x.com/i/status/2128550256795340807. Small characters in one rounded window on flat colours, cut fast, then a wall
+  of them, come from there. The characters, the calendar, the story, the words and the music are ours.
+-->
+<style>
+  @font-face { font-family: Bagel; src: url(assets/fonts/bagel-fat-one.woff2); }
+  @font-face { font-family: Gabarito; font-weight: 400 900; src: url(assets/fonts/gabarito.woff2); }
+  html, body { margin: 0; background: #ff6b4a; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

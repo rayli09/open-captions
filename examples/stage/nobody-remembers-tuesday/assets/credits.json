@@ -1,0 +1,79 @@
+[
+  {
+    "file": "fonts/bagel-fat-one.woff2",
+    "title": "Bagel Fat One",
+    "by": "The Bagel Fat Project Authors",
+    "from": "https://fonts.google.com/specimen/Bagel+Fat+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/gabarito.woff2",
+    "title": "Gabarito",
+    "by": "The Gabarito Project Authors",
+    "from": "https://fonts.google.com/specimen/Gabarito",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/cucaracha.mp3",
+    "title": "La Cucaracha, arranged by tune/make.py",
+    "by": "Traditional, Mexico; played by FluidR3 GM",
+    "from": "https://en.wikipedia.org/wiki/La_Cucaracha",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  },
+  {
+    "file": "days/mon.webp",
+    "title": "Mon: a tired stone with a mug, in all its poses",
+    "by": "Open Captions",
+    "from": "blender/days.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "days/tue.webp",
+    "title": "Tue: a hopeful one, in all its poses",
+    "by": "Open Captions",
+    "from": "blender/days.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "days/wed.webp",
+    "title": "Wed: a camel, in all its poses",
+    "by": "Open Captions",
+    "from": "blender/days.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "days/thu.webp",
+    "title": "Thu: one in a party hat, in all its poses",
+    "by": "Open Captions",
+    "from": "blender/days.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "days/fri.webp",
+    "title": "Fri: a mirror ball, in all its poses",
+    "by": "Open Captions",
+    "from": "blender/days.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "days/sat.webp",
+    "title": "Sat: a fried egg, in all its poses",
+    "by": "Open Captions",
+    "from": "blender/days.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "days/sun.webp",
+    "title": "Sun: a cloud, in all its poses",
+    "by": "Open Captions",
+    "from": "blender/days.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "days/cells.json",
+    "title": "Where each pose lies",
+    "by": "Open Captions",
+    "from": "blender/pack.py",
+    "licence": "Made for this page"
+  }
+]
