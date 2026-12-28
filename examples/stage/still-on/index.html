@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: change, counting | Look: real, type | Needs: nothing
+  A 42.5 second launch film for software that keeps watch. Four worries over old film, a word to a beat: Will the light stay on? Will he stay
+  standing? Will they make it home? Will it all come down? "Or you could keep refreshing." The record is pulled back, all of it runs
+  backwards into one point of light, "Still on.", and the second song lands: plates, moons, a mushroom and a sun, all on one curve, a new one
+  on every beat, while ninety days of uptime grow under the rim. On one beat picture and music stop. "Checkout is down." Then it goes on.
+  Suits monitoring, security, backups, anything that is at its best when nobody notices it.
+  Why it works: a question is answered only two beats later, by another picture, so nobody leaves in between. The product isn't a second half
+  after the film: its bars lie on every picture, and its outage is the film's own.
+  Change first: `SAID` and `LINES` for the words, `notice`, `days` and `home` for the product, all in `js/film.js`.
+  Craft: `SHOTS` gives every shot its own stock (black and white, a wall of lights, coarse and boxed), and the lens in `js/lens.js` puts words,
+  pictures and product through the same grain. White words need a dark place to stand; `ink` turns one dark. Fast stretches are printed
+  darker, so that the film passes `oc check`. Other footage goes into `assets/shots`, one numbered picture a frame, with the brightness of
+  each in `js/lum.json`.
+  Sound (`js/sound.js`): one finished file, two hip-hop records at 96.6 and 87.5 beats a minute, the first one spun back.
+  1920x1080, 25 fps, 42.52 s, WebGL2, about 1 s a picture without a graphics card:
+    oc stage DIR --size 1920x1080 --length 42.52 --fps 25
+  After: ordinary days, a fan film in the manner of Anthropic's by nithinaru, https://github.com/nithinaru/claude-launch. The times of the cuts, the
+  spin back into a point and the one curve come from there. The pictures, the words, the product and the music are ours or free.
+-->
+<style>
+  @font-face { font-family: Read; src: url(assets/fonts/newsreader-latin-wght-normal.woff2); font-weight: 200 800; }
+  @font-face { font-family: Sans; src: url(assets/fonts/instrument-sans-latin-wght-normal.woff2); font-weight: 400 700; }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/lens.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
