@@ -12,14 +12,15 @@ use crate::check;
 use crate::flash::{Counter, Flashing};
 use crate::video::{self, Fit, Info, Pixels, Planes, Quality, Scratch, Writer};
 
-/// How long a frame may be exposed, in seconds, tried one after the other. Any longer and one
-/// sees double.
-const TRAILS: [f64; 6] = [0.033, 0.05, 0.067, 0.083, 0.1, 0.125];
+/// How long a frame may be exposed, in seconds, tried one after the other.
+const TRAILS: [f64; 9] = [0.033, 0.05, 0.067, 0.083, 0.1, 0.125, 0.15, 0.175, 0.2];
+/// The longest without a blurred film: any longer and one sees double.
+const SHARP: f64 = 0.125;
 /// Seconds over which a trail grows before a stretch, and goes after it.
 const EDGE: f64 = 0.1;
 
 /// A part of a film that flashed.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Calmed {
     pub from: f64,
     pub to: f64,
@@ -45,19 +46,16 @@ pub fn calm(film: &Path, blurred: Option<&Path>, out: &Path) -> Result<Vec<Calme
             ));
         }
     }
-    let mut parts = together(&check::flashes(film)?.over);
-    for part in &mut parts {
-        for trail in TRAILS {
-            // Less than a frame more is none at all.
-            if trail * info.fps() < 1.5 {
-                continue;
-            }
-            part.trail = Some(trail);
-            if !flashes(blurred.unwrap_or(film), &info, size, part)? {
-                break;
-            }
-            part.trail = None;
-        }
+    // Less than a frame more is none at all.
+    let trails = TRAILS
+        .into_iter()
+        .filter(|&trail| trail * info.fps() >= 1.5 && (blurred.is_some() || trail <= SHARP));
+    let trails: Vec<f64> = trails.collect();
+    let mut parts = Vec::new();
+    for part in together(&check::flashes(film)?.over) {
+        parts.extend(settle(part, &trails, |tried| {
+            flashes(blurred.unwrap_or(film), &info, size, &part, tried)
+        })?);
     }
     if parts.iter().all(|part| part.trail.is_none()) {
         std::fs::copy(film, out).map_err(|e| format!("copying the film: {e}"))?;
@@ -65,6 +63,39 @@ pub fn calm(film: &Path, blurred: Option<&Path>, out: &Path) -> Result<Vec<Calme
         write(film, blurred, &info, size, &parts, out)?;
     }
     Ok(parts)
+}
+
+/// Finds the shortest trails that end a part. What still flashes with one gets the next longer
+/// one, and the rest of the part keeps what it has. If the longest won't do, the part has none.
+fn settle(
+    part: Calmed,
+    trails: &[f64],
+    mut left: impl FnMut(&[Calmed]) -> Result<Vec<Flashing>, String>,
+) -> Result<Vec<Calmed>, String> {
+    let mut tried: Vec<Calmed> = Vec::new();
+    let mut over = vec![part];
+    while !over.is_empty() {
+        for still in &mut over {
+            let had = tried
+                .iter()
+                .filter(|part| part.from <= still.to && still.from <= part.to)
+                .filter_map(|part| part.trail)
+                .fold(0.0, f64::max);
+            still.trail = trails.iter().copied().find(|&trail| trail > had);
+            if still.trail.is_none() {
+                return Ok(vec![part]);
+            }
+        }
+        // What lies wholly within a longer one no longer counts.
+        tried.retain(|old| {
+            !over
+                .iter()
+                .any(|new| new.from <= old.from && old.to <= new.to)
+        });
+        tried.append(&mut over);
+        over = together(&left(&tried)?);
+    }
+    Ok(tried)
 }
 
 /// Stretches less than a second apart are one, as flashes are counted by the second.
@@ -83,13 +114,19 @@ fn together(over: &[Flashing]) -> Vec<Calmed> {
     parts
 }
 
-/// Whether a part still flashes with the trail it has.
-fn flashes(film: &Path, info: &Info, size: (u32, u32), part: &Calmed) -> Result<bool, String> {
+/// What still flashes in and around a part with these trails.
+fn flashes(
+    film: &Path,
+    info: &Info,
+    size: (u32, u32),
+    part: &Calmed,
+    trails: &[Calmed],
+) -> Result<Vec<Flashing>, String> {
     let fps = info.fps();
     let first = ((part.from - 1.2).max(0.0) * fps).floor() / fps;
     let mut counter = Counter::new(fps, size);
     let mut half = (0, 0);
-    let mut trail = Trail::new(first, fps, std::slice::from_ref(part));
+    let mut trail = Trail::new(first, fps, trails);
     let mut see = |(w, h), frame| {
         if let Some(picture) = RgbImage::from_raw(w, h, frame) {
             counter.see(&picture);
@@ -111,7 +148,12 @@ fn flashes(film: &Path, info: &Info, size: (u32, u32), part: &Calmed) -> Result<
     while let Some(frame) = trail.end() {
         see(half, frame);
     }
-    Ok(!counter.found.over.is_empty())
+    let mut over = counter.found.over;
+    for flashing in &mut over {
+        flashing.from += first;
+        flashing.to += first;
+    }
+    Ok(over)
 }
 
 fn write(
@@ -273,16 +315,34 @@ mod tests {
         assert_eq!(through(&[part(0.0, 0.8, Some(0.2))]), less);
     }
 
-    #[test]
-    fn stretches_close_together_are_one() {
-        let over = |from, to| Flashing {
+    fn over(from: f64, to: f64) -> Flashing {
+        Flashing {
             from,
             to,
             most: 4,
             area: [0; 4],
             between: [[0; 3]; 2],
             red: false,
-        };
+        }
+    }
+
+    #[test]
+    fn only_what_still_flashes_gets_a_longer_trail() {
+        let whole = part(1.0, 9.0, None);
+        // Its middle needs the second trail.
+        let mut answers = vec![vec![], vec![over(4.0, 5.0)]];
+        let settled = settle(whole, &[0.1, 0.2], |_| Ok(answers.pop().unwrap()));
+        assert_eq!(
+            settled.unwrap(),
+            [part(1.0, 9.0, Some(0.1)), part(4.0, 5.0, Some(0.2))]
+        );
+        // Nothing helps.
+        let settled = settle(whole, &[0.1, 0.2], |_| Ok(vec![over(4.0, 5.0)]));
+        assert_eq!(settled.unwrap(), [whole]);
+    }
+
+    #[test]
+    fn stretches_close_together_are_one() {
         let parts = together(&[over(1.0, 2.0), over(2.5, 4.0), over(6.0, 7.0)]);
         assert_eq!(parts, [part(1.0, 4.0, None), part(6.0, 7.0, None)]);
     }
