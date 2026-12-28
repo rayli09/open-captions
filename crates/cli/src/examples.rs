@@ -495,6 +495,20 @@ mod tests {
                 }
             }
         }
+        // `"Anton-Regular"` in a Blender script, which stops there if it doesn't find the file.
+        for (name, files) in PAGES {
+            let scripts = files.iter().filter(|(file, _)| file.ends_with(".py"));
+            for text in scripts.filter_map(|(_, bytes)| std::str::from_utf8(bytes).ok()) {
+                for font in text.split('"').filter(|said| {
+                    let end = said.split_once('-').map(|(_, weight)| weight);
+                    end.is_some_and(|end| ["Regular", "Bold", "Black", "Medium"].contains(&end))
+                }) {
+                    if !files.iter().any(|(file, _)| file.ends_with(&format!("/{font}.ttf"))) {
+                        faults.push(format!("{name}: a script needs the font {font}, which isn't beside it"));
+                    }
+                }
+            }
+        }
         faults.sort();
         faults.dedup();
         assert!(faults.is_empty(), "{}", faults.join("\n"));
