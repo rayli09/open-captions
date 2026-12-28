@@ -16,13 +16,8 @@ const COLS: usize = 3;
 const CELL: (u32, u32) = (540, 200);
 
 fn ffmpeg(args: &[&str]) -> Res<()> {
-    let done = Command::new("ffmpeg")
-        .args(["-y", "-v", "error"])
-        .args(args)
-        .status()?;
-    done.success()
-        .then_some(())
-        .ok_or_else(|| format!("ffmpeg failed: {args:?}").into())
+    let done = Command::new("ffmpeg").args(["-y", "-v", "error"]).args(args).status()?;
+    done.success().then_some(()).ok_or_else(|| format!("ffmpeg failed: {args:?}").into())
 }
 
 /// A stage of its own for each size.
@@ -33,37 +28,22 @@ fn stage(dir: &Path, size: (u32, u32), words: &[Word]) -> Res<Stage> {
 
 fn main() -> Res<()> {
     let texts = ["The", "quiet", "things", "carry", "weight."];
-    let words = (0..)
-        .zip(texts)
-        .map(|(i, t)| Word::new(t, f64::from(i) * 0.4, f64::from(i + 1) * 0.4));
+    let words = (0..).zip(texts).map(|(i, t)| Word::new(t, f64::from(i) * 0.4, f64::from(i + 1) * 0.4));
     let words = words.collect::<Result<Vec<Word>, String>>()?;
     let dir = std::env::temp_dir().join("open-captions-showcase");
     std::fs::create_dir_all(&dir)?;
 
     let all = presets(1080, 1920);
-    let size = (
-        COLS as u32 * CELL.0,
-        all.len().div_ceil(COLS) as u32 * CELL.1,
-    );
+    let size = (COLS as u32 * CELL.0, all.len().div_ceil(COLS) as u32 * CELL.1);
     let poster = stage(&dir, size, &[])?;
     std::fs::copy("docs/assets/showcase-bg.jpg", poster.dir.join("bg.jpg"))?;
-    let (tall, wide) = (
-        stage(&dir, (1080, 1920), &words)?,
-        stage(&dir, (1920, 1080), &words)?,
-    );
+    let (tall, wide) = (stage(&dir, (1080, 1920), &words)?, stage(&dir, (1920, 1080), &words)?);
     let mut cells = String::new();
     for (n, (name, _)) in all.iter().enumerate() {
-        let stage = if *name == "stream_lower_third" {
-            &wide
-        } else {
-            &tall
-        };
+        let stage = if *name == "stream_lower_third" { &wide } else { &tall };
         let style = preset(name, stage.width.into(), stage.height.into())?;
         // The cell's part of the background, where the caption is in the frame.
-        let (x, y) = (
-            (n % COLS) as i64 * i64::from(CELL.0),
-            (n / COLS) as i64 * i64::from(CELL.1),
-        );
+        let (x, y) = ((n % COLS) as i64 * i64::from(CELL.0), (n / COLS) as i64 * i64::from(CELL.1));
         let middle = i64::from(stage.height) - style.bottom - style.size * 6 / 10;
         let top = (middle - i64::from(CELL.1)).clamp(0, i64::from(stage.height - CELL.1 * 2));
         let place = format!(
@@ -78,8 +58,7 @@ fn main() -> Res<()> {
         std::fs::write(stage.dir.join("index.html"), page)?;
         // The third word is being said, and has settled.
         let shot = Page::open(stage, "index.html")?.frame(30, Shutter::OFF)?;
-        let cell =
-            image::imageops::crop_imm(&shot, 0, top as u32, CELL.0 * 2, CELL.1 * 2).to_image();
+        let cell = image::imageops::crop_imm(&shot, 0, top as u32, CELL.0 * 2, CELL.1 * 2).to_image();
         cell.save(poster.dir.join(format!("{name}.png")))?;
         cells += &format!(r#"<div><img src="{name}.png"><p>{name}</p></div>"#);
     }
@@ -92,23 +71,9 @@ fn main() -> Res<()> {
     );
     std::fs::write(poster.dir.join("index.html"), page)?;
     let png = dir.join("poster.png");
-    Page::open(&poster, "index.html")?
-        .frame(0, Shutter::OFF)?
-        .save(&png)?;
+    Page::open(&poster, "index.html")?.frame(0, Shutter::OFF)?.save(&png)?;
     let out = "docs/assets/showcase.avif";
-    let still = [
-        "-frames:v",
-        "1",
-        "-pix_fmt",
-        "yuv420p",
-        "-c:v",
-        "libsvtav1",
-        "-preset",
-        "4",
-        "-crf",
-        "30",
-        out,
-    ];
+    let still = ["-frames:v", "1", "-pix_fmt", "yuv420p", "-c:v", "libsvtav1", "-preset", "4", "-crf", "30", out];
     ffmpeg(&[&["-i", &*png.to_string_lossy()], &still[..]].concat())?;
     println!("{out}");
     Ok(())

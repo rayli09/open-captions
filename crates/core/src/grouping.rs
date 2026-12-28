@@ -55,11 +55,7 @@ pub fn cards(said: &[Word], style: &Style) -> Vec<Vec<Word>> {
             continue;
         }
         if !card.is_empty() {
-            let mut text: String = card
-                .iter()
-                .map(|x| x.text.as_str())
-                .collect::<Vec<_>>()
-                .join(" ");
+            let mut text: String = card.iter().map(|x| x.text.as_str()).collect::<Vec<_>>().join(" ");
             text.push(' ');
             text.push_str(&w.text);
             let over_chars = if style.max_lines > 1 {
@@ -121,10 +117,7 @@ pub fn spans(said: &[Word], style: &Style) -> Result<Vec<Shown>, String> {
                 end.min(following)
             };
         }
-        out.push(Shown {
-            words: card.clone(),
-            end: end.max(last_end),
-        });
+        out.push(Shown { words: card.clone(), end: end.max(last_end) });
     }
     Ok(out)
 }

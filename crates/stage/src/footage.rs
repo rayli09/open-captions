@@ -64,7 +64,9 @@ impl Footage {
         };
         loop {
             let n = reader.next;
-            let file = reader.read()?.ok_or_else(|| self.lacks(frame))?;
+            let file = reader
+                .read()?
+                .ok_or_else(|| self.lacks(frame))?;
             let file = Arc::new(file);
             if open.kept.len() >= KEPT {
                 open.kept.pop_front();

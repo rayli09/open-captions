@@ -24,16 +24,7 @@ fn words_come_with_their_times() {
         "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=64x64:d=6",
         "-itsoffset", "2", "-i", &spoken, "-map", "0:v", "-map", "1:a", &clip,
     ]);
-    let heard = match listen(
-        clip.as_ref(),
-        &Listen {
-            language: "en-US",
-            download: false,
-            quick: false,
-            from: 0.0,
-            to: None,
-        },
-    ) {
+    let heard = match listen(clip.as_ref(), &Listen { language: "en-US", download: false, quick: false, from: 0.0, to: None }) {
         Ok(heard) => heard,
         Err(why) if why.contains("macOS 26") || why.contains("this Mac") => {
             return eprintln!("skipped: {why}");

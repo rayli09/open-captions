@@ -20,14 +20,7 @@ impl Model {
         if let Some(path) = std::env::var_os(self.chosen) {
             return Ok(PathBuf::from(path));
         }
-        let Self {
-            what,
-            chosen,
-            name,
-            from,
-            sum,
-            size,
-        } = self;
+        let Self { what, chosen, name, from, sum, size } = self;
         let home = std::env::var_os("HOME").ok_or(format!("no HOME to keep the {what} in"))?;
         let dir = Path::new(&home).join(".cache/open-captions");
         let file = dir.join(name);
@@ -41,11 +34,7 @@ impl Model {
         }
         std::fs::create_dir_all(&dir).map_err(|e| format!("creating {}: {e}", dir.display()))?;
         let part = dir.join(format!("{name}.{}", std::process::id()));
-        let fetched = Command::new("curl")
-            .args(["-fsSL", "-o"])
-            .arg(&part)
-            .arg(from)
-            .status();
+        let fetched = Command::new("curl").args(["-fsSL", "-o"]).arg(&part).arg(from).status();
         let told = Command::new("sha256sum").arg(&part).output();
         let whole = told.is_ok_and(|told| told.stdout.starts_with(sum.as_bytes()));
         if fetched.map_err(|e| format!("running curl: {e}"))?.success() && whole {

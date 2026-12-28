@@ -88,10 +88,7 @@ impl Live {
             "/__play" => Some((HTML.to_string(), Arc::new(player.clone().into_bytes()))),
             "/__notes.js" => {
                 let script = include_bytes!("notes.js").to_vec();
-                Some((
-                    "text/javascript; charset=utf-8".to_string(),
-                    Arc::new(script),
-                ))
+                Some(("text/javascript; charset=utf-8".to_string(), Arc::new(script)))
             }
             "/__stamp" => Some(("text/plain".to_string(), Arc::new(stamp(&dir)))),
             NOTES => {

@@ -403,23 +403,12 @@ mod tests {
         for (name, files) in PAGES {
             let page = Page::read(name, files).unwrap();
             // With the scene itself in the page, the page draws it and nobody needs the tool that built it.
-            if files
-                .iter()
-                .any(|(file, _)| file.starts_with("assets/") && file.ends_with("/model.glb.gz"))
-            {
+            if files.iter().any(|(file, _)| file.starts_with("assets/") && file.ends_with("/model.glb.gz")) {
                 continue;
             }
             let made = [
-                (
-                    "blender",
-                    "Blender",
-                    files.iter().any(|(file, _)| file.starts_with("blender/")),
-                ),
-                (
-                    "bloodshot",
-                    "Bloodshot",
-                    files.iter().any(|(file, _)| file.ends_with(".blood")),
-                ),
+                ("blender", "Blender", files.iter().any(|(file, _)| file.starts_with("blender/"))),
+                ("bloodshot", "Bloodshot", files.iter().any(|(file, _)| file.ends_with(".blood"))),
             ];
             for (label, tool, scripts) in made {
                 let said = page.labels.last().unwrap().contains(&label);
@@ -466,34 +455,15 @@ mod tests {
     fn a_page_brings_its_fonts_and_pictures() {
         // What browsers draw with a font of theirs, and what is installed where videos are made.
         const EVERYWHERE: [&str; 18] = [
-            "serif",
-            "sans-serif",
-            "monospace",
-            "cursive",
-            "system-ui",
-            "ui-monospace",
-            "-apple-system",
-            "BlinkMacSystemFont",
-            "inherit",
-            "Inter",
-            "Inter Display",
-            "Arial",
-            "Helvetica",
-            "Times",
-            "Times New Roman",
-            "Courier",
-            "Courier New",
-            "ui-sans-serif",
+            "serif", "sans-serif", "monospace", "cursive", "system-ui", "ui-monospace",
+            "-apple-system", "BlinkMacSystemFont", "inherit", "Inter", "Inter Display", "Arial",
+            "Helvetica", "Times", "Times New Roman", "Courier", "Courier New", "ui-sans-serif",
         ];
         let mut faults = Vec::new();
         for (name, files) in PAGES {
             let texts: Vec<&str> = files
                 .iter()
-                .filter(|(file, _)| {
-                    [".html", ".js", ".css"]
-                        .iter()
-                        .any(|end| file.ends_with(end))
-                })
+                .filter(|(file, _)| [".html", ".js", ".css"].iter().any(|end| file.ends_with(end)))
                 .filter_map(|(_, bytes)| std::str::from_utf8(bytes).ok())
                 .map(|text| text.split_once("-->").map_or(text, |(_, page)| page))
                 .collect();
@@ -519,10 +489,7 @@ mod tests {
             for text in &texts {
                 for path in text.split(['"', '\'', '`', '(', ')']) {
                     let whole = path.starts_with("assets/") && !path.contains(['$', ' ', '*']);
-                    let is_file = path
-                        .rsplit('/')
-                        .next()
-                        .is_some_and(|last| last.contains('.'));
+                    let is_file = path.rsplit('/').next().is_some_and(|last| last.contains('.'));
                     if whole && is_file && !files.iter().any(|(file, _)| *file == path) {
                         faults.push(format!("{name}: there is no {path}"));
                     }
@@ -537,13 +504,8 @@ mod tests {
                     let end = said.split_once('-').map(|(_, weight)| weight);
                     end.is_some_and(|end| ["Regular", "Bold", "Black", "Medium"].contains(&end))
                 }) {
-                    if !files
-                        .iter()
-                        .any(|(file, _)| file.ends_with(&format!("/{font}.ttf")))
-                    {
-                        faults.push(format!(
-                            "{name}: a script needs the font {font}, which isn't beside it"
-                        ));
+                    if !files.iter().any(|(file, _)| file.ends_with(&format!("/{font}.ttf"))) {
+                        faults.push(format!("{name}: a script needs the font {font}, which isn't beside it"));
                     }
                 }
             }
@@ -556,10 +518,8 @@ mod tests {
     #[test]
     fn the_film_of_every_page_was_checked_for_flashes() {
         let list = include_str!("../../../examples/stage/flashes.txt");
-        let known: BTreeMap<&str, &str> = list
-            .lines()
-            .filter_map(|line| line.split_once(' '))
-            .collect();
+        let known: BTreeMap<&str, &str> =
+            list.lines().filter_map(|line| line.split_once(' ')).collect();
         for (name, files) in PAGES {
             let mark = flashed::mark(files.iter().copied());
             // Older pages may be `unchecked`, or have too many, for as long as they stay as they are.

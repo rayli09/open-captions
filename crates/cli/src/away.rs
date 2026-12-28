@@ -71,10 +71,7 @@ fn is_lost(dir: &Path, mac: &str) -> bool {
 fn line() -> Result<(PathBuf, u128), String> {
     let home = std::env::var_os("HOME").ok_or("HOME is not set")?;
     let since = SystemTime::now().duration_since(UNIX_EPOCH);
-    Ok((
-        Path::new(&home).join(HOME),
-        since.map_or(0, |since| since.as_nanos()),
-    ))
+    Ok((Path::new(&home).join(HOME), since.map_or(0, |since| since.as_nanos())))
 }
 
 /// Draws a few pictures on this Mac, when it has room for them.
@@ -251,11 +248,7 @@ fn work(
             let job = &job;
             sends.push(s.spawn(move || {
                 // What people said about the page is no part of the film.
-                let options = [
-                    "--delete",
-                    "--exclude=/stage.json",
-                    "--exclude=/play-notes*",
-                ];
+                let options = ["--delete", "--exclude=/stage.json", "--exclude=/play-notes*"];
                 let dir = stage.dir.join("");
                 send(host, &[&dir], &format!("jobs/{job}/stage/"), &options)
             }));
@@ -285,10 +278,7 @@ fn work(
         (None, Some(clip)) => clip.display().to_string(),
         _ => format!("jobs/{job}/stage"),
     };
-    let there = stage.map(|stage| Stage {
-        source: clip,
-        ..stage
-    });
+    let there = stage.map(|stage| Stage { source: clip, ..stage });
     let json = serde_json::to_string(&there).map_err(|e| e.to_string())?;
     let browser = match browser {
         Some(_) => "OPEN_CAPTIONS_CHROME=$PWD/chrome/chrome-headless-shell",
@@ -335,11 +325,7 @@ impl Ticket {
         let path = dir.join(own);
         let held = File::create(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         held.lock().map_err(|e| format!("waiting in line: {e}"))?;
-        Ok(Self {
-            path,
-            macs,
-            _held: held,
-        })
+        Ok(Self { path, macs, _held: held })
     }
 
     /// What those would take who drew theirs before, still wait and would take one of these.
@@ -352,11 +338,7 @@ impl Ticket {
             }
             held
         };
-        let line = all
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|entry| entry.path());
+        let line = all.into_iter().flatten().flatten().map(|entry| entry.path());
         line.filter(|path| *path < self.path)
             .filter_map(|path| {
                 let name = path.file_name()?.to_str()?;
@@ -400,10 +382,7 @@ fn wait<'a>(
         let before = ticket.before();
         let mut why = Vec::new();
         // The only one is tried in any case.
-        let there: Vec<_> = macs
-            .iter()
-            .filter(|mac| macs.len() == 1 || !is_lost(dir, mac))
-            .collect();
+        let there: Vec<_> = macs.iter().filter(|mac| macs.len() == 1 || !is_lost(dir, mac)).collect();
         let choice = there.iter().any(|mac| called(mac) != called(HERE));
         for mac in there {
             let load = if *mac == HERE && choice { load() } else { 0.0 };
@@ -439,10 +418,7 @@ fn run(host: &str, tool: &str, script: &str, line: &str, output: Stdio) -> Resul
         .stdout(output)
         .spawn()
         .map_err(|e| format!("running ssh: {e}"))?;
-    let mut stdin = child
-        .stdin
-        .take()
-        .ok_or_else(|| "ssh gave no input".to_string())?;
+    let mut stdin = child.stdin.take().ok_or_else(|| "ssh gave no input".to_string())?;
     // Left open until the end: when it closes, the other side stops.
     let sent = writeln!(stdin, "{line}");
     let status = child.wait().map_err(|e| format!("running ssh: {e}"))?;
@@ -483,7 +459,8 @@ fn send(host: &str, from: &[&Path], to: &str, options: &[&str]) -> Result<(), St
         format!(", {:.1} MB", about.len() as f64 / 1e6)
     });
     let what = format!("still sending {}{size}", from[0].display());
-    let done = meanwhile(&what, || rsync.status()).map_err(|e| format!("running rsync: {e}"))?;
+    let done = meanwhile(&what, || rsync.status())
+        .map_err(|e| format!("running rsync: {e}"))?;
     if !done.success() {
         return Err(format!("sending {} to {host} failed", from[0].display()));
     }
@@ -570,10 +547,7 @@ mod tests {
         // Its holder was killed.
         std::fs::write(dir.join("wait-00000000000000000001-1-mac,here"), "").unwrap();
         let second = Ticket::draw(&dir, 3, &BOTH).unwrap();
-        assert_eq!(
-            (first.before().len(), second.before()),
-            (0, vec![vec!["mac".to_string()]])
-        );
+        assert_eq!((first.before().len(), second.before()), (0, vec![vec!["mac".to_string()]]));
         drop(second);
         assert!(Ticket::draw(&dir, 3, &[HERE]).unwrap().before().is_empty());
         assert_eq!(wait(&dir, 3, &BOTH, || 0.1).unwrap().0, HERE);

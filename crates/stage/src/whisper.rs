@@ -40,23 +40,12 @@ const PIECE: usize = 300;
 /// Each takes up to 600 MB.
 const SIDE_BY_SIDE: usize = 4;
 
-pub(crate) fn hear(
-    sound: &Path,
-    language: &str,
-    download: bool,
-    quick: bool,
-) -> Result<Vec<Heard>, String> {
+pub(crate) fn hear(sound: &Path, language: &str, download: bool, quick: bool) -> Result<Vec<Heard>, String> {
     let model = if quick { QUICK } else { MODEL }.file(download)?;
     let wav = std::fs::read(sound).map_err(|e| format!("reading the sound: {e}"))?;
-    let start = wav
-        .windows(4)
-        .position(|name| name == b"data")
-        .map_or(wav.len(), |at| at + 8);
+    let start = wav.windows(4).position(|name| name == b"data").map_or(wav.len(), |at| at + 8);
     let samples = wav.get(start..).unwrap_or(&[]).as_chunks::<2>().0;
-    let loud: Vec<f32> = samples
-        .iter()
-        .map(|b| f32::from(i16::from_le_bytes(*b)))
-        .collect();
+    let loud: Vec<f32> = samples.iter().map(|b| f32::from(i16::from_le_bytes(*b))).collect();
     let quiet = quiet(&loud);
     let cuts = cuts(samples.len(), &quiet);
     let free = free();
@@ -83,8 +72,7 @@ pub(crate) fn hear(
     let mut pieces = std::thread::scope(|s| {
         let hands: Vec<_> = (0..hands).map(|_| s.spawn(work)).collect();
         let done = hands.into_iter().map(|hand| {
-            hand.join()
-                .unwrap_or_else(|_| Err("hearing the words stopped early".to_string()))
+            hand.join().unwrap_or_else(|_| Err("hearing the words stopped early".to_string()))
         });
         done.collect::<Result<Vec<_>, String>>()
     })?
@@ -111,13 +99,9 @@ fn cuts(samples: usize, quiet: &[(f64, f64)]) -> Vec<usize> {
             return cuts;
         }
         let latest = (from / RATE + PIECE) as f64;
-        let near = quiet
-            .iter()
-            .filter(|(a, b)| *a > latest - 60.0 && *b < latest);
+        let near = quiet.iter().filter(|(a, b)| *a > latest - 60.0 && *b < latest);
         let longest = near.max_by(|a, b| (a.1 - a.0).total_cmp(&(b.1 - b.0)));
-        cuts.push(longest.map_or(from + PIECE * RATE, |(a, b)| {
-            ((a + b) / 2.0 * RATE as f64) as usize
-        }));
+        cuts.push(longest.map_or(from + PIECE * RATE, |(a, b)| ((a + b) / 2.0 * RATE as f64) as usize));
     }
 }
 
@@ -127,43 +111,20 @@ fn free() -> usize {
     let all = std::thread::available_parallelism().map_or(1, |n| n.get());
     let look = || {
         let told = std::fs::read_to_string("/proc/stat").unwrap_or_default();
-        let times: Vec<f64> = told
-            .lines()
-            .next()
-            .unwrap_or("")
-            .split(' ')
-            .flat_map(str::parse)
-            .collect();
-        let cores = told
-            .lines()
-            .filter(|line| line.starts_with("cpu"))
-            .count()
-            .saturating_sub(1);
+        let times: Vec<f64> = told.lines().next().unwrap_or("").split(' ').flat_map(str::parse).collect();
+        let cores = told.lines().filter(|line| line.starts_with("cpu")).count().saturating_sub(1);
         // The fourth and fifth are of doing nothing, and of waiting for a disk.
-        (
-            times.iter().skip(3).take(2).sum::<f64>(),
-            times.iter().sum::<f64>(),
-            cores as f64,
-        )
+        (times.iter().skip(3).take(2).sum::<f64>(), times.iter().sum::<f64>(), cores as f64)
     };
     let before = look();
     std::thread::sleep(Duration::from_millis(500));
     let after = look();
     let share = (after.0 - before.0) / (after.1 - before.1);
-    if share.is_finite() {
-        ((share * after.2).round() as usize).clamp(1, all)
-    } else {
-        all
-    }
+    if share.is_finite() { ((share * after.2).round() as usize).clamp(1, all) } else { all }
 }
 
 /// The words in this much sound.
-fn listen(
-    model: &Path,
-    samples: &[u8],
-    language: &str,
-    threads: usize,
-) -> Result<Vec<Heard>, String> {
+fn listen(model: &Path, samples: &[u8], language: &str, threads: usize) -> Result<Vec<Heard>, String> {
     let (sound, out) = (Scratch::new("wav"), Scratch::new("json"));
     let size = samples.len() as u32;
     let rate = RATE as u32;
@@ -255,9 +216,7 @@ fn words(json: &[u8]) -> Result<Vec<Heard>, String> {
         match heard.last_mut() {
             Some(last) if !starts(&last.0, &bytes) => {
                 // The time of a full stop is that of the pause after it.
-                if std::str::from_utf8(&bytes)
-                    .map_or(true, |t| t.chars().any(char::is_alphanumeric))
-                {
+                if std::str::from_utf8(&bytes).map_or(true, |t| t.chars().any(char::is_alphanumeric)) {
                     last.1 = last.1.max(end);
                     last.2 = last.2.min(sure);
                 }
@@ -271,14 +230,7 @@ fn words(json: &[u8]) -> Result<Vec<Heard>, String> {
         let text = String::from_utf8_lossy(&text).trim().to_string();
         let start = before;
         before = end.max(start);
-        Heard {
-            word: Word {
-                text,
-                start,
-                end: before,
-            },
-            sure,
-        }
+        Heard { word: Word { text, start, end: before }, sure }
     });
     Ok(heard.collect())
 }
@@ -289,9 +241,7 @@ fn starts(word: &[u8], token: &[u8]) -> bool {
         return true;
     }
     // The rest of a letter that was cut in two.
-    let Ok(word) = std::str::from_utf8(word) else {
-        return false;
-    };
+    let Ok(word) = std::str::from_utf8(word) else { return false };
     let spaceless = |c: char| matches!(c, '\u{3040}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}' | '\u{f900}'..='\u{faff}' | '\u{20000}'..='\u{3ffff}');
     let next = match std::str::from_utf8(token) {
         Ok(token) => token.chars().next(),
@@ -315,9 +265,7 @@ fn quiet(samples: &[f32]) -> Vec<(f64, f64)> {
     let mut sorted = loud.clone();
     sorted.sort_by(f32::total_cmp);
     // A share of what is loud here, for a clip may be quiet as a whole.
-    let Some(top) = sorted.get(sorted.len() * 19 / 20) else {
-        return Vec::new();
-    };
+    let Some(top) = sorted.get(sorted.len() * 19 / 20) else { return Vec::new() };
     let least = top * 0.05;
     let (mut found, mut from) = (Vec::new(), None);
     for (n, loud) in loud.iter().chain([&f32::MAX]).enumerate() {
@@ -337,11 +285,7 @@ fn quiet(samples: &[f32]) -> Vec<(f64, f64)> {
 
 /// How long this letter may take to say: each digit is a word, and so are the signs around it.
 fn spoken(letter: char) -> f64 {
-    if letter.is_ascii_digit() || "$€£¥%&+=".contains(letter) {
-        0.3
-    } else {
-        0.08
-    }
+    if letter.is_ascii_digit() || "$€£¥%&+=".contains(letter) { 0.3 } else { 0.08 }
 }
 
 /// The words without the pauses around them.
@@ -352,18 +296,12 @@ fn timed(mut heard: Vec<Heard>, quiet: &[(f64, f64)]) -> Vec<Heard> {
         let next = heard.get(n + 1).map_or(f64::MAX, |next| next.word.end);
         let Word { text, start, end } = &mut heard[n].word;
         // The last pause before the word is heard.
-        if let Some((_, to)) = quiet
-            .iter()
-            .rfind(|(from, to)| *from < *end && *to > *start && *to < *end)
-        {
+        if let Some((_, to)) = quiet.iter().rfind(|(from, to)| *from < *end && *to > *start && *to < *end) {
             *start = *to;
         }
         // Behind music there are no pauses to see, but no word is that long.
         *start = start.max(*end - 0.35 - text.chars().map(spoken).sum::<f64>());
-        if let Some((from, _)) = quiet
-            .iter()
-            .find(|(from, to)| *to > *end && *from < *end + REST)
-        {
+        if let Some((from, _)) = quiet.iter().find(|(from, to)| *to > *end && *from < *end + REST) {
             if *from > *start && *from < next {
                 *end = *from;
             }
@@ -397,19 +335,10 @@ mod tests {
 
     #[test]
     fn tokens_become_words() {
-        let all = [
-            (" The", 216),
-            (" sta", 300),
-            ("tion", 340),
-            (".", 500),
-            ("[_EOT_]", -1),
-        ];
+        let all = [(" The", 216), (" sta", 300), ("tion", 340), (".", 500), ("[_EOT_]", -1)];
         let heard = read(&all.map(|(text, at)| token(text, at).into_bytes()));
         assert_eq!(texts(&heard), ["The", "station."]);
-        assert_eq!(
-            (heard[1].word.start, heard[1].word.end),
-            (2.16 + EARLY, 3.4 + EARLY)
-        );
+        assert_eq!((heard[1].word.start, heard[1].word.end), (2.16 + EARLY, 3.4 + EARLY));
     }
 
     #[test]
@@ -419,36 +348,19 @@ mod tests {
             let at = whole.iter().position(|b| *b == b'@').unwrap();
             [&whole[..at], bytes, &whole[at + 1..]].concat()
         };
-        let [a, b, c] = "天".as_bytes()[..] else {
-            panic!()
-        };
+        let [a, b, c] = "天".as_bytes()[..] else { panic!() };
         let whole = |text: &str| token(text, 100).into_bytes();
-        let heard = read(&[
-            whole("今"),
-            half(&[a, b]),
-            half(&[c]),
-            whole("好"),
-            whole("，"),
-            whole("我们"),
-        ]);
+        let heard = read(&[whole("今"), half(&[a, b]), half(&[c]), whole("好"), whole("，"), whole("我们")]);
         assert_eq!(texts(&heard), ["今", "天", "好，", "我们"]);
     }
 
     #[test]
     fn words_leave_the_pauses_out() {
         let word = |text: &str, start, end| Heard {
-            word: Word {
-                text: text.to_string(),
-                start,
-                end,
-            },
+            word: Word { text: text.to_string(), start, end },
             sure: 1.0,
         };
-        let heard = vec![
-            word("tomorrow.", 3.5, 4.1),
-            word("Nobody", 4.1, 6.4),
-            word("told", 6.4, 6.9),
-        ];
+        let heard = vec![word("tomorrow.", 3.5, 4.1), word("Nobody", 4.1, 6.4), word("told", 6.4, 6.9)];
         let heard = timed(heard, &[(0.0, 2.0), (4.2, 6.1)]);
         let times: Vec<_> = heard.iter().map(|h| (h.word.start, h.word.end)).collect();
         assert_eq!(times, [(3.5, 4.2), (6.1, 6.4), (6.4, 6.9)]);
@@ -457,21 +369,10 @@ mod tests {
     #[test]
     fn numbers_may_take_long() {
         let word = |text: &str, start, end| Heard {
-            word: Word {
-                text: text.to_string(),
-                start,
-                end,
-            },
+            word: Word { text: text.to_string(), start, end },
             sure: 1.0,
         };
-        let heard = timed(
-            vec![
-                word("you", 0.6, 0.92),
-                word("$67.70", 0.92, 2.5),
-                word("cat", 2.5, 9.0),
-            ],
-            &[],
-        );
+        let heard = timed(vec![word("you", 0.6, 0.92), word("$67.70", 0.92, 2.5), word("cat", 2.5, 9.0)], &[]);
         assert_eq!(heard[1].word.start, 0.92);
         assert!(heard[2].word.start > 8.3);
     }
@@ -480,12 +381,7 @@ mod tests {
     fn long_sound_is_cut_in_pauses() {
         assert_eq!(cuts(440 * RATE, &[]), [0, 440 * RATE]);
         assert_eq!(cuts(700 * RATE, &[]), [0, 300 * RATE, 700 * RATE]);
-        let quiet = [
-            (100.0, 109.0),
-            (250.0, 252.0),
-            (290.0, 291.0),
-            (299.5, 303.0),
-        ];
+        let quiet = [(100.0, 109.0), (250.0, 252.0), (290.0, 291.0), (299.5, 303.0)];
         assert_eq!(cuts(700 * RATE, &quiet), [0, 251 * RATE, 700 * RATE]);
     }
 

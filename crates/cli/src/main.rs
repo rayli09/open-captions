@@ -93,13 +93,7 @@ fn run() -> Result<(), String> {
             Ok(())
         }
         Commands::Examples { words } => examples::show(&words),
-        Commands::Make {
-            words,
-            out,
-            style,
-            width,
-            height,
-        } => {
+        Commands::Make { words, out, style, width, height } => {
             let parsed = read_words(&words)?;
             let preset = preset(&style, width, height)?;
             let suffix = out.extension().and_then(|s| s.to_str()).unwrap_or("");
@@ -108,32 +102,15 @@ fn run() -> Result<(), String> {
                 "vtt" => vtt(&parsed, &preset)?,
                 "json" => serde_json::to_string_pretty(&grouped(&parsed, &preset)?)
                     .map_err(|e| e.to_string())?,
-                other => {
-                    return Err(format!(
-                        "unknown output suffix .{}: use .srt, .vtt or .json",
-                        other
-                    ))
-                }
+                other => return Err(format!("unknown output suffix .{}: use .srt, .vtt or .json", other)),
             };
             std::fs::write(&out, text).map_err(|e| format!("writing {:?}: {}", out, e))?;
             println!("{}", out.display());
             Ok(())
         }
-        Commands::Burn {
-            video,
-            out,
-            words,
-            style,
-            best,
-            on,
-        } => stage::burn(
-            &video,
-            &out,
-            &read_words(&words)?,
-            &style,
-            best,
-            on.as_deref(),
-        ),
+        Commands::Burn { video, out, words, style, best, on } => {
+            stage::burn(&video, &out, &read_words(&words)?, &style, best, on.as_deref())
+        }
     }
 }
 

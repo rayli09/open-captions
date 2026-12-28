@@ -88,10 +88,7 @@ fn shoot(
         // turns out that the two differ.
         let checks = |tell: Sender<Result<(), String>>, sender: Sender<Part>| {
             let looks = (0..all).map(|n| part.start + count * (2 * n + 1) / (2 * all));
-            let opened = begin(
-                || Page::on(stage, name, footage),
-                |page| page.fits(name, looks.clone()),
-            );
+            let opened = begin(|| Page::on(stage, name, footage), |page| page.fits(name, looks.clone()));
             let mut page = match opened {
                 Ok((page, ())) => page,
                 Err(e) => {
@@ -126,9 +123,7 @@ fn shoot(
             next.store(runs, Ordering::Relaxed);
         }
         // It says best what is wrong with a page.
-        verdict
-            .recv()
-            .unwrap_or_else(|_| Err("a page stopped early".to_string()))?;
+        verdict.recv().unwrap_or_else(|_| Err("a page stopped early".to_string()))?;
         done?;
         Ok((video, told(workers).0))
     })
@@ -165,8 +160,7 @@ fn work(
                     let (sender, stage, chip) = (sender.clone(), page.stage.clone(), page.chip);
                     // Chrome goes on drawing meanwhile.
                     remaking = Some(s.spawn(move || {
-                        let side =
-                            |points: u32| (f64::from(points) * stage.scale).ceil() as u32 & !1;
+                        let side = |points: u32| (f64::from(points) * stage.scale).ceil() as u32 & !1;
                         let size = (side(stage.width), side(stage.height));
                         let made = remade(&frames, chip, size, &stage.rate, quality);
                         let _ = sender.send(made.map(|made| (run, made)));
@@ -210,8 +204,7 @@ fn gather(
 impl Page {
     /// Moves the page into `film.html`, `without` its layers until it asks for one.
     fn enter(&mut self, name: &str, without: bool) -> Result<(), String> {
-        self.chrome
-            .call("Runtime.addBinding", json!({"name": ALIVE}))?;
+        self.chrome.call("Runtime.addBinding", json!({"name": ALIVE}))?;
         self.chrome.goto(PATH)?;
         let name = json!(format!("/{name}"));
         match self.chrome.run(&format!("__open({name}, {without})"))? {
@@ -262,30 +255,14 @@ impl Page {
     }
 
     /// One run of frames as finished video, or as what `remade` finishes.
-    fn encoded(
-        &mut self,
-        Range {
-            start: from,
-            end: to,
-        }: Range<u32>,
-        shutter: Shutter,
-        quality: Quality,
-    ) -> Result<Vec<u8>, String> {
+    fn encoded(&mut self, Range { start: from, end: to }: Range<u32>, shutter: Shutter, quality: Quality) -> Result<Vec<u8>, String> {
         let fps = self.stage.fps();
-        let shutters: Vec<_> = (from..to)
-            .map(|frame| shutter.exposure(&self.stage, frame))
-            .collect();
+        let shutters: Vec<_> = (from..to).map(|frame| shutter.exposure(&self.stage, frame)).collect();
         let shutters = json!(shutters);
-        let quantizer = if quality == Quality::Best {
-            FINE
-        } else {
-            QUANTIZER
-        };
+        let quantizer = if quality == Quality::Best { FINE } else { QUANTIZER };
         let video = self
             .chrome
-            .run(&format!(
-                "__encode({from}, {to}, {fps}, {quantizer}, {shutters})"
-            ))
+            .run(&format!("__encode({from}, {to}, {fps}, {quantizer}, {shutters})"))
             .map_err(|e| format!("in frames {from} to {to}: {e}"))?;
         if video.is_null() {
             return Err(NO_CHIP.to_string());
@@ -323,42 +300,19 @@ mod tests {
         let page = "<style>body { margin: 0; background: #123 } div { width: 32px; height: 64px; background: #fc8 }</style>
             <div></div><script>stage.draw((t) => { document.querySelector('div').style.transform = `translateX(${t * 240}px)`; })</script>";
         std::fs::write(stage.dir.join("index.html"), page).unwrap();
-        let open = Shutter {
-            angle: 360.0,
-            samples: 4,
-        };
-        let long = Stage {
-            blur: vec![Blur {
-                from: 0.0,
-                to: 1.0,
-                long: 0.067,
-            }],
-            ..stage.clone()
-        };
+        let open = Shutter { angle: 360.0, samples: 4 };
+        let long = Stage { blur: vec![Blur { from: 0.0, to: 1.0, long: 0.067 }], ..stage.clone() };
         for (stage, shutter) in [(&stage, open), (&long, Shutter::OFF)] {
             let mut page = Page::open(stage, "index.html").unwrap();
             let shown = page.frame(3, shutter).unwrap();
-            let sharp = Page::open(
-                &Stage {
-                    blur: Vec::new(),
-                    ..stage.clone()
-                },
-                "index.html",
-            )
-            .unwrap()
-            .frame(3, Shutter::OFF);
+            let sharp = Page::open(&Stage { blur: Vec::new(), ..stage.clone() }, "index.html").unwrap().frame(3, Shutter::OFF);
             assert_ne!(shown, sharp.unwrap());
             page.enter("index.html", true).unwrap();
             let how = json!(shutter.exposure(stage, 3));
-            let blurred = format!(
-                "expose({how}, 30).then(() => new Promise((done) => film.toBlob(done))).then(text)"
-            );
+            let blurred = format!("expose({how}, 30).then(() => new Promise((done) => film.toBlob(done))).then(text)");
             let own = decoded(&page.chrome.run(&blurred).unwrap()).unwrap();
             let own = image::load_from_memory(&own).unwrap().to_rgb8();
-            assert!(own
-                .iter()
-                .zip(shown.iter())
-                .all(|(a, b)| a.abs_diff(*b) <= 1));
+            assert!(own.iter().zip(shown.iter()).all(|(a, b)| a.abs_diff(*b) <= 1));
         }
         std::fs::remove_dir_all(&folder.0).unwrap();
     }

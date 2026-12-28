@@ -45,34 +45,16 @@ fn word_validation() {
 
 #[test]
 fn subtitle_files_wrap_and_keep_time() {
-    let words = [
-        "the", "quick", "brown", "fox", "jumps", "over", "the", "lazy", "dog", "again", "today",
-    ];
-    let said: Vec<Word> = words
-        .iter()
-        .enumerate()
-        .map(|(i, t)| w(t, i as f64 * 0.4, i as f64 * 0.4 + 0.4))
-        .collect();
+    let words = ["the", "quick", "brown", "fox", "jumps", "over", "the", "lazy", "dog", "again", "today"];
+    let said: Vec<Word> =
+        words.iter().enumerate().map(|(i, t)| w(t, i as f64 * 0.4, i as f64 * 0.4 + 0.4)).collect();
     let style = Style::broadcast_sdh(1920, 1080);
     let wrapped = "the quick brown fox jumps\nover the lazy dog again today\n";
-    assert_eq!(
-        srt(&said, &style).unwrap(),
-        format!("1\n00:00:00,000 --> 00:00:04,400\n{wrapped}")
-    );
-    assert_eq!(
-        vtt(&said, &style).unwrap(),
-        format!("WEBVTT\n\n00:00:00.000 --> 00:00:04.400\n{wrapped}")
-    );
+    assert_eq!(srt(&said, &style).unwrap(), format!("1\n00:00:00,000 --> 00:00:04,400\n{wrapped}"));
+    assert_eq!(vtt(&said, &style).unwrap(), format!("WEBVTT\n\n00:00:00.000 --> 00:00:04.400\n{wrapped}"));
     let two = [w("One.", 0.5, 0.75), w("Two.", 3661.0, 3661.5)];
     assert_eq!(
-        srt(
-            &two,
-            &Style {
-                hold: 0.0,
-                ..Style::default()
-            }
-        )
-        .unwrap(),
+        srt(&two, &Style { hold: 0.0, ..Style::default() }).unwrap(),
         "1\n00:00:00,500 --> 00:00:00,750\nOne\n\n2\n01:01:01,000 --> 01:01:01,500\nTwo\n"
     );
 }
@@ -81,10 +63,7 @@ fn subtitle_files_wrap_and_keep_time() {
 fn presets_keep_the_house_finish() {
     for (name, s) in presets(1080, 1920) {
         if s.backing.is_none() {
-            assert!(
-                s.outline_width <= 0.04 * s.size as f64 + 0.05,
-                "{name}: sticker border"
-            );
+            assert!(s.outline_width <= 0.04 * s.size as f64 + 0.05, "{name}: sticker border");
             assert!(s.blur > s.outline_width, "{name}: hard edge");
         }
     }
@@ -92,26 +71,9 @@ fn presets_keep_the_house_finish() {
 
 #[test]
 fn cards_for_another_program() {
-    let said = [
-        w("Look,", 0.0, 0.4),
-        w("up.", 0.5, 0.9),
-        w("Again", 3.0, 3.4),
-    ];
-    let cards = grouped(
-        &said,
-        &Style {
-            upper: true,
-            ..Style::default()
-        },
-    )
-    .unwrap();
-    let texts = |n: usize| {
-        cards[n]
-            .words
-            .iter()
-            .map(|w| w.text.as_str())
-            .collect::<Vec<_>>()
-    };
+    let said = [w("Look,", 0.0, 0.4), w("up.", 0.5, 0.9), w("Again", 3.0, 3.4)];
+    let cards = grouped(&said, &Style { upper: true, ..Style::default() }).unwrap();
+    let texts = |n: usize| cards[n].words.iter().map(|w| w.text.as_str()).collect::<Vec<_>>();
     assert_eq!((texts(0), texts(1)), (vec!["LOOK", "UP"], vec!["AGAIN"]));
     assert!((cards[0].end - 1.25).abs() < 1e-9 && cards[1].words[0].start == 3.0);
 }

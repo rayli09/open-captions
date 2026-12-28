@@ -76,10 +76,7 @@ fn a_note_goes_round() {
         &live,
         json!({"do": "add", "text": text, "frame": 4, "until": null, "mark": {"box": [10, 10, 120, 60]}}),
     );
-    assert_eq!(
-        (&told["id"], &told["notes"][0]["text"]),
-        (&json!(1), &json!(text))
-    );
+    assert_eq!((&told["id"], &told["notes"][0]["text"]), (&json!(1), &json!(text)));
 
     // The page did not change, so it is not drawn again; the notes did.
     let after = ask(&live, "/__stamp", None).1;
@@ -93,30 +90,15 @@ fn a_note_goes_round() {
     assert_eq!(note.still.as_deref(), Some("play-notes/1.png"));
     assert_eq!(note.said, "say [hi] now");
     let under = note.under.clone().unwrap();
-    assert_eq!(
-        (under.text, under.drawn),
-        (vec!["Hello".to_string()], vec!["forty two".to_string()])
-    );
+    assert_eq!((under.text, under.drawn), (vec!["Hello".to_string()], vec!["forty two".to_string()]));
     assert_eq!(under.elements[0].is, "h1#title");
-    assert_eq!(
-        (under.scenes.len(), under.scenes[0].name.as_str()),
-        (1, "intro")
-    );
-    let still = image::open(stage.dir.join("play-notes/1.png"))
-        .unwrap()
-        .to_rgb8();
+    assert_eq!((under.scenes.len(), under.scenes[0].name.as_str()), (1, "intro"));
+    let still = image::open(stage.dir.join("play-notes/1.png")).unwrap().to_rgb8();
     assert_eq!(still.dimensions(), (320, 180));
     assert_eq!(still.get_pixel(60, 10).0, [255, 77, 46]);
     assert_eq!(still.get_pixel(200, 100).0, [0; 3]);
     let words = note.tell(&stage);
-    for part in [
-        "note 1  0.134 s, frame 4  open",
-        text,
-        "box 10,10 120x60",
-        "h1#title",
-        "say [hi] now",
-        "intro  0.00-0.40 s",
-    ] {
+    for part in ["note 1  0.134 s, frame 4  open", text, "box 10,10 120x60", "h1#title", "say [hi] now", "intro  0.00-0.40 s"] {
         assert!(words.contains(part), "no {part:?} in\n{words}");
     }
     // The file is there to be read: a mark is one line of it.
@@ -125,29 +107,17 @@ fn a_note_goes_round() {
 
     // The film never has it.
     let mut page = Page::open(&stage, "index.html").unwrap();
-    assert_eq!(
-        page.frame(4, Shutter::OFF).unwrap().get_pixel(60, 10).0,
-        [0; 3]
-    );
+    assert_eq!(page.frame(4, Shutter::OFF).unwrap().get_pixel(60, 10).0, [0; 3]);
 
-    let say = |id, text: &str| Act::Say {
-        id,
-        text: text.to_string(),
-    };
+    let say = |id, text: &str| Act::Say { id, text: text.to_string() };
     notes::act(&stage, "index.html", Who::Agent, say(1, "Moved it down")).unwrap();
     notes::act(&stage, "index.html", Who::Agent, Act::Done { id: 1 }).unwrap();
     let shown: Value = serde_json::from_str(&ask(&live, "/__notes", None).1).unwrap();
     assert_eq!(shown["notes"][0]["state"], "done");
-    assert_eq!(
-        shown["notes"][0]["answers"][0],
-        json!({"by": "agent", "text": "Moved it down"})
-    );
+    assert_eq!(shown["notes"][0]["answers"][0], json!({"by": "agent", "text": "Moved it down"}));
 
     // The person is not happy, and the agent has it again.
-    let told = send(
-        &live,
-        json!({"do": "say", "id": 1, "text": "Still too high"}),
-    );
+    let told = send(&live, json!({"do": "say", "id": 1, "text": "Still too high"}));
     assert_eq!(told["notes"][0]["state"], "open");
     let told = send(&live, json!({"do": "delete", "id": 1}));
     assert_eq!(told["notes"], json!([]));
@@ -160,21 +130,16 @@ fn a_note_goes_round() {
 fn a_changed_note_is_drawn_again_when_its_place_is_another() {
     let (stage, _folder) = stage("changed", PAGE);
     let live = Live::open(&stage, "index.html").unwrap();
-    send(
-        &live,
-        json!({"do": "add", "text": "here", "frame": 2, "until": 9, "mark": {"point": [40, 40]}}),
-    );
+    send(&live, json!({"do": "add", "text": "here", "frame": 2, "until": 9, "mark": {"point": [40, 40]}}));
     notes::settle(&stage.dir).unwrap();
-    let change = |text: &str, x: i32| json!({"do": "change", "id": 1, "text": text, "frame": 2, "until": 9, "mark": {"point": [x, 40]}});
+    let change = |text: &str, x: i32| {
+        json!({"do": "change", "id": 1, "text": text, "frame": 2, "until": 9, "mark": {"point": [x, 40]}})
+    };
     let told = send(&live, change("here!", 40));
     assert_eq!(told["notes"][0]["still"], "play-notes/1.png");
     let told = send(&live, change("here!", 9000));
     assert_eq!(told["notes"][0]["still"], Value::Null);
-    assert_eq!(
-        told["notes"][0]["mark"],
-        json!({"point": [320, 40]}),
-        "it stays on the page"
-    );
+    assert_eq!(told["notes"][0]["mark"], json!({"point": [320, 40]}), "it stays on the page");
     assert_eq!(told["notes"][0]["until"], json!({"time": 0.3, "frame": 9}));
 }
 
@@ -186,18 +151,9 @@ fn nothing_else_can_be_written() {
         ("/index.html", json!({"do": "add", "text": "x", "frame": 0})),
         ("/__notes", json!({"do": "add", "text": " ", "frame": 0})),
         ("/__notes", json!({"do": "add", "text": "x", "frame": -1})),
-        (
-            "/__notes",
-            json!({"do": "add", "text": "x", "frame": 0, "mark": {"box": [5, 5, 0, 9]}}),
-        ),
-        (
-            "/__notes",
-            json!({"do": "add", "text": "x", "frame": 0, "mark": {"lines": []}}),
-        ),
-        (
-            "/__notes",
-            json!({"do": "add", "text": "x".repeat(20_000), "frame": 0}),
-        ),
+        ("/__notes", json!({"do": "add", "text": "x", "frame": 0, "mark": {"box": [5, 5, 0, 9]}})),
+        ("/__notes", json!({"do": "add", "text": "x", "frame": 0, "mark": {"lines": []}})),
+        ("/__notes", json!({"do": "add", "text": "x".repeat(20_000), "frame": 0})),
         ("/__notes", json!({"do": "delete", "id": 7})),
         ("/__notes", json!({"do": "write", "id": 7})),
     ] {
@@ -205,50 +161,30 @@ fn nothing_else_can_be_written() {
         assert!(head.contains("400"), "{path} {body}: {head}");
     }
     assert!(!stage.dir.join(notes::FILE).exists());
-    assert_eq!(
-        std::fs::read_to_string(stage.dir.join("index.html")).unwrap(),
-        PAGE
-    );
+    assert_eq!(std::fs::read_to_string(stage.dir.join("index.html")).unwrap(), PAGE);
 
     // A file that is not ours, or was broken by hand, is left as it is.
     std::fs::write(stage.dir.join(notes::FILE), "mine").unwrap();
-    let (head, body) = ask(
-        &live,
-        "/__notes",
-        Some(json!({"do": "add", "text": "x", "frame": 0})),
-    );
-    assert!(
-        head.contains("400") && body.contains("play-notes.json cannot be read"),
-        "{body}"
-    );
-    assert_eq!(
-        std::fs::read_to_string(stage.dir.join(notes::FILE)).unwrap(),
-        "mine"
-    );
+    let (head, body) = ask(&live, "/__notes", Some(json!({"do": "add", "text": "x", "frame": 0})));
+    assert!(head.contains("400") && body.contains("play-notes.json cannot be read"), "{body}");
+    assert_eq!(std::fs::read_to_string(stage.dir.join(notes::FILE)).unwrap(), "mine");
 }
 
 #[test]
 fn a_note_stays_at_its_time_and_says_what_moved() {
     let (stage, folder) = stage("moved", PAGE);
     let live = Live::open(&stage, "index.html").unwrap();
-    send(
-        &live,
-        json!({"do": "add", "text": "late", "frame": 12, "mark": {"point": [40, 40]}}),
-    );
-    let shown =
-        |live: &Live| -> Value { serde_json::from_str(&ask(live, "/__notes", None).1).unwrap() };
+    send(&live, json!({"do": "add", "text": "late", "frame": 12, "mark": {"point": [40, 40]}}));
+    let shown = |live: &Live| -> Value {
+        serde_json::from_str(&ask(live, "/__notes", None).1).unwrap()
+    };
     assert_eq!(shown(&live)["notes"][0]["moved"], json!([]));
 
     Stage::blank(&folder.0, (320, 180), 0.3, "30", &[]).unwrap();
     let note = &shown(&live)["notes"][0];
     assert_eq!((&note["time"], &note["frame"]), (&json!(0.4), &json!(12)));
     let moved = note["moved"].to_string();
-    for part in [
-        "0.50 s long then and is 0.30 s now",
-        "ends before this note",
-        "[now]",
-        "Now: nothing",
-    ] {
+    for part in ["0.50 s long then and is 0.30 s now", "ends before this note", "[now]", "Now: nothing"] {
         assert!(moved.contains(part), "no {part:?} in {moved}");
     }
     // The preview goes by the new length too: 0.3 s of 16 bit stereo.
@@ -262,10 +198,7 @@ fn a_note_stays_at_its_time_and_says_what_moved() {
 
 #[test]
 fn a_broken_page_keeps_the_note() {
-    let (stage, _folder) = stage(
-        "broken",
-        "<script>stage.draw(() => { throw new Error('oh no') })</script>",
-    );
+    let (stage, _folder) = stage("broken", "<script>stage.draw(() => { throw new Error('oh no') })</script>");
     let live = Live::open(&stage, "index.html").unwrap();
     send(&live, json!({"do": "add", "text": "black", "frame": 0}));
     notes::settle(&stage.dir).unwrap();
@@ -283,8 +216,6 @@ fn the_still_is_the_frame_the_person_saw() {
     // A rounding error away from the end of what was there before.
     send(&live, json!({"do": "add", "text": "green", "frame": 31}));
     notes::settle(&stage.dir).unwrap();
-    let still = image::open(stage.dir.join("play-notes/1.png"))
-        .unwrap()
-        .to_rgb8();
+    let still = image::open(stage.dir.join("play-notes/1.png")).unwrap().to_rgb8();
     assert_eq!(still.get_pixel(5, 5).0, [0, 255, 0]);
 }

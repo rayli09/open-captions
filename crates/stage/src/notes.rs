@@ -166,7 +166,10 @@ pub fn read(dir: &Path) -> Result<Notes, String> {
 }
 
 /// Changes the file. The player and the agent may both want to at once.
-fn change<T>(dir: &Path, how: impl FnOnce(&mut Notes) -> Result<T, String>) -> Result<T, String> {
+fn change<T>(
+    dir: &Path,
+    how: impl FnOnce(&mut Notes) -> Result<T, String>,
+) -> Result<T, String> {
     let failed = |e: io::Error| format!("writing {}: {e}", dir.join(FILE).display());
     let lock = File::open(dir.join("stage.json")).map_err(failed)?;
     lock.lock().map_err(failed)?;
@@ -680,11 +683,7 @@ mod tests {
             // It may touch the edge.
             lay(&mut picture, &Mark::Box([0, 20, 60, 30]));
             assert_eq!(picture.get_pixel(30, 20).0, [255, 77, 46]);
-            assert_eq!(
-                picture.get_pixel(30, 35).0,
-                [ground; 3],
-                "it hides what is meant"
-            );
+            assert_eq!(picture.get_pixel(30, 35).0, [ground; 3], "it hides what is meant");
             assert_eq!(picture.get_pixel(80, 20).0, [ground; 3]);
         }
     }

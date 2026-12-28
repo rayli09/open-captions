@@ -60,11 +60,7 @@ impl People {
                 .commit_from_file(&model)
         };
         let session = open().map_err(|e| format!("reading {}: {e}", model.display()))?;
-        Ok(Self {
-            session,
-            ready: VecDeque::new(),
-            last: None,
-        })
+        Ok(Self { session, ready: VecDeque::new(), last: None })
     }
 
     fn look(&mut self, picture: &RgbImage) -> Result<GrayImage, String> {
@@ -73,9 +69,7 @@ impl People {
         const SPREAD: [f32; 3] = [0.229, 0.224, 0.225];
         let small = imageops::resize(picture, SIDE, SIDE, FilterType::Triangle);
         let planes = (0..3).flat_map(|c| {
-            small
-                .pixels()
-                .map(move |p| (f32::from(p.0[c]) / 255.0 - MEAN[c]) / SPREAD[c])
+            small.pixels().map(move |p| (f32::from(p.0[c]) / 255.0 - MEAN[c]) / SPREAD[c])
         });
         let side = SIDE as usize;
         let run = || -> ort::Result<Vec<f32>> {
@@ -84,12 +78,8 @@ impl People {
             Ok(out[0].try_extract_tensor::<f32>()?.1.to_vec())
         };
         let found = run().map_err(|e| format!("finding people: {e}"))?;
-        let found = found
-            .iter()
-            .map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)
-            .collect();
-        GrayImage::from_raw(SIDE, SIDE, found)
-            .ok_or("this model gives mattes of another size".to_string())
+        let found = found.iter().map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8).collect();
+        GrayImage::from_raw(SIDE, SIDE, found).ok_or("this model gives mattes of another size".to_string())
     }
 }
 
@@ -160,11 +150,7 @@ fn between(
                 (flow.fetch(&known[&side]), miss)
             });
             let [(mut mixed, miss), (next, next_miss)] = sides;
-            let new = miss
-                .iter()
-                .zip(next_miss.iter())
-                .filter(|(a, b)| a.min(**b) > NEW)
-                .count();
+            let new = miss.iter().zip(next_miss.iter()).filter(|(a, b)| a.min(**b) > NEW).count();
             if new as f64 > ALIKE * miss.len() as f64 {
                 return None;
             }
@@ -176,18 +162,14 @@ fn between(
             let misses = miss.iter().zip(next_miss.iter());
             for ((v, next), (miss, next_miss)) in mixed.iter_mut().zip(next.iter()).zip(misses) {
                 let (one, other) = (trust(near, *miss), trust(next_near, *next_miss));
-                *v = ((f32::from(*v) * one + f32::from(*next) * other) / (one + other)).round()
-                    as u8;
+                *v = ((f32::from(*v) * one + f32::from(*next) * other) / (one + other)).round() as u8;
             }
             Some((n, mixed))
         };
         let make = &make;
         let made: Option<Vec<(u32, GrayImage)>> = std::thread::scope(|s| {
             let hands: Vec<_> = (from + 1..to).map(|n| s.spawn(move || make(n))).collect();
-            hands
-                .into_iter()
-                .map(|hand| hand.join().ok().flatten())
-                .collect()
+            hands.into_iter().map(|hand| hand.join().ok().flatten()).collect()
         });
         if let Some(made) = made {
             known.extend(made);
@@ -202,11 +184,7 @@ fn between(
 
 /// The share of the picture that is in one matte and not in the other.
 fn apart(a: &GrayImage, b: &GrayImage) -> f64 {
-    let other = a
-        .iter()
-        .zip(b.iter())
-        .filter(|(a, b)| a.abs_diff(**b) > 127)
-        .count();
+    let other = a.iter().zip(b.iter()).filter(|(a, b)| a.abs_diff(**b) > 127).count();
     other as f64 / a.len() as f64
 }
 
@@ -219,15 +197,9 @@ mod tests {
         let inside = |at: u32, y: u32| (x..x + 100).contains(&at) && (50..150).contains(&y);
         let picture = RgbImage::from_fn(540, 200, |at, y| {
             let wave = |x: f32| (128.0 + 90.0 * (x / 9.0).sin() * (y as f32 / 11.0).cos()) as u8;
-            image::Rgb(if inside(at, y) {
-                [255, wave((at - x) as f32), 0]
-            } else {
-                [0, 40, wave(at as f32 * 0.7)]
-            })
+            image::Rgb(if inside(at, y) { [255, wave((at - x) as f32), 0] } else { [0, 40, wave(at as f32 * 0.7)] })
         });
-        let matte = GrayImage::from_fn(540, 200, |at, y| {
-            image::Luma([if inside(at, y) { 255 } else { 0 }])
-        });
+        let matte = GrayImage::from_fn(540, 200, |at, y| image::Luma([if inside(at, y) { 255 } else { 0 }]));
         (picture, matte)
     }
 
@@ -242,10 +214,7 @@ mod tests {
         })
         .unwrap();
         assert_eq!(known.len(), 9);
-        let worst = known
-            .iter()
-            .map(|(n, matte)| apart(matte, &all[*n as usize].1))
-            .fold(0.0, f64::max);
+        let worst = known.iter().map(|(n, matte)| apart(matte, &all[*n as usize].1)).fold(0.0, f64::max);
         (worst, looked)
     }
 

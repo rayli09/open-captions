@@ -45,28 +45,15 @@ impl Shutter {
     pub(crate) fn exposure(self, stage: &Stage, frame: u32) -> Exposure {
         // Not frame * step: that can be a hair early, before what starts at this frame.
         let time = f64::from(frame) / stage.fps();
-        let long = stage
-            .blur
-            .iter()
-            .map(|blur| blur.exposure(time, 1.0 / stage.fps()) * stage.fps());
+        let long = stage.blur.iter().map(|blur| blur.exposure(time, 1.0 / stage.fps()) * stage.fps());
         let long = long.fold(1.0, f64::max);
         if long < 1.0 + 1e-6 {
-            return Exposure {
-                open: self.open(),
-                samples: self.samples,
-                mix: vec![(frame, 1.0)],
-            };
+            return Exposure { open: self.open(), samples: self.samples, mix: vec![(frame, 1.0)] };
         }
         let reach = (long / 2.0).ceil() as u32;
         let near = frame.saturating_sub(reach)..(frame + reach + 1).min(stage.frames);
-        let mix = near
-            .map(|n| (n, part_of(long, frame.abs_diff(n))))
-            .filter(|(_, part)| *part > 0.0);
-        Exposure {
-            open: 1.0,
-            samples: LOOKS,
-            mix: mix.collect(),
-        }
+        let mix = near.map(|n| (n, part_of(long, frame.abs_diff(n)))).filter(|(_, part)| *part > 0.0);
+        Exposure { open: 1.0, samples: LOOKS, mix: mix.collect() }
     }
 }
 
@@ -136,11 +123,7 @@ impl Page {
     }
 
     /// A Chrome that is ready for the page and has not opened it yet.
-    pub(crate) fn before(
-        stage: &Stage,
-        name: &str,
-        footage: &Arc<Footage>,
-    ) -> Result<Self, String> {
+    pub(crate) fn before(stage: &Stage, name: &str, footage: &Arc<Footage>) -> Result<Self, String> {
         if !stage.dir.join(name).is_file() {
             return Err(format!("no {name} in {}", stage.dir.display()));
         }
@@ -178,8 +161,7 @@ impl Page {
     fn score(&mut self) -> Result<Option<(Scratch, Option<String>)>, String> {
         /// What goes over the debugging pipe at once.
         const PART: usize = 6 << 20;
-        self.chrome
-            .call("Runtime.addBinding", json!({"name": ALIVE}))?;
+        self.chrome.call("Runtime.addBinding", json!({"name": ALIVE}))?;
         let made = self
             .chrome
             .run("__score().then(__keep)")
@@ -379,15 +361,8 @@ pub(crate) fn begin<T>(
 /// How many Chromes work side by side when there is this much to share. A computer with many
 /// cores and a large card may do better with more than ours: OPEN_CAPTIONS_CHROMES says so.
 pub(crate) fn hands(pieces: usize) -> usize {
-    let asked = std::env::var("OPEN_CAPTIONS_CHROMES")
-        .ok()
-        .and_then(|n| n.parse().ok());
-    let ours = || {
-        std::thread::available_parallelism()
-            .map_or(1, |n| n.get())
-            .div_ceil(2)
-            .min(6)
-    };
+    let asked = std::env::var("OPEN_CAPTIONS_CHROMES").ok().and_then(|n| n.parse().ok());
+    let ours = || std::thread::available_parallelism().map_or(1, |n| n.get()).div_ceil(2).min(6);
     asked.filter(|n| *n > 0).unwrap_or_else(ours).min(pieces)
 }
 
@@ -489,21 +464,14 @@ pub fn render(
     let over = lies_over(stage, name);
     // What only lies over the footage is quick as it is, and the footage stays whole.
     let scale = if sharp && over { 1.0 } else { stage.scale };
-    let stage = &Stage {
-        scale,
-        ..stage.clone()
-    };
+    let stage = &Stage { scale, ..stage.clone() };
     let size = [stage.width, stage.height].map(|side| (f64::from(side) * scale).ceil() as u32);
     let size = (size[0], size[1]);
     if !(sharp && over) {
         let heard = OnceLock::new();
         let film = std::thread::scope(|s| {
             s.spawn(|| {
-                let made = if stage.silent {
-                    Ok(None)
-                } else {
-                    score(stage, name)
-                };
+                let made = if stage.silent { Ok(None) } else { score(stage, name) };
                 let _ = heard.set(made.and_then(|made| {
                     let sound = sound(stage, &made, &part).map(video::aac).transpose()?;
                     Ok((sound.flatten(), made))
@@ -512,15 +480,11 @@ pub fn render(
             film(stage, name, &part, shutter, quality, &mut |done| {
                 progress(done);
                 // Nobody waits for the last picture to hear that the sound is wrong.
-                heard.get().map_or(Ok(()), |made| {
-                    made.as_ref().map(|_| ()).map_err(String::clone)
-                })
+                heard.get().map_or(Ok(()), |made| made.as_ref().map(|_| ()).map_err(String::clone))
             })
         });
         if let Some((film, faults)) = film? {
-            let (sound, made) = heard
-                .into_inner()
-                .ok_or("making the sound stopped early")??;
+            let (sound, made) = heard.into_inner().ok_or("making the sound stopped early")??;
             let sound = sound.as_ref().map(|file| file.0.as_path());
             video::join(&film.0, &stage.rate, sound, out)?;
             return Ok(faults.into_iter().chain(loud(&made)).collect());
@@ -665,10 +629,7 @@ fn blend(shots: &[(f64, RgbImage)]) -> RgbImage {
         if shots.iter().all(|(_, s)| s.as_raw()[i] == *value) {
             continue;
         }
-        let sum: f32 = shots
-            .iter()
-            .map(|(part, s)| *part as f32 * light[s.as_raw()[i] as usize])
-            .sum();
+        let sum: f32 = shots.iter().map(|(part, s)| *part as f32 * light[s.as_raw()[i] as usize]).sum();
         *value = (screen(f64::from(sum) / whole) * 255.0).round() as u8;
     }
     out
@@ -764,18 +725,11 @@ mod tests {
     fn a_blur_mixes_a_frame_with_those_around_it() {
         let folder = Scratch::new("stage");
         let mut stage = Stage::blank(&folder.0, (64, 64), 1.0, "30", &[]).unwrap();
-        stage.blur = vec![crate::Blur {
-            from: 0.4,
-            to: 1.0,
-            long: 0.1,
-        }];
+        stage.blur = vec![crate::Blur { from: 0.4, to: 1.0, long: 0.1 }];
         let mix = |frame| Shutter::OFF.exposure(&stage, frame).mix;
         assert_eq!(mix(5), [(5, 1.0)]);
         let near = mix(20);
-        assert_eq!(
-            near.iter().map(|(n, _)| *n).collect::<Vec<_>>(),
-            [19, 20, 21]
-        );
+        assert_eq!(near.iter().map(|(n, _)| *n).collect::<Vec<_>>(), [19, 20, 21]);
         assert!(near.iter().all(|(_, part)| (part - 1.0).abs() < 1e-6));
         // The film ends there.
         assert_eq!(mix(29).len(), 2);
@@ -805,10 +759,7 @@ mod tests {
     fn blur_averages_light() {
         let black = RgbImage::from_pixel(1, 1, image::Rgb([0; 3]));
         let white = RgbImage::from_pixel(1, 1, image::Rgb([255; 3]));
-        assert_eq!(
-            blend(&[(1.0, black), (1.0, white)]).get_pixel(0, 0).0,
-            [188; 3]
-        );
+        assert_eq!(blend(&[(1.0, black), (1.0, white)]).get_pixel(0, 0).0, [188; 3]);
     }
 
     #[test]

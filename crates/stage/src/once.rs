@@ -138,9 +138,6 @@ mod tests {
         assert_eq!(told(&b), "stage/wait", "one that is gone gets no work");
         c.put("/__once/light", b"rays").unwrap();
         let (kind, body) = a.get("/__once/light").unwrap();
-        assert_eq!(
-            (kind.as_str(), body.as_slice()),
-            ("stage/made", b"rays".as_slice())
-        );
+        assert_eq!((kind.as_str(), body.as_slice()), ("stage/made", b"rays".as_slice()));
     }
 }

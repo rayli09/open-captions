@@ -32,10 +32,7 @@ pub fn bring(stage: &Stage, name: &str, render: &Path, at: f64) -> Result<Brough
     }
     let first = (at * stage.fps()).round();
     if !(0.0..f64::from(stage.frames)).contains(&first) {
-        return Err(format!(
-            "{at}s is not in this stage, which lasts {:.2}s",
-            stage.duration()
-        ));
+        return Err(format!("{at}s is not in this stage, which lasts {:.2}s", stage.duration()));
     }
     let first = first as u32;
     let layer = stage.layer(name);
@@ -75,7 +72,8 @@ fn fill(stage: &Stage, render: &Path, first: u32, layer: &Path) -> Result<Brough
     let end = first + count.min(room);
     clear_rest(stage, layer)?;
     let middle = frame_file(layer, first + (end - first) / 2);
-    let picture = image::open(&middle).map_err(|e| format!("reading {}: {e}", middle.display()))?;
+    let picture =
+        image::open(&middle).map_err(|e| format!("reading {}: {e}", middle.display()))?;
     Ok(Brought {
         first,
         end,
@@ -86,9 +84,7 @@ fn fill(stage: &Stage, render: &Path, first: u32, layer: &Path) -> Result<Brough
 
 /// Gives every frame that a layer lacks a picture with nothing in it.
 pub(crate) fn clear_rest(stage: &Stage, layer: &Path) -> Result<(), String> {
-    let missing = (0..stage.frames)
-        .map(|n| frame_file(layer, n))
-        .filter(|file| !file.exists());
+    let missing = (0..stage.frames).map(|n| frame_file(layer, n)).filter(|file| !file.exists());
     let missing: Vec<_> = missing.collect();
     if missing.is_empty() {
         return Ok(());
@@ -126,15 +122,11 @@ fn same_size(stage: &Stage, picture: &Path) -> Result<(), String> {
 
 /// The PNGs of a folder by the number their names end in, none missing.
 fn numbered(folder: &Path) -> Result<Vec<PathBuf>, String> {
-    let read =
-        std::fs::read_dir(folder).map_err(|e| format!("reading {}: {e}", folder.display()))?;
+    let read = std::fs::read_dir(folder).map_err(|e| format!("reading {}: {e}", folder.display()))?;
     let mut files: Vec<(u32, PathBuf)> = read
         .flatten()
         .map(|entry| entry.path())
-        .filter(|path| {
-            path.extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("png"))
-        })
+        .filter(|path| path.extension().is_some_and(|e| e.eq_ignore_ascii_case("png")))
         .filter_map(|path| {
             let stem = path.file_stem()?.to_str()?;
             let digits = stem.trim_end_matches(|c: char| c.is_ascii_digit()).len();
