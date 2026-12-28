@@ -74,6 +74,7 @@ oc render shot part.mp4 --from 8 --for 2      # two seconds of it, with their so
 oc render shot rough.mp4 --draft              # half the size: much sooner for heavy 3D, also with `see`
 oc render shot out.mp4 --shutter 180          # finished video, with motion blur (slower)
 oc check shot --film out.mp4                  # the same check, much quicker once there is a film
+oc calm out.mp4 calm.mp4                      # takes out flashes, which can cause seizures
 ```
 
 See something wrong while it plays? Right-click the spot, or press N, and say what you mean:

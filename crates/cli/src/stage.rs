@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use clap::{Args, Subcommand};
 use open_captions::styles::preset;
 use open_captions::words::Word;
+use open_captions_stage::calm::{self, Calmed};
 use open_captions_stage::check::{self, Sample};
 use open_captions_stage::clip::DRAFT;
 use open_captions_stage::compare::{self, Side, Take};
@@ -377,6 +378,23 @@ pub enum Tools {
         /// The only Mac to measure on, as `render --on` has it
         #[arg(long, value_name = "HOST")]
         on: Option<String>,
+    },
+    /// Take the flashing out of a finished film
+    ///
+    /// Many small things that race over a lighter ground flash at every spot they pass, and more
+    /// than three flashes in a second can cause seizures. The seconds in which that happens
+    /// get a longer exposure, as short as will do, so that what moves leaves a trail and what
+    /// stands still stays sharp. A film without flashes is copied as it is. Ends in an error if
+    /// some are left: then the picture itself flashes, by cuts or by light, and the page has
+    /// to change.
+    Calm {
+        /// A finished video
+        film: PathBuf,
+        out: PathBuf,
+        /// The same film rendered with `--shutter 360`. Its frames make the trails, which are
+        /// smooth then; from sharp ones, one sees fast things several times over
+        #[arg(long)]
+        blurred: Option<PathBuf>,
     },
     /// Set two videos, or a stage's page and a video, beside each other in time
     ///
@@ -864,6 +882,27 @@ pub fn run(tool: Tools) -> Result<(), String> {
                 }
             }
             Ok(())
+        }
+        Tools::Calm { film, out, blurred } => {
+            let parts = meanwhile("still calming", || {
+                calm::calm(&film, blurred.as_deref(), &out)
+            })?;
+            if parts.is_empty() {
+                println!("no flashes, copied as it is");
+            }
+            for Calmed { from, to, trail } in &parts {
+                match trail {
+                    Some(trail) => println!("{from:.2}-{to:.2}s  exposed for {trail} s"),
+                    None => println!("{from:.2}-{to:.2}s  flashes with any exposure, as it was"),
+                }
+            }
+            println!("{}", out.display());
+            let left = check::flashes(&out)?;
+            flashes(&left, &[]);
+            match left.over.is_empty() {
+                true => Ok(()),
+                false => Err("it still flashes there".to_string()),
+            }
         }
         Tools::Compare {
             ours,

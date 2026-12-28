@@ -3,6 +3,8 @@
 
 mod away;
 mod examples;
+#[cfg(test)]
+mod flashed;
 mod stage;
 
 use std::path::{Path, PathBuf};

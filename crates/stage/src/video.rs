@@ -401,6 +401,33 @@ pub(crate) fn aac((file, from, length): Sound) -> Result<Option<Scratch>, String
     Ok(Some(out))
 }
 
+/// How many frames a video has.
+pub(crate) fn frames(video: &Path) -> Result<usize, String> {
+    let told = Command::new("ffprobe")
+        .args(["-v", "error", "-select_streams", "v:0", "-count_packets"])
+        .args(["-show_entries", "stream=nb_read_packets", "-of", "csv=p=0"])
+        .arg(video)
+        .output()
+        .map_err(|e| format!("running ffprobe: {e}"))?;
+    let told = String::from_utf8_lossy(&told.stdout);
+    let count = told.trim().trim_end_matches(',').parse();
+    count.map_err(|_| format!("{}: no readable video", video.display()))
+}
+
+/// Puts the picture of one video and the sound of another, if it has any, into a third.
+pub(crate) fn with_sound_of(sound: &Path, picture: &Path, out: &Path) -> Result<(), String> {
+    let mut ffmpeg = Command::new("ffmpeg");
+    ffmpeg
+        .args(["-y", "-v", "error", "-nostdin", "-i"])
+        .arg(picture)
+        .arg("-i")
+        .arg(sound)
+        .args(["-map", "0:v", "-map", "1:a?", "-c", "copy"])
+        .args(["-movflags", "+faststart"])
+        .arg(out);
+    finished(ffmpeg)
+}
+
 /// Puts H.264 that Chrome made and sound from `aac` into an MP4, as they are.
 pub(crate) fn join(
     video: &Path,

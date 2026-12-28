@@ -5,6 +5,7 @@
 //! time, shows its frames and renders them to video.
 
 pub mod blind;
+pub mod calm;
 pub mod captions;
 pub mod check;
 pub mod chrome;

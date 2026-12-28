@@ -341,6 +341,7 @@ fn overview(pages: &[Page]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::flashed;
 
     fn first(asked: &str) -> Vec<&'static str> {
         let asked: Vec<_> = words(asked).collect();
@@ -389,6 +390,26 @@ mod tests {
                     assert!(!about[key].is_empty(), "{name}: {file} has no {key}");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn the_film_of_every_page_was_checked_for_flashes() {
+        let list = include_str!("../../../examples/stage/flashes.txt");
+        let known: BTreeMap<&str, &str> =
+            list.lines().filter_map(|line| line.split_once(' ')).collect();
+        for (name, files) in PAGES {
+            let mark = flashed::mark(files.iter().copied());
+            // Older pages may be `unchecked`, or have too many, for as long as they stay as they are.
+            let counted = known.get(name).is_some_and(|line| line.starts_with(&mark));
+            assert!(
+                counted,
+                "{name} is new or was changed: render it as a whole, --draft will do, and then\n  \
+                 cargo run --release -p open-captions-cli --example flashes -- {name} film.mp4"
+            );
+        }
+        for name in known.keys() {
+            assert!(PAGES.iter().any(|(page, _)| page == name), "no page {name}");
         }
     }
 
