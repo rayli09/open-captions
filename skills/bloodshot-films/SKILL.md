@@ -46,6 +46,18 @@ BLOODSHOT_SPP=8 /opt/bloodshot-films/player --size 640x360 --scale 1 --stills lo
 [underway](../../examples/bloodshot/underway) is a whole film made this way, with code of its own (`underway.blood`) because its haze,
 its shutter and its samples change with the camera. Its light and materials are all in one file, `looks.py`.
 
+## The same film drawn by a page
+
+[rooms.js](../../examples/stage/who-approved-the-chair/js/rooms.js) reads the same `model.glb` and `film.json`, packed with gzip, and draws them
+in WebGL2. Copy it into a page, call `const draw = await rooms(canvas)` and then `draw(t)` in `stage.draw`. The model stays part of the page, so
+whoever adapts the film can change what is in it and draw it with `oc render` alone.
+
+Measured on a 25.6 second film, 768 pictures at 1920x1080, on the Mac mini: 16 seconds with 32 quick pictures in each, where Bloodshot needs about 14
+minutes. Without a graphics card about four seconds a picture. Side by side the two look nearly the same for solid, matt things in clear light.
+
+Take Bloodshot when light must bounce between coloured walls, for glass, mirrors and water that bends light, or for worn surfaces. In the page bounced
+light is one tint (`bounce` in film.json), glass and wear are missing, and pictures on surfaces are read from the GLB.
+
 ## Decide the picture before you render it
 
 Underway's first version had correct light, shadows and materials, and looked like a city-building game. The second is drawn by the

@@ -42,7 +42,7 @@ turn, or is already at work.
 
 ## Two at once, and one is ahead
 
-- **[Ultrafast](https://x.com/OpenAI/status/2104993966043320759)**, 45 s, 1.4M views, 7.3k likes. Two identical workshops build a rocket. The right one has flown into space before the left one has a wing. *Why:* Speed is something one watches and not a number. Afterwards the slow one stays on the screen, still working, and that is the joke.
+- **[Ultrafast](https://x.com/OpenAI/status/2104993966043320759)**, 45 s, 1.4M views, 7.3k likes. Two identical workshops build a rocket. The right one has flown into space before the left one has a wing. *Why:* Speed is something one watches and not a number. Afterwards the slow one stays on the screen, still working, and that is the joke. Remade as `who-approved-the-chair`.
 - **[Xbox app in Rust](https://x.com/asha_shar/status/2132591019980124628)**, 12 s, 4.8M views, 50k likes. A still page with three numbers while the pointer draws a coloured line, then the app starts beside a clock that stops at 1.7 seconds. No sound. *Why:* One claim, and the clock runs in real time. Learn that shot and nothing else: four seconds pass before anything happens, and people came for the name.
 
 ## A character does it

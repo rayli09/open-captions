@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: solid, counting, screen | Look: solid | Needs: nothing
+  A 25.6 second launch film for an app that gets things approved. "Ada needs a chair." Two identical little offices, one request. In one of
+  them three people tick a box on their phones, and the chair drops in four seconds; then a desk for Bo, a sofa, a piano, table tennis and
+  fifteen chairs, a storey a bar, until the office is a tower. In the other the request goes from tray to tray and the plant grows. The app
+  says no just as fast: "A pool?" On day 94 the chair comes down on a crane. "Wait. Which budget?" It goes up again.
+  Suits anything whose promise is speed: approvals, support, builds, hiring, payments, delivery.
+  Why it works: speed is something one watches, not a number. The two offices are the same to the plant, so only the product can be the
+  reason. Everything is one colour except what was asked for, so the tower fills with orange while the other office stays bare.
+  Change first: the words and cards in js/film.js. The storeys, who lives there and when they land are in `rooms/make.py`, by bars.
+  Craft: `python3 rooms/make.py` writes the model and its movement, model.glb and film.json; pack both with gzip into assets. js/rooms.js draws them:
+  one picture is the mean of many quick ones, each with its own moment, lens place, sun and piece of sky, so blur, depth, soft shadows and dark
+  corners come out of one sum. With a graphics card 96 of them, without one 24, about four seconds a picture. It draws any such model.
+  The same two files also go into the player in skills/bloodshot-films, for traced light. Use that film as the clip and this page lays its words on it.
+  Sound: Offenbach's galop, written out for steel drums (`tune/make.py`), so cuts and landings sit on its bars at 150. Where nothing happens
+  one tuba plays the same tune very slowly, a joke Saint-Saens made first with his tortoises.
+  Honest: the app, the prices and the seconds are made up. Show the time yours really takes.
+  After: Ultrafast by OpenAI, https://x.com/OpenAI/status/2104993966043320759 (1.4M views by 2026-12-28). Two identical workshops side by side,
+  one far ahead, and the slow one still at work at the end. The product, the story, the models, the words and the music are ours.
+    oc stage DIR --size 1920x1080 --length 25.6 --fps 30
+-->
+<style>
+  @font-face { font-family: Brico; src: url(assets/fonts/bricolage-grotesque.woff2); font-weight: 200 800; }
+  body { margin: 0; background: #8cc9b0; overflow: hidden; font-family: Brico; color: #0d3527; }
+  body > *, #words > * { position: absolute; }
+  #room { inset: 0; width: 1920px; height: 1080px; }
+  .say { left: 104px; top: 122px; font-size: 118px; font-weight: 750; letter-spacing: -.035em; line-height: 1; white-space: nowrap; transform-origin: 0 100%; }
+  .say b { font-weight: 750; color: #e8340a; }
+  .tag { left: 108px; top: 58px; font-size: 40px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tag i { font-style: normal; font-weight: 800; }
+  .over { font-size: 58px; font-weight: 750; letter-spacing: -.02em; white-space: nowrap; }
+  .card { width: 500px; border-radius: 34px; background: #fff; box-shadow: 0 2px 4px #0d352722, 0 34px 70px #0d35274d; padding: 30px 34px 28px; box-sizing: border-box; }
+  .card h1 { margin: 0; font-size: 42px; font-weight: 750; letter-spacing: -.025em; display: flex; justify-content: space-between; }
+  .card h1 span { font-weight: 550; color: #0d3527a8; }
+  .row { display: flex; align-items: center; gap: 18px; margin-top: 20px; font-size: 32px; font-weight: 600; height: 56px; }
+  .face { width: 56px; height: 56px; border-radius: 50%; flex: none; }
+  .row small { font-size: 26px; font-weight: 500; color: #0d352799; display: block; margin-top: -4px; }
+  .mark { margin-left: auto; width: 52px; height: 52px; border-radius: 50%; background: #0d35271a; display: grid; place-items: center; }
+  .mark svg { width: 32px; height: 32px; }
+  .foot { margin-top: 24px; border-radius: 20px; height: 74px; display: grid; place-items: center; font-size: 36px; font-weight: 750; color: #fff; background: #0d352726; }
+  .chip { white-space: nowrap; left: 108px; top: 262px; border-radius: 99px; background: #0f7a4f; color: #fff; font-size: 40px; font-weight: 700; padding: 12px 28px 14px 22px; display: flex; align-items: center; gap: 12px; transform-origin: 0 50%; }
+  .chip svg { width: 38px; height: 38px; }
+  #name { left: 104px; top: 170px; font-size: 140px; font-weight: 800; letter-spacing: -.05em; line-height: 1; }
+  #line { white-space: nowrap; left: 112px; top: 336px; font-size: 62px; font-weight: 600; letter-spacing: -.025em; line-height: 1.12; }
+</style>
+<canvas id="room" width="1920" height="1080"></canvas>
+<div id="words"></div>
+<script src="js/rooms.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

@@ -1,0 +1,30 @@
+[
+ {
+  "file": "fonts/bricolage-grotesque.woff2",
+  "title": "Bricolage Grotesque",
+  "by": "The Bricolage Grotesque Project Authors",
+  "from": "https://fonts.google.com/specimen/Bricolage+Grotesque",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "sounds/galop.mp3",
+  "title": "Infernal Galop from Orpheus in the Underworld, for steel band and tuba",
+  "by": "Jacques Offenbach, 1858; arranged by Open Captions, played by the FluidR3 GM sounds",
+  "from": "tune/make.py in this folder",
+  "licence": "Public domain tune; arrangement and sounds MIT"
+ },
+ {
+  "file": "model.glb.gz",
+  "title": "The two offices",
+  "by": "Open Captions",
+  "from": "rooms/make.py in this folder",
+  "licence": "MIT"
+ },
+ {
+  "file": "film.json.gz",
+  "title": "How everything in them moves",
+  "by": "Open Captions",
+  "from": "rooms/make.py in this folder",
+  "licence": "MIT"
+ }
+]
