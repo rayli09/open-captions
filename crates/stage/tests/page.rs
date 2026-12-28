@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use open_captions::words::Word;
+use open_captions_stage::calm::{calm, Open};
 use open_captions_stage::check::{self, check};
 use open_captions_stage::clip::DRAFT;
 use open_captions_stage::layer::{bring, Brought};
@@ -1464,4 +1465,24 @@ fn a_draft_is_the_same_picture_with_fewer_points() {
     })
     .unwrap();
     assert_eq!(sizes, [(160, 90); 5]);
+}
+
+#[test]
+fn a_page_draws_the_trails_that_calm_its_film() {
+    // Bars race past from 1 s to 2.2 s, five a second at every spot.
+    let page = "<body><style>body{margin:0;background:#fff}i{position:absolute;top:0;width:24px;height:180px;background:#444}</style><script>
+        const bars = Array.from({ length: 7 }, () => document.body.appendChild(document.createElement('i')));
+        stage.draw((t) => bars.forEach((bar, n) => (bar.style.left = n * 64 - 64 + ((Math.min(Math.max(t, 1), 2.2) * 320) % 64) + 'px')));
+    </script>";
+    let (_, folder) = blank("calm", page);
+    let stage = Stage::blank(&folder.0, (320, 180), 3.5, "30", &[]).unwrap();
+    let (film, out) = (folder.0.join("film.mp4"), folder.0.join("calm.mp4"));
+    render(&stage, "index.html", 0..105, &film, Shutter::OFF, Quality::Fast, |_| {}).unwrap();
+    assert!(!check::flashes(&film).unwrap().over.is_empty());
+    let parts = calm(&film, Some(Open::Page(&stage, "index.html")), Quality::Fast, &out).unwrap();
+    assert!(parts.iter().all(|part| part.trail.is_some()), "{parts:?}");
+    assert!(check::flashes(&out).unwrap().over.is_empty());
+    // Another length is another film.
+    let longer = Stage::blank(&folder.0, (320, 180), 4.0, "30", &[]).unwrap();
+    assert!(calm(&film, Some(Open::Page(&longer, "index.html")), Quality::Fast, &out).is_err());
 }

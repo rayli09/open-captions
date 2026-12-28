@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use clap::{Args, Subcommand};
 use open_captions::styles::preset;
 use open_captions::words::Word;
-use open_captions_stage::calm::{self, Calmed};
+use open_captions_stage::calm::{self, Calmed, Open};
 use open_captions_stage::check::{self, Sample};
 use open_captions_stage::clip::DRAFT;
 use open_captions_stage::compare::{self, Side, Take};
@@ -420,6 +420,16 @@ pub enum Tools {
         /// smooth then; from sharp ones, one sees fast things several times over
         #[arg(long)]
         blurred: Option<PathBuf>,
+        /// Or the stage it was rendered from: what flashes is then drawn again with an open
+        /// shutter, and nothing else
+        #[arg(long, conflicts_with = "blurred")]
+        stage: Option<PathBuf>,
+        /// The page in the stage folder
+        #[arg(long, default_value = "index.html", requires = "stage")]
+        page: String,
+        /// Written slowly and closer to the picture, as `render --best` does it
+        #[arg(long)]
+        best: bool,
     },
     /// Set two videos, or a stage's page and a video, beside each other in time
     ///
@@ -918,10 +928,14 @@ pub fn run(tool: Tools) -> Result<(), String> {
             }
             Ok(())
         }
-        Tools::Calm { film, out, blurred } => {
-            let parts = meanwhile("still calming", || {
-                calm::calm(&film, blurred.as_deref(), &out)
-            })?;
+        Tools::Calm { film, out, blurred, stage, page, best } => {
+            let quality = if best { Quality::Best } else { Quality::Fast };
+            let stage = stage.map(|dir| Stage::open(&dir)).transpose()?;
+            let open = match (&stage, &blurred) {
+                (Some(stage), _) => Some(Open::Page(stage, &page)),
+                (None, blurred) => blurred.as_deref().map(Open::Film),
+            };
+            let parts = meanwhile("still calming", || calm::calm(&film, open, quality, &out))?;
             if parts.is_empty() {
                 println!("no flashes, copied as it is");
             }

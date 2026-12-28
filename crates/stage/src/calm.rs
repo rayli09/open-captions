@@ -3,13 +3,16 @@
 //! them out into a trail, which is what a camera would have shown. Only the seconds that flash
 //! get one, as short as will do; what stands still stays as sharp as it was.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
+use std::ops::Range;
 use std::path::Path;
 
 use image::RgbImage;
 
 use crate::check;
+use crate::clip::Stage;
 use crate::flash::{Counter, Flashing};
+use crate::page::{self, Shutter};
 use crate::video::{self, Fit, Info, Pixels, Planes, Quality, Scratch, Writer};
 
 /// How long a frame may be exposed, in seconds, tried one after the other.
@@ -18,6 +21,11 @@ const TRAILS: [f64; 9] = [0.033, 0.05, 0.067, 0.083, 0.1, 0.125, 0.15, 0.175, 0.
 const SHARP: f64 = 0.125;
 /// Seconds over which a trail grows before a stretch, and goes after it.
 const EDGE: f64 = 0.1;
+/// Pictures blended for each frame with an open shutter.
+const SAMPLES: u32 = 8;
+/// Seconds drawn with an open shutter before and after a part that flashes: its trails begin and
+/// end there, and with a trail it may flash a little earlier or later than it did.
+const AROUND: f64 = 0.25;
 
 /// A part of a film that flashed.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -29,40 +37,110 @@ pub struct Calmed {
     pub trail: Option<f64>,
 }
 
+/// The same film with an open shutter, in which what moves fast leaves no gaps from frame to frame.
+#[derive(Clone, Copy)]
+pub enum Open<'a> {
+    Film(&'a Path),
+    /// The page it was drawn from. Only what flashes is drawn again.
+    Page(&'a Stage, &'a str),
+}
+
 /// Writes `film` to `out` without its flashes. One without any is copied as it is. The frames
-/// for the trails come from `blurred`, if there is one: the same film with an open shutter, in
-/// which what moves fast leaves no gaps from frame to frame.
-pub fn calm(film: &Path, blurred: Option<&Path>, out: &Path) -> Result<Vec<Calmed>, String> {
+/// for the trails come from `open`, if there is one, or else from the film itself.
+pub fn calm(
+    film: &Path,
+    open: Option<Open>,
+    quality: Quality,
+    out: &Path,
+) -> Result<Vec<Calmed>, String> {
     let info = video::probe(film)?;
     let size = video::first(film)?.dimensions();
-    if let Some(blurred) = blurred {
-        let same = video::first(blurred)?.dimensions() == size
-            && video::probe(blurred)?.rate == info.rate
-            && video::frames(blurred)? == video::frames(film)?;
-        if !same {
-            return Err(format!(
-                "{} is not the same film: size, frame rate and length have to agree",
-                blurred.display()
-            ));
+    let found = together(&check::flashes(film)?.over);
+    let soft = match open {
+        None => Vec::new(),
+        Some(Open::Film(blurred)) => {
+            let same = video::first(blurred)?.dimensions() == size
+                && video::probe(blurred)?.rate == info.rate
+                && video::frames(blurred)? == video::frames(film)?;
+            if !same {
+                return Err(format!(
+                    "{} is not the same film: size, frame rate and length have to agree",
+                    blurred.display()
+                ));
+            }
+            vec![Soft { frames: 0..usize::MAX, film: Kept::Given(blurred) }]
         }
-    }
+        Some(Open::Page(stage, page)) => redrawn(film, stage, page, &info, size, &found)?,
+    };
     // Less than a frame more is none at all.
     let trails = TRAILS
         .into_iter()
-        .filter(|&trail| trail * info.fps() >= 1.5 && (blurred.is_some() || trail <= SHARP));
+        .filter(|&trail| trail * info.fps() >= 1.5 && (open.is_some() || trail <= SHARP));
     let trails: Vec<f64> = trails.collect();
     let mut parts = Vec::new();
-    for part in together(&check::flashes(film)?.over) {
+    for part in found {
         parts.extend(settle(part, &trails, |tried| {
-            flashes(blurred.unwrap_or(film), &info, size, &part, tried)
+            flashes(film, &soft, &info, size, &part, tried)
         })?);
     }
     if parts.iter().all(|part| part.trail.is_none()) {
         std::fs::copy(film, out).map_err(|e| format!("copying the film: {e}"))?;
     } else {
-        write(film, blurred, &info, size, &parts, out)?;
+        write(film, &soft, &info, size, &parts, quality, out)?;
     }
     Ok(parts)
+}
+
+/// Frames of the film as an open shutter sees them, in a video of their own.
+struct Soft<'a> {
+    frames: Range<usize>,
+    film: Kept<'a>,
+}
+
+enum Kept<'a> {
+    Given(&'a Path),
+    Drawn(Scratch),
+}
+
+impl Soft<'_> {
+    fn film(&self) -> &Path {
+        match &self.film {
+            Kept::Given(film) => film,
+            Kept::Drawn(film) => &film.0,
+        }
+    }
+}
+
+/// These parts and what is around them, drawn from the film's page with an open shutter.
+fn redrawn<'a>(
+    film: &Path,
+    stage: &Stage,
+    page: &str,
+    info: &Info,
+    size: (u32, u32),
+    parts: &[Calmed],
+) -> Result<Vec<Soft<'a>>, String> {
+    let fps = info.fps();
+    let same = (stage.width & !1, stage.height & !1) == size
+        && stage.frames as usize == video::frames(film)?
+        && video::rate(&stage.rate) == Some(fps);
+    if !same {
+        return Err(format!(
+            "{} is not drawn from {}: size, frame rate and length have to agree",
+            film.display(),
+            stage.dir.display()
+        ));
+    }
+    let stage = &Stage { silent: true, ..stage.clone() };
+    let shutter = Shutter { angle: 360.0, samples: SAMPLES };
+    let draw = |part: &Calmed| {
+        let from = ((part.from - AROUND).max(0.0) * fps) as u32;
+        let to = (((part.to + AROUND) * fps).ceil() as u32).min(stage.frames);
+        let drawn = Scratch::new("mp4");
+        page::render(stage, page, from..to, &drawn.0, shutter, Quality::Fast, |_| {})?;
+        Ok(Soft { frames: from as usize..to as usize, film: Kept::Drawn(drawn) })
+    };
+    parts.iter().map(draw).collect()
 }
 
 /// Finds the shortest trails that end a part. What still flashes with one gets the next longer
@@ -117,13 +195,29 @@ fn together(over: &[Flashing]) -> Vec<Calmed> {
 /// What still flashes in and around a part with these trails.
 fn flashes(
     film: &Path,
+    soft: &[Soft],
     info: &Info,
     size: (u32, u32),
     part: &Calmed,
     trails: &[Calmed],
 ) -> Result<Vec<Flashing>, String> {
     let fps = info.fps();
-    let first = ((part.from - 1.2).max(0.0) * fps).floor() / fps;
+    let start = ((part.from - 1.2).max(0.0) * fps).floor() as usize;
+    let (first, last) = (start as f64 / fps, part.to + 1.2);
+    let end = (last * fps).ceil() as usize;
+    let width = size.0.div_ceil(2);
+    // One that goes on for all of it is read instead of the film.
+    let whole = soft.iter().find(|soft| soft.frames.start <= start && end <= soft.frames.end);
+    let mut patches = HashMap::new();
+    if whole.is_none() {
+        for soft in soft.iter().filter(|soft| soft.frames.start < end && start < soft.frames.end) {
+            video::read(soft.film(), 0.0, f64::MAX, width, |n, picture| {
+                patches.insert(soft.frames.start + n as usize, picture);
+                Ok(())
+            })?;
+        }
+    }
+    let film = whole.map_or(film, Soft::film);
     let mut counter = Counter::new(fps, size);
     let mut half = (0, 0);
     let mut trail = Trail::new(first, fps, trails);
@@ -132,19 +226,14 @@ fn flashes(
             counter.see(&picture);
         }
     };
-    video::read(
-        film,
-        first,
-        part.to + 1.2,
-        size.0.div_ceil(2),
-        |_, picture| {
-            half = picture.dimensions();
-            if let Some(frame) = trail.add(picture.into_raw()) {
-                see(half, frame);
-            }
-            Ok(())
-        },
-    )?;
+    video::read(film, first, last, width, |n, picture| {
+        let picture = patches.remove(&(start + n as usize)).unwrap_or(picture);
+        half = picture.dimensions();
+        if let Some(frame) = trail.add(picture.into_raw()) {
+            see(half, frame);
+        }
+        Ok(())
+    })?;
     while let Some(frame) = trail.end() {
         see(half, frame);
     }
@@ -158,24 +247,26 @@ fn flashes(
 
 fn write(
     film: &Path,
-    blurred: Option<&Path>,
+    soft: &[Soft],
     info: &Info,
     size: (u32, u32),
     parts: &[Calmed],
+    quality: Quality,
     out: &Path,
 ) -> Result<(), String> {
     let (width, height) = (size.0 & !1, size.1 & !1);
     let whole = (width as usize, height as usize);
     let open = |film| Planes::open(film, 0.0, 1.0, &info.rate, whole, Fit::Own);
     let mut from = open(film)?;
-    let mut soft = blurred.map(open).transpose()?;
+    let mut soft = soft.iter().peekable();
+    let mut near: Option<(&Soft, Planes)> = None;
     let silent = Scratch::new("mp4");
     let mut to = Writer::open(
         (width, height),
         &info.rate,
         Pixels::Planes,
         None,
-        Quality::Best,
+        quality,
         &silent.0,
     )?;
     let mut trail = Trail::new(0.0, info.fps(), parts);
@@ -184,7 +275,11 @@ fn write(
     let due = video::frames(film)?;
     for n in 0..due {
         let sharp = from.read();
-        let frame = match soft.as_mut().map(Planes::read) {
+        if let Some(next) = soft.next_if(|soft| soft.frames.start == n) {
+            near = Some((next, open(next.film())?));
+        }
+        let there = near.as_mut().filter(|(soft, _)| soft.frames.contains(&n));
+        let frame = match there.map(|(_, planes)| planes.read()) {
             Some(frame) if trail.exposure(n as f64 / info.fps()) > 1.0 / info.fps() => frame,
             _ => sharp,
         };
