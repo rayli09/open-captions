@@ -1,0 +1,4 @@
+[
+  {"file": "fonts/unbounded.woff2", "title": "Unbounded", "by": "The Unbounded Project Authors", "from": "https://fonts.google.com/specimen/Unbounded", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/weasel.mp3", "title": "Pop Goes the Weasel, for an old video game", "by": "Traditional; arranged by Open Captions, played by square waves made in numpy", "from": "tune/make.py in this folder", "licence": "Public domain tune; arrangement and sounds MIT"}
+]
