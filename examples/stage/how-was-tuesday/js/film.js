@@ -7,7 +7,9 @@ const ready = Promise.all([[400, 50], [700, 100], [900, 150]].map(([w, s]) => do
 // ---------------------------------------------------------------- the pages
 const html = (p) => `<div class="chat" style="background:${p.soft}"><div class="who" style="color:${p.dark}">${NAME}</div><b class="q" style="background:${p.dark}">${ASK}</b><b class="a">${p.says}</b></div><div class="page">${p.page}</div>`;
 const cards = PAGES.map((p) => { const e = div($("cards"), html(p), "card"); return { e, parts: [...e.querySelectorAll(".p")].map((n) => ({ n, at: +n.dataset.at, count: +n.dataset.count || 0, from: +n.dataset.from || 0, then: +n.dataset.then || 0, grow: n.classList.contains("grow") })), says: e.querySelector(".a") }; });
-const things = PAGES.map(() => { const i = document.createElement("img"); i.className = "thing"; $("cards").append(i); return i; });
+// The thing of each page, drawn by js/rooms.js from the models that things/make.py writes: SECONDS for each, in the order of its THINGS.
+const things = PAGES.map(() => { const c = document.createElement("canvas"); c.width = c.height = 1000; c.className = "thing"; $("cards").append(c); return c; });
+const SECONDS = 3, THINGS = ["sales", "support", "finance", "engineering", "newhire", "dog"], stand = document.createElement("canvas"); stand.width = stand.height = 1000; const drawing = rooms(stand, { clear: true });
 function arrive(card, b) { // the pieces of a page land one after another
   for (const { n, at, count, grow, from, then } of card.parts) { const k = (b - at) / .5, late = then ? back((b - then) / .5) : 1; n.style.opacity = k > 0 ? 1 : 0; n.style.transform = grow ? `scaleY(${Math.max(0, back(k)) * mix(.5, 1, b < then ? 0 : late)})` : `translateY(${(1 - out(k)) * 46}px) scale(${mix(.9, 1, back(k))})`; if (count) n.textContent = n.dataset.before + Math.round(mix(from, count, out((b - (then || at)) / (then ? .9 : 1.5)))).toLocaleString("en-US"); }
   const k = (b - .45) / .4; put(card.says, { opacity: k > 0 ? 1 : 0, transform: `scale(${mix(.6, 1, back(k))})`, transformOrigin: "0 100%" });
@@ -39,7 +41,7 @@ const pageAt = (b) => { let u = 0; for (let i = 1; i < PAGES.length; i++) u += b
 const show = (id, on) => ($(id).style.display = on ? "" : "none");
 const NEW = [[0, 0, 780, 90], [0, 120, 370, 330], [400, 120, 380, 150], [400, 300, 380, 150], [0, 480, 780, 100]];
 stage.draw(async (t) => {
-  await ready; const b = t / BEAT; G.fillStyle = HOME; G.fillRect(0, 0, 1920, 1080); C.clearRect(0, 0, 1920, 1080);
+  await ready; const thing = await drawing, b = t / BEAT; G.fillStyle = HOME; G.fillRect(0, 0, 1920, 1080); C.clearRect(0, 0, 1920, 1080);
   if (!mid) { let x = 0; mid = row.map((e) => { const w = e.offsetWidth, m = x + w / 2; e._x = x; x += w + 90; return m; }); }
   // the sign and the name
   if (b < 4.3) { const z = both((b - .5) / 1.4), gone = both((b - 3.75) / .5); sign(mix(960, 960, z), mix(540, 400, z) - gone * 700, mix(900, 130, z), b, Math.round(mix(12, 4, clamp(z * 1.3))), out((b - 1.6) / .4), clamp(.3 + b / .6)); }
@@ -55,10 +57,10 @@ stage.draw(async (t) => {
   const u = pageAt(b), on = b >= FROM - .1 && b < REST + .1; show("cards", on); show("words", b >= FROM - .4 && b < REST + .2);
   if (b >= FROM - .4 && b < REST + .7) { for (let i = 0; i < PAGES.length; i++) { const k = both((b - FROM - i * EACH + .4) / .9); if (k > 0) { G.fillStyle = PAGES[i].ground; G.beginPath(); G.arc(1500, 760, 1750 * k, 0, TAU); G.fill(); } } const back0 = both((b - REST + .3) / .8); if (back0 > 0) { G.fillStyle = HOME; G.beginPath(); G.arc(960, 600, 1300 * back0, 0, TAU); G.fill(); } }
   if (b >= FROM - .4 && b < REST + .2) { const a = Math.min(PAGES.length - 1, Math.floor(u)), f = u - a, cx = mix(mid[a], mid[Math.min(a + 1, PAGES.length - 1)], f), ink = PAGES[Math.round(u)].ink, gone = both((b - REST + .25) / .5); row.forEach((e, i) => put(e, { color: ink, opacity: mix(1, .28, clamp(Math.abs(i - u))) * (1 - gone) * out((b - FROM + .4) / .5), transform: `translate(${960 - cx + e._x}px,${(1 - out((b - FROM + .4) / .5)) * 80 - gone * 120}px)` })); }
-  if (on) await Promise.all(PAGES.map(async (p, i) => { const d = i - u, near = Math.abs(d) < 1, l = b - FROM - i * EACH, gone = i === PAGES.length - 1 ? both((b - REST + .25) / .5) : 0, card = cards[i], im = things[i]; card.e.style.display = im.style.display = near ? "" : "none"; if (!near) return;
+  if (on) PAGES.forEach((p, i) => { const d = i - u, near = Math.abs(d) < 1, l = b - FROM - i * EACH, gone = i === PAGES.length - 1 ? both((b - REST + .25) / .5) : 0, card = cards[i], im = things[i]; card.e.style.display = im.style.display = near ? "" : "none"; if (!near) return;
     arrive(card, i ? l + .3 : l < 1.1 ? 1.1 : l); put(card.e, { left: 320 + d * 1700 + "px", top: 262 + "px", opacity: 1 - gone, transform: `rotate(${d * 5}deg) scale(${1 - .06 * Math.sin(Math.PI * clamp(l < .3 ? 0 : 0))})` });
-    const n = Math.max(0, Math.round((l + .12) * 15)), pic = Math.min(29, n < 12 ? n : 12 + Math.floor((n - 12) / 2)), k = back((l + .12) / .55) * (1 - gone); im.style.display = l > -.12 ? "" : "none"; const src = `assets/things/${p.id}/${String(pic).padStart(2, "0")}.webp`; if (im._s !== src) { im._s = src; im.src = src; await im.decode(); }
-    put(im, { left: 1050 + d * 2300 + "px", top: 215 + (1 - k) * 260 + "px", transform: `scale(${Math.max(0, k)})` }); }));
+    const k = back((l + .12) / .55) * (1 - gone); im.style.display = l > -.12 ? "" : "none"; if (l > -.12 && k > .01) { thing((THINGS.indexOf(p.id) + Math.min(.98, (l + .12) * BEAT / SECONDS)) * SECONDS); const pen = im.getContext("2d"); pen.clearRect(0, 0, 1000, 1000); pen.drawImage(stand, 0, 0); }
+    put(im, { left: 1050 + d * 2300 + "px", top: 215 + (1 - k) * 260 + "px", transform: `scale(${Math.max(0, k)})` }); });
   // and whoever asks next: the lines rearrange themselves for each of them
   if (b >= REST + .1 && b < 40.4) { const n = clamp(Math.floor((b - REST) * 1.25), 0, 4), l = (b - REST) * 1.25 - n, off = both((b - 39.75) / .5), box = (j, k) => { const r = (m) => { const x = Math.sin((j * 7.3 + k * 3.1 + m) * 91.7) * 4375.5; return x - Math.floor(x); }, base = NEW[(j + k * 2) % 5]; return [base[0] + 446, base[1] + 60, base[2] * (.7 + .3 * r(1)), base[3], r(2)]; };
     C.save(); C.translate(320, 262 + off * 1000); C.strokeStyle = "#fff"; C.lineWidth = 3; C.beginPath(); C.roundRect(0, 0, 1280, 700, 34); C.moveTo(390, 0); C.lineTo(390, 700); C.stroke(); C.beginPath(); C.roundRect(56, 92, 308, 72, 26); C.roundRect(26, 186, 260 + 40 * Math.sin(n * 3), 100, 26); C.stroke();

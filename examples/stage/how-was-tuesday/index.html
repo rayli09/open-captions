@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <!--
-  For: launch, winner | Told by: sides, change | Look: solid | Needs: blender
+  For: launch, winner | Told by: sides, change | Look: solid | Needs: nothing
   A 24 second launch film for a tool that shows everybody their own page. "How was Tuesday?" "Depends who's asking." The answer's
   page is drawn in lines, the camera pulls back over a wall of pages, "One Tuesday. Six versions.", and then they take turns, one bar
   each: sales, support, finance, engineers, the new hire, the office dog. With each word the ground, the page and the thing that jumps
@@ -11,18 +11,17 @@
   and the numbers agree with one another, which makes the dog's page funny.
   Change first: `js/words.js`. It holds the words, the colours and the six pages, with the beat on which each piece lands. For another
   product, change who asks and what they get, and keep one true set of numbers under all of them.
-  Without Blender: 30 pictures a thing, and `python main.py engineering 16` draws one of them. One cut-out still of each thing is enough
-  if the page lets it jump, lean and land.
   Craft: the pages are plain HTML. The wall holds each one twice, once as outlines (`.wire`) and once filled in. The names use one
   typeface at six widths, and in the product's own name each letter keeps changing its width. The phone, the lifebuoy, the pig, the
-  duck, the cactus and the bowl come from `blender/main.py`, 30 pictures each on nothing with
-  Blender's free Python module (`pip install bpy`). All 180 took an M6 Mac mini 14 minutes.
+  duck, the cactus and the bowl are models: `things/make.py` puts them together from round shapes, blocks and ropes in a few lines each
+  (`python things/make.py`, needs only numpy) and `js/rooms.js` draws them in WebGL2. For another product, write your own things there
+  and name them in `THINGS` in both files. Look at each one large before you go on.
   The lines that rearrange themselves are thin and only five to a bar, because thicker or faster ones count as flashes.
   Honest: the tool, the tent shop and its Tuesday are made up. Use numbers of your own that add up.
   Sound (`js/sound.js`): "Latinish", a Latin band, cut in `band.mp3` and played a little faster, at 120 beats a minute. It steps next
   door while the two talk. The phone, the coin, the duck, the ball and the clicks are made by the page.
   Take other music for yours, and set `BEAT` to its tempo.
-  Fonts: Anybody, in `assets`. 1920x1080, 30 fps, about a tenth of a second a frame without a graphics card.
+  Fonts: Anybody, in `assets`. 1920x1080, 30 fps, about a second a frame without a graphics card.
     oc stage DIR --size 1920x1080 --length 24 --fps 30
   After: Shopify's Shell, https://x.com/tobi/status/2135028385739080110 (1.0M views, 4.6k likes by 2026-12-28). The drawn mark, the
   question, the lines that fill in, the wall, the row of words and the times of these come from there. The product, the pages, the
@@ -51,12 +50,13 @@
   .tick { font-size: 38px; padding-left: 64px; line-height: 50px; } .tick i { position: absolute; left: 0; width: 46px; height: 46px; border-radius: 12px; color: #fff; font-style: normal; text-align: center; font-family: sans-serif; font-weight: 700; font-size: 32px; line-height: 46px; }
   .tile { width: 248px; height: 270px; border-radius: 30px; } .tile b { position: absolute; left: 24px; top: 14px; font-size: 158px; line-height: 1; font-weight: 900; } .tile span { position: absolute; left: 26px; bottom: 24px; font-size: 38px; font-weight: 750; }
   .wire, .wire * { background: none !important; color: transparent !important; border-color: #fff !important; } .wire { box-shadow: inset 0 0 0 4px #fff; } .wire .box, .wire .chat b { box-shadow: inset 0 0 0 3px #fff !important; } .wire .chat { box-shadow: inset -3px 0 0 #fff; } .wire * { -webkit-text-stroke: 1.6px #fff; }
-  .thing { filter: saturate(1.4) contrast(1.05); position: absolute; width: 1000px; height: 1000px; } #talk b { position: absolute; border-radius: 60px; padding: 30px 48px; font-size: 76px; line-height: 1.1; white-space: nowrap; font-weight: 750; transform-origin: 0 100%; }
+  .thing { position: absolute; width: 1000px; height: 1000px; } #talk b { position: absolute; border-radius: 60px; padding: 30px 48px; font-size: 76px; line-height: 1.1; white-space: nowrap; font-weight: 750; transform-origin: 0 100%; }
 </style>
 <canvas id="ground" width="1920" height="1080"></canvas>
 <div id="wall"></div><div id="cards"></div><div id="words"></div><div id="title"></div><div id="talk"></div>
 <canvas id="lines" width="1920" height="1080"></canvas>
 <div id="line"></div>
 <script src="js/words.js"></script>
+<script src="js/rooms.js"></script>
 <script src="js/film.js"></script>
 <script src="js/sound.js"></script>
