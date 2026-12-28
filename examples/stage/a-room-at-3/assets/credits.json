@@ -1,0 +1,4 @@
+[
+  {"file": "fonts/lexend.woff2", "title": "Lexend", "by": "The Lexend Project Authors", "from": "https://fonts.google.com/specimen/Lexend", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/hornpipe.mp3", "title": "The Sailor's Hornpipe, for a fast brass band", "by": "Traditional; arranged by Open Captions, played by the FluidR3 GM sounds", "from": "tune/make.py in this folder", "licence": "Public domain tune; arrangement and sounds MIT"}
+]

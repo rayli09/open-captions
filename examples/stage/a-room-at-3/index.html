@@ -1,0 +1,37 @@
+<!doctype html>
+<!--
+  For: launch, winner | Told by: journey, acting, counting | Look: screen, solid, light | Needs: nothing
+  A 27.75 second launch film for an app that takes one sentence instead of many forms. A mouse pointer with eyes wants a room at 3. It clicks Book,
+  and climbs what comes, as in a jumping game: "Sign in first", "Wrong password", "It needs a number", "And a capital", "And a bird" (a bird comes),
+  up to "Skip all this", which throws both into space. Window 214, beside the moon: "Room 4 is taken." "By you." It falls down and lands beside one
+  field: "a room at 3, for me and a bird". Booked. The heap falls over. Last joke: at the meeting a window asks "How was the room?", and the bird
+  kicks it over.
+  Suits booking, forms, sign-in, assistants, office tools, and any product that takes steps away.
+  Why it works: everybody knows these windows, and each asks a little more than the last. The heap is a real place that one has to climb, so its
+  height is the complaint, and the product is the only thing that stands on the ground.
+  Change first: `WINDOWS`, `ASK`, `NAME` and `TAG` in `js/words.js`, and the words at the top of the heap in `world` in `js/film.js`. Keep a first
+  wish of three words, one demand that is absurd and comes true, a quiet top, and one sentence at the end that holds everything.
+  The parts: `js/gl.js` is a small WebGL2 renderer for smooth things in daylight, dusk and space (`AIR`, `air`); `solid` makes a thick thing of any
+  outline. `js/friends.js` has the pointer and the bird, who act by a few numbers (lean, squash, gaze, open, flap, beak). `pane` and `paint` in
+  `js/film.js` are a window and its face, `PLACE` the stair, `walker` and `friend` say who stands where, `VIEW` moves the camera.
+  Flicker: white windows on blue flash when the camera passes them. It moves once for each window, never sideways, with a long shutter, and stands
+  still and far away while seven windows appear in three beats.
+  Sound: the Sailor's Hornpipe for a brass band, a step higher at each climb, from `tune/make.py`. `js/sound.js` adds hops, clicks, wings, the fall.
+  Font: Lexend, in `assets`. 1920x1080, 60 fps; needs WebGL. Stills take about a second each in the cloud; the whole film wants a graphics card.
+    oc stage DIR --size 1920x1080 --length 27.75 --fps 60
+  After: the launch film of Claude Managed Agents, https://bestlaunchvideos.com/l/claude-managed-agents-2041927687460024721 (22M views, 56K likes
+  by 2026-12-28), in which a heap of windows grows until one sentence replaces it. The product, the windows, the pointer, the bird, the story, the
+  timing and the music are ours.
+-->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Say; font-weight: 300 900; src: url(assets/fonts/lexend.woff2); }
+  html, body { margin: 0; background: #2f8fe8; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/friends.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
