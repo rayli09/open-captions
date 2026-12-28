@@ -1,0 +1,44 @@
+[
+  {
+    "file": "fonts/cinzel.woff2",
+    "title": "Cinzel",
+    "by": "The Cinzel project authors",
+    "from": "https://github.com/NDISCOVER/Cinzel",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/newsreader.woff2",
+    "title": "Newsreader Italic",
+    "by": "The Newsreader project authors",
+    "from": "https://github.com/productiontype/Newsreader",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "reliefs",
+    "title": "Horse, lion, bust, chair, alarm clock, plant, payphone, laptop, boots, cake, plunger, cat, duck, tea set, bin, as reliefs by blender/relief.py",
+    "by": "Poly Haven",
+    "from": "https://polyhaven.com/models",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Pomp and Circumstance March no. 1 (trio), arranged by tune/make.py",
+    "by": "Edward Elgar, 1901; the band is FluidR3 GM",
+    "from": "https://imslp.org/wiki/Pomp_and_Circumstance,_Op.39_(Elgar,_Edward)",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Metal hits, a latch, a book put down, a whoosh",
+    "by": "Kenney and rubberduck",
+    "from": "https://kenney.nl/assets, https://opengameart.org/content/100-cc0-sfx-2",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "The anvil, the coin that spins, clinks",
+    "by": "Open Captions",
+    "from": "tune/make.py",
+    "licence": "Made for this page"
+  }
+]

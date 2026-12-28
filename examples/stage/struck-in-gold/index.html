@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: series, reveal | Look: drawn, light | Needs: blender
+  A 34 second launch film for an app that remembers the small things you did. "Once, great deeds were struck in gold": Alexander, Hercules, Caesar, close up on old coins. "This year, you did
+  things too." In an engraved temple a school chair stands on a pedestal; the app says "You left the meeting. That counts."; the hammer falls, and it is a coin. An alarm clock, a plant, then a coin
+  every two beats: closed forty-one tabs, let the cat speak. "212 small victories. Nobody noticed. Duly did." The last coin spins on a table and lies down: WATCHED THIS TO THE END, WELL DONE.
+  Suits a year in review, milestones, habits, thanks and recognition at work, health, learning, savings, anything that counts what people did.
+  Why it works: the grandest way there is to say something, for the smallest things there are. Every coin is a joke of three words that is read in under a second.
+  Change first: COINS in `js/words.js`: the picture, the words round the rim, the year. Then LIST and the words in `js/film.js`.
+  New pictures: `blender/relief.py` turns any 3D model into a relief (which way its surface faces, how high it is) in about ten seconds; Poly Haven has hundreds under CC0. A relief works on a coin and
+  as a statue in the temple.
+  Without Blender: these 15 reliefs serve many films as they are. Or draw a thing as a soft white shape on black in Python, blur it a little, and take the slope of that height as red and green, the
+  height as blue, the shape as alpha: plain signs such as a key, a leaf, a cup or a number look right as a coin.
+  Pieces to reuse: `coin` and `gold` in `js/mint.js` (up to 16 coins, any light, a wooden table with `floor: 0`), `temple` in `js/temple.js` (a hall of columns cut into lines of ink, `draw` lets it grow
+  on the paper), `struck` (blank, blow, sparks), `spin` (a coin that falls, spins, wobbles and lies down with its head up).
+  Craft: the light goes down for one beat before the blow, so the blow seems brighter than it is. Coins 0 and 1 are pressed a second time, twice as fine, for the close-ups. The cameras in the temple
+  arrive early and stand still: engraved lines that keep moving treble the size of a small video file. A bright coin that turns in the dark is a flash twice a turn: half a turn in 17 pictures passes.
+  Sound: one finished file by `tune/make.py`: the trio of Elgar's march at 160 beats a minute, slow and dark for the heroes, plucked for the statues, the whole band for the coins, an anvil on every blow.
+  Honest: Duly is made up.
+  Type: Cinzel and Newsreader Italic, in `assets`. 1920x1080, 24 fps, WebGL2: about 9 seconds for the whole film on a graphics card, 1 to 6 seconds a picture without.
+    oc stage DIR --size 1920x1080 --length 34.125 --fps 24
+  After: Emergent's year in review, https://x.com/i/status/2136862104032510099. Old gold coins, blue engravings of antiquity and the rows of coins come from there. The hall, every coin, the words, the
+  story and the music are ours.
+-->
+<style>
+  @font-face { font-family: Caps; src: url(assets/fonts/cinzel.woff2); font-weight: 400 900; }
+  @font-face { font-family: Quill; src: url(assets/fonts/newsreader.woff2); font-weight: 200 800; font-style: italic; }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<canvas id="words" width="1920" height="1080"></canvas>
+<script src="js/words.js"></script>
+<script src="js/mint.js"></script>
+<script src="js/temple.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

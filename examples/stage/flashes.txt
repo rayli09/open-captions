@@ -159,6 +159,7 @@ spent-on-the-servers e5cc8b355669a2f9 2
 spinning-a-yarn 4ec633bd9e96b896 unchecked
 still-on f60b85ad45c987ac 3
 still-on-the-board 371fe2861c9fe73f 2
+struck-in-gold ca378e2b5678fa56 3
 take-this-offline f324f1ba2247dd4b 3
 ten-figures c0dc11c7701d998b 2
 that-was-hrs a0f48a7c2422281f 3
