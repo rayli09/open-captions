@@ -1,0 +1,4 @@
+[
+  {"file": "fonts/rubik.woff2", "title": "Rubik", "by": "The Rubik Project Authors", "from": "https://fonts.google.com/specimen/Rubik", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/bride.mp3", "title": "Bridal Chorus, for kazoos, claps and a singing horse", "by": "Richard Wagner (1850); arranged and played by Open Captions", "from": "tune/make.py in this folder", "licence": "Public domain tune; arrangement and sounds MIT"}
+]

@@ -1,0 +1,34 @@
+<!doctype html>
+<!--
+  For: launch, winner | Told by: reveal, acting, counting | Look: solid, drawn, type | Needs: nothing
+  A 30.24 second launch film for an app that keeps up while you change your mind. "Plan our wedding." "Something small." Done: a couple, an arch, four
+  guests. "actually one more thing": 200 guests. A horse. "can the horse sing?" It can now. Swans, a castle, a bigger castle, my ex is coming, hide
+  my ex (a flower pot lands on the ex). Every message is a balloon on a string, so at last the whole wedding lifts off. "Anything else?" "actually
+  let's elope": the balloons pop, everybody whizzes away, the two ride off on the horse. Last joke: "tell Mum." "You tell Mum."
+  Suits assistants, agents, planners, builders, and any product that takes new wishes while it works.
+  Why it works: everybody has sent "actually one more thing". The wishes are seen twice, as words and as what they bring, and their number has a
+  weight that turns around: it carries the wedding up. The best wish is the smallest one, and comes last.
+  Change first: `ASKS`, `REPLIES`, `NAME` and `TAG` in `js/words.js`, then what each wish brings, in `party` in `js/film.js`. Keep a modest first
+  wish, one that is absurd and comes true, one that has to be hidden, and one that undoes all of them.
+  The parts: `js/gl.js` is the WebGL2 renderer of a-room-at-3 with a sky for this film. `js/party.js` has rubber people, a horse that sings and
+  gallops by a few numbers, swans, a castle, an arch, clouds. `pillow` in `js/film.js` is an inflated message, `messages` hangs them on strings,
+  `high` lifts everything, `VIEW` moves the camera.
+  Flicker: a crowd flashes when the camera races past it. The shutter is open longer during those moves and closes at cuts.
+  Sound: the Bridal Chorus (Wagner, 1850) for kazoos, claps and one horse, from `tune/make.py`. `js/sound.js` adds typing, rubber, pops, landings.
+  Font: Rubik, in `assets`. 1920x1080, 60 fps; needs WebGL. Stills take about a second each in the cloud; the whole film wants a graphics card.
+    oc stage DIR --size 1920x1080 --length 30.24 --fps 60
+  After: the launch film of Claude Cowork, https://bestlaunchvideos.com/l/cowork-2010805682434666759 (50M views, 85K likes by 2026-12-28), in which
+  wishes keep arriving while the work goes on. The product, the wedding, the characters, the words, the timing and the arrangement are ours.
+-->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Say; font-weight: 400 900; src: url(assets/fonts/rubik.woff2); }
+  html, body { margin: 0; background: #f7707f; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/party.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
