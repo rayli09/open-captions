@@ -27,6 +27,7 @@ comment alone.
 
 | Page | Idea |
 |---|---|
+| [goes-above-the-bucket](goes-above-the-bucket) | Asked to fix the sink, the landlord sends a launch film for a bucket; for anything a product makes that one can send |
 | [argued-by-text](argued-by-text) | A petty argument by text, sung over a black screen; for an app that makes songs, and only with a real song |
 | [quiet-pages](quiet-pages) | Still magazine pages; crops of the shot act out the verbs |
 | [footnotes](footnotes) | A podcast clip: calm captions, and a gold number that leads to a note beside him, a source, a name or a chart; wide or upright |
