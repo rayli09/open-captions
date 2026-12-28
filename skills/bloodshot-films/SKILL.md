@@ -32,7 +32,8 @@ put the right archives into a folder and set `CACHE` to it. On a Mac, take the s
   things are modelled around their own middle. Things that share a shape should share the mesh: 3,000 trees then cost five.
 - `film.json`: `shots`, one per picture, with `eye`, `at`, `fov`, `focus`, `lens` (blur); `ways`, for each moving thing its place per
   picture, `[x, y, z, turn]` or `[x, y, z, qx, qy, qz, qw, size]`; `looks`, how each material is worn, and what glows; `cuts`, the
-  pictures at which the camera jumps; and the light: `sun_from`, `sun`, `sky`, `zenith`, `haze`, `exposure`, `contrast`.
+  pictures at which the camera jumps; `shutter`, how many pictures long it stays open, `[0.9]` or one number per
+  picture; and the light: `sun_from`, `sun`, `sky`, `zenith`, `haze`, `exposure`, `contrast`.
 
 Start from [small-set/make.py](../../examples/bloodshot/small-set/make.py), a train that sets off at a green light: it writes both with
 nothing but numpy. Blender's Python (`pip install bpy`) can build finer shapes and export the GLB.
@@ -60,14 +61,21 @@ and its windows change with the camera's height.
 
 - 16 samples are enough for a film in motion, 8 for a draft. 32 cost twice the time and could hardly be told apart.
 - Its denoiser for Macs (OIDN) crashed on the Mac mini and isn't needed.
-- **Many small dark things on pale ones flicker when the camera moves**, such as windows on houses. Underway's draft counted up to 7
-  flashes a second for that. Lighter, duller windows from afar and a wider shutter are the remedy to try first.
+- **Rows of light and dark things that slide past flash**, such as sunny roofs with dark gaps between them. Underway counted up to 7
+  a second, the same in a small draft as in full size. What helped was a longer shutter, `shutter` in `film.json` (1 is a whole
+  picture long): 1.6 near the ground, 2.6 in the flight over the city. What the camera follows stays sharp. Paler shadows and lighter
+  windows hardly helped, and greyed the city.
+
+## On a graphics card under Linux
+
+Bloodshot can't work out wear there and falls back to the processor. `python3 bake.py model.glb film.json OUT` puts the wear into
+picture tiles inside the model. Tried with Mesa's software Vulkan: the picture then matches the processor's. Speed on a real card is unknown.
 
 ## In this order
 
 1. Stills at 640x360 over the whole film, in one sheet. Fix shape, light and colour here: a still costs seconds.
 2. The whole film at 640x360 with 8 samples. On the Mac mini all 686 pictures of Underway took two minutes.
-3. `oc check DRAFT.mp4` for flashes. More than three in a second must go before anything larger is drawn.
+3. `oc check DRAFT.mp4` for flashes. Without a graphics card, 40 pictures at 320x180 with 4 samples take a minute and count the same. More than three in a second must go before anything larger is drawn.
 4. Full size, 16 samples, then words and sound ([join.sh](../../examples/bloodshot/underway/join.sh); words from a page:
    [words.cjs](../../examples/bloodshot/underway/words.cjs)), then `oc check` once more and a look from start to end.
 

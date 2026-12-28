@@ -82,14 +82,18 @@ impl bloodshot.Painter for Town {
     fn draw(r: Town, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         v.stack("city", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
             let t = bloodshot.secs(sample.t_ns)
-            // The shutter stays open for almost the whole picture: thousands of small windows slide past, and would flicker.
-            let close = t + stage.shutter_s * 1.8
+            // The shutter stays open for longer than a picture. Rows of sunny roofs and dark gaps slide past, and with a short one
+            // they flash; what the camera follows stays sharp all the same. Around t, so that the words laid over it still fit.
+            let high = std.f32.clamp((r.lens(t).focus_distance - 25.0) / 30.0, 0.0, 1.0)
+            let half = (1.6 + (2.6 - 1.6) * high) / 60.0
+            let open = std.f32.max(0.0, t - half)
+            let close = t + half
             let go = t >= r.tracks.go
             // From high up the haze starts further away and the trains are painted a little brighter, so that the lines stay readable.
             let wide = std.f32.max(25.0, r.lens(t).focus_distance)
             let far = std.f32.clamp((wide - 25.0) / 60.0, 0.0, 1.0)
             let shine = std.f32.clamp((wide - 35.0) / 90.0, 0.0, 1.0) * 0.55
-            stage.scene3d.begin_shutter(r.lens(t), r.lens(close), bloodshot.Trace3D {
+            stage.scene3d.begin_shutter(r.lens(open), r.lens(close), bloodshot.Trace3D {
                 spp: 32u32, bounces: 4u32, denoise_passes: 3u32, coverage_filter: 0.6, exposure: 0.74
                 environment: bloodshot.v3(0.12, 0.14, 0.18), zenith: bloodshot.v3(0.06, 0.13, 0.26)
                 fog: bloodshot.Fog { density: 0.28 / wide, start_m: wide * 0.95, max_opacity: 0.3, color: bloodshot.v3(0.80, 0.72, 0.58) }
@@ -116,7 +120,7 @@ impl bloodshot.Painter for Town {
                 }
                 if r.car[i] >= 0 {
                     let n = r.car[i].to_u64()
-                    stage.scene3d.moving_instance_trs(p.part.mesh, r.pose(n, t), r.pose(n, close), base)
+                    stage.scene3d.moving_instance_trs(p.part.mesh, r.pose(n, open), r.pose(n, close), base)
                 } else {
                     stage.scene3d.instance(p.part.mesh, p.world, base)
                 }

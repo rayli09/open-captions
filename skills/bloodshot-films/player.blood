@@ -22,6 +22,8 @@ priv struct Film {
     looks: Option<Map<str, Look>>
     sun_from: Option<Vec<f32>>, sun: Option<Vec<f32>>, sky: Option<Vec<f32>>, zenith: Option<Vec<f32>>
     haze: Option<Haze>, exposure: Option<f32>, contrast: Option<f32>, bloom: Option<f32>, bounces: Option<u32>, smooth: Option<u32>
+    /// How many pictures long the shutter stays open: one number for the film, or one per picture.
+    shutter: Option<Vec<f32>>
 }
 
 pub struct Set {
@@ -118,12 +120,16 @@ impl bloodshot.Painter for Set {
     fn draw(r: Set, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
         v.stack("set", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
             let t = bloodshot.secs(sample.t_ns)
-            let close = t + stage.shutter_s
             let film = r.film
+            let (now, _, _) = r.around(t)
+            // Around t, so that words laid over the picture fit.
+            let long = if film.shutter is .Some(s) { if s.len() > now { s[now] } else { s[0] } } else { 0.9 }
+            let open = std.f32.max(0.0, t - long * 0.5 / r.fps)
+            let close = t + long * 0.5 / r.fps
             let haze = if film.haze is .Some(h) {
                 bloodshot.Fog { density: h.density, start_m: h.start, max_opacity: h.most, color: three(h.color.view_of()) }
             } else { bloodshot.Fog {} }
-            stage.scene3d.begin_shutter(r.lens(t), r.lens(close), bloodshot.Trace3D {
+            stage.scene3d.begin_shutter(r.lens(open), r.lens(close), bloodshot.Trace3D {
                 spp: 32u32, bounces: film.bounces ?? 4u32, denoise_passes: film.smooth ?? 3u32, coverage_filter: 0.6, exposure: film.exposure ?? 0.74
                 environment: color(film.sky, 0.12, 0.14, 0.18), zenith: color(film.zenith, 0.06, 0.13, 0.26), fog: haze
             })
@@ -133,7 +139,6 @@ impl bloodshot.Painter for Set {
                 log_contrast: film.contrast ?? 1.2, subtractive_sat: 0.15, star_intensity: 0.0
                 bloom_threshold: 1.6, bloom_intensity: film.bloom ?? 0.03, bloom_radius_px: 14.0, vignette: 0.0
             })
-            let (now, _, _) = r.around(t)
             for i in 0..r.parts.len() {
                 let p = r.parts[i]
                 let base = r.paint[i].clone()
@@ -147,7 +152,7 @@ impl bloodshot.Painter for Set {
                 }
                 if r.way[i] >= 0 {
                     let n = r.way[i].to_u64()
-                    stage.scene3d.moving_instance_trs(p.part.mesh, r.pose(n, t), r.pose(n, close), base)
+                    stage.scene3d.moving_instance_trs(p.part.mesh, r.pose(n, open), r.pose(n, close), base)
                 } else {
                     stage.scene3d.instance(p.part.mesh, p.world, base)
                 }
