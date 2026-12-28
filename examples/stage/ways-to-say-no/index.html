@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: series, counting, acting | Look: solid, type | Needs: nothing
+  A 37 second launch film for an app that tells salespeople which no they got. "Would you like one?" "Let's circle back." (He does.) "Is that a yes?" There
+  are 412 ways to say no. At work: "I'll loop in Dave", "Not this quarter", "Love it!" and backs away. In Britain: "Interesting." "We must have lunch."
+  "Quite." Without a word: asleep, behind a plant, moonwalk, on the phone, which is a banana. Cats push the contract off the table. Under fives know one way.
+  Dave knows 26. After each few comes a whole board of them, everybody on a tile with a name, and the number at the top right grows to 412. "Which one did I
+  get?" No. 1. It means: ask again in March. In March: "Oh, go on then." "Is that a yes?" "Probably."
+  Suits anything with a great many of one thing: libraries, catalogues, icons, integrations, templates; and anything that sorts what people say.
+  Why it works: "we have 412 of them" is a number nobody feels. Here one sees them all, laughs at a few up close, and learns that the app knows each.
+  Change first: what is said in `js/words.js` (`SAID`, `BOARDS`, `CARD`); the small words on the tiles in `blender/no.json`, then `node tex.cjs` and the
+  exporter below. Four things up close for each board are enough; the last board should be the joke.
+  The scene: `assets/model.glb.gz` holds the people, `film.json.gz` where they, the camera and the lamps are in each picture. `js/rooms.js` draws them, so
+  no Blender is needed to draw the film. To change it, edit `blender/main.py` and write the files again, in two minutes:
+    cd blender && node tex.cjs && python export.py main.py ../assets 0 1104     (needs `pip install bpy`; `tex.cjs` draws the boards into `tex`)
+  Without Blender: every word but those on the tiles, colours, lamps and moves (`looks`, `lamps`, `ways` in `film.json.gz`); people can't be made anew.
+  Craft: `Person` in `blender/main.py` makes somebody from a skin, a hair, a top and a hat, and `pose` moves them by a few numbers: arms are (forward, out,
+  elbow, turn). `Cat` does the same for cats. `act` holds twelve small things to do, so that 36 people on a board never do the same. Where all do the
+  same (cats, under fives, Dave) one is drawn many times (`MANY`). Each shot is a function, times are in beats of 12 pictures; look at one with
+  `WIDE=640 SPP=8 python main.py 28b`, about two seconds. Boards of copies show only one of them there; `oc see` shows all.
+  Sound: Beethoven's Fifth as a boogie at 150 beats a minute, written out in `tune/make.py`. Its four notes say "no, no, no, no", and a small choir sings them;
+  the fourth falls on each new face. It rests when somebody asks. Steps, falls, paper and cups are made by `js/sound.js`.
+  Honest: Probably is made up, and so is the number. Count yours, and show as many as you say.
+  Type: Gabarito, in `assets`. 1920x1080, 30 fps; a few minutes on a Mac mini.
+    oc stage DIR --size 1920x1080 --length 36.8 --fps 30
+  After: NAAG Studio's film for its animation library, https://x.com/i/status/2137247246706225201 (33 thousand views by 2026-12-28). Small figures on tiles, a
+  colour for each kind, a few up close and then all of them, and a number that grows come from there. These people, the cats, Dave, every no, the story and
+  the music are ours.
+-->
+<style>
+  @font-face { font-family: Gab; font-weight: 700; src: url(assets/fonts/gabarito-700.ttf); }
+  @font-face { font-family: Gab; font-weight: 900; src: url(assets/fonts/gabarito-900.ttf); }
+  html, body { margin: 0; background: #ffe9c9; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

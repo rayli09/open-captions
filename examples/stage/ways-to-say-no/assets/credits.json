@@ -1,0 +1,44 @@
+[
+  {
+    "file": "fonts/gabarito-700.ttf",
+    "title": "Gabarito Bold",
+    "by": "The Gabarito project authors",
+    "from": "https://fonts.google.com/specimen/Gabarito",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/gabarito-900.ttf",
+    "title": "Gabarito Black",
+    "by": "The Gabarito project authors",
+    "from": "https://fonts.google.com/specimen/Gabarito",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/fifth.mp3",
+    "title": "The Fifth as a boogie, arranged by tune/make.py",
+    "by": "Ludwig van Beethoven, 1808; the choir is made of numbers, the band is FluidR3 GM",
+    "from": "https://en.wikipedia.org/wiki/Symphony_No._5_(Beethoven)",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  },
+  {
+    "file": "model.glb.gz",
+    "title": "The people, the cats, their things and the boards",
+    "by": "Open Captions",
+    "from": "blender/main.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "film.json.gz",
+    "title": "Where everything is in each picture",
+    "by": "Open Captions",
+    "from": "blender/main.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "tone.bin.gz",
+    "title": "Colour table",
+    "by": "Open Captions",
+    "from": "blender/main.py",
+    "licence": "Made for this page"
+  }
+]
