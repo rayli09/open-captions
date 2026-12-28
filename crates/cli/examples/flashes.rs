@@ -41,7 +41,8 @@ fn main() -> Result<(), String> {
             format!("\n  {:.2}-{:.2}s  {most} at {x},{y} {w}x{h}", at.from, at.to)
         });
         return Err(format!(
-            "more than {} flashes in a second can cause seizures, change the page there:{}",
+            "more than {} flashes in a second can cause seizures. Change the page there, or take them out with \
+             `oc calm film.mp4 calm.mp4 --stage DIR`, write that into its recipe and count calm.mp4:{}",
             MOST,
             when.collect::<String>()
         ));
