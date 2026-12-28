@@ -130,6 +130,7 @@ ship-it-to-gary e563dfaa8bcb13ad 3
 signs-in-the-room 0da94dc6b08a5155 unchecked
 since-this-morning 5f4a99cb6c54905a unchecked
 sliced-titles d6fe1473e8faec3c unchecked
+slow-coffee 8d750c2e263cb2e2 3
 snail-on-the-loading-bar 54da5537c6dbfdc0 1
 some-assembly-required add7b51c3980515e 3
 some-terms-apply b69adf8ab93bf3bb 3

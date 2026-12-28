@@ -1,0 +1,4 @@
+[
+  {"file": "fonts/geologica.woff2", "title": "Geologica", "by": "The Geologica Project Authors", "from": "https://fonts.google.com/specimen/Geologica", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/joy.mp3", "title": "Ode to Joy, for a thumb piano, a lounge band and a gospel choir", "by": "Ludwig van Beethoven, 1824; arranged by Open Captions, played by the FluidR3 GM sounds", "from": "tune/make.py in this folder", "licence": "Public domain tune; arrangement and sounds MIT"}
+]

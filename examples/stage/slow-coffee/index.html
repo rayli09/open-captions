@@ -1,0 +1,37 @@
+<!doctype html>
+<!--
+  For: launch, winner | Told by: counting, reveal, acting | Look: screen, solid, light | Needs: nothing
+  A 32.8 second launch film for an app that shows what really goes on in an office. "Where do good ideas happen?" The building comes apart floor by
+  floor, people drop in, and every floor turns into a heat map. "Innovation Lab: 0 ideas. Cost: 2.1 million." "Brainstorm room: 1 idea.
+  “Shorter meetings.”" "Coffee machine: 214 ideas." Why there? It takes 4 minutes. So one doesn't buy a faster one, one buys 3 more slow ones, and
+  at night the whole house glows. Last joke, Tuesday, 8:02: "Good news! We fixed all the coffee machines." 0 ideas.
+  Suits analytics, workplace, operations, maps, sensors, dashboards, and any product that shows where something really happens.
+  Why it works: one question, asked at the start, and three places to look. The answer is not where the money went, and everybody knows it is true.
+  Change first: the question, the three places and their numbers, in `ASK` and `FLOORS` in `js/words.js`, and their furniture, one short function
+  a floor in `js/office.js`. Keep two wrong places before the right one, a reason one can say in four words, and a kind person who ruins it.
+  The parts: `js/gl.js` is a small WebGL2 renderer for boxes and balls with a sun that moves; `HEAT` holds warm places, which floors show as a map
+  and people near them glow from. `level` in `js/office.js` says how high a floor stands, so floors open and fly away. `person` is where somebody is:
+  at a desk, in the air, or at a machine. `VIEW` in `js/film.js` is the camera, `HOURS` in `js/words.js` the clock, from which sky and light follow.
+  Flicker: the way in to the coffee corner passes desks and thin columns and flashed 4 times a second. A shutter 7 pictures long there (`PUSH`)
+  cured it.
+  Sound: Ode to Joy, written out in `tune/make.py`: a thumb piano, a lounge band, drips, then a gospel choir with organ and claps. `js/sound.js`
+  adds keys, people who land, machines that fall and the message.
+  Fonts: Geologica, in `assets`. 1920x1080, 60 fps; needs WebGL. Stills take a second or two in the cloud, a 320 wide draft under four minutes; the
+  whole film wants a graphics card.
+    oc stage DIR --size 1920x1080 --length 32.8 --fps 60
+  After: Claude's film for its Explore page, https://bestlaunchvideos.com/l/explore-2130738235211129256 (6.8M views, 26K likes by 2026-12-28),
+  in which an office building inside an app opens, takes on heat and turns to night. The product, the office, the people, the story, the timing
+  and the music are ours.
+-->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Geo; font-weight: 300 800; src: url(assets/fonts/geologica.woff2); }
+  html, body { margin: 0; background: #dbe6fb; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/office.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
