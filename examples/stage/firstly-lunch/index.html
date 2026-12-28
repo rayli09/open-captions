@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: reveal, series | Look: solid, light | Needs: nothing
+  An 18 second launch film for a thing on a desk, or for an app shown as one: a printer that turns 214 to-dos into one. A box lifts off a
+  desk full of notes, the lid goes, the knob turns. Seen from above the printer turns and spits out a crossed-out list while its screen
+  counts down. The keys are pressed: Later, Not me, Why?, Lunch, DONE. The number falls to 2, 1, the lights go out, and the screen says
+  "Firstly, lunch." The printer rises out of the dark and prints it: "The other 213 can wait." Two more colours fan out behind it, box and
+  lid float apart in loops of paper, and the name lands.
+  Suits hardware, packaging, or an app whose one idea can be a thing one would like to touch: a button, a dial, a printer, a lamp.
+  Why it works: every shot is closer or farther than the one before, and in each something moves by itself, a lid, a knob, a key, a
+  number, paper. No voice and nearly no words, so the small jokes on the keys and the paper get read.
+  Change first: `KEYS` in `blender/main.py`, and what the screen and the paper say in `blender/tex.cjs`. Those are in the pictures, so run
+  `node tex.cjs` and then `python main.py` again. The last card is in `js/words.js`.
+  Craft: `blender/main.py` builds the printer from rounded slabs, and has a function for each of 8 shots that sets everything for a time.
+  It sets the scene twice, now and one picture later, so quick things blur. Look at one moment with `KIND=JPEG WIDE=560 SPP=12 python
+  main.py 7.2s`. It needs `pip install bpy`. Paper is a strip that follows any line (`Paper.lay`), and carries a picture.
+  The words slide over the strip as a picture, which Blender does not blur: `smear` blurs it by its own speed, or the list flickers.
+  All 396 pictures at 1920 took an M6 Mac mini 15 minutes. They are kept here at 1600x900.
+  Colours stay as strong as they are with the "Khronos PBR Neutral" view; Blender's usual one makes a yellow key look like peach.
+  Honest: the printer is made up. If your product is an app, say so on the last card, or people will ask where to buy the box.
+  Sound (`js/sound.js`): "Hip Hop Driver", 91 beats a minute, cut in `band.mp3`. The shots change on its beats. The keys, the knob's
+  ticks and the printing are made by the page. Take other music for yours, and set `BEAT` in both places.
+  Fonts: Unbounded, in `assets`. 1920x1080, 24 fps, about a tenth of a second a frame once the pictures are there.
+    oc stage DIR --size 1920x1080 --length 18.46 --fps 24
+  After: Mark Vassilevskiy's film for a keyboard, https://x.com/i/status/2022261281114468759 (450k views, 8.7k likes by 2026-12-28). The
+  order of the shots, how near they are and when they change come from there: the box on the desk, the lid, the knob, the turn from above,
+  the wave over the keys, the screen that goes dark, the copies behind, the box in parts with ribbons. The printer, the story, the words,
+  the pictures and the music are ours.
+-->
+<style>
+  @font-face { font-family: Unbounded; src: url(assets/fonts/unbounded.woff2); font-weight: 200 900; }
+  html, body { margin: 0; overflow: hidden; background: #0d1524; }
+  canvas { position: absolute; left: 0; top: 0; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/words.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
