@@ -49,9 +49,14 @@ function face(p, size, weight = 700, tight = -.045) { p.font = `${weight} ${size
 // Up from behind the line it stands on.
 const rise = (p, text, x, y, size, up, away = 0) => { if (up > 0 && away < 1) within(p, 0, y - size * .8, W, size * 1.02, () => set(p, text, x, y + (1 - up) * size * 1.02 - away * size * 1.02, size)); };
 // The two plates come from both sides and meet: the word is dark when they are in register.
-function register(text, x, y, size, near, from = W) {
+// Each is laid open from its own edge while it slides about one letter. Were it to cross the
+// whole sheet, every place would see its strokes flash past, more than three in a second.
+const fromRight = (p, away, size, draw) => within(p, away * W, 0, W, H, () => draw(away * size));
+const fromLeft = (p, away, size, draw) => within(p, 0, 0, (1 - away) * W, H, () => draw(-away * size));
+function register(text, x, y, size, near) {
   if (near <= 0) return;
-  set(red, text, x + (1 - near) * from, y, size); set(blue, text, x - (1 - near) * from, y, size);
+  fromRight(red, 1 - near, size, (by) => set(red, text, x + by, y, size));
+  fromLeft(blue, 1 - near, size, (by) => set(blue, text, x + by, y, size));
 }
 
 // ---- The picture: two hills and a sun, on the lines of the sheet ----
@@ -158,10 +163,10 @@ function lids(p) {
 // One word, cut along the seam: above it is printed in blue on red, below in red on blue.
 function halves(near, away) {
   if (near <= 0 || away >= 1) return;
-  const word = (p, x) => set(p, "until", x, 7 * M, 780);
+  const off = 1 - near + away, word = (p, by) => set(p, "until", LEFT + by, 7 * M, 780);
   stage.says("until", () => {
-    within(blue, 0, 0, W, SEAM, () => word(blue, LEFT + ((1 - near) + away) * W));
-    within(red, 0, SEAM, W, H, () => word(red, LEFT - ((1 - near) + away) * W));
+    within(blue, 0, 0, W, SEAM, () => fromRight(blue, off, 780, (by) => word(blue, by)));
+    within(red, 0, SEAM, W, H, () => fromLeft(red, off, 780, (by) => word(red, by)));
   });
 }
 const blink = () => { const d = Math.abs(now - BLINK) / .3; return d < 1 ? 1 - d * d : 0; };

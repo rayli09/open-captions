@@ -143,7 +143,7 @@ totality 3f5d71a572535e6b unchecked
 true-as-you-read 87235b29a2a43e0e unchecked
 tuned-to-lena 6fb4147ab5203b81 unchecked
 turn-it-over bcbc64959107d3a2 unchecked
-two-inks 6bbc474e2410c379 unchecked
+two-inks 2dc800d5446a713c 3
 two-person-chat 6ce8e7d1a80d87c4 unchecked
 two-shapes-forty-verbs a63422842f19ee2f unchecked
 up-again 239f7278163fd9b0 unchecked
