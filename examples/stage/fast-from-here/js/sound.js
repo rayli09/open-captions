@@ -7,7 +7,8 @@ const FAST = [[0, 196], [.09, 293.66], [.18, 440], [.27, 587.33]], CHEAP = [[0, 
 stage.score((audio) => {
   const PER = audio.sampleRate; let s = 5; const any = () => (s = s * 16807 % 2147483647) / 2147483647;
   const gain = (v, to) => { const g = audio.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
-  const all = gain(1.8, audio.destination), court = audio.createConvolver(), long = audio.createBuffer(2, PER * 1.4, PER);
+  const lid = audio.createDynamicsCompressor(); lid.threshold.value = -14; lid.knee.value = 4; lid.ratio.value = 14; lid.attack.value = .001; lid.release.value = .08; lid.connect(gain(.95, audio.destination));
+  const all = gain(2.6, lid), court = audio.createConvolver(), long = audio.createBuffer(2, PER * 1.4, PER);
   // The court: a few hard answers from the two walls, then a short tail.
   for (let c = 0; c < 2; c++) { const d = long.getChannelData(c); let low = 0; for (let i = 0; i < d.length; i++) { low += (any() * 2 - 1 - low) * .45; d[i] = low * Math.exp(-i / PER * 6) * .5; } for (const [at, v] of [[.021, .8], [.034, -.6], [.052, .5], [.071, .35]]) d[Math.floor((at + c * .004) * PER)] += v; }
   court.buffer = long; court.connect(gain(.42, all));
@@ -25,12 +26,20 @@ stage.score((audio) => {
   // Struck stone: the tone, two that do not quite fit it, and the mallet.
   const ring = (at, f, v) => { for (const [k, a, d] of [[1, 1, .42], [2.76, .22, .13], [5.4, .08, .05]]) tone("sine", f * k, at, at + 2.4, hit(at, v * a, d, both(1))); noise(at, at + .05, filter("lowpass", 1400, .7, hit(at, v * .7, .006, both(1)))); };
   const play = (at, notes, v) => notes.forEach(([d, f]) => ring(at + d, f, v));
-  play(.5, FAST, .13); play(THERE - .15, CHEAP, .13); play(LAMPS[0] + .06, FAST, .11); play(LAMPS[1] + .06, CHEAP, .11);
+  play(.25, FAST, .13); play(THERE - .15, CHEAP, .13); play(LAMPS[0] + .06, FAST, .11); play(LAMPS[1] + .06, CHEAP, .11);
   const clack = (at, v) => { for (const [d, f, a] of [[0, 1900, 1], [.028, 900, .8]]) noise(at + d, at + d + .15, filter("bandpass", f, 1.2, hit(at + d, a * v, .012, both(1)))); tone("sine", 64, at, at + .5, hit(at, v * .9, .07, both(1))); };
   LAMPS.forEach((at, n) => { clack(at, .34); for (const [f, a] of [[100, 1], [200, .5], [300, .3]]) tone("sine", f * (1 + n * .003), at, ABOVE, hit(at, .009 * a, 99, all)); });
   // The projector: its fan, and a slide that falls into place.
   noise(SLIDES[0] - .05, ABOVE, filter("bandpass", 520, .6, hit(SLIDES[0] - .05, .022, 99, all)));
   for (const at of SLIDES) { noise(at - .11, at, filter("bandpass", 2600, 1.6, hit(at - .11, .13, .014, both(1)))); clack(at, .2); }
+  // The pulse, two beats a second: a low stone, a clap of two boards, a tick, and a string that walks. It holds its breath for the lamps.
+  const pulse = (from, to, full = 1) => { for (let i = 0; i < (to - from) * 4 - .01; i++) { const at = from + i / 4, beat = i % 2 === 0;
+    if (beat) { const v = hit(at, .30 * full, .05, both(1)), o = audio.createOscillator(); o.frequency.setValueAtTime(130, at); o.frequency.exponentialRampToValueAtTime(48, at + .09); o.connect(v); o.start(at); o.stop(at + .4); if (i % 4 === 2) for (const d of [0, .011]) noise(at + d, at + .2, filter("bandpass", 1700, .8, hit(at + d, .15 * full, .022, both(1)))); }
+    noise(at, at + .06, filter("highpass", 6500, .7, hit(at, (beat ? .035 : .06) * full, .012, all)));
+    const f = [98, 98, 146.83, 98, 110, 98, 146.83, 130.81][i % 8]; tone("triangle", f, at, at + .4, hit(at, .11 * full, .07, both(1))); tone("sine", f * 2, at, at + .3, hit(at, .04 * full, .05, both(1))); } };
+  pulse(0, DUSK - .25, .9); pulse(LAMPS[1], ABOVE, 1); pulse(ANSWER, stage.duration - .5, .9);
+  for (let at = LAMPS[1] + .5, i = 0; at < ABOVE - .1; at += .25, i++) ring(at, [392, 587.33, 440, 293.66][i % 4], .035);
+  ring(stage.duration - .5, 196, .14); ring(stage.duration - .5, 587.33, .08); clack(stage.duration - .5, .26);
   // Morning. The answer costs one note.
   const sing = (at, notes) => notes.forEach(([d, f, g, l]) => { const o = audio.createOscillator(), v = gain(0, both(.8)), t = at + d; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(g, t + l); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.03, t + l * .3); v.gain.linearRampToValueAtTime(0, t + l); o.connect(v); o.start(t); o.stop(t + l + .02); });
   sing(ABOVE + .35, [[0, 2500, 3300, .09], [.13, 3300, 2700, .08], [.25, 2900, 3500, .11]]); ring(ANSWER, 523.25, .15); sing(ANSWER + 1.1, [[0, 2700, 3400, .08], [.12, 3400, 2600, .1]]);

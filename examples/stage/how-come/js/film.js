@@ -2,7 +2,8 @@
 
 // `BEAT` is one picture of a burst. A burst is a list of pictures, and then one of them is held.
 const BEAT = .2;
-const T = { draw: .35, drawn: 2.3, ask: 2.75, sent: 4.4, one: 4.6, two: 8.4, three: 12.2, back: 16.8, again: 19.4, what: 21.3, name: 24.0, gull: 26.3, end: 29 };
+// Everything falls on a beat of the music, every .4 s. `TYPED`: how long the two questions take to write.
+const T = { draw: .1, drawn: 1.6, ask: 1.9, sent: 3.1, one: 3.2, two: 6.0, three: 8.8, back: 12.4, again: 14.2, what: 15.6, name: 17.2, gull: 18.4, end: 21.2 }, TYPED = [.6, .75], WAIT = .25;
 // What is said and shown is in `words.js`; the pictures are in `shelf.js`.
 const R = FILM.reasons, ASK = [FILM.ask.first, FILM.ask.then];
 const BURSTS = R.map((r, i) => ({ at: [T.one, T.two, T.three][i], cuts: r.quick, hold: r.picture, until: [T.two, T.three, T.back][i] }));
@@ -10,7 +11,7 @@ const SCENES = ["chart", ...new Set(R.flatMap((r) => [...r.quick, r.picture]))];
 for (const name of [...SCENES.slice(1), FILM.visitor]) if (!SHELF[name]) throw new Error(`words.js: there is no picture "${name}" in shelf.js`);
 R.forEach((r, i) => { if (r.quick.length !== [6, 5, 6][i]) throw new Error(`words.js: reason ${i + 1} needs ${[6, 5, 6][i]} quick pictures, it has ${r.quick.length}`); if (!SHELF[r.picture].sign) throw new Error(`shelf.js: "${r.picture}" is held, so it needs a sign`); });
 function pictureAt(t) {
-  for (const b of BURSTS) if (t >= b.at && t < b.until) { const i = Math.floor((t - b.at) / BEAT + 1e-6); return i < b.cuts.length ? { name: b.cuts[i], since: t - b.at - i * BEAT } : { name: b.hold, since: t - b.at - b.cuts.length * BEAT, held: true, long: b.until - b.at - b.cuts.length * BEAT }; }
+  for (const b of BURSTS) if (t >= b.at && t < b.until) { const i = Math.floor((t - b.at) / BEAT + 1e-6); return i < b.cuts.length ? { name: b.cuts[i], since: t - b.at - i * BEAT } : { name: b.hold, since: t - b.at - b.cuts.length * BEAT, held: true, own: (t - b.at - b.cuts.length * BEAT) * 1.5, long: b.until - b.at - b.cuts.length * BEAT }; }
   return { name: "chart", since: t };
 }
 
@@ -89,23 +90,23 @@ const START = saturday(X0 / W), sold = (x) => { let s = 0; for (let v = X0; v < 
 
 function hand(x, y, down = 0) { g.save(); g.translate(x, y); g.scale(1.75 - .15 * down, 1.75 - .15 * down); g.beginPath(); for (const [i, [a, b]] of [[0, 0], [0, 25], [6, 19.5], [10.4, 29], [15, 27], [10.8, 17.8], [18.5, 17.8]].entries()) g[i ? "lineTo" : "moveTo"](a, b); g.closePath(); g.shadowColor = "rgba(60,30,0,.35)"; g.shadowBlur = 8; g.shadowOffsetY = 4; g.fillStyle = INK; g.fill(); g.shadowColor = "transparent"; g.lineWidth = 2; g.strokeStyle = "#fff"; g.lineJoin = "round"; g.stroke(); g.restore(); }
 function field(t) {
-  const second = t >= T.again, from = second ? T.again : T.ask, sent = second ? T.what : T.sent, words = ASK[second ? 1 : 0], long = second ? 1.25 : .85;
-  const n = clamp(Math.floor((t - from - .45) / long * words.length + 1), 0, words.length), typed = t < from + .45 ? "" : words.slice(0, n), press = t > sent - .1 ? Math.max(0, 1 - (t - sent + .1) / .3) : 0;
+  const second = t >= T.again, from = second ? T.again : T.ask, sent = second ? T.what : T.sent, words = ASK[second ? 1 : 0], long = TYPED[second ? 1 : 0];
+  const n = clamp(Math.floor((t - from - WAIT) / long * words.length + 1), 0, words.length), typed = t < from + WAIT ? "" : words.slice(0, n), press = t > sent - .1 ? Math.max(0, 1 - (t - sent + .1) / .3) : 0;
   g.save(); g.translate(150, 916); g.fillStyle = PAPER; g.beginPath(); g.roundRect(0, 0, 760, 96, 48); g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke();
   if (typed) text(typed, 44, 63, 44, 600); else text(FILM.ask.empty, 44, 63, 44, 500, "rgba(27,21,8,.45)");
   if (t > from && t < sent && (t * 2 % 1 < .6 || typed)) { g.font = font(44); g.letterSpacing = "-.66px"; const w = typed ? g.measureText(typed).width : 0; g.fillStyle = RED; g.fillRect(48 + w, 26, 4, 46); }
   g.translate(712, 48); g.scale(1 - .16 * press, 1 - .16 * press); disc(0, 0, 36, typed ? RED : "rgba(27,21,8,.25)"); g.strokeStyle = "#fff"; g.lineWidth = 6; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(-13, 0); g.lineTo(13, 0); g.moveTo(2, -11); g.lineTo(13, 0); g.lineTo(2, 11); g.stroke(); g.restore();
 }
 // The three answers, on the line where they belong.
-const POINTS = R.map((r, i) => ({ ...r, h: [11.67, 14.25, 16.67][i], at: T.back + [.35, .8, 1.25][i], wide: [262, 300, 262][i] }));
+const POINTS = R.map((r, i) => ({ ...r, h: [11.67, 14.25, 16.67][i], at: T.back + [.2, .6, 1][i], wide: [262, 300, 262][i] }));
 function chart(t) {
-  const end = soft((t - T.name) / .5), later = t >= T.back; low = end; without = soft((t - T.what - .1) / 1.1) * (1 - spring((t - T.gull - .42) * 1.3, 12, 5) * (FILM.undoes && t > T.gull + .42 ? 1 : 0));
+  const end = soft((t - T.name) / .5), later = t >= T.back; low = end; without = soft((t - T.what - .05) / .8) * (1 - spring((t - T.gull - .42) * 1.3, 12, 5) * (FILM.undoes && t > T.gull + .42 ? 1 : 0));
   const to = later ? X1 : drawnTo(t); g.save();
   if (end < 1) {
     g.globalAlpha = 1 - end;
     // Hours, and a thin rule for each.
     for (let h = 10; h <= 19; h++) { const x = HOUR(h), is = x <= to + 1; g.fillStyle = "rgba(27,21,8,.13)"; g.fillRect(x - 1.5, is ? yAt(x) : FLOOR, 3, is ? FLOOR + 14 - yAt(x) : 14); text(FILM.chart.ticks[h - 10], x, FLOOR + 58, 30, 500, "rgba(27,21,8,.6)", "center"); }
-    text(t < T.what + .1 ? FILM.chart.title : FILM.chart.titleAfter || FILM.chart.title, 150, 168, 62, 700); const total = later ? mix(FILM.chart.total, FILM.chart.after, soft((t - T.what - .1) / 1.1)) : FILM.chart.total * sold(to) / WHOLE; g.save(); g.fontVariantNumeric = "tabular-nums"; text(FILM.chart.write(total), 146, 330, 176, 800); g.restore();
+    text(t < T.what + .1 ? FILM.chart.title : FILM.chart.titleAfter || FILM.chart.title, 150, 168, 62, 700); const total = later ? mix(FILM.chart.total, FILM.chart.after, soft((t - T.what - .05) / .8)) : FILM.chart.total * sold(to) / WHOLE; g.save(); g.fontVariantNumeric = "tabular-nums"; text(FILM.chart.write(total), 146, 330, 176, 800); g.restore();
     field(t);
   }
   g.globalAlpha = 1; const from = mix(X0, -20, end), stop = mix(to, end > 0 ? W + 20 : to, end); trace(from, stop, mix(13, 18, end), INK);
@@ -116,17 +117,17 @@ function chart(t) {
     g.save(); g.translate(x, y); g.scale(k, k); g.translate(-x, -y); g.globalAlpha = clamp(k * 1.5) * (1 - end); g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.roundRect(bx, by, wide, 88, 22); g.fill(); g.stroke(); g.save(); g.translate(bx + 50, by + 45); SHELF[p.picture].sign(); g.restore(); text(p.label, bx + 92, by + 58, 40, 700); text(p.sum, bx + wide - 24, by + 58, 40, 600, p.good ? "#1d7a3e" : RED, "right"); g.restore();
   }
   if (later && end < 1 && FILM.done) {
-    const k = spring((t - T.what - 1.1) * 1.5, 9, 6), x = HOUR(POINTS[2].h), y = yAt(x);
+    const k = spring((t - T.what - .8) * 1.5, 9, 6), x = HOUR(POINTS[2].h), y = yAt(x);
     if (k > .01) {
       disc(x, y, 24 * k, "#f6c945"); disc(x, y, 17 * k, "#1d7a3e"); g.save(); g.translate(x, y); g.scale(k, k); g.globalAlpha = clamp(k * 1.5) * (1 - end); g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.roundRect(50, -124, doneWide, 88, 22); g.fill(); g.stroke();
       g.strokeStyle = "#1d7a3e"; g.lineWidth = 8; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(84, -80); g.lineTo(97, -66); g.lineTo(120, -94); g.stroke(); text(FILM.done, 142, -66, 40, 700); g.restore();
     }
   }
-  if (!later && t > T.ask - .7 && t < T.sent + .2) { const p = settle((t - T.ask + .7) * 1.7), q = settle((t - T.sent + .75) * 2.4); hand(mix(mix(1500, 560, p), 872, q), mix(mix(1130, 980, p), 978, q), t > T.sent - .1 ? 1 : 0); }
-  if (later && t > T.again - .7 && t < T.name) { const p = settle((t - T.again + .7) * 1.7), q = settle((t - T.what + .75) * 2.4), r = settle((t - T.what - .3) * 1.4); hand(mix(mix(mix(1180, 620, p), 872, q), 1010, r), mix(mix(mix(1130, 980, p), 978, q), 1040, r), Math.abs(t - T.what) < .1 ? 1 : 0); }
+  if (!later && t > T.ask - .7 && t < T.sent + .2) { const p = settle((t - T.ask + .7) * 1.7), q = settle((t - T.sent + .55) * 3.2); hand(mix(mix(1500, 560, p), 872, q), mix(mix(1130, 980, p), 978, q), t > T.sent - .1 ? 1 : 0); }
+  if (later && t > T.again - .7 && t < T.name) { const p = settle((t - T.again + .7) * 1.7), q = settle((t - T.what + .55) * 3.2), r = settle((t - T.what - .3) * 1.4); hand(mix(mix(mix(1180, 620, p), 872, q), 1010, r), mix(mix(mix(1130, 980, p), 978, q), 1040, r), Math.abs(t - T.what) < .1 ? 1 : 0); }
   if (end > 0) {
-    [...FILM.name].reduce((x, c, i) => { const p = spring((t - T.name - .22 - i * .035) * 1.4, 9, 6.5); g.globalAlpha = clamp(p * 2); text(c, x, 372 + (1 - p) * 90, big, 800); return x + g.measureText(c).width; }, 146);
-    g.globalAlpha = settle((t - T.name - .8) * 3); text(FILM.tagline, 158, 474, 62, 600); g.globalAlpha = 1;
+    [...FILM.name].reduce((x, c, i) => { const p = spring((t - T.name - .1 - i * .03) * 1.4, 9, 6.5); g.globalAlpha = clamp(p * 2); text(c, x, 372 + (1 - p) * 90, big, 800); return x + g.measureText(c).width; }, 146);
+    g.globalAlpha = settle((t - T.name - .5) * 4); text(FILM.tagline, 158, 474, 62, 600); g.globalAlpha = 1;
     if (t > T.gull) { const p = ramp(t, T.gull, T.gull + .45), x = mix(2050, 1640, soft(p)), y = p < 1 ? mix(120, yAt(1640), p * p) : yAt(1640); visitor(x, y, p < 1 ? 1 : 0, t); if (FILM.visitorSays) { g.globalAlpha = settle((t - T.gull - .95) * 3); text(FILM.visitorSays, 1640, yAt(1640) - 190, 54, 800, RED, "center"); g.globalAlpha = 1; } }
   }
   g.restore();
@@ -137,7 +138,7 @@ function visitor(x, y, flying, t) {
   g.save(); g.translate(x, y - 74); g.rotate(flying ? .5 * Math.sin(t * 9) : 0); g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 66, 0, TAU); g.fill(); g.stroke(); g.save(); g.scale(1.6, 1.6); SHELF[FILM.visitor].sign(); g.restore(); g.restore();
 }
 function caption(p) {
-  if (!p.held) return; const { when, say } = R.find((r) => r.picture === p.name), { ink, late = 0 } = SHELF[p.name], a = spring((p.since - .28 - late) * 1.6, 8, 7), b = spring((p.since - .5 - late) * 1.6, 8, 7), dark = ink === "dark" ? INK : "#fff";
+  if (!p.held) return; const { when, say } = R.find((r) => r.picture === p.name), { ink, late = 0 } = SHELF[p.name], a = spring((p.since - .1 - late) * 1.6, 8, 7), b = spring((p.since - .25 - late) * 1.6, 8, 7), dark = ink === "dark" ? INK : "#fff";
   g.save(); g.shadowColor = ink === "dark" ? "transparent" : "rgba(10,30,60,.35)"; g.shadowBlur = 26; g.globalAlpha = clamp(a * 2); text(when, 118, 214 + (1 - a) * 40, 78, 600, dark); g.globalAlpha = clamp(b * 2); text(say, 114, 340 + (1 - b) * 50, 122, 800, dark, "left", -.025); g.restore();
 }
 
@@ -158,6 +159,6 @@ function tooWide() {
 let ready = false, far_;
 stage.draw(async (t) => {
   if (!ready) { await Promise.all([600, 700, 800].map((w) => document.fonts.load(`${w} 90px Say`))); tooWide(); far_ = distances(); ready = true; }
-  const p = pictureAt(t); paint({ far_, scene: SCENES.indexOf(p.name), since: p.since, clock: t }); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H);
-  if (p.name === "chart") chart(t); else { without = low = 0; SHELF[p.name].over?.(p.since, t); caption(p); }
+  const p = pictureAt(t); paint({ far_, scene: SCENES.indexOf(p.name), since: p.own ?? p.since, clock: t }); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H);
+  if (p.name === "chart") chart(t); else { without = low = 0; SHELF[p.name].over?.(p.own ?? p.since, t); caption(p); }
 });

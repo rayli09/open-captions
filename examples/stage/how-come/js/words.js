@@ -21,7 +21,7 @@ const FILM = {
   // The answer, in three. They hang together: the third follows from the first two and is big enough to explain the whole cliff. Don't let the product count what it doesn't count: `sum` may be "". They sit on the line at marks 2.7, 5.25 and 7.7 of the ten, so `when` must agree with `ticks`: the first at the small hill, the second as it climbs,
   // the third at the cliff. The third is the surprise and the joke: the one thing somebody would like to take away. Where `sum` is a number,
   // the third's is exactly `after` minus `total`, turned round.
-  // `picture` is held for two and a half seconds and must be that reason, seen; `quick` are only the beat before it, 6, 5 and 6 of them, and may be anything with this shape;
+  // `picture` is held for about two seconds and must be that reason, seen; `quick` are only the beat before it, 6, 5 and 6 of them, and may be anything with this shape;
   // one or two from this product's own world (a log, a queue, a receipt) keep the rest from looking left over.
   // Pictures are in `shelf.js`. Held: sun, ferry, gull, mail (newsletter sent), chat (an assistant recommends you), bots. Quick: ridge, knit, dune, melon, whale, leaf, cat, wave,
   // coaster, scoop, quilt. For another reason draw its picture there; one drawn for the product is worth more than three that nearly fit. Its own noise goes into `sound.js`, beside the others.

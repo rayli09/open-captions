@@ -31,25 +31,30 @@ stage.score(async (audio) => {
   const trace = (t, h, pan) => { const f = hz(noteAt(h)); voice(wave("sine", t, f), t, .16, .13, { pan, send: .3 }); voice(wave("sine", t, f * 3), t, .04, .03, { pan, attack: .001 }); };
   for (let t = T.draw + .1; t < T.drawn; t += .1) trace(t, saturday(drawnTo(t) / W), -.6 + 1.2 * drawnTo(t) / W);
 
-  click(T.ask); const keys = (from, words, long) => { for (let i = 0; i < words.length; i++) voice(air(), from + .45 + i / words.length * long, .012, .11 + .05 * random(), { pan: -.35, send: .06, through: filter("bandpass", 1700 + random() * 900, 1.8) }); };
-  keys(T.ask, ASK[0], .85); keys(T.again, ASK[1], 1.25); click(T.sent - .05); click(T.what - .05); click(T.again);
+  click(T.ask); const keys = (from, words, long) => { for (let i = 0; i < words.length; i++) voice(air(), from + WAIT + i / words.length * long, .012, .11 + .05 * random(), { pan: -.35, send: .06, through: filter("bandpass", 1700 + random() * 900, 1.8) }); };
+  keys(T.ask, ASK[0], TYPED[0]); keys(T.again, ASK[1], TYPED[1]); click(T.sent - .05); click(T.what - .05); click(T.again);
 
   // Three bursts, a cut on every beat.
   for (const b of BURSTS) {
     const held = b.at + b.cuts.length * BEAT; wind(b.at - .16, .2, .16, 400, 3000);
 
-    if (b.hold === "sun") { bell(held + .05, 1568, .05); bell(held + .2, 2093, .045, .3); chirp(held + .75, 3100, -.5); chirp(held + 1.4, 3500, .5); chirp(held + 1.95, 2900, -.2); }
-    if (b.hold === "ferry") { horn(held + .3, 1.1, .19); for (let i = 0; i < 16; i++) voice(wave("triangle", held + .95 + i * .085, 300 + (i * 5 % 7) * 30, 190), held + .95 + i * .085, .05, .07, { pan: .3 + i * .03 }); wind(held, 2.4, .05, 500, 900); }
-    if (b.hold === "gull") { cry(held + .12, .17, .4); cry(held + 2.0, .12, .22, 1.08); cry(held + 2.26, .12, .22, 1.02); cry(held + 2.52, .10, .22, .97); }
+    if (b.hold === "sun") { bell(held + .05, 1568, .05); bell(held + .2, 2093, .045, .3); chirp(held + .4, 3100, -.5); chirp(held + .8, 3500, .5); chirp(held + 1.2, 2900, -.2); }
+    if (b.hold === "ferry") { horn(held + .2, .8, .19); for (let i = 0; i < 16; i++) voice(wave("triangle", held + .6 + i * .06, 300 + (i * 5 % 7) * 30, 190), held + .6 + i * .06, .05, .07, { pan: .3 + i * .03 }); wind(held, 1.7, .05, 500, 900); }
+    if (b.hold === "gull") { cry(held + .08, .17, .4); cry(held + 1.2, .12, .2, 1.08); cry(held + 1.4, .12, .2, 1.02); cry(held + 1.6, .10, .2, .97); }
   }
 
   // The line gives way for the first time, and one hears where to.
-  wind(T.what + .1, 1.1, .12, 400, 1800); for (let i = 0; i < 12; i++) trace(T.what + .2 + i * .085, gullless(.68 + i * .022), .2 + i * .04); bell(T.what + 1.3, 2093, .04, .3);
+  wind(T.what + .05, .8, .12, 400, 1800); for (let i = 0; i < 12; i++) trace(T.what + .1 + i * .062, gullless(.68 + i * .022), .2 + i * .04); bell(T.what + .95, 2093, .04, .3);
 
   // What lands on the name.
-  cry(T.gull - .1, .10, .3); for (let i = 0; i < 4; i++) voice(air(), T.gull + i * .1, .05, .1, { pan: .6, through: filter("bandpass", 700, 1) }); voice(wave("sine", T.gull + .47, 900, 170, .42), T.gull + .47, .5, .15, { attack: .02, pan: .4 }); cry(T.gull + 1.55, .12, .26, 1.05);
+  cry(T.gull - .1, .10, .3); for (let i = 0; i < 4; i++) voice(air(), T.gull + i * .1, .05, .1, { pan: .6, through: filter("bandpass", 700, 1) }); voice(wave("sine", T.gull + .47, 900, 170, .42), T.gull + .47, .5, .15, { attack: .02, pan: .4 }); cry(T.gull + 2, .12, .26, 1.05);
 
-  // One finished track (assets/sounds/music.mp3): it comes in with each burst, stops for the gull, and its last bar begins as the gull sits down.
-  const music = audio.createBufferSource(), loud = audio.createGain(); music.buffer = await audio.decodeAudioData(await (await fetch("assets/sounds/music.mp3")).arrayBuffer()); loud.gain.value = .5; music.connect(loud).connect(out); music.start(0);
-  full.gain.setValueAtTime(1.7, T.end - .5); full.gain.linearRampToValueAtTime(0, T.end);
+  // One finished track (assets/sounds/music.mp3), from the first picture to the last: it stops only for the gull. Under it a drum and a shaker on the beat, so that the cuts have
+  // something to land on.
+  const music = audio.createBufferSource(), loud = audio.createGain(); music.buffer = await audio.decodeAudioData(await (await fetch("assets/sounds/music.mp3")).arrayBuffer()); loud.gain.value = .85; music.connect(loud).connect(out); music.start(0);
+  const quiet = (t) => t > T.three + 1.15 && t < T.three + 2.35, close = T.end - .8;
+  for (let i = 0; i * .2 < close - .01; i++) { const t = i * .2; if (quiet(t)) continue;
+    if (i % 2 === 0) voice(wave("sine", t, 120, 46, .08), t, .2, .42, { send: .02, attack: .002 }); if (i % 4 === 2) voice(air(), t, .07, .17, { send: .2, through: filter("bandpass", 1900, .8) }); voice(air(), t, .03, i % 2 ? .075 : .045, { send: .05, pan: .25, through: filter("highpass", 6500) }); }
+  voice(wave("sine", close, 120, 46, .08), close, .3, .5, { attack: .002 }); bell(close, 1568, .05);
+  full.gain.setValueAtTime(1.7, T.end - .3); full.gain.linearRampToValueAtTime(0, T.end);
 });

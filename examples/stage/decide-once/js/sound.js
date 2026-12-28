@@ -35,11 +35,12 @@ stage.score(async (audio) => {
       },
     ),
   );
-  function play(name, t, loud, { from = 0, long = 99, rise = 0.01, fall = 0.04, to = t < T.press ? horn : full, duck } = {}) {
+  function play(name, t, loud, { from = 0, long = 99, rise = 0.01, fall = 0.04, speed = 1, to = t < T.press ? horn : full, duck } = {}) {
     const s = audio.createBufferSource(),
       v = audio.createGain();
     s.buffer = sounds[name];
-    long = Math.min(long, s.buffer.duration - from);
+    s.playbackRate.value = speed;
+    long = Math.min(long, (s.buffer.duration - from) / speed);
     v.gain.setValueAtTime(0, 0);
     v.gain.setValueAtTime(0, t);
     v.gain.linearRampToValueAtTime(loud, t + rise);
@@ -54,7 +55,7 @@ stage.score(async (audio) => {
     v.gain.setValueAtTime(loud, t + long - fall);
     v.gain.linearRampToValueAtTime(0, t + long);
     s.connect(v).connect(to);
-    s.start(t, from, long);
+    s.start(t, from, long * speed);
   }
   let last = 9;
   const random = () => (last = (last * 16807) % 2147483647) / 2147483647,
@@ -99,24 +100,24 @@ stage.score(async (audio) => {
 
   // What he says: recording, from, to, when.
   const SAID = [
-    ["a", 0, 2.2, 2.72],
-    ["a", 3.33, 5.2, 5.35],
-    ["a", 6.0, 7.5, 8.35],
-    ["a", 7.92, 9.72, 10.1],
-    ["a", 10.38, 11.32, 12.05],
-    ["a", 11.78, 12.7, 13.35],
-    ["b", 0.4, 2.75, 14.8],
-    ["b", 3.74, 4.68, 17.7],
-    ["b", 5.1, 6.45, 18.8],
-    ["b", 6.7, 8.26, 21.1],
-    ["b", 8.52, 10.95, 22.85],
-    ["c", 0.25, 1.42, 27.5],
-    ["c", 1.5, 2.8, 28.72],
-    ["c", 3.62, 4.58, 32.9],
-    ["c", 5.12, 7.15, 34.2],
-    ["c", 7.68, 8.75, 36.2],
-    ["c", 8.9, 9.62, 40.6],
-    ["c", 9.92, 11.95, 41.45],
+    ["a", 0.0, 1.964, 1.55],
+    ["a", 2.973, 4.643, 3.65],
+    ["a", 5.357, 6.696, 5.65],
+    ["a", 7.071, 8.679, 7.05],
+    ["a", 9.268, 10.107, 8.72],
+    ["a", 10.518, 11.339, 9.75],
+    ["b", 0.357, 2.455, 10.75],
+    ["b", 3.339, 4.179, 12.95],
+    ["b", 4.554, 5.759, 13.95],
+    ["b", 5.982, 7.375, 15.25],
+    ["b", 7.607, 9.777, 16.75],
+    ["c", 0.223, 1.268, 19.3],
+    ["c", 1.339, 2.5, 20.5],
+    ["c", 3.232, 4.089, 22.6],
+    ["c", 4.571, 6.384, 23.6],
+    ["c", 6.857, 7.812, 25.5],
+    ["c", 7.946, 8.589, 28.65],
+    ["c", 8.857, 10.67, 29.45],
   ];
   const voice = audio.createGain();
   voice.gain.value = 1;
@@ -263,8 +264,8 @@ stage.score(async (audio) => {
   const sing = (who, start, beat, tune, loud) => {
     for (const [at, n, long, slide] of tune) who(start + at * beat, n, long * beat * 0.94, loud, slide);
   };
-  const SLOW = 60 / 96,
-    FAST = 60 / 212;
+  const SLOW = T.room / 4,
+    FAST = (T.again - T.press - 0.1) / 48;
   for (const [i, n] of [
     [0, 57],
     [0.5, 57],
@@ -278,7 +279,7 @@ stage.score(async (audio) => {
   }
   tuba(0, 38, 0.5, 0.4);
   tuba(2 * SLOW, 33, 1.1, 0.4); // the title
-  band(4 * SLOW, SLOW, "DDADGDEADGA", 0, 1);
+  band(4 * SLOW, SLOW, "DDADGDEADGADA", 0, 1);
   sing(
     clarinet,
     4 * SLOW,
@@ -330,6 +331,17 @@ stage.score(async (audio) => {
       [40.5, 64, 0.5],
       [41, 67, 0.5],
       [41.5, 70, 0.5],
+      [42, 69, 1.8, 2],
+      [44, 62, 1],
+      [45, 65, 0.5],
+      [45.5, 64, 0.5],
+      [46, 62, 1],
+      [47, 57, 1],
+      [48, 61, 0.5],
+      [48.5, 64, 0.5],
+      [49, 67, 0.5],
+      [49.5, 70, 0.5],
+      [50, 73, 2, 2],
     ],
     0.15,
   );
@@ -348,10 +360,12 @@ stage.score(async (audio) => {
       [30, 57, 1.8, 4],
       [34, 57, 1.8, 2],
       [38, 58, 1.8, 3],
+      [42, 57, 1.8, 2],
+      [46, 57, 1.8, 3],
     ],
     0.1,
   );
-  band(T.press + 0.1, FAST, "CadgCadgCCFfCg", 1, 1.05);
+  band(T.press + 0.1, FAST, "CadgCadgCCFf", 1, 1.05);
   const RIFF = [
     [0, 76, 0.6],
     [0.66, 79, 0.9],
@@ -397,8 +411,6 @@ stage.score(async (audio) => {
       [36, 58, 3.6, 1],
       [40, 57, 3.6, 1],
       [44, 57, 3.6, 2],
-      [48, 55, 3.6, 2],
-      [52, 59, 3.6, 2],
     ],
     0.12,
   );
@@ -423,20 +435,12 @@ stage.score(async (audio) => {
       [12.66, 81, 0.6],
       [13.33, 84, 0.6],
       [14, 87, 1.8, 2],
-      [16, 88, 0.6],
-      [16.66, 84, 0.6],
-      [17.33, 79, 0.6],
-      [18, 76, 1.6],
-      [20, 74, 0.6],
-      [20.66, 77, 0.6],
-      [21.33, 79, 0.6],
-      [22, 83, 1.6],
     ],
     0.22,
   );
   {
     const s = T.name,
-      one = 0.3;
+      one = 0.24;
     [
       ["C", 0],
       ["C", 0.66],
@@ -460,20 +464,20 @@ stage.score(async (audio) => {
     });
   }
   // The drawings brought their own noises along.
-  play("question", T.question, 0.5, { from: 0.5, long: 3.0 });
-  play("moon", T.moon, 0.45, { from: 0.35, long: 1.7 });
-  play("coffee", T.coffee, 0.5, { from: 0.4, long: 2.9 });
-  play("beard", T.beard, 0.6, { long: 3.35 });
-  play("stale", T.stale, 0.36, { long: 4.7 });
-  play("machine", T.machine, 0.62, { long: 3.2 });
-  play("button", T.button, 0.8, { from: 0.3, long: 3.4, to: full });
-  play("cheer", T.cheer, 0.4, { long: 2.1 });
-  play("outside", T.outside, 0.45, { long: 5.1, fall: 0.7 });
+  play("question", T.question, 0.5, { from: 0.5, long: 2, speed: 1.5 });
+  play("moon", T.moon, 0.45, { from: 0.35, long: 1.4 });
+  play("coffee", T.coffee, 0.5, { from: 0.42, long: 2.2, speed: 1.3 });
+  play("beard", T.beard, 0.6, { long: 2.3, speed: 1.5 });
+  play("stale", T.stale, 0.36, { long: 3.8 });
+  play("machine", T.machine, 0.62, { from: 0.2, long: 1.5, speed: 2 });
+  play("button", T.button, 0.8, { from: 1, long: 2, to: full });
+  play("cheer", T.cheer, 0.4, { long: 1.8 });
+  play("outside", T.outside, 0.45, { long: 3.1, fall: 0.6 });
   for (let i = 0; i < 9; i++) hit(air(), T.calendar + 0.1 + i * 0.2, 0.1, 0.3, filter("bandpass", 1500 + 160 * i, 0.8));
-  wood(T.pad + 1.95, 520);
-  wood(T.pad + 2.15, 390);
+  wood(T.pad + 1.65, 520);
+  wood(T.pad + 1.84, 390);
   for (const r of ROWS) stamp(r[0] + 0.12);
-  hit(tone("sine", T.shut, 900, 170, 0.68), T.shut, 1.0, 0.1); // the eye closes on a slide whistle
+  hit(tone("sine", T.shut, 900, 170, 0.58), T.shut, 0.8, 0.1); // the eye closes on a slide whistle
   pop(T.again + 0.02);
   play("walrus", T.again + 0.02, 1.0, { from: 0.78, long: T.snap + 0.12 - T.again, fall: 0.03 });
   stamp(T.snap + 0.13);

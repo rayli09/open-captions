@@ -19,7 +19,7 @@ count-the-croissants 1ef28d5c6e83c620 3
 cursors-at-work 2aa8ba46e9238731 unchecked
 cut-open 783597fef646d7af 2
 dead-straight 25d6d03c9bd4337b 2
-decide-once 4a7998e24f44801d 3
+decide-once a3495ce5952a1760 3
 downhill c55ccc7d5572c027 unchecked
 drawn-once 9eee7ec7febfa487 3
 drawn-to-scale a3ffa087be2ffc2e unchecked
@@ -31,7 +31,7 @@ everything-gets-a-cake 60f9310ee5df7f45 3
 everything-is-urgent 04c02889e74c907d 3
 exactly-one-user d3fe4769cd95bb56 3
 fade-by-hand 8ff46b079755e7f7 unchecked
-fast-from-here 20c69dff50450286 3
+fast-from-here 83357f6860d74b5e 3
 fee-forever 21594cfc614c18e1 3
 firstly-lunch 5ee58740686ab955 3
 five-legs d9a78192a2e0c7b0 3
@@ -50,7 +50,7 @@ has-seen-the-invoice d5e2a01f55ea0d44 3
 herein-is-the-api 4be9518210851339 3
 hero-behind 55bc97f53baa1653 unchecked
 home-is-delayed 7fa2cdca06b4bce2 3
-how-come 5dfbecb5a658489e 3
+how-come 5885da5a224ade80 3
 how-git-feels f867def1ad986abd 3
 how-hard-to-hold 57f3a0493f35cc16 3
 how-was-tuesday b7f26ca64174028d 3

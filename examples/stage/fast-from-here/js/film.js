@@ -3,7 +3,8 @@ const ramp = (t, a, b) => clamp((t - a) / (b - a)), soft = (p) => p * p * (3 - 2
 
 // ---------------------------------------------------------------- the times
 
-const GO = 2.4, THERE = 6.8, BACK = 8.6, DUSK = 10.9, LAMPS = [11.1, 12.1], SLIDES = [13.2, 16.8], ABOVE = 21, ANSWER = 23;
+// Everything falls on a beat of half a second.
+const GO = 1, THERE = 4.5, BACK = 6, DUSK = 7.25, LAMPS = [7.5, 8], SLIDES = [8.5, 11], ABOVE = 13.5, ANSWER = 15;
 
 // ---------------------------------------------------------------- the block
 
@@ -182,7 +183,11 @@ const rad = Math.PI / 180;
 const FRONT = { turn: 0, climb: 1.3, off: 130, to: [-2.1, 2.05, 0], see: 6.4 }, SIDE = { turn: 90, climb: 1.3, off: 130, to: [0, 2.05, -2.1], see: 6.4 };
 const CORNER = { turn: 45, climb: 7.5, off: 60, to: [0, 1.5, 0], see: 10.3 }, OVER = { turn: 0, climb: 89.99, off: 60, to: [4.2, 0, -2.5], see: 16 };
 const between = (a, b, p) => Object.fromEntries(Object.keys(a).map((k) => [k, mix(a[k], b[k], p)]));
-function place(t) {
+// Nobody stands quite still: how much of the height is seen, a little less the longer one looks.
+const NEARER = [[0, 1.05], [GO, 1], [THERE, 1], [BACK, .95], [DUSK, 1], [ABOVE, .94], [ABOVE, 1], [stage.duration, .94]];
+const nearer = (t) => { let k = 0; while (k < NEARER.length - 2 && t >= NEARER[k + 1][0]) k++; const [a, x] = NEARER[k], [b, y] = NEARER[k + 1]; return b > a ? mix(x, y, ramp(t, a, b)) : y; };
+function place(t) { const c = stand(t); return { ...c, see: c.see * nearer(t) }; }
+function stand(t) {
   if (t >= ABOVE) return OVER; if (t >= BACK) return between(SIDE, CORNER, slow(ramp(t, BACK, DUSK)));
   // On the way round one stands a little higher and nearer: that is where the block is not a word.
   const p = slow(ramp(t, GO, THERE)), way = Math.sin(Math.PI * p) ** 2, c = between(FRONT, SIDE, p); c.climb += 7 * way; c.off -= 72 * way; c.see += 1.0 * way; return c;
@@ -196,7 +201,8 @@ const SLIDE = [
   [["For example", 120, 880, 44], ["“Translate this menu.”", 120, 950, 48], ["small model", 960, 950, 48], ["0.4 s", 1478, 950, 48, "right"], ["$0.0002", 1580, 950, 48], ["“Find the hole in this proof.”", 120, 1016, 48], ["large model", 960, 1016, 48], ["38 s", 1478, 1016, 48, "right"], ["$0.31", 1580, 1016, 48]],
 ];
 stage.draw((t) => {
-  const a = lens(place(t)), b = lens(place(Math.min(t + 1 / stage.fps, t < ABOVE ? ABOVE - .001 : 99))), h = lens(CORNER);
+  const a = lens(place(t)), b = lens(place(Math.min(t + (t > GO && t < THERE ? 1.8 : 1) / stage.fps, // open longer on the walk round, or the pale letters flicker
+     t < ABOVE ? ABOVE - .001 : 99))), h = lens(CORNER);
   const over = t >= ABOVE, set = over ? 0 : ramp(t, BACK, DUSK), high = over ? 24 : mix(36, 1.2, soft(ramp(set, 0, .9))), az = over ? 45 : t < BACK ? mix(60, 30, slow(ramp(t, GO, THERE))) : mix(30, 42, set), glowing = over ? 1 : 1 - soft(ramp(t, DUSK - .75, DUSK));
   const warm = over ? 0 : soft(ramp(set, .3, .85)), night = over ? 0 : soft(ramp(set, .45, 1));
   const sun = [Math.sin(az * rad) * Math.cos(high * rad), Math.sin(high * rad), Math.cos(az * rad) * Math.cos(high * rad)];

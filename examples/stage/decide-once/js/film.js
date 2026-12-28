@@ -3,42 +3,42 @@
 const print = projector(document.getElementById("film")),
   DRAWN = 12; // drawings a second, as they were
 const T = {
-  room: 2.5,
-  question: 5.1,
-  moon: 8.2,
-  calendar: 10.0,
-  pad: 11.95,
-  coffee: 14.6,
-  beard: 17.5,
-  stale: 20.9,
-  machine: 25.7,
-  button: 29.0,
-  press: 30.4,
-  card: 32.5,
-  cheer: 38.9,
-  outside: 41.1,
-  shut: 45.6,
-  again: 46.7,
-  snap: 48.95,
-  name: 49.35,
+  room: 1.5,
+  question: 3.6,
+  moon: 5.6,
+  calendar: 7.0,
+  pad: 8.7,
+  coffee: 10.7,
+  beard: 12.9,
+  stale: 15.2,
+  machine: 19.0,
+  button: 20.5,
+  press: 21.2,
+  card: 22.5,
+  cheer: 27.5,
+  outside: 29.3,
+  shut: 31.9,
+  again: 32.6,
+  snap: 34.85,
+  name: 35.25,
 };
-// clip, its first drawing (seconds), where the camera is at the start and at the end: [x, y, zoom]
+// clip, its first drawing (seconds), where the camera is at the start and at the end: [x, y, zoom], how much faster than it was drawn
 const SHOTS = [
   [T.room, "room", 0, [0.5, 0.5, 1.03], [0.53, 0.49, 1.09]],
-  [T.question, "question", 0.5, [0.5, 0.5, 1.05], [0.49, 0.52, 1.1]],
+  [T.question, "question", 0.5, [0.5, 0.5, 1.05], [0.49, 0.52, 1.1], 1.5],
   [T.moon, "moon", 0.35, [0.5, 0.5, 1.09], [0.5, 0.5, 1.13]],
   [T.calendar, "calendar", 0, [0.5, 0.5, 1.03], [0.5, 0.5, 1.03]],
   [T.pad, "room", 2.6, [0.76, 0.43, 1.75], [0.775, 0.4, 2.3]],
-  [T.coffee, "coffee", 0.4, [0.5, 0.5, 1.05], [0.48, 0.48, 1.12]],
-  [T.beard, "beard", 0.05, [0.5, 0.5, 1.09], [0.52, 0.49, 1.13]],
+  [T.coffee, "coffee", 0.42, [0.5, 0.5, 1.05], [0.48, 0.48, 1.12], 1.3],
+  [T.beard, "beard", 0.05, [0.5, 0.5, 1.09], [0.52, 0.49, 1.13], 1.5],
   [T.stale, "stale", 0, [0.52, 0.5, 1.12], [0.5, 0.5, 1.03]],
-  [T.machine, "machine", 0, [0.5, 0.5, 1.05], [0.44, 0.53, 1.18]],
-  [T.button, "button", 0.3, [0.5, 0.5, 1.05], [0.5, 0.5, 1.08]],
+  [T.machine, "machine", 0.2, [0.5, 0.5, 1.05], [0.44, 0.53, 1.18], 2],
+  [T.button, "button", 1, [0.5, 0.5, 1.05], [0.5, 0.5, 1.08]],
   [T.card, "card", 0, [0.5, 0.515, 1.13], [0.5, 0.52, 1.15]],
   [T.cheer, "cheer", 0, [0.5, 0.5, 1.05], [0.5, 0.5, 1.08]],
   [T.outside, "outside", 0, [0.5, 0.5, 1.03], [0.49, 0.5, 1.07]],
   [T.again, "room", 0, [0.765, 0.36, 2.05], [0.765, 0.355, 2.15]],
-].map(([at, clip, from, a, b], i, all) => ({ at, clip, from, a, b, till: all[i + 1]?.[0] ?? T.name }));
+].map(([at, clip, from, a, b, speed = 1], i, all) => ({ at, clip, from, a, b, speed, till: all[i + 1]?.[0] ?? T.name }));
 const COUNT = { room: 60, question: 60, coffee: 60, beard: 60, moon: 60, machine: 60, card: 60, cheer: 60, outside: 72, stale: 60, button: 60 };
 const kept = new Map();
 async function drawing(clip, i) {
@@ -181,9 +181,9 @@ function calendar(s) {
 
 // The card he holds up, written on as it is said, inside the corners in `card.js`.
 const ROWS = [
-  [34.45, "DECIDED", "Ship it on Tuesday."],
-  [36.25, "WHO", "Pip."],
-  [37.35, "NEXT MEETING", "None!"],
+  [23.7, "DECIDED", "Ship it on Tuesday."],
+  [25.55, "WHO", "Pip."],
+  [26.55, "NEXT MEETING", "None!"],
 ];
 function written(t, i, view) {
   const c = o;
@@ -239,13 +239,13 @@ function closing(s, i) {
   b.translate(-960, -520);
   arch(b, "Henceforth", 960, 545 + j, 268, { bend: 40, face: "Script", fill: CREAM, depth: 18, line: 20, shade: "#8f2419" });
   b.restore();
-  if (s > 0.75) {
-    const q = out3((s - 0.75) / 0.2);
+  if (s > 0.5) {
+    const q = out3((s - 0.5) / 0.2);
     b.globalAlpha = q;
     arch(b, "Decide once.", 960, 745 + (1 - q) * 30, 96, { face: "Fat", fill: INK, depth: 0 });
   }
-  if (s > 1.5) {
-    b.globalAlpha = ease((s - 1.5) / 0.4);
+  if (s > 0.95) {
+    b.globalAlpha = ease((s - 0.95) / 0.4);
     arch(b, "It takes the notes, so the meeting can end.", 960, 860, 44, { face: "Hand", fill: "#5a2a12", depth: 0 });
   }
   b.globalAlpha = 1;
@@ -268,13 +268,13 @@ stage.draw(async (t) => {
       iris: eye(out3(s / 0.35) * 1300),
     });
   }
-  if (t >= T.shut + 0.75 && t < T.again) return print({ frame, picture: board, iris: eye(-20) });
+  if (t >= T.shut + 0.62 && t < T.again) return print({ frame, picture: board, iris: eye(-20) });
   const s = SHOTS.find((x) => t >= x.at - 1e-4 && t < x.till - 1e-4),
     run = t - s.at,
     p = ease(run / (s.till - s.at)),
     view = s.a.map((v, i) => mix(v, s.b[i], p));
   view.push(0);
-  let i = tick(s.from + run);
+  let i = tick(s.from + run * s.speed);
   if (s.at === T.again) i = 13 - Math.abs(13 - (i % 26)); // he talks forwards and back
   const picture = s.clip === "calendar" ? calendar(run) : await drawing(s.clip, i);
   // The colour starts where the finger lands.
@@ -288,7 +288,7 @@ stage.draw(async (t) => {
         ? eye(Math.max(-20, 330 * (1 - (t - T.snap) / 0.16)), 960, 560)
         : eye(out3((t - T.again) / 0.22) * 330, 960, 560)
       : t > T.shut
-        ? eye(mix(1250, -20, ease((t - T.shut) / 0.7)), 480, 520)
+        ? eye(mix(1250, -20, ease((t - T.shut) / 0.6)), 480, 520)
         : eye(3000);
   print({
     frame,
