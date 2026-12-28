@@ -43,10 +43,33 @@ python3 make.py
 BLOODSHOT_SPP=8 /opt/bloodshot-films/player --size 640x360 --scale 1 --stills look --at f0,f45,f89
 ```
 
-[underway](../../examples/bloodshot/underway) is a whole film made this way, with code of its own (`underway.blood`) because its haze
-and its windows change with the camera's height.
+[underway](../../examples/bloodshot/underway) is a whole film made this way, with code of its own (`underway.blood`) because its haze,
+its shutter and its samples change with the camera. Its light and materials are all in one file, `looks.py`.
 
-## What made it look good
+## Decide the picture before you render it
+
+Underway's first version had correct light, shadows and materials, and looked like a city-building game. The second is drawn by the
+same renderer and looks like a film. What changed was never the renderer. Each point is a reason, not a rule:
+
+- **Say what the thing is, in one sentence.** "A city" has no answer to which grass, which cars, how much dirt. "An architect's model
+  of white card and birch on a dark table, late sun" answers all of them, and small size stops being a weakness: people like to
+  look at a well-made model. It is also cheaper, for it needs one seventh of the houses.
+- **Give the strongest colour to the story.** Green lawns and turquoise water were as loud as the trains. Colour on the trains and
+  their lines alone needs no arrows. Take colour away from everything else first, before making the subject louder.
+- **Show the edge.** A city to the horizon is wallpaper. One that ends, on a table, is a thing one could walk around.
+- **Group, and leave gaps.** Hundreds of equal houses give the eye nowhere to land. Towers in one place, terraces, courtyards, a park,
+  one wooden house among white ones: then there is a place to look, and rows no longer flicker as they pass.
+- **Low sun from the side, slightly soft, and a cooler sky.** Long shadows show shapes that noon light hides. Midday is even, so
+  everything matters equally.
+- **Light near the lens, haze far away, focus on the subject.** Three depths are what makes a picture deep. Too much blur, though,
+  loses the subject: a lens opening of 0.45% of the distance was enough close by, 1% hid the train.
+- **Put in something with a size and a wish.** Little wooden people waiting on the platform tell the scale, and that somebody is waiting.
+- **Two or three materials close to each other** (card, birch, brass) look designed. One of each kind looks collected.
+- **Try unlike pictures, not settings.** Three different ideas at 640x360, the same three moments, side by side with the old one, took
+  under half an hour. Changing numbers in the first one for hours would not have led there. At night was the most dramatic and lost,
+  because the lines gave up their colours, and those told the story.
+
+## Settings that worked
 
 - **Colours pale by themselves** through the film look, so they go in 20% stronger (`rich`), greens hardly at all. Exposure 0.74,
   contrast 1.2.
@@ -63,8 +86,10 @@ and its windows change with the camera's height.
 - Its denoiser for Macs (OIDN) crashed on the Mac mini and isn't needed.
 - **Rows of light and dark things that slide past flash**, such as sunny roofs with dark gaps between them. Underway counted up to 7
   a second, the same in a small draft as in full size. What helped was a longer shutter, `shutter` in `film.json` (1 is a whole
-  picture long): 1.6 near the ground, 2.6 in the flight over the city. What the camera follows stays sharp. Paler shadows and lighter
-  windows hardly helped, and greyed the city.
+  picture long): 1.5 near the ground, 2.2 where dark trains sweep past close to the lens, 2.8 in the flight over the city. What the
+  camera follows stays sharp. `oc calm DRAFT.mp4 OUT.mp4` prints how long the exposure must be for each second: use its
+  numbers for the render, that is quicker than guessing. A weaker sun didn't help.
+- **Strong blur is grainy.** Give 40 samples to the pictures with a shutter over 1.9, 18 to the others.
 
 ## On a graphics card under Linux
 
