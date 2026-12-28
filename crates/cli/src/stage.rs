@@ -935,7 +935,7 @@ pub fn run(tool: Tools) -> Result<(), String> {
                 (Some(stage), _) => Some(Open::Page(stage, &page)),
                 (None, blurred) => blurred.as_deref().map(Open::Film),
             };
-            let parts = meanwhile("still calming", || calm::calm(&film, open, quality, &out))?;
+            let (parts, left) = meanwhile("still calming", || calm::calm(&film, open, quality, &out))?;
             if parts.is_empty() {
                 println!("no flashes, copied as it is");
             }
@@ -946,7 +946,6 @@ pub fn run(tool: Tools) -> Result<(), String> {
                 }
             }
             println!("{}", out.display());
-            let left = check::flashes(&out)?;
             flashes(&left, &[]);
             match left.over.is_empty() {
                 true => Ok(()),

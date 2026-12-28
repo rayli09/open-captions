@@ -118,7 +118,19 @@ const SMALL: f64 = 0.4;
 
 /// The flashes in a finished film, blurred and packed as it is.
 pub fn flashes(film: &Path) -> Result<Flashes, String> {
-    Ok(run(film)?.flashes.found)
+    let (size, half) = sizes(film)?;
+    let mut counter = Counter::new(video::probe(film)?.fps(), size);
+    video::read(film, 0.0, f64::INFINITY, half, |_, picture| {
+        counter.see(&picture);
+        Ok(())
+    })?;
+    Ok(counter.found)
+}
+
+/// How large a film is, and how wide its pictures are when flashes are counted.
+fn sizes(film: &Path) -> Result<((u32, u32), u32), String> {
+    let size = video::first(film)?.dimensions();
+    Ok((size, (f64::from(size.0) * HALF).ceil() as u32))
 }
 
 /// What is told from every frame, each half as large as it is.
@@ -143,8 +155,7 @@ impl Frames {
 }
 
 fn run(film: &Path) -> Result<Frames, String> {
-    let size = video::first(film)?.dimensions();
-    let half = (f64::from(size.0) * HALF).ceil() as u32;
+    let (size, half) = sizes(film)?;
     let mut frames = Frames::new(video::probe(film)?.fps(), size);
     video::read(film, 0.0, f64::INFINITY, half, |_, picture| {
         frames.see(&picture);

@@ -1,0 +1,220 @@
+/// Films a model without new code: model.glb holds the things, film.json the camera, the movement and the light.
+/// Both are read from the folder it is started in. skills/bloodshot-films in open-captions explains the two files.
+namespace bloodshot.player
+
+@derive(std.Json)
+priv struct Look {
+    mottle: Option<f32>, micro_bump: Option<f32>, scale: Option<f32>, roughness_breakup: Option<f32>
+    streaks: Option<f32>, grime: Option<f32>, grime_height: Option<f32>, corners: Option<f32>
+    rich: Option<f32>
+    /// Light it gives off: a colour, and per picture how strongly.
+    glow: Option<Vec<f32>>, glow_at: Option<Vec<f32>>
+}
+@derive(std.Json)
+priv struct Haze { density: f32, start: f32, most: f32, color: Vec<f32> }
+@derive(std.Json)
+priv struct Shot { eye: Vec<f32>, at: Vec<f32>, fov: Option<f32>, focus: Option<f32>, lens: Option<f32> }
+@derive(std.Json)
+priv struct Way { name: str, at: Vec<Vec<f32>> }
+@derive(std.Json)
+priv struct Film {
+    title: Option<str>, fps: Option<u32>, shots: Vec<Shot>, ways: Option<Vec<Way>>, cuts: Option<Vec<u64>>
+    looks: Option<Map<str, Look>>
+    sun_from: Option<Vec<f32>>, sun: Option<Vec<f32>>, sky: Option<Vec<f32>>, zenith: Option<Vec<f32>>
+    haze: Option<Haze>, exposure: Option<f32>, contrast: Option<f32>, bloom: Option<f32>, bounces: Option<u32>, smooth: Option<u32>
+    /// How many pictures long the shutter stays open: one number for the film, or one per picture.
+    shutter: Option<Vec<f32>>
+}
+
+pub struct Set {
+    priv parts: Vec<bloodshot.GlbInstance3D>
+    /// For each part the number of its way, or -1, and its material, look applied, with its glow.
+    priv way: Vec<i64>
+    priv paint: Vec<bloodshot.Material3D>
+    priv look: Vec<str>
+    priv ways: Vec<Way>
+    priv film: Film
+    priv fps: f32
+    priv panel: bloodshot.MeshId
+}
+
+priv fn three(a: [f32]) -> bloodshot.V3 { bloodshot.v3(a[0], a[1], a[2]) }
+priv fn color(a: Option<Vec<f32>>, x: f32, y: f32, z: f32) -> bloodshot.V3 {
+    if a is .Some(c) { three(c.view_of()) } else { bloodshot.v3(x, y, z) }
+}
+priv fn strong(a: f32, y: f32, k: f32) -> f32 { std.f32.clamp(y + (a - y) * k, 0.002, 0.95) }
+/// The film look (AgX) pales colours, so they go in stronger.
+priv fn rich(c: bloodshot.V3, k: f32) -> bloodshot.V3 {
+    let y = 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z
+    bloodshot.v3(strong(c.x, y, k), strong(c.y, y, k), strong(c.z, y, k))
+}
+
+/// The two pictures around a moment, and how far it is between them. Nothing moves across a cut.
+priv fn Set.around(r: Set, t: f32) -> (u64, u64, f32) {
+    let last = r.film.shots.len() - 1
+    let x = std.f32.clamp(t * r.fps, 0.0, last.to_f32())
+    let i = std.f32.floor(x + 0.0005).to_u64()
+    let j = if i < last { i + 1 } else { last }
+    let k = std.f32.max(0.0, x - i.to_f32())
+    if r.film.cuts is .Some(cuts) { for c in cuts { if c == j { k = 0.0 } } }
+    (i, j, k)
+}
+
+priv fn Set.lens(r: Set, t: f32) -> bloodshot.Camera3D {
+    let (i, j, k) = r.around(t)
+    let a = r.film.shots[i]
+    let b = r.film.shots[j]
+    let eye = three(a.eye.view_of()).lerp(three(b.eye.view_of()), k)
+    let at = three(a.at.view_of()).lerp(three(b.at.view_of()), k)
+    let far = at.sub(eye).length()
+    let f0 = a.focus ?? far
+    let f1 = b.focus ?? far
+    let fov = a.fov ?? 34.0
+    let focus = f0 + (f1 - f0) * k
+    bloodshot.Camera3D {
+        eye, target: at, fov_y_deg: fov + ((b.fov ?? 34.0) - fov) * k
+        focus_distance: focus, lens_radius: (a.lens ?? 0.00225) * focus
+    }
+}
+
+/// [x, y, z, turn about y] or [x, y, z, qx, qy, qz, qw, size].
+priv fn axes(q: [f32]) -> bloodshot.Transform3D {
+    if q.len < 8 {
+        let a = if q.len > 3 { q[3] } else { 0.0 }
+        let c = std.f32.cos(a)
+        let s = std.f32.sin(a)
+        return bloodshot.Transform3D { x: bloodshot.v3(c, 0.0, s), y: bloodshot.v3(0.0, 1.0, 0.0), z: bloodshot.v3(-s, 0.0, c), origin: three(q) }
+    }
+    let n = std.f32.sqrt(q[3] * q[3] + q[4] * q[4] + q[5] * q[5] + q[6] * q[6])
+    let (x, y, z, w) = (q[3] / n, q[4] / n, q[5] / n, q[6] / n)
+    let s = q[7]
+    bloodshot.Transform3D {
+        x: bloodshot.v3(1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y + z * w), 2.0 * (x * z - y * w)).mul(s)
+        y: bloodshot.v3(2.0 * (x * y - z * w), 1.0 - 2.0 * (x * x + z * z), 2.0 * (y * z + x * w)).mul(s)
+        z: bloodshot.v3(2.0 * (x * z + y * w), 2.0 * (y * z - x * w), 1.0 - 2.0 * (x * x + y * y)).mul(s)
+        origin: three(q)
+    }
+}
+
+priv fn Set.pose(r: Set, n: u64, t: f32) -> bloodshot.Transform3D {
+    let (i, j, k) = r.around(t)
+    let a = r.ways[n].at[i].view_of()
+    let b = r.ways[n].at[j].view_of()
+    // Something that turns up elsewhere has been taken away: it doesn't slide there.
+    if (b[0] - a[0]).abs() + (b[1] - a[1]).abs() + (b[2] - a[2]).abs() > 4.0 { k = 0.0 }
+    let m: Vec<f32> = []
+    let turned = if a.len >= 8 && a[3] * b[3] + a[4] * b[4] + a[5] * b[5] + a[6] * b[6] < 0.0 { -1.0 } else { 1.0 }
+    for c in 0..a.len {
+        let to = if c >= 3 && c < 7 && a.len >= 8 { b[c] * turned } else { b[c] }
+        let step = to - a[c]
+        if c == 3 && a.len < 8 {
+            if step > 3.14159 { step = step - 6.28318 }
+            if step < -3.14159 { step = step + 6.28318 }
+        }
+        m.push(a[c] + step * k)
+    }
+    axes(m.view_of())
+}
+
+impl bloodshot.Painter for Set {
+    fn draw(r: Set, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        v.stack("set", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            let t = bloodshot.secs(sample.t_ns)
+            let film = r.film
+            let (now, _, _) = r.around(t)
+            // Around t, so that words laid over the picture fit.
+            let long = if film.shutter is .Some(s) { if s.len() > now { s[now] } else { s[0] } } else { 0.9 }
+            let open = std.f32.max(0.0, t - long * 0.5 / r.fps)
+            let close = t + long * 0.5 / r.fps
+            let haze = if film.haze is .Some(h) {
+                bloodshot.Fog { density: h.density, start_m: h.start, max_opacity: h.most, color: three(h.color.view_of()) }
+            } else { bloodshot.Fog {} }
+            stage.scene3d.begin_shutter(r.lens(open), r.lens(close), bloodshot.Trace3D {
+                spp: 32u32, bounces: film.bounces ?? 4u32, denoise_passes: film.smooth ?? 3u32, coverage_filter: 0.6, exposure: film.exposure ?? 0.74
+                environment: color(film.sky, 0.12, 0.14, 0.18), zenith: color(film.zenith, 0.06, 0.13, 0.26), fog: haze
+            })
+            let from = color(film.sun_from, -0.62, 0.74, 0.36)
+            stage.scene3d.directional(r.panel, from.mul(-1.0).unit(), 1.0, color(film.sun, 9.5, 8.3, 6.4))
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {
+                log_contrast: film.contrast ?? 1.2, subtractive_sat: 0.15, star_intensity: 0.0
+                bloom_threshold: 1.6, bloom_intensity: film.bloom ?? 0.03, bloom_radius_px: 14.0, vignette: 0.0
+            })
+            for i in 0..r.parts.len() {
+                let p = r.parts[i]
+                let base = r.paint[i].clone()
+                if film.looks is .Some(looks) {
+                    if looks.get_cloned(r.look[i]) is .Some(look) {
+                        if look.glow is .Some(c) {
+                            let k = if look.glow_at is .Some(at) { at[now] } else { 1.0 }
+                            base.emission = three(c.view_of()).mul(k)
+                        }
+                    }
+                }
+                if r.way[i] >= 0 {
+                    let n = r.way[i].to_u64()
+                    stage.scene3d.moving_instance_trs(p.part.mesh, r.pose(n, open), r.pose(n, close), base)
+                } else {
+                    stage.scene3d.instance(p.part.mesh, p.world, base)
+                }
+            }
+        }
+    }
+}
+
+priv fn aged(m: bloodshot.Material3D, k: Look) -> bloodshot.Material3D {
+    let w = bloodshot.Weathering {
+        mottle: k.mottle ?? 0.0, micro_bump: k.micro_bump ?? 0.0, scale: k.scale ?? 1.0, roughness_breakup: k.roughness_breakup ?? 0.0
+        streak_amount: k.streaks ?? 0.0, streak_scale: 2.0, grime_amount: k.grime ?? 0.0, grime_height: k.grime_height ?? 0.5, ao_strength: k.corners ?? 0.0
+    }
+    let out = bloodshot.Material3D { weather: w, ..m.clone() }
+    out.albedo = rich(out.albedo, k.rich ?? 1.2)
+    out
+}
+
+priv fn film() -> bloodshot.Scene<Set> needs { std.sys.Fs } fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}
+    let data = try { std.sys.Fs.read("model.glb")? } catch { _ => fail bloodshot.err(bloodshot.ErrorKind.Io, "no model.glb in this folder") }
+    let text = try { std.sys.Fs.read("film.json")? } catch { _ => fail bloodshot.err(bloodshot.ErrorKind.Io, "no film.json in this folder") }
+    let film = try { std.json.decode_bytes<Film>(text.view_of())? } catch { e => fail bloodshot.err(bloodshot.ErrorKind.Io, "film.json: ${e}") }
+    let count = film.shots.len()
+    if count == 0 { fail bloodshot.err(bloodshot.ErrorKind.Io, "film.json: shots is empty") }
+    let ways: Vec<Way> = if film.ways is .Some(w) { w.clone() } else { [] }
+    for w in ways { if w.at.len() != count { fail bloodshot.err(bloodshot.ErrorKind.Io, "film.json: way ${w.name} has ${w.at.len()} places for ${count} pictures") } }
+    let parts = g.glb_scene(data.view_of())?
+    let way: Vec<i64> = []
+    let look: Vec<str> = []
+    let paint: Vec<bloodshot.Material3D> = []
+    let used: Vec<bool> = []
+    for w in ways { used.push(false) }
+    for p in parts {
+        // A node is called "thing:material", or only "material" when it stands still.
+        let bits = p.name.split(":")
+        let kind = bits[bits.len() - 1].clone()
+        let n = -1i64
+        if bits.len() > 1 { for i in 0..ways.len() { if ways[i].name == bits[0] { n = i.to_i64(); used[i] = true } } }
+        way.push(n)
+        let m = p.part.material.clone()
+        if film.looks is .Some(looks) { if looks.get_cloned(kind) is .Some(k) { m = aged(m, k) } }
+        paint.push(move m)
+        look.push(kind)
+    }
+    for i in 0..ways.len() { if !used[i] { fail bloodshot.err(bloodshot.ErrorKind.Io, "film.json: nothing in model.glb is called ${ways[i].name}:...") } }
+    let fps = film.fps ?? 30u32
+    let long = count * 1000000000 / fps.to_u64()
+    let title = (film.title ?? "Film").clone()
+    let set = Set { parts: move parts, way: move way, paint: move paint, look: move look, ways: move ways, film: move film, fps: fps.to_f32(), panel: g.add(bloodshot.Mesh3D.panel()) }
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Film")
+    seq.seek(long)
+    bloodshot.Scene<Set> {
+        title: title, duration_ns: long, rig: move set, geometry: move g
+        spec: bloodshot.CanvasSpec { fps: bloodshot.Fps(fps), ..bloodshot.CanvasSpec.hd1080p60() }, tl: seq.compile_timeline()?, audio: []
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        let scene = try { film()? } catch { e => { std.sys.Stdio.eprintln("The film could not be read. ${e}"); return 1u8 } }
+        bloodshot.run_cli(scene)
+    }
+}

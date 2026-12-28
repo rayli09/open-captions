@@ -7,9 +7,9 @@ are-you-up 997d6d7fb3408b9f unchecked
 argued-by-text 1e1bf60abb9bd2aa 1
 as-advertised-in-1974 06f20154a96dc7df 3
 blue-and-yellow 03e0e83e064bad55 2
-can-i-see-the-first-one ce9605cacb0ba648 unchecked
+can-i-see-the-first-one ce9605cacb0ba648 3
 candle-clock 9c5e9f8657eb295b unchecked
-count-the-croissants 1ef28d5c6e83c620 unchecked
+count-the-croissants 1ef28d5c6e83c620 3
 cursors-at-work 2aa8ba46e9238731 unchecked
 cut-open 783597fef646d7af 2
 dead-straight 25f511574473a9b9 unchecked
@@ -29,6 +29,7 @@ five-legs d9a78192a2e0c7b0 unchecked
 five-more-minutes 0f86b4e6a089163b unchecked
 footnotes 7dec03a7880c127e unchecked
 for-people-who-count-whales 51532c4c153c180e 3
+found-a-bug e7c908be9bcd9d3c 2
 founder-to-camera 44cd6f05634a2ed0 unchecked
 four-at-once 005b654236d6df9b 2
 friday-at-five a9b6403fd0b43bd9 3
@@ -106,7 +107,7 @@ room-temperature 963a324cc4791a69 3
 said 053c21d172ffcc98 unchecked
 same-door e4b0c7082463a48d 2
 same-five-stars e869421209445660 1
-say-it-then-turn-it b170f082038848b0 unchecked
+say-it-then-turn-it b170f082038848b0 3
 second-draft 31e75698eb7e7a44 2
 seconds-minutes-hours 9cafeba53799cfe0 1
 set-in-type d201505e57534408 unchecked
@@ -135,10 +136,10 @@ the-next-word c0748e893658f398 3
 the-other-sock 9d51ac36bdea0776 3
 the-rest-is-a-drawing b2b1b4947313e848 unchecked
 the-sentence-does-it 3e37ca145727a954 3
-the-undo-key 7257a7dfc1189de8 unchecked
+the-undo-key 7257a7dfc1189de8 3
 the-way-out 03b5a824489bbe16 3
 to-do bfaaa0b2d2578385 unchecked
-together-youre-close fa6f35ac59fc4b98 unchecked
+together-youre-close fa6f35ac59fc4b98 3
 told-the-duck c1db4d6c4302f1fe 3
 totality 3f5d71a572535e6b 0
 true-as-you-read 87235b29a2a43e0e 3
@@ -153,7 +154,7 @@ voice-weight 32f8e4bfa5a9bc66 unchecked
 warm-at-the-back 1f05c2569ee3372b unchecked
 warned-the-cat 56a1b91c4264e372 3
 we-have-your-brand d1e0e9f60b1d9512 unchecked
-what-do-they-want 9fa831f66b00748f unchecked
+what-do-they-want 9fa831f66b00748f 3
 what-you-point-at 8fd56807a91e8319 3
 when-you-have-said-it fea577d7124a7803 unchecked
 where-they-cross d40fc4a62ea404b8 unchecked

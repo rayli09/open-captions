@@ -27,6 +27,8 @@ type that lives in the shot. All Rust; Chrome draws, ffmpeg reads and writes.
   `docs/why-people-watch.md` has the study of real videos behind it
 - `skills/improve-videos/` — how the skills that make videos get better: rounds, blind judges (`oc blind`, `oc tally`,
   `crates/stage/src/blind.rs`), and what the judges can't tell
+- `skills/bloodshot-films/` — 3D films with traced light in Bloodshot: setup script, player, what was learned; examples in
+  `examples/bloodshot/`
 - `site/` — the documentation site (Astro)
 
 ## Commands

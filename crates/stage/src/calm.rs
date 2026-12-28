@@ -11,7 +11,7 @@ use image::RgbImage;
 
 use crate::check;
 use crate::clip::Stage;
-use crate::flash::{Counter, Flashing};
+use crate::flash::{Counter, Flashes, Flashing};
 use crate::page::{self, Shutter};
 use crate::video::{self, Fit, Info, Pixels, Planes, Quality, Scratch, Writer};
 
@@ -46,16 +46,18 @@ pub enum Open<'a> {
 }
 
 /// Writes `film` to `out` without its flashes. One without any is copied as it is. The frames
-/// for the trails come from `open`, if there is one, or else from the film itself.
+/// for the trails come from `open`, if there is one, or else from the film itself. Gives what it
+/// did, and the flashes of what it wrote.
 pub fn calm(
     film: &Path,
     open: Option<Open>,
     quality: Quality,
     out: &Path,
-) -> Result<Vec<Calmed>, String> {
+) -> Result<(Vec<Calmed>, Flashes), String> {
     let info = video::probe(film)?;
     let size = video::first(film)?.dimensions();
-    let found = together(&check::flashes(film)?.over);
+    let before = check::flashes(film)?;
+    let found = together(&before.over);
     let soft = match open {
         None => Vec::new(),
         Some(Open::Film(blurred)) => {
@@ -85,10 +87,10 @@ pub fn calm(
     }
     if parts.iter().all(|part| part.trail.is_none()) {
         std::fs::copy(film, out).map_err(|e| format!("copying the film: {e}"))?;
-    } else {
-        write(film, &soft, &info, size, &parts, quality, out)?;
+        return Ok((parts, before));
     }
-    Ok(parts)
+    write(film, &soft, &info, size, &parts, quality, out)?;
+    Ok((parts, check::flashes(out)?))
 }
 
 /// Frames of the film as an open shutter sees them, in a video of their own.
