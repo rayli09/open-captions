@@ -10,9 +10,10 @@
   Suits software that does things for people: rules, reminders, bookings, home, support.
   Why it works: the interface is the script. Nothing is explained, one reads a sentence, somebody presses a word
   in it, and it is so. "When" never moves until the end, so that the name is a surprise and yet was always there.
-  Change first: `LINES` (yellow buttons say when, red ones say what), `T` (every time in the film, which the sound
-  uses too), what each red button sets off (`sign`, `bubble`, the oven in `stage.draw`) and `DAY`. For another
-  name, find one that begins and ends with a word of the sentences, or let the last scene do something else.
+  Change first: `js/words.js`, and usually nothing else: the four rules, the sign, the message, the page and the name.
+  Must stay: the times, the wall and its light, what the buttons look like, the word that never moves, the music.
+  Write it so: (1) one user and one day, morning to night; (2) each rule is a sentence somebody would say, and the product can really do it;
+  (3) what the red button does is seen at once; (4) the third is the one with a heart; (5) the last one ends the day, and with it the film.
   Craft: everything is drawn four times by the same functions, as colour, as its own light, and as the shadow of
   flat and of raised things, and one shader puts it on the plaster: window light with soft bars, the oven raking
   up from below, lamps that shine on the wall. The buttons are never lit by hand.
@@ -33,5 +34,6 @@
 </style>
 <canvas id="room" width="1920" height="1080"></canvas>
 <canvas id="hand" width="1920" height="1080"></canvas>
+<script src="js/words.js"></script>
 <script src="js/film.js"></script>
 <script src="js/sound.js"></script>
