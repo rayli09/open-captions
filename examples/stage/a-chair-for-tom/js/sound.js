@@ -1,0 +1,18 @@
+// The tune comes from tune/make.py. Keys, paper, what lands and the ping-pong ball are made here, from the same times as the pictures.
+stage.score(async (audio) => {
+  const RATE = audio.sampleRate, desk = audio.createGain(), roof = audio.createDynamicsCompressor(), last = audio.createGain(); for (const [k, v] of [["threshold", -5], ["knee", 2], ["ratio", 18], ["attack", .001], ["release", .09]]) roof[k].value = v; last.gain.value = .84; desk.connect(roof).connect(last).connect(audio.destination);
+  let dice = 5; const toss = () => (dice = dice * 48271 % 2147483647) / 2147483647, hiss = audio.createBuffer(1, RATE, RATE); hiss.getChannelData(0).forEach((_, i, d) => { d[i] = toss() * 2 - 1; }); const on = (b) => b * BEAT;
+  const shape = (node, t, long, vol, side, start = .002) => { const v = audio.createGain(), p = audio.createStereoPanner(); v.gain.setValueAtTime(0, 0); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(vol, t + start); v.gain.exponentialRampToValueAtTime(.0003, t + start + long); p.pan.value = side; node.connect(v).connect(p).connect(desk); };
+  const tone = (t, from, to, long, vol, side = 0) => { const o = audio.createOscillator(); o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + long); shape(o, t, long, vol, side); o.start(t); o.stop(t + long + .03); };
+  const air = (t, from, to, long, vol, side = 0, q = .9, start = .002) => { const n = audio.createBufferSource(), f = audio.createBiquadFilter(); n.buffer = hiss; n.loop = true; f.type = "bandpass"; f.Q.value = q; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + long); n.connect(f); shape(f, t, long, vol, side, start); n.start(t, toss() * .5); n.stop(t + long + start + .03); };
+  const key = (t, v) => { air(t, 3200 + 1200 * toss(), 2100, .018, v, -.35); tone(t, 260, 140, .025, v * .35, -.35); }, thud = (b, v) => { tone(on(b), 170, 46, .22, v); air(on(b), 1500, 260, .09, v * .7); }, pop = (b, v = .2, f = 1) => { tone(on(b), 420 * f, 1100 * f, .05, v); };
+  // A page: a crackle as it lifts, air as it goes over, a slap when it lies.
+  const page = (s, v) => { const t = on(s.at), long = on(s.long); for (let i = 0; i < 5; i++) air(t + long * .3 * toss(), 2600 + 3000 * toss(), 1800, .012, v * .9 * toss(), .3); air(t, s.on ? 900 : 2400, s.on ? 2600 : 900, long * .6, v * .55, .3, .8, long * .35); air(t + long * .82, 1900, 700, .035, v * 1.1, .3, .6); };
+  const tune = audio.createBufferSource(), level = audio.createGain(); level.gain.value = 1.25; tune.buffer = await audio.decodeAudioData(await (await fetch("assets/sounds/toreador.mp3")).arrayBuffer()); tune.connect(level).connect(desk); tune.start(0);
+  ASKS.forEach(([at, done, words, , chip, from], k) => { const n = words.length; for (let i = 0; i < n; i++) key(on(at + .15 + (done - at - .15) * i / n), k === 6 ? .5 : .3); if (k) pop(at, .22, .8 + k * .06); if (chip) { pop(from, .3, chip[0] === "+" ? 1.3 : .7); thud(from, .35); } });
+  SHEETS.forEach((s, i) => page(s, s.at > 58 ? .16 : s.long > 1.05 ? .5 : .3)); page({ at: LIFT[0], long: 1.4, on: true }, .45);
+  for (const [at, v] of HITS) thud(at, .42 * v); SAYS.forEach(([at]) => pop(at, .22, 1.1)); pop(LAST[0], .22, 1.1); PRICES.slice(1).forEach(([at]) => { air(on(at), 2400, 700, .05, .35, .3, .6); thud(at, .25); });
+  for (let i = 0; i < 9; i++) tone(on(41.2 + i * .5), i % 2 ? 1250 : 980, i % 2 ? 1180 : 920, .03, .16, i % 2 ? .5 : -.1);
+  tone(on(TOM), 1300, 300, .28, .1, .1); [...NAME[1]].forEach((_, i) => pop(NAME[0] + i * .06, .09, .8 + i * .05)); for (let i = 0; i < 3; i++) tone(on(CHAIR + .4) + i * .05, [1568, 2093, 3136][i], [1568, 2093, 3136][i], .5, .06, .2);
+  air(on(58), 500, 2400, on(6), .16, 0, .5, on(5)); thud(OUT, .6);
+});

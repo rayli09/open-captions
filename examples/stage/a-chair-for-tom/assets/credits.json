@@ -1,0 +1,5 @@
+[
+  {"file": "fonts/archivo.woff2", "title": "Archivo", "by": "The Archivo Project Authors", "from": "https://fonts.google.com/specimen/Archivo", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/pencil.woff2", "title": "Caveat Brush", "by": "The Caveat Project Authors", "from": "https://fonts.google.com/specimen/Caveat+Brush", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/toreador.mp3", "title": "Toreador Song, for a brass band", "by": "Georges Bizet (1875); arranged by Open Captions, played by the FluidR3 GM sounds", "from": "tune/make.py in this folder", "licence": "Public domain tune; arrangement and sounds MIT"}
+]

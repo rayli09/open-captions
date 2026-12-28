@@ -1,0 +1,37 @@
+<!doctype html>
+<!--
+  For: launch, winner | Told by: counting, acting, reveal | Look: drawn, screen, type | Needs: nothing
+  A 29.25 second launch film for an app that says how long a company's money lasts. The answer is a page of a paper calendar: "Your money lasts until
+  March 14." Then somebody asks: "What if we hire Tom?" The pages turn back ten days, and Tom, standing on the calendar, says sorry. "And get Tom a
+  chair?" One day: it's a golden throne. "What if we launch with a brass band?" 28 days. "What if we sell the ping-pong table?" No days, nobody wants
+  it. "What if we charge for it?" Now the pages run the other way, months, years, a century, down to the cardboard: "That was the last page." The
+  name says the rest: Indefinitely. Last joke: "And chairs for the band?" Five thrones fall.
+  Suits money, planning, subscriptions, and any product that answers "what if" with one number or one date.
+  Why it works: a founder knows this question by heart and never says it aloud. One thing on the screen answers everything, so it can be followed
+  without sound, and each question is sillier than the last until the obvious one, which nobody had asked, is the one that helps.
+  Change first: `ASKS`, `MOVES`, `NAME`, `TAG` and `LAST` in `js/words.js`: the question, its colour, what comes of it, how far the pages turn. Keep
+  one modest question, one luxury, one that changes nothing, and the one that solves it. The days are computed; the calendar is a real one.
+  The parts: `js/paper.js` draws a page (`pageOf`), a page that turns over its rings (`flip`) and the block with all its sheets. `js/people.js` has
+  Tom, five musicians and thrones, on a flat canvas. `js/film.js` puts them together: `app`, `crowd`, `loose` (pages that fly off), `turning`.
+  Flicker: many pages turning at once flash up to 19 times a second. `turning` draws the average of 22 moments, over up to a third of a second, only
+  while many sheets move, so a page that lies still stays sharp. The pages that fly off pass behind the calendar, never in front of it.
+  Sound: the Toreador Song (Bizet, 1875), plucked while somebody types, for a full brass band once there is money, from `tune/make.py`.
+  `js/sound.js` adds keys, every page that turns, landings and a ping-pong ball.
+  Fonts: Archivo and Caveat Brush, in `assets`. 1920x1080, 60 fps; no WebGL, no graphics card.
+    oc stage DIR --size 1920x1080 --length 29.25 --fps 60
+  After: a paper calendar inside a subscriptions app, by Maksym Kunytsia, https://x.com/i/status/2135395547121176906 (3.2M views by 2026-12-28), in
+  which a page turns in a clean app and the total rolls. The product, the questions, the people, the drawing, the timing and the music are ours.
+-->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Arc; src: url(assets/fonts/archivo.woff2); font-weight: 100 900; font-stretch: 62% 125%; }
+  @font-face { font-family: Pencil; src: url(assets/fonts/pencil.woff2); }
+  html, body { margin: 0; background: #ffc928; overflow: hidden; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/words.js"></script>
+<script src="js/paper.js"></script>
+<script src="js/people.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
