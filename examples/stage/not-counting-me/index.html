@@ -1,0 +1,40 @@
+<!doctype html>
+<!--
+  For: launch, winner | Told by: journey, reveal | Look: screen, solid | Needs: nothing
+  A 33.5 second launch film for an app that keeps the answer to one question on your phone. "How many people are using my app right now?" 1.
+  "Not counting me." The tile turns over: 0. A night of questions follows, and each answer lands on the phone as a tile: one of 212 opened the
+  email, it was Mum; Mum has been on the pricing page for 14 minutes; the server is bored; only Fiji is awake; no, don't change the headline;
+  no, don't change it back. At 05:58 the 0 turns into a 1. "Is that me?" "No." The sun is up, the tiles fill a wall, the number grows to
+  1,204. "Should I change the headline?" The whole wall turns to "No." Last joke: 1,204, "Not counting me.", 1,203.
+  Suits dashboards, analytics, widgets, notifications, monitoring, and any product that answers a question at a glance.
+  Why it works: everybody who has launched something knows this night. One number carries it all, and it stays 0 until the middle. The night is
+  almost empty and quiet, the morning is full, so the same tiles feel like a party.
+  Change first: the questions, answers, times and numbers in `js/words.js`, and the faces of the tiles in `js/tiles.js` (one short function
+  each, plain canvas shapes). Keep one number that matters, one long wait, and a small joke that comes back at the end.
+  The parts: `js/gl.js` is a small WebGL2 renderer without any library for one shape, a thick tile with round corners: `solid` draws one with a
+  canvas picture as its face, `shadow` a soft shadow, `backdrop` the sky and the sun, `look` places the camera. A phone is one more such tile.
+  `hour` in `js/film.js` mixes the light of the day from a list of times. Each picture is the average of 12 moments, 2 where nothing moves.
+  Flicker: a camera that flies along a wall of light and dark tiles fails (9 a second); two still views with a slow push pass. Tiles that fly in
+  from the camera fail; tiles that grow in their places, ring by ring, pass, and so does leaving the same way.
+  Cuts: the night ends on the tile with the 1, and the morning starts with the same tile in the same place, so the cut reads as one move.
+  Sound: When the Saints Go Marching In ("I want to be in that number"), written out in `tune/make.py`: a music box in minor at night, a band in
+  major from dawn. `js/sound.js` adds a wooden clack for each tile that lands or turns, and keys, by the same list of times.
+  Fonts: Bricolage Grotesque, in `assets`. 1920x1080, 60 fps; needs WebGL: half a minute for the film on a Mac mini, and a 640 wide draft in
+  three minutes on four cores without a graphics card.
+    oc stage DIR --size 1920x1080 --length 33.5 --fps 60
+  After: Claude's film for its widgets, https://bestlaunchvideos.com/l/claude-2132534213522149429 (16M views, 96K likes by 2026-12-28), in which
+  a wish is typed, lands on a phone as a widget, more follow, and then a wall of them. The product, the questions, the tiles, the night, the
+  timing, the look and the music are ours.
+-->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Bri; font-weight: 200 800; src: url(assets/fonts/bricolage-grotesque.woff2); }
+  html, body { margin: 0; background: #141433; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/tiles.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

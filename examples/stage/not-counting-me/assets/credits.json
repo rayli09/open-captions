@@ -1,0 +1,4 @@
+[
+  {"file": "fonts/bricolage-grotesque.woff2", "title": "Bricolage Grotesque", "by": "The Bricolage Grotesque Project Authors", "from": "https://fonts.google.com/specimen/Bricolage+Grotesque", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/saints.mp3", "title": "When the Saints Go Marching In, for a music box and then a band", "by": "Traditional; arranged by Open Captions, played by the FluidR3 GM sounds", "from": "tune/make.py in this folder", "licence": "Public domain tune; arrangement and sounds MIT"}
+]
