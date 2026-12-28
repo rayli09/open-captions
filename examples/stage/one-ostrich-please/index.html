@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: series, sides | Look: solid, screen | Needs: blender
+  A 31 second launch film for software that connects a company's systems. In a warehouse somebody types "1 ostrich, please." on an old screen.
+  The order runs, as an ostrich, through the shop, the spreadsheet, the other spreadsheet, a PDF of the spreadsheet, the fax, the system from
+  1994, Gary, the stock levels, the label printer and the hand scanner. Each draws it in its own way, and each loses a little: "1 ostrch", "1 big
+  bird", "1 BIRD, WATER", "1 duck". An enormous box lands, 1 OSTRICH, THIS WAY UP, and falls open: one rubber duck. "Directly keeps every
+  system on the same ostrich." Again, faster. This time it is the ostrich, and it looks at you.
+  Suits integrations, sync, data pipelines, shared records, logistics, translation: anything that has to arrive as it was sent.
+  Why it works: one runner in one place while everything about it changes; you follow the bird and read the words getting worse. The
+  box is the joke and the proof: the same box twice, with the wrong thing and the right one.
+  Change first: `RUN` in `js/film.js`: the systems, how each looks, what is left of the order. Then what is ordered and what arrives.
+  Craft: the bird is swept tubes on two jointed legs, 16 steps of one run (`blender/bird.py`), photographed in colour, by the direction its surface
+  faces, folded, as a grid and as bones. `js/looks.js` makes 14 looks of that in one shader, so a new system is one more `if`. The warehouse is
+  one picture, sharper round the screen (`tv.webp`) for the way in; the box opens in ten pictures (`blender/room.py`).
+  Without Blender: keep the ostrich, or put any runner cut out in 16 steps into `real.webp`, 4 by 4; most looks need no more than that.
+  Honest: the company, its systems and Gary are made up. Show the customer's real systems by name only if the product really connects them.
+  Sound: 150 beats a minute, the gallop from William Tell, handed on: strings in the shop, xylophone, harpsichord, two telephone tones in
+  the fax, a beeper in 1994, Gary whistles. `tune/make.py` writes it out. It stops dead for the duck; then everybody plays.
+  Fonts: Archivo, VT323, Saira Stencil One, Permanent Marker. No graphics card needed, 1920x1080, 31.2 s:
+    oc stage DIR --size 1920x1080 --length 31.2 --fps 60
+  After: Tesseract by Mirage, https://x.com/i/status/2102429594804429138 (1.9M views by 2026-12-28). The way into an old screen, one galloping
+  animal drawn again in many looks, and the way back out come from there, and the pace. The animal, the looks' meaning, the story, the
+  warehouse, the words and the sound are ours.
+-->
+<style>
+  @font-face { font-family: Archivo; font-weight: 400 900; font-stretch: 62% 125%; src: url(assets/fonts/archivo.woff2); }
+  @font-face { font-family: Terminal; src: url(assets/fonts/vt323.woff2); }
+  @font-face { font-family: Stencil; src: url(assets/fonts/stencil.woff2); }
+  @font-face { font-family: Marker; src: url(assets/fonts/marker.woff2); }
+  html, body { margin: 0; background: #0c0f0e; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/looks.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

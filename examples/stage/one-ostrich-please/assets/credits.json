@@ -1,0 +1,247 @@
+[
+  {
+    "file": "fonts/archivo.woff2",
+    "title": "Archivo",
+    "by": "The Archivo Project Authors",
+    "from": "https://fonts.google.com/specimen/Archivo",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/vt323.woff2",
+    "title": "VT323",
+    "by": "The VT323 Project Authors",
+    "from": "https://fonts.google.com/specimen/VT323",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/stencil.woff2",
+    "title": "Saira Stencil One",
+    "by": "The Saira Stencil One Project Authors",
+    "from": "https://fonts.google.com/specimen/Saira+Stencil+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/marker.woff2",
+    "title": "Permanent Marker",
+    "by": "Font Diner",
+    "from": "https://fonts.google.com/specimen/Permanent+Marker",
+    "licence": "Apache License 2.0"
+  },
+  {
+    "file": "sounds/gallop.mp3",
+    "title": "William Tell, the gallop, arranged by tune/make.py",
+    "by": "Gioachino Rossini, 1829; played by FluidR3 GM",
+    "from": "https://en.wikipedia.org/wiki/William_Tell_Overture",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  },
+  {
+    "file": "real.webp",
+    "title": "The ostrich, 16 steps, in colour",
+    "by": "Open Captions",
+    "from": "blender/bird.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "normal.webp",
+    "title": "The ostrich, 16 steps, by which way its surface faces",
+    "by": "Open Captions",
+    "from": "blender/bird.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "more.webp",
+    "title": "The ostrich, 16 steps, folded, as a grid and as bones",
+    "by": "Open Captions",
+    "from": "blender/bird.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "duckling.webp",
+    "title": "Rubber Duck Toy, photographed in Blender",
+    "by": "Plat251",
+    "from": "https://polyhaven.com/a/rubber_duck_toy",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "room.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "tv.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/duck0.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/duck1.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/duck2.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/duck3.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/duck4.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/duck5.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/duck6.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/duck7.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/duck8.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/duck9.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/duckclose.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/look0.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/look1.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/look2.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/ostrich0.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/ostrich1.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/ostrich2.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/ostrich3.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/ostrich4.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/ostrich5.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/ostrich6.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/ostrich7.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/ostrich8.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "box/ostrich9.webp",
+    "title": "The warehouse, by blender/room.py; in it Television 02, Industrial Storage Cart, Hand Truck and Rubber Duck Toy",
+    "by": "Benny Weimer, Jule Bielitz, Mutanzom3D, Plat251; the rest Open Captions",
+    "from": "https://polyhaven.com/a/television_02",
+    "licence": "CC0 1.0"
+  }
+]
