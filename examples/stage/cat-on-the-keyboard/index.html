@@ -1,0 +1,35 @@
+<!doctype html>
+<!--
+  For: launch, winner | Told by: acting, reveal, change | Look: screen, drawn, solid | Needs: nothing
+  A 32.4 second launch film for an app that lets you use your laptop from anywhere. "You're out. Your laptop isn't." A phone and a laptop far
+  apart, joined by one loose line: you ask, it does it. The contract goes out, the 3 o'clock moves. Then you ask it to write to the whole team,
+  and the cat sits down on the keyboard. "Dear all, jjjjjj." 212 sent. "Bold." "Finally, somebody says it." "I cried." It becomes a billboard, a
+  T-shirt, the new slogan. "Who wrote this?" A photo of the cat. "Give them a raise." Last joke, on holiday: "fissssh". "Is that you?" "jj".
+  Suits remote access, assistants, agents, messaging, automation, and any product that does things for you while you are somewhere else.
+  Why it works: two orders teach how the product works in ten seconds, so the third can go wrong and everybody understands it at once. The
+  mistake is never repaired; the world likes it.
+  Change first: `CHAT` in `js/words.js` (every message and its beat), `DOC`, `DATE` and `MAIL` with their screens in `screen` in `js/film.js`,
+  and `REPLIES`. Keep two orders that work before the one that doesn't, short replies from people with jobs, and one message at the very end.
+  The parts: `cat` and `head` in `js/kit.js` are a whole cat that acts by a few numbers (paws, lids, look, ears, tall). `phone` and `bubble` are a
+  chat that grows by itself from `CHAT`. `cord` is the line, `SENDS` the messages that run along it. `SPLIT` says where the border between the
+  two places is, `HOME` what the camera at home looks at.
+  Flicker: large replies on strong colours change every 0.9 seconds and stay at 3 flashes a second; faster would fail.
+  Sound: Chopsticks, written out in `tune/make.py`. A tidy little band plays it while the product works, then the cat plays its first two notes,
+  one for each paw in `TAPS`, and then the whole band plays it. `js/sound.js` adds messages, keys, the landing and the cat.
+  Font: Rethink Sans, in `assets`. 1920x1080, 60 fps, plain canvas; the whole film takes two to four minutes on a cloud machine.
+    oc stage DIR --size 1920x1080 --length 32.4 --fps 60
+  After: Claude's film "Reach your desktop from your pocket", https://bestlaunchvideos.com/l/claude-2036195789601374705 (78M views, 136K likes by
+  2026-12-28), in which a phone and a computer far apart are joined by one line. The product, the cat, the story, the pictures, the timing and
+  the music are ours.
+-->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Think; font-weight: 400 800; src: url(assets/fonts/rethink.woff2); }
+  html, body { margin: 0; background: #0b9a72; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

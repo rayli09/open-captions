@@ -1,0 +1,4 @@
+[
+  {"file": "fonts/rethink.woff2", "title": "Rethink Sans", "by": "The Rethink Sans Project Authors", "from": "https://fonts.google.com/specimen/Rethink+Sans", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/chopsticks.mp3", "title": "Chopsticks, for a cat, a clarinet and a whole band", "by": "Euphemia Allen, 1877; arranged by Open Captions, played by the FluidR3 GM sounds", "from": "tune/make.py in this folder", "licence": "Public domain tune; arrangement and sounds MIT"}
+]
