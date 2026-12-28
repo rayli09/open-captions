@@ -52,6 +52,7 @@ in-the-tunnel f3559101832466bf unchecked
 in-there-somewhere 675efa39b2f1612b 2
 it-cannot-do-that 87ca7f50bd8d0dea 2
 it-eats-receipts d0ca8370b95a6dce 3
+it-finds-lost-dogs 233cca20d4dcf579 3
 it-fits-in-finnish ecd9f21d98908019 2
 it-starts-small 5f6d9bdcc06d867d 2
 it-was-better-before 1a42a82dd85f782f 3

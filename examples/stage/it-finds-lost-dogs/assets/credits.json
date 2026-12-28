@@ -1,0 +1,4 @@
+[
+  {"file": "fonts/sora.woff2", "title": "Sora", "by": "The Sora Project Authors", "from": "https://fonts.google.com/specimen/Sora", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/lullaby.mp3", "title": "Lullaby, for an organ, a music box that runs down, and a dance band", "by": "Johannes Brahms, 1868, with four notes by Richard Strauss, 1896; arranged by Open Captions, played by the FluidR3 GM sounds", "from": "tune/make.py in this folder", "licence": "Public domain tunes; arrangement and sounds MIT"}
+]

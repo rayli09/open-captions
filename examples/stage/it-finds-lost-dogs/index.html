@@ -1,0 +1,35 @@
+<!doctype html>
+<!--
+  For: launch, winner | Told by: series, acting, reveal | Look: screen, drawn, light | Needs: nothing
+  A 32.4 second launch film for an app that listens to a pitch before investors do. A dark room full of eyes and a bar on top, "Attention, 100%".
+  "It all began in 1987." "My grandfather had a farm." "Next slide." "Slide 4 of 96." One pair of eyes after another closes, until the bar says 0%
+  and one hears only snoring. One eye opens: "What does it do?" "It finds lost dogs." The light turns from coral to green, everybody is awake, a
+  dog sits in the front row. "Slide 1 of 1." Last joke: the only one who slept through it wakes up. "Wait. What happened in 1987?"
+  Suits sales, writing, presentations, coaching, analytics, and any product that helps people to be listened to.
+  Why it works: the audience is the number. One watches who is still awake, and so notices that one was getting bored too.
+  Change first: what is said, `SAID` in `js/words.js`, with the times. Keep a long and dull first half that is funny because it is dull, a silence,
+  one plain question, and the shortest possible answer.
+  The parts: `js/light.js` is the flowing light, one shader whose colours, strength and speed follow the attention. `js/crowd.js` is the audience: a
+  person is a row, a seat, some hair and a time to fall asleep, and the attention is counted from their eyes. `VIEW` in `js/words.js` is the
+  camera: whom to look at, how close, from which beat. In a close view the rows behind are drawn small and scaled up, a cheap blur.
+  Flicker: at most three flashes a second as it is. Let the light turn within a second rather than at once if you make it brighter.
+  Sound: four notes of Also sprach Zarathustra for the founder's entrance, then Brahms' Lullaby, which loses a player every few bars and comes
+  back as a dance, all in `tune/make.py`. `js/sound.js` adds eyes that pop open, snoring and the dog.
+  Fonts: Sora, in `assets`. 1920x1080, 60 fps; the whole film takes four and a half minutes on four cores without a graphics card.
+    oc stage DIR --size 1920x1080 --length 32.4 --fps 60
+  After: Google's film for Stitch, https://bestlaunchvideos.com/l/stitch-by-google-2034332847893574080 (19M views, 41K likes by 2026-12-28),
+  in which light flows behind a dark app, wishes are spoken, and a small pair of eyes answers. The product, the audience, the story, the timing,
+  the look of the people and the music are ours.
+-->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Sora; font-weight: 300 800; src: url(assets/fonts/sora.woff2); }
+  html, body { margin: 0; background: #0a0612; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/light.js"></script>
+<script src="js/crowd.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
