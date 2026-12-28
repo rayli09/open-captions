@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: journey, reveal | Look: solid, screen | Needs: nothing
+  A 28 second launch film for an app that looks after machines. "Somewhere," says the Earth; the camera falls through a wind farm at sea to one
+  turbine, one hub, one bolt: "9,000 turbines. 180,000 bolts. One is loose." The picture shrinks into the app, somebody types "Which one?",
+  and it looks at all of them and answers: 4,117, bolt 3 of 20, by 2 turns. The hub puts itself together, eleven parts on the notes of a jig.
+  "Found it." A spanner. "Fixed it." "But who loosened it?" The music stops dead: a gull with a spanner in its beak looks at us. Then
+  there is one on every turbine.
+  Suits anything that finds one thing among very many: monitoring, maintenance, search, quality, security, logistics.
+  Why it works: the size of the problem is one move without a cut, from a planet to a bolt, so the question types itself. The numbers are
+  checked by eye, since the bolts on the hub can be counted. The joke comes after the promise is kept.
+  Change first: the words in `picture` in `js/film.js`, `ASK`, the answer in `app` and the names in `PARTS`. Your own machine goes in
+  `blender/model.py`; a shot is a function in `blender/scenes.py` that builds a scene once and sets it for the picture's number.
+  Craft: `pip install bpy`, then `OUT=out WIDE=640 SPP=8 python blender/draw.py dive:30 build:0-179` draws what you name. `WIDE=1920 SPP=24 python
+  blender/main.py` draws all 554 pictures. Everything that moves is written down for every picture first, so Blender can blur it; without that
+  hundreds of white blades flicker. Every turbine and gull but the first is a copy of one mesh, which costs nothing.
+  Colours stay as strong as they are with the "Khronos PBR Neutral" view.
+  Honest: the app and the farm are made up. Say what yours really finds, and how sure it is.
+  Sound (`js/sound.js`): "Windy Old Weather" on an accordion, set to an even jig at 120 with stomps, claps and a bass (`sounds/shanty.mp3`).
+  Parts land on the long and the short note of each beat. Iron, keys, wind and gulls are made by the page.
+  Font: Funnel Display. The pictures are drawn 30 a second, the page 60. No graphics card needed, 1920x1080, 28 s:
+    oc stage DIR --size 1920x1080 --length 28 --fps 60
+  After: GPT-6.1 Terra by OpenAI, https://x.com/i/status/2114780711664398349 (8.4M views by 2026-12-28). One fall from the Earth to one
+  small thing, the picture shrinking under a typed request, a machine built up part by part, word, object, word on white. The order and the
+  timing come from there. The product, the story, the models, the words and the music are ours.
+-->
+<style>
+  @font-face { font-family: Funnel; src: url(assets/fonts/funnel-display.woff2); font-weight: 300 800; }
+  html, body { margin: 0; background: #fff; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

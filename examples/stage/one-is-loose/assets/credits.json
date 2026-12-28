@@ -1,0 +1,23 @@
+[
+  {
+    "file": "fonts/funnel-display.woff2",
+    "title": "Funnel Display",
+    "by": "The Funnel Project Authors",
+    "from": "https://fonts.google.com/specimen/Funnel+Display",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/shanty.mp3",
+    "title": "Windy Old Weather, set to an even jig, with stomps and claps added",
+    "by": "Kevin MacLeod, in the FreePD.com library",
+    "from": "https://archive.org/details/freepd",
+    "licence": "Public domain, as FreePD.com gave it"
+  },
+  {
+    "file": "pictures/",
+    "title": "The Earth's coasts in the first shot are after Natural Earth",
+    "by": "Natural Earth",
+    "from": "https://www.naturalearthdata.com",
+    "licence": "Public domain"
+  }
+]
