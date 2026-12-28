@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: journey, acting | Look: drawn, solid | Needs: blender
+  A 30 second launch film for an app that does the expenses. A shoebox under a lamp: "Where is the receipt for the taxi? the lunch? the ink?"
+  A small furry moth comes to the light, bites a hole in the page and leads the way down it. "You kept every one." "Now you have to file", in
+  things from a desk. "Stapled. Sent. Sent back." It eats the word CRUNCH. "Meet Hungrily. It eats receipts." "So go to lunch", and it takes
+  the receipt off every plate. It gets fatter from scene to scene. At the end it falls onto the name, eats the last receipt, and in the silence after the music it
+  burps. "Excuse me."
+  Suits anything that takes a dull job away: expenses, invoices, forms, inboxes, filing, clean-up.
+  Why it works: the product is somebody, and one look at its belly says how much work is done. It is never out of the picture, so the eye always
+  has one thing to follow while twelve places go by.
+  Change first: `ASKED`, the words in `SCENES` and `WAY` in `js/film.js`; the shops in `SHOPS` in `js/things.js`. `WAY` is the whole flight: when,
+  where, how big, how fat, which face. A scene comes by "scroll" or through a "hole" that is bitten where the moth is.
+  Craft: `pip install bpy`, then `python blender/moth.py OUT 560 20 body:0:0.7:open wings:0:0.36` draws two layers, a body (view, belly, face) and
+  wings (view, stroke), in some seconds each; the page lays them over each other, one stroke of the wings to two beats, as faster ones
+  flicker. Hair takes its colour from the picture under its root, so the fur is painted as a picture. The page draws everything else.
+  Without Blender: the moth is 65 stills and all the rest is drawn, so any small hero will do that has a few poses cut out on nothing: a
+  photographed toy, a drawn animal, the product itself. It needs three sizes of belly, a mouth open and shut, and a smile.
+  Honest: the app and the shops are made up. Say what yours can't read; the film does, "Can't read it? It asks."
+  Sound (`js/sound.js`): "Busybody", 135 beats a minute. Every bite, stamp and tap is on a note, and the last note leaves room for the burp.
+  Fonts: Bagel Fat One, Figtree, Martian Mono. No graphics card needed, 1920x1080, 29.8 s:
+    oc stage DIR --size 1920x1080 --length 29.8 --fps 60, and after the render: oc calm film.mp4 out.mp4 --stage DIR (it is lively, that takes the flicker out)
+  After: Edit by VBASE, https://x.com/i/status/2136668227883454820 (93k views by 2026-12-28). One small creature leads down a page that never
+  stops moving, and its trade is done to the words themselves. The form, the order of the first half and the pace come from there. The
+  product, the moth, the story, the drawings, the words and the sound are ours.
+-->
+<style>
+  @font-face { font-family: Bagel; src: url(assets/fonts/bagel-fat-one.woff2); }
+  @font-face { font-family: Fig; font-weight: 400 800; src: url(assets/fonts/figtree.woff2); }
+  @font-face { font-family: Martian; font-weight: 400 700; src: url(assets/fonts/martian-mono.woff2); }
+  html, body { margin: 0; background: #191632; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/things.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

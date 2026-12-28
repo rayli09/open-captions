@@ -1,0 +1,37 @@
+[
+  {
+    "file": "fonts/bagel-fat-one.woff2",
+    "title": "Bagel Fat One",
+    "by": "The Bagel Fat Project Authors",
+    "from": "https://fonts.google.com/specimen/Bagel+Fat+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/figtree.woff2",
+    "title": "Figtree",
+    "by": "The Figtree Project Authors",
+    "from": "https://fonts.google.com/specimen/Figtree",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/martian-mono.woff2",
+    "title": "Martian Mono",
+    "by": "The Martian Mono Project Authors",
+    "from": "https://fonts.google.com/specimen/Martian+Mono",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/busybody.mp3",
+    "title": "Busybody, cut to 16 bars",
+    "by": "Bryan Teoh, in the FreePD.com library",
+    "from": "https://archive.org/details/freepd",
+    "licence": "Public domain, as its composer says in the file"
+  },
+  {
+    "file": "pictures",
+    "title": "The moth, drawn in Blender by blender/moth.py",
+    "by": "Open Captions",
+    "from": "made for this page",
+    "licence": "MIT"
+  }
+]

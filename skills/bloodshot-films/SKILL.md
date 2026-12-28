@@ -89,6 +89,8 @@ same renderer and looks like a film. What changed was never the renderer. Each p
   picture long): 1.5 near the ground, 2.2 where dark trains sweep past close to the lens, 2.8 in the flight over the city. What the
   camera follows stays sharp. `oc calm DRAFT.mp4 OUT.mp4` prints how long the exposure must be for each second: use its
   numbers for the render, that is quicker than guessing. A weaker sun didn't help.
+- **A cut needs its place in `cuts`.** Without it the picture at the cut smears from one shot into the next, and so does everything
+  that is put away under the floor. The player closes the shutter there by itself.
 - **Strong blur is grainy.** Give 40 samples to the pictures with a shutter over 1.9, 18 to the others.
 
 ## On a graphics card under Linux
