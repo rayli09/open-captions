@@ -25,13 +25,14 @@ const NOES = [
 ];
 
 // ---- When. 120 beats a minute: a beat is .5 s, and every cut and every stop is on one. ----
-const AT = { card: 6, front: 8, side: 10, back: 12, again: 15, open: 16, not: 19, shut: 21, gaps: 23, dial: 28, monday: 38, cards: 46, off: 48, night: 51 };
+const AT = { card: 5, front: 6.5, side: 8, back: 9.5, again: 12, open: 13, not: 15.5, shut: 17, gaps: 19, dial: 22.5, monday: 31.5, cards: 37.5, off: 39, night: 41.5 };
 const NEXT = (k) => AT.dial + k * 1.5;                                    // when the dial goes to its next kind
 const ASKED = ["do you have\na minute?", "quick call?", "did you get\nmy email?", "free on\nsaturday?", "can it pop\nmore?", "one tiny\nchange?", "bigger\nlogo?", "are you\nangry?", "are you\na robot?", "switch off?"];
-const KINDS = [0, 0, 1, 0, 4, 2, 0, 0];                                  // for the eight of monday
-const SAID = [{ at: 3, kind: 0 }, ...[0, 1, 2, 3, 4].map((kind) => ({ at: NEXT(kind) + .25, kind, named: true })), { at: AT.dial + 8.5, kind: 5, named: true },
-  ...KINDS.map((kind, i) => ({ at: AT.monday + i + .25, kind })), { at: AT.off + 1.25, kind: 0 }, { at: AT.night + 1.5, kind: 0 }];
-const TURNS = [[0, 0], ...[1, 2, 3, 4, 5].map((k) => [NEXT(k), k]), [AT.monday, 0], ...KINDS.map((k, i) => [AT.monday + i, k]), [AT.cards, 0]];
+const KINDS = [0, 1, 4, 2, 0, 0, 0, 0];                                  // for the eight of monday
+const SLIPS = [0, 1, 2, 3, 4, 4.5, 5, 5.5].map((at) => AT.monday + at), LASTS = (i) => (SLIPS[i + 1] ?? AT.cards) - SLIPS[i];   // the last four come twice as fast
+const SAID = [{ at: 2.5, kind: 0 }, ...[0, 1, 2, 3, 4].map((kind) => ({ at: NEXT(kind) + .25, kind, named: true })), { at: AT.dial + 8, kind: 5, named: true },
+  ...KINDS.map((kind, i) => ({ at: SLIPS[i] + LASTS(i) / 4, kind })), { at: AT.off + 1.25, kind: 0 }, { at: AT.night + 1.5, kind: 0 }];
+const TURNS = [[0, 0], ...[1, 2, 3, 4, 5].map((k) => [NEXT(k), k]), [AT.monday, 0], ...KINDS.map((k, i) => [SLIPS[i], k]), [AT.cards, 0]];
 const dial = (t) => { const i = TURNS.findLastIndex(([at]) => t >= at); return mix(TURNS[Math.max(0, i - 1)][1], TURNS[i][1], t < AT.monday || t > AT.monday + .5 ? part(t, TURNS[i][0], TURNS[i][0] + .13) : 1); };
 const angle = (k) => (125 - 50 * k + 0) * Math.PI / 180;                // from straight up, to the left
 const FRESH = [0, AT.dial, AT.monday, AT.off, AT.night + .5];             // here the screen is wiped
@@ -39,13 +40,13 @@ const press = (t) => SAID.reduce((most, { at, kind }) => { const long = NOES[kin
 
 // ---- The camera: always square on. It slides, comes nearer, or the object turns a quarter. ----
 function shot(t) {
-  if (t < AT.card) return { y: stage.keys(t, [[1, 16.2], [2.5, -1, soft], [3.5, -1], [4.5, -FIRST - 5.5, soft]]), zoom: 75, slips: [[0, stage.keys(t, [[1, 16.2], [2.5, 0, soft], [3.5, 0], [4.5, -FIRST - 5.5, soft]])]] };
+  if (t < AT.card) return { y: stage.keys(t, [[.5, 16.2], [2, -1, soft], [3, -1], [4, -FIRST - 5.5, soft]]), zoom: 75, slips: [[0, stage.keys(t, [[.5, 16.2], [2, 0, soft], [3, 0], [4, -FIRST - 5.5, soft]])]] };
   if (t < AT.front) return null;
-  if (t < AT.dial) return { y: 0, zoom: mix(42, 58, part(t, AT.gaps, AT.gaps + 1)) * mix(1, 40 / 42, part(t, AT.again, AT.open) * (1 - part(t, AT.shut, AT.shut + 1))), lit: part(t, AT.front, AT.front + 1.5, (x) => clamp(x)),
+  if (t < AT.dial) return { y: 0, zoom: mix(42, 58, part(t, AT.gaps, AT.gaps + 1)) * mix(1, 40 / 42, part(t, AT.again, AT.open) * (1 - part(t, AT.shut, AT.shut + 1))), lit: part(t, AT.front, AT.front + 1, (x) => clamp(x)),
     turn: .25 * (part(t, AT.side, AT.side + 1) + part(t, AT.back, AT.back + 1) - part(t, AT.again, AT.again + 1) - part(t, AT.shut + 1, AT.gaps)), apart: part(t, AT.open, AT.open + 1) * (1 - part(t, AT.shut, AT.shut + 1)) };
   if (t < AT.monday) return { y: 2.4, zoom: 96 };
   if (t < AT.cards) {
-    const n = Math.floor(t - AT.monday), k = n + part(t, AT.monday + n, AT.monday + n + .5);
+    const n = SLIPS.findLastIndex((at) => t >= at), k = n + part(t, SLIPS[n], SLIPS[n] + LASTS(n) / 2);
     const place = (j) => j >= 0 ? FIRST + j * PITCH : j <= -1 ? -FIRST + (j + 1) * PITCH : mix(FIRST, -FIRST, -j);
     return { y: 0, zoom: 32, slips: KINDS.map((_, i) => [i + 1, place(i - k)]).filter(([, y]) => Math.abs(y) < 20) };
   }
@@ -183,26 +184,26 @@ const film = stage.shader(el("film"), `
 const say = (where, words, from, to, more = {}) => { const p = document.createElement("p"); p.className = where; el("type").append(p); const spans = words.map(([text, at]) => { const s = document.createElement("span"); s.textContent = text; p.append(s); return { s, at }; }); return Object.assign({ p, spans, from, to }, more); };
 const one = (where, text, from, to, more) => say(where, [[text, from]], from, to, more);
 const LINES = [
-  say("card", [["nay.", 6], ["  a machine for saying no.", 7]], 6, 8),
-  one("aside", "the front.", 8.5, 10.5), one("size", `${W * U} × ${H * U} mm`, 9, 10.5),
-  one("aside", "the side.", 10.5, 12.5), one("size", `${D * U} mm`, 11, 12.5),
-  say("aside", [["the back.", 12.5], ["\nnobody looks here.", 14]], 12.5, 15.5),
-  one("aside", "what is inside.", 17, AT.not), one("aside", "what is not.", AT.not, 21),
-  say("aside", [[`every gap\nis ${U} mm.`, 24], ["\nwe checked.", 26]], 24, 28),
-  one("aside", "six kinds\nof no.", AT.dial, AT.monday), ...["for every day.", "for family.", "for logos.", "for meetings.", "for sales calls."].map((use, k) => one("size", use, NEXT(k) + .25, NEXT(k + 1))), one("size", "also no.", AT.dial + 9, AT.monday),
+  say("card", [["nay.", AT.card], ["  a machine for saying no.", AT.card + .5]], AT.card, AT.front),
+  one("aside", "the front.", AT.front + .25, AT.side + .25), one("size", `${W * U} × ${H * U} mm`, AT.front + .5, AT.side + .25),
+  one("aside", "the side.", AT.side + .5, AT.back + .25), one("size", `${D * U} mm`, AT.side + .75, AT.back + .25),
+  say("aside", [["the back.", AT.back + .5], ["\nnobody looks here.", AT.back + 1.25]], AT.back + .5, AT.again + .5),
+  one("aside", "what is inside.", AT.open + 1, AT.not), one("aside", "what is not.", AT.not, AT.shut),
+  say("aside", [[`every gap\nis ${U} mm.`, AT.gaps + 1], ["\nwe checked.", AT.gaps + 2.25]], AT.gaps + 1, AT.dial),
+  one("aside", "six kinds\nof no.", AT.dial, AT.monday), ...["for every day.", "for family.", "for logos.", "for meetings.", "for sales calls."].map((use, k) => one("size", use, NEXT(k) + .25, NEXT(k + 1))), one("size", "also no.", AT.dial + 8.25, AT.monday),
   say("aside", [["an average\nmonday.", AT.monday], ["\nbefore lunch.", AT.monday + 4]], AT.monday, AT.cards),
-  say("card", [["batteries: yes.", AT.cards], ["  manual: no.", AT.cards + 1]], AT.cards, AT.off),
+  say("card", [["batteries: yes.", AT.cards], ["  manual: no.", AT.cards + .75]], AT.cards, AT.off),
   one("aside", "good night.", AT.night + .5, 99, { light: true }),
 ];
 const NAMES = PARTS.map(([name, many], i) => one("part", `${name}\n${many}`, name === "doubt" ? AT.not : AT.open + 1 + (i > 7 ? 7 : i) * .125, AT.shut));
 // The gaps on the face: where the middle of each is, and which way it is measured.
 const GAPS = [[HOLES.x, 7.5, 0], [DIAL.x, 7.5, 0], [-5.5, 4.75, 1], [0, 4.75, 1], [5.5, 4.75, 1], [HOLES.x, 2, 0], [DIAL.x, 2, 0], [-5.5, .25, 1], [5.5, .25, 1], [-2.5, -1.5, 0], [2.5, -1.5, 0], [-5.5, -4.5, 1], [5.5, -4.5, 1], [-2.5, -7.5, 0], [2.5, -7.5, 0]];
-const EIGHTS = GAPS.map((_, i) => one("eight", U, 24 + i * .125, AT.dial));
+const EIGHTS = GAPS.map((_, i) => one("eight", U, AT.gaps + 1 + i * .125, AT.dial));
 function write(t, view) {
   for (const { p, spans, from, to, light } of [...LINES, ...NAMES, ...EIGHTS]) { const seen = t >= from && t < to; p.style.visibility = seen ? "visible" : "hidden"; if (seen) { spans.forEach(({ s, at }) => { s.style.opacity = t >= at ? 1 : 0; }); if (light) p.style.color = "#8d9691"; } }
   const g = marks; g.clearRect(0, 0, 1920, 1080); if (!view) return; g.strokeStyle = INK; g.lineWidth = 2; const z = view.zoom, line = (a, b, c, d) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); };
   if (view.apart === 1) NAMES.forEach(({ p, from }, i) => { const x = Math.round(960 - PULLED[i].middle * z); p.style.left = `${x}px`; p.style.top = `${540 + 9.5 * z}px`; if (t >= from) line(x, 540 + 8.5 * z, x, 540 + 9.25 * z); });
-  if (t >= 24 && t < AT.dial) GAPS.forEach(([x, y, across], i) => { if (t < EIGHTS[i].from) return; const X = 960 + x * z, Y = 540 - y * z, h = z / 2, k = 9, { p } = EIGHTS[i];
+  if (t >= AT.gaps + 1 && t < AT.dial) GAPS.forEach(([x, y, across], i) => { if (t < EIGHTS[i].from) return; const X = 960 + x * z, Y = 540 - y * z, h = z / 2, k = 9, { p } = EIGHTS[i];
     if (across) { line(X - h, Y, X + h, Y); line(X - h, Y - k, X - h, Y + k); line(X + h, Y - k, X + h, Y + k); p.style.left = `${X}px`; p.style.top = `${Y - 18}px`; }
     else { line(X, Y - h, X, Y + h); line(X - k, Y - h, X + k, Y - h); line(X - k, Y + h, X + k, Y + h); p.style.left = `${X + 20}px`; p.style.top = `${Y}px`; } });
 }

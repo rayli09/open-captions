@@ -12,7 +12,7 @@ candle-clock 9c5e9f8657eb295b unchecked
 count-the-croissants 1ef28d5c6e83c620 3
 cursors-at-work 2aa8ba46e9238731 unchecked
 cut-open 783597fef646d7af 2
-dead-straight 25f511574473a9b9 2
+dead-straight 25d6d03c9bd4337b 2
 decide-once 4a7998e24f44801d 3
 downhill c55ccc7d5572c027 unchecked
 drawn-once 31803f8ec3acd032 3

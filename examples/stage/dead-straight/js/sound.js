@@ -12,11 +12,11 @@ stage.score((sound) => {
     for (const [shut, wide, round, a, b, q] of [[260, 520, 380, .9, 1, 5], [1100, 920, 720, .05, .62, 8], [2500, 2450, 2350, .02, .12, 10]]) { const f = sound.createBiquadFilter(); f.type = "bandpass"; f.Q.value = q; f.frequency.setValueAtTime(shut, t); f.frequency.setValueAtTime(shut, open - .02); f.frequency.linearRampToValueAtTime(wide, open + .035); f.frequency.linearRampToValueAtTime(round, end);
       o.connect(f).connect(level([[t, 0], [t + .02, a * .55 * loud], [open - .02, a * .55 * loud], [open + .03, b * 1.1 * loud], [t + long * .7, b * .85 * loud], [end, 0]])); } o.start(t); o.stop(end); });
   SAID.forEach(({ at, kind }) => { knock(at - .03, .35); no(at, kind); });
-  paper(1.1, 1.1); paper(3.5, .9); KINDS.forEach((_, i) => { paper(AT.monday + i, .24); paper(AT.monday + i + .26, .24); }); paper(AT.off + 1, .24); paper(AT.off + 1.26, .24);
+  paper(.6, 1.1); paper(3, .9); SLIPS.forEach((at, i) => { const long = LASTS(i) / 4; paper(at, long - .01); paper(at + long + .01, long - .01); }); paper(AT.off + 1, .24); paper(AT.off + 1.26, .24);
   const low = [38, 0, 38, 41, 0, 45, 36, 0], bars = (from, to, loud, busy) => { for (let k = 0; from + k * .5 < to - .01; k++) { const t = from + k * .5; tick(t, k % 2 ? .10 * loud : .05 * loud); if (busy) tick(t + .25, .05 * loud); if (low[k % 8]) pluck(t, low[k % 8], .30 * loud, .5); if (busy && k % 2 === 0) knock(t, .28 * loud); } };
   bars(AT.card, AT.gaps, .9); bars(AT.gaps, AT.dial, .7); bars(AT.monday, AT.cards, 1, true); bars(AT.off, AT.night - .5, .6);
-  for (const t of [...[0, 1, 2, 3, 4, 5].map(NEXT), AT.monday + 2, AT.monday + 3, AT.monday + 4, AT.monday + 5, AT.monday + 6]) { tick(t, .5); tick(t + .06, .35); tick(t + .12, .6); }
-  for (const [t, note] of [[6, 62], [7, 65], [7.25, 69], [9, 69], [11, 65], [13, 62], [14, 57], [17, 69], [24, 62], [26, 57], [AT.cards, 62], [AT.cards, 69], [AT.cards + 1, 57], [AT.cards + 1, 62]]) pluck(t, note, .13, 1.1);
+  for (const t of [...[0, 1, 2, 3, 4, 5].map(NEXT), ...SLIPS.slice(1, 5)]) { tick(t, .5); tick(t + .06, .35); tick(t + .12, .6); }
+  for (const [t, note] of [[AT.card, 62], [AT.card + .5, 65], [AT.card + .75, 69], [AT.front + .5, 69], [AT.side + .5, 65], [AT.back + .5, 62], [AT.back + 1.25, 57], [AT.open + 1, 69], [AT.gaps + 1, 62], [AT.gaps + 2.25, 57], [AT.cards, 62], [AT.cards, 69], [AT.cards + .75, 57], [AT.cards + .75, 62]]) pluck(t, note, .13, 1.1);
   for (const t of [AT.side, AT.back, AT.again, AT.open, AT.shut, AT.shut + 1]) rush(t + .1, .8, 260, 420, .16, 1.4); knock(AT.shut + 1, .5); knock(AT.gaps, .4);
   // Each part has its note when it is named. Doubt has none.
   PARTS.forEach(([, many], i) => many && pluck(AT.open + 1 + Math.min(i, 7) * .125, [62, 65, 67, 69, 72, 74, 77, 0, 81][i], .10, .5)); EIGHTS.forEach(({ from }) => pluck(from, 86, .05, .16));

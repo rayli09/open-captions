@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <!--
-  For: launch | Told by: series | Look: real, solid | Needs: nothing
+  For: launch, winner | Told by: series | Look: real, solid | Needs: nothing
   A film for a thing that does not exist, shot like a page of a catalogue: nay, a machine for
   saying no. A slip with a question goes in at the top and comes out below, answered. Then the
   front, the side, the back, what is inside, the gaps, the six kinds of no, and one monday.
@@ -18,11 +18,12 @@
   object is made of solids in a shader, with one lamp at the upper left and true shadows, four
   looks for each pixel. The curve on the screen is the pitch of the voice: `NOES` draws it and
   `stage.score` sings it, a buzz through three filters that hums an n and opens to an o.
-  Everything lies on a beat of half a second (`AT`). Cuts are hard; nothing fades but the light.
+  Everything lies on a beat of half a second (`AT`), and the last four slips of the monday
+  come twice as fast (`SLIPS`). Cuts are hard; nothing fades but the light.
   Layers: the page alone, no footage. Font: Avenir Next, which comes with macOS. 1920x1080 at
   60 a second, no motion blur. The stage gives only the length; the page makes the sound.
-    oc stage DIR --size 1920x1080 --length 54 --fps 60
-  What moves fast in it flashes more than three times a second. Take that out of the finished film:
+    oc stage DIR --size 1920x1080 --length 44.5 --fps 60
+  What moves fast in the first four seconds flashes more than three times a second. Take that out of the finished film:
     oc calm film.mp4 calm.mp4 --stage DIR
   After "introducing OP-1 field" by teenage engineering (2022): a pale ground, one object, a line of tiny
   type in between, light that comes on across it, hard cuts every two seconds. There the camera
@@ -30,13 +31,13 @@
   this page's own.
 -->
 <style>
-  body { margin: 0; overflow: hidden; background: #eceeea; font: 500 36px/48px "Avenir Next"; color: #1d2421; }
+  body { margin: 0; overflow: hidden; background: #eceeea; font: 500 46px/58px "Avenir Next"; color: #1d2421; }
   canvas { position: absolute; inset: 0; }
   p { position: absolute; margin: 0; white-space: pre; visibility: hidden; }
-  .aside { left: 120px; top: 516px; }
-  .size { right: 120px; top: 516px; text-align: right; }
-  .card { left: 0; width: 1920px; top: 516px; text-align: center; }
-  .part { font-size: 24px; line-height: 32px; width: 200px; margin-left: -100px; text-align: center; }
+  .aside { left: 64px; top: 511px; }
+  .size { right: 64px; top: 511px; text-align: right; }
+  .card { left: 0; width: 1920px; top: 498px; text-align: center; font-size: 68px; line-height: 84px; }
+  .part { font-size: 28px; line-height: 32px; width: 200px; margin-left: -100px; text-align: center; }
   .eight { font-size: 24px; line-height: 24px; width: 60px; margin: -12px 0 0 -30px; text-align: center; }
 </style>
 <canvas id="film" width="1920" height="1080"></canvas>
