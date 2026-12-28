@@ -1,0 +1,37 @@
+[
+  {
+    "file": "fonts/lilita.ttf",
+    "title": "Lilita One",
+    "by": "The Lilita One project authors",
+    "from": "https://fonts.google.com/specimen/Lilita+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/dance.mp3",
+    "title": "Hungarian Dance no. 5, arranged by tune/make.py",
+    "by": "Johannes Brahms, 1869; the band is FluidR3 GM",
+    "from": "https://en.wikipedia.org/wiki/Hungarian_Dances_(Brahms)",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  },
+  {
+    "file": "model.glb.gz",
+    "title": "Derek, the six builders, the fourteen houses and what goes with them",
+    "by": "Open Captions",
+    "from": "blender/main.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "film.json.gz",
+    "title": "Where everything is in each picture",
+    "by": "Open Captions",
+    "from": "blender/main.py",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "tone.bin.gz",
+    "title": "Colour table",
+    "by": "Open Captions",
+    "from": "blender/main.py",
+    "licence": "Made for this page"
+  }
+]

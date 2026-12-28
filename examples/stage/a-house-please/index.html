@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: acting, series | Look: solid, type | Needs: nothing
+  A 26 second launch film for an app that lets you change your mind. Derek sits in an armchair and says what he wants; six builders build it before he has
+  finished. "A house, please." "Bigger." "Pink." "Less pink." "Two towers." "More modern." "But cosy." "Can it fly?" "Down, please." "With my name."
+  "BIGGER." "Could it be a cat?" "A serious cat." "Dots!" "Ideally…" "The first one." The builders fall over. "Perfect." Then all fourteen houses stand in a
+  row, because the app keeps each of them. And then: "In pink?"
+  Suits anything that makes revisions cheap: design tools, builders with AI, version history, agencies, configurators.
+  Why it works: everybody has been Derek, and everybody has worked for him. A wish is two words, the answer comes a beat later, and the last wish is the
+  first one again.
+  Change first: what is said in `js/words.js` (`SAID`, `NAME`, `TAG`). Then the houses (`HOUSE` in `blender/main.py`) with the thing your customers keep
+  changing: a logo, a cake, a poster. Keep them the same size and in one place; only the thing changes, never the people around it.
+  The scene: `assets/model.glb.gz` holds everybody, `film.json.gz` where they, the camera and the lamps are in each picture. `js/rooms.js` draws them, so
+  no Blender is needed to draw the film. To change it, edit `blender/main.py` and write the files again, in under a minute:
+    cd blender && python export.py main.py ../assets 0 792     (needs `pip install bpy`)
+  Without Blender: every word but the name on the sign (`NAME_`), colours, lamps and moves (`looks`, `lamps`, `ways` in `film.json.gz`).
+  Craft: `shot()` in `blender/main.py` does one wish: he speaks, the old house ducks, the new one shoots up at `pop` beats, the six jump. Each shot is a line
+  in `SHOTS`, by the beat (12 pictures). A house that takes another's place is a cut (`CUTS_AT`), or the blur would show both. Look at one with
+  `WIDE=640 SPP=8 python main.py 33.9b`, about two seconds.
+  Sound: Brahms's Hungarian Dance no. 5 at 150 beats a minute, written out in `tune/make.py`; it stops when he thinks and runs when he does. Hammers, houses,
+  the crash and the cat are made by `js/sound.js`.
+  Honest: Ideally is made up. If you say that every version is kept, keep them.
+  Type: Lilita One, in `assets`. 1920x1080, 30 fps; a few minutes on a Mac mini.
+    oc stage DIR --size 1920x1080 --length 26.4 --fps 30
+  After: Velvet's launch film, https://x.com/i/status/2137209398938239266. Somebody who says one wish after the other while the picture follows comes from
+  there. Derek, the builders, the houses, every word, the story and the music are ours.
+-->
+<style>
+  @font-face { font-family: Lilita; src: url(assets/fonts/lilita.ttf); }
+  html, body { margin: 0; background: #ffc93c; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
