@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <!--
-  For: launch, winner | Told by: reveal | Look: solid, light | Needs: blender
+  For: launch, winner | Told by: reveal | Look: solid, light | Needs: nothing
   An 18 second launch film for an app that breaks yours before customers do, told by a robot vacuum. It rolls into a grand room, towards a
   blue and white vase. The plate says "Vase, 1340. Survived nine wars. Please do not touch." It bumps the plinth, and the vase rocks and
   stays. It backs off, beeping, takes a run, and the band stops dead. The vase leans, falls and breaks. The robot blinks, rolls up to a
@@ -11,8 +11,10 @@
   Why it works: one bad deed that one sees coming from the first second, and it is made to wait. The joke is also what the product does.
   Change first: the plate (`text(...)`) in `blender/main.py`, the picture on the vase in `blender/tex.py`, and the words in `js/words.js`.
   Another precious thing works as well: a cake, a tower of glasses, a house of cards. Its outline is `PRO`.
-  Without Blender: 444 pictures. Until it falls, a still for each view and a slow push will do. The fall is one short clip, or a cut to
-  black on its noise and then the wreck.
+  The scene: `assets/model.glb.gz` holds the things, `film.json.gz` where they, the camera and the lamps are in each picture. `js/rooms.js` draws
+  them, so no Blender is needed to draw the film. To change it, edit `blender/main.py` and write the files again, in about half a minute:
+    python blender/export.py blender/main.py assets 0 444     (needs `pip install bpy`, draws nothing)
+  Without Blender: colours, lamps and moves can still be changed in `film.json.gz` (`looks`, `lamps`, `ways`), things can't be made anew.
   Craft: `blender/main.py` has a function for each shot that sets everything for a time, twice, now and one picture later, so quick things
   blur. The fall is worked out from gravity (`FALL`), and so is each piece's way (`fly`): it flies, bounces once and lies down flat. The
   break lines are smoothed, or they look like stairs. Look at one moment with `KIND=JPEG WIDE=560 SPP=12 python main.py 10.6s`. It needs
@@ -20,7 +22,8 @@
   Honest: the app and its robot are made up. The film shows no product, so put one real thing it finds on the last card if you can.
   Sound (`js/sound.js`): Kevin MacLeod's "Phantom Foxtrot", 135 beats a minute, in two cuts. It stops dead at each crash. The motor, the
   bumps, the porcelain and the robot's voice are made by the page. Take other music for yours, and set `BEAT` in both places.
-  Fonts: Young Serif, in `assets`. 1920x1080, 24 fps, about a tenth of a second a frame once the pictures are there.
+  Fonts: Young Serif, in `assets`. 1920x1080, 24 fps, the whole film in a minute and a half on a Mac mini,
+  about ten seconds a frame without a graphics card.
     oc stage DIR --size 1920x1080 --length 18.5 --fps 24
   After: Mistral's film for Mistral Large 4, "Le Chonk", https://x.com/MistralAI/status/2107457414387622310 (5.8M views, 40k likes by
   2026-12-28). A creature goes up to one big thing in a grand room, brings it down, and the name stands over the wreck with one letter
@@ -33,5 +36,6 @@
 </style>
 <canvas id="film" width="1920" height="1080"></canvas>
 <script src="js/words.js"></script>
+<script src="js/rooms.js"></script>
 <script src="js/film.js"></script>
 <script src="js/sound.js"></script>

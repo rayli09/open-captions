@@ -18,7 +18,7 @@ stage.score(async (audio) => {
   motor(BUG, .7, .13, .1); beep(BUG + .5, 784, .14, .1); beep(BUG + .62, 988, .14, .1); beep(BUG + .74, 1319, .16, .22);
   motor(LEAVE, 2.4, .13, .2, 120); for (let i = 0; i < 26; i++) ping(LEAVE + .35 + i * .05 + rand() * .03, 1400 + 3000 * rand(), .09, -.4 + i * .03, .1);
   crash(CRASH2, .85, .75); beep(CRASH2 + .62, 784, .14, .1); beep(CRASH2 + .74, 988, .14, .1); beep(CRASH2 + .86, 1319, .16, .22);
-  const lid = audio.createDynamicsCompressor(); lid.threshold.value = -8; lid.ratio.value = 5; lid.attack.value = .002; lid.release.value = .12; lid.connect(audio.destination);
+  const lid = audio.createDynamicsCompressor(); lid.threshold.value = -8; lid.ratio.value = 5; lid.attack.value = .002; lid.release.value = .12; const down = audio.createGain(); down.gain.value = .78; lid.connect(down).connect(audio.destination);
   const play = (b, from, to, loud) => { const m = audio.createBufferSource(), v = audio.createGain(); m.buffer = b; v.gain.setValueAtTime(loud, 0); v.gain.setValueAtTime(loud, to - .012); v.gain.linearRampToValueAtTime(0, to + .012); m.connect(v).connect(lid); m.start(from); };
   play(one, 0, HIT, .8); play(two, LEAVE, CRASH2, .8);
   const s = audio.createBufferSource(), g = audio.createGain(); s.buffer = made; g.gain.value = .62; s.connect(g).connect(lid); s.start(0);

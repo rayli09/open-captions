@@ -1,11 +1,9 @@
-// ---------------------------------------------------------------- the pictures come from Blender (blender/main.py), the words are written here
+// ---------------------------------------------------------------- the scene comes from blender/main.py and is drawn by js/rooms.js, the words are written here
 const film = document.getElementById("film"), W = film.width = innerWidth, H = film.height = innerHeight, g = film.getContext("2d");
 const ready = document.fonts.load("60px Abril"), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), out = (x) => 1 - (1 - clamp(x)) ** 3;
-const store = new Map();
-function picture(i) { // decoded once and kept for a moment
-  if (!store.has(i)) { const im = new Image(); im.src = `assets/pictures/${String(i).padStart(3, "0")}.webp`; store.set(i, im.decode().then(() => im)); for (const k of store.keys()) if (Math.abs(k - i) > 4) store.delete(k); }
-  return store.get(i);
-}
+// the table and who sits at it: a model that js/rooms.js draws
+const table = Object.assign(document.createElement("canvas"), { width: W, height: H }), scene = rooms(table); let drawn = -1;
+async function picture(i) { const draw = await scene; if (i !== drawn) draw(i / 24); drawn = i; return table; }
 function gold(words, x, y, size, align, k) { // letters like the ones on a casino's door
   if (k <= 0) return; g.save(); g.globalAlpha = clamp(k * 3); g.translate(x, y); const s = 1 + .5 * (1 - out(k)); g.scale(s, s); g.font = `${size}px Abril`; g.textAlign = align; g.fillStyle = "#3a0410"; for (let i = 7; i > 0; i--) g.fillText(words, i * .8, i);
   const c = g.createLinearGradient(0, -size * .75, 0, 0); c.addColorStop(0, "#fff3cf"); c.addColorStop(.46, "#e9b757"); c.addColorStop(.5, "#b57a22"); c.addColorStop(1, "#f6d68c"); g.fillStyle = c; g.fillText(words, 0, 0); g.restore();

@@ -55,8 +55,16 @@ whoever adapts the film can change what is in it and draw it with `oc render` al
 Measured on a 25.6 second film, 768 pictures at 1920x1080, on the Mac mini: 16 seconds with 32 quick pictures in each, where Bloodshot needs about 14
 minutes. Without a graphics card about four seconds a picture. Side by side the two look nearly the same for solid, matt things in clear light.
 
-Take Bloodshot when light must bounce between coloured walls, for glass, mirrors and water that bends light, or for worn surfaces. In the page bounced
-light is one tint (`bounce` in film.json), glass and wear are missing, and pictures on surfaces are read from the GLB.
+Light bounces from what a lamp or the sun shines on, in that thing's colour, unless film.json gives one tint (`bounce`). Polished floors, brass and
+glasses show what the picture itself shows (`mirrors: true`, always on for scenes out of Blender). Take Bloodshot for glass and water that bend light,
+for true mirrors and for worn surfaces, which the page can't draw.
+
+Scenes built by a Blender script work too: [export.py](../../examples/stage/all-in/blender/export.py) runs the script, draws nothing, and writes the
+same files, with up to four lamps, colours and pictures on surfaces, shapes that bend (cards, paper) and Blender's own way from light to colour. The
+script needs a function `scene(k)` that sets everything for picture k. The pages `all-in`, `firstly-lunch` and `found-a-bug` are made this way: from
+15 to 30 minutes of drawing in Blender to 56 to 88 seconds in the page (on the Mac mini), and each page is 4 to 6 MB instead of 16 to 23. It reads the usual surface
+settings, one noise pattern for colour and one for bumps. Of see-through things it keeps only how much shines through. Put its picture and Blender's side by side
+once (`oc see` and one `scene(k)` still) before you trust it with a new scene.
 
 ## Decide the picture before you render it
 

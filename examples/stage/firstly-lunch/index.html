@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <!--
-  For: launch, winner | Told by: reveal, series | Look: solid, light | Needs: blender
+  For: launch, winner | Told by: reveal, series | Look: solid, light | Needs: nothing
   An 18 second launch film for a thing on a desk, or for an app shown as one: a printer that turns 214 to-dos into one. A box lifts off a
   desk full of notes, the lid goes, the knob turns. Seen from above the printer turns and spits out a crossed-out list while its screen
   counts down. The keys are pressed: Later, Not me, Why?, Lunch, DONE. The number falls to 2, 1, the lights go out, and the screen says
@@ -11,19 +11,23 @@
   Why it works: every shot is closer or farther than the one before, and in each something moves by itself, a lid, a knob, a key, a
   number, paper. No voice and nearly no words, so the small jokes on the keys and the paper get read.
   Change first: `KEYS` in `blender/main.py`, and what the screen and the paper say in `blender/tex.cjs`. Those are in the pictures, so run
-  `node tex.cjs` and then `python main.py` again. The last card is in `js/words.js`.
-  Without Blender: 396 pictures. A still of your machine for each of the 8 views will do, if what moves is drawn by the page over it:
-  the paper is flat, and so are the words on the screen.
+  `node tex.cjs` and then the exporter below. The last card is in `js/words.js`.
+  The scene: `assets/model.glb.gz` holds the things, `film.json.gz` where they, the camera and the lamps are in each picture. `js/rooms.js` draws
+  them, so no Blender is needed to draw the film. To change it, edit `blender/main.py` and write the files again, in about half a minute:
+    python blender/export.py blender/main.py assets 0 396 --skip smear  (needs `pip install bpy`, draws nothing)
+  Without Blender: colours, lamps and moves can still be changed in `film.json.gz` (`looks`, `lamps`, `ways`), things can't be made anew.
+  The blue behind the printer is `js/field.js`.
   Craft: `blender/main.py` builds the printer from rounded slabs, and has a function for each of 8 shots that sets everything for a time.
   It sets the scene twice, now and one picture later, so quick things blur. Look at one moment with `KIND=JPEG WIDE=560 SPP=12 python
   main.py 7.2s`. It needs `pip install bpy`. Paper is a strip that follows any line (`Paper.lay`), and carries a picture.
   The words slide over the strip as a picture, which Blender does not blur: `smear` blurs it by its own speed, or the list flickers.
-  All 396 pictures at 1920 took an M6 Mac mini 15 minutes. They are kept here at 1600x900.
+  Blender itself took an M6 Mac mini 15 minutes for the 396 pictures. The page blurs moving words by itself, so `smear` stays off there.
   Colours stay as strong as they are with the "Khronos PBR Neutral" view; Blender's usual one makes a yellow key look like peach.
   Honest: the printer is made up. If your product is an app, say so on the last card, or people will ask where to buy the box.
   Sound (`js/sound.js`): "Hip Hop Driver", 91 beats a minute, cut in `band.mp3`. The shots change on its beats. The keys, the knob's
   ticks and the printing are made by the page. Take other music for yours, and set `BEAT` in both places.
-  Fonts: Unbounded, in `assets`. 1920x1080, 24 fps, about a tenth of a second a frame once the pictures are there.
+  Fonts: Unbounded, in `assets`. 1920x1080, 24 fps, the whole film in a minute and a half on a Mac mini,
+  about ten seconds a frame without a graphics card.
     oc stage DIR --size 1920x1080 --length 18.46 --fps 24
   After: Mark Vassilevskiy's film for a keyboard, https://x.com/i/status/2022261281114468759 (450k views, 8.7k likes by 2026-12-28). The
   order of the shots, how near they are and when they change come from there: the box on the desk, the lid, the knob, the turn from above,
@@ -37,5 +41,7 @@
 </style>
 <canvas id="film" width="1920" height="1080"></canvas>
 <script src="js/words.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/field.js"></script>
 <script src="js/film.js"></script>
 <script src="js/sound.js"></script>

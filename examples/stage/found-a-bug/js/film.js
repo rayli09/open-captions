@@ -1,14 +1,14 @@
 const C = document.getElementById("film").getContext("2d"), INK = "#142a86";
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), out = (x) => 1 - (1 - clamp(x)) ** 4, back = (x) => { x = clamp(x) - 1; return 1 + 2.6 * x ** 3 + 1.6 * x ** 2; };
-const ready = document.fonts.load("60px Young"), picture = new Image(); let now = -1;
+const ready = document.fonts.load("60px Young"), hall = Object.assign(document.createElement("canvas"), { width: 1920, height: 1080 }), scene = rooms(hall); let now = -1; // the hall and what happens in it: a model that js/rooms.js draws
 function line(s, size, y, t, gone = 0) { // word by word, as if set down
   C.font = `${size}px Young`; C.textBaseline = "alphabetic"; C.fillStyle = INK; const space = C.measureText(" ").width, w = s.split(" "); let x = 960 - C.measureText(s).width / 2;
   for (const [i, one] of w.entries()) { const k = out((t - i * .07) / .3), l = C.measureText(one).width; if (t - i * .07 > 0) { C.globalAlpha = k * (1 - gone); C.fillText(one, x, y + (1 - k) * 46); } x += l + space; } C.globalAlpha = 1;
 }
 stage.draw(async (t) => {
   await ready; const n = Math.min(LAST, Math.floor(t * 24 + 1e-3)); const p = n - n % STEP;
-  if (p !== now) { picture.src = `assets/pictures/${String(p).padStart(3, "0")}.${KIND}`; await picture.decode(); now = p; }
-  C.globalAlpha = 1; C.imageSmoothingQuality = "high"; C.drawImage(picture, 0, 0, 1920, 1080);
+  if (p !== now) { (await scene)(p / 24); now = p; }
+  C.globalAlpha = 1; C.imageSmoothingQuality = "high"; C.drawImage(hall, 0, 0);
   if (t >= BUG && t < LEAVE) line(FOUND, 176, 300, t - BUG - .5);
   if (t >= LEAVE) {
     const e = t - CRASH2, shake = e > 0 ? 16 * Math.exp(-6 * e) * Math.sin(e * 60) : 0, d = clamp((t - LEAVE) / .5); C.save(); C.translate(0, shake);

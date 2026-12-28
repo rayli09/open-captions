@@ -1,5 +1,8 @@
 [
   {"file": "fonts/abril-fatface.woff2", "title": "Abril Fatface", "by": "TypeTogether", "from": "https://fonts.google.com/specimen/Abril+Fatface", "licence": "SIL Open Font License 1.1"},
-  {"file": "pictures", "title": "The card table, its players, cards and chips, drawn in Blender by blender/main.py", "by": "Open Captions", "from": "made for this page", "licence": "MIT"},
+  {"file": "model.glb.gz", "title": "The card table, its players, cards and chips, built by blender/main.py", "by": "Open Captions", "from": "made for this page", "licence": "MIT"},
+  {"file": "film.json.gz", "title": "The card table, its players, cards and chips, built by blender/main.py: where everything is in each picture", "by": "Open Captions", "from": "made for this page", "licence": "MIT"},
+  {"file": "moves.bin.gz", "title": "The card table, its players, cards and chips, built by blender/main.py: what changes its shape", "by": "Open Captions", "from": "made for this page", "licence": "MIT"},
+  {"file": "tone.bin.gz", "title": "The card table, its players, cards and chips, built by blender/main.py: how light becomes colour", "by": "Open Captions", "from": "made for this page", "licence": "MIT"},
   {"file": "sounds/band.mp3", "title": "A Good Bass for Gambling, cut", "by": "Komiku", "from": "https://archive.org/details/freepd", "licence": "Public domain (FreePD)"}
 ]

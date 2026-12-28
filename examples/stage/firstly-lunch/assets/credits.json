@@ -1,5 +1,8 @@
 [
   {"file": "fonts/unbounded.woff2", "title": "Unbounded", "by": "The Unbounded Project Authors", "from": "https://fonts.google.com/specimen/Unbounded", "licence": "SIL Open Font License 1.1"},
-  {"file": "pictures", "title": "The printer, its box and the desk, drawn in Blender by blender/main.py", "by": "Open Captions", "from": "made for this page", "licence": "MIT"},
+  {"file": "model.glb.gz", "title": "The printer, its box and the desk, built by blender/main.py", "by": "Open Captions", "from": "made for this page", "licence": "MIT"},
+  {"file": "film.json.gz", "title": "The printer, its box and the desk, built by blender/main.py: where everything is in each picture", "by": "Open Captions", "from": "made for this page", "licence": "MIT"},
+  {"file": "moves.bin.gz", "title": "The printer, its box and the desk, built by blender/main.py: what changes its shape", "by": "Open Captions", "from": "made for this page", "licence": "MIT"},
+  {"file": "tone.bin.gz", "title": "The printer, its box and the desk, built by blender/main.py: how light becomes colour", "by": "Open Captions", "from": "made for this page", "licence": "MIT"},
   {"file": "sounds/band.mp3", "title": "Hip Hop Driver, cut", "by": "Frank Nora", "from": "https://archive.org/details/freepd", "licence": "Public domain (FreePD)"}
 ]
