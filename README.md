@@ -26,6 +26,10 @@ Alpine): `oc` finds it, and heavy 3D takes a second a frame instead of minutes.
 cargo install --git https://github.com/rayli09/open-captions open-captions-cli
 ```
 
+`oc` carries the text of every example page. It copies a page's pictures and sounds from the repository it was built in.
+Where that is gone, `oc examples --pack DIR` writes them out beforehand, and `OPEN_CAPTIONS_EXAMPLES` names that folder or
+an `https://` address that serves it.
+
 ## Add subtitles to a video
 
 ```bash

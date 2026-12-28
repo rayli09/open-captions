@@ -1,12 +1,18 @@
 //! The finished pages, to search and to start from, each a folder: `index.html` with its
-//! notes, `js`, `assets`. The notes open with its labels, and its line in the README is its idea.
+//! notes, `js`, `assets`. `oc` carries the texts, and gets the rest of a page when somebody starts
+//! from it: from the repository it was built in, or from `OPEN_CAPTIONS_EXAMPLES`, a folder or an
+//! address with what `oc examples --pack` made. The notes open with its labels, and its line in the README is its idea.
 
 use std::collections::BTreeMap;
+use std::path::Path;
+use std::process::Command;
 
 use open_captions_stage::Stage;
 
-type Files = &'static [(&'static str, &'static [u8])];
-const PAGES: &[(&str, Files)] = include!(concat!(env!("OUT_DIR"), "/pages.rs"));
+/// Name, content, size. The content is empty for what `oc` doesn't carry: pictures, sounds, fonts.
+type Files = &'static [(&'static str, &'static [u8], u64)];
+/// Each page with the mark of the files `oc` doesn't carry.
+const PAGES: &[(&str, &str, Files)] = include!(concat!(env!("OUT_DIR"), "/pages.rs"));
 const INDEX: &str = include_str!("../../../examples/stage/README.md");
 const SHOWN: usize = 10;
 /// Words of a question that say nothing about a page.
@@ -77,9 +83,9 @@ const LABELS: [(&str, &[(&str, &str)]); 4] = [
 ];
 
 fn index(name: &str, files: Files) -> Result<&'static str, String> {
-    let (_, page) = files
+    let (_, page, _) = files
         .iter()
-        .find(|(file, _)| *file == "index.html")
+        .find(|(file, ..)| *file == "index.html")
         .ok_or(format!("{name} has no index.html"))?;
     std::str::from_utf8(page).map_err(|e| format!("{name}: {e}"))
 }
@@ -135,7 +141,7 @@ impl Page {
     }
 
     fn sound(&self) -> &'static str {
-        if self.files.iter().any(|(file, _)| *file == "js/sound.js") {
+        if self.files.iter().any(|(file, ..)| *file == "js/sound.js") {
             ", has its own sound"
         } else {
             ""
@@ -173,7 +179,7 @@ fn same(a: &str, b: &str) -> bool {
 fn pages() -> Result<Vec<Page>, String> {
     let mut all = PAGES
         .iter()
-        .map(|(name, files)| Page::read(name, files))
+        .map(|(name, _, files)| Page::read(name, files))
         .collect::<Result<Vec<_>, _>>()?;
     all.sort_by_key(|page| !page.labels[0].contains(&"winner"));
     Ok(all)
@@ -224,28 +230,120 @@ fn rank<T>(all: Vec<T>, asked: &[String], weight: impl Fn(&T, &str) -> f64) -> V
     found.into_iter().map(|(_, one)| one).collect()
 }
 
+/// Names a folder or an address with the packs that `pack` makes.
+const PACKS: &str = "OPEN_CAPTIONS_EXAMPLES";
+/// The pages in the repository `oc` was built in, for as long as it is there.
+const REPO: &str = env!("EXAMPLES_FROM");
+
 /// A copy of a page and all its files, for `stage --example`.
-pub struct Example(&'static str, Files);
+pub struct Example(&'static str, &'static str, Files);
 
 impl Example {
     pub fn named(name: &str) -> Result<Self, String> {
-        let known = PAGES.iter().find(|(known, _)| *known == name);
-        let (name, files) = known.ok_or(format!(
+        let known = PAGES.iter().find(|(known, ..)| *known == name);
+        let (name, mark, files) = known.ok_or(format!(
             "no example is called {name}: `oc examples WORDS` finds one"
         ))?;
-        Ok(Self(name, files))
+        Ok(Self(name, mark, files))
     }
 
     pub fn give(&self, stage: &Stage) -> Result<(), String> {
-        for (file, bytes) in self.1.iter().filter(|(file, _)| *file != "index.html") {
+        let Self(name, _, files) = self;
+        let texts = files.iter().filter(|(_, bytes, _)| !bytes.is_empty());
+        for (file, bytes, _) in texts.filter(|(file, ..)| *file != "index.html") {
             let path = stage.dir.join(file);
-            let write =
-                |dir| std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&path, bytes));
-            write(path.parent().unwrap_or(&stage.dir))
-                .map_err(|e| format!("writing {}: {e}", path.display()))?;
+            place(&path, |to| std::fs::write(to, bytes))?;
         }
-        stage.give_page(index(self.0, self.1)?)
+        if self.away().next().is_some() {
+            self.fetch(&stage.dir)?;
+        }
+        stage.give_page(index(name, files)?)
     }
+
+    /// The files that `oc` doesn't carry, with their sizes.
+    fn away(&self) -> impl Iterator<Item = (&'static str, u64)> {
+        let files = self.2.iter().filter(|(_, bytes, _)| bytes.is_empty());
+        files.map(|(file, _, size)| (*file, *size))
+    }
+
+    fn packed(&self) -> String {
+        format!("{}-{}.tar", self.0, self.1)
+    }
+
+    fn fetch(&self, dir: &Path) -> Result<(), String> {
+        let name = self.0;
+        match std::env::var(PACKS) {
+            Ok(packs) => {
+                let from = format!("{}/{}", packs.trim_end_matches('/'), self.packed());
+                if from.starts_with("https://") {
+                    let part = dir.join(".example.tar");
+                    run(Command::new("curl")
+                        .args(["-fsSL", "--retry", "4", "--retry-all-errors", "--connect-timeout", "10", "-o"])
+                        .args([part.as_os_str(), from.as_ref()]))?;
+                    let opened = open(&part, dir);
+                    let _ = std::fs::remove_file(&part);
+                    opened?;
+                } else {
+                    open(Path::new(&from), dir)?;
+                }
+            }
+            Err(_) => {
+                let page = Path::new(REPO).join(name);
+                if !page.is_dir() {
+                    return Err(format!(
+                        "the pictures and sounds of {name} were in {REPO}, which is gone: build `oc` again, or set {PACKS}"
+                    ));
+                }
+                for (file, _) in self.away() {
+                    let from = page.join(file);
+                    place(&dir.join(file), |to| std::fs::copy(&from, to).map(drop))?;
+                }
+            }
+        }
+        // A page without one of its pictures would only look a little wrong.
+        let whole = |(file, size): &(&str, u64)| {
+            std::fs::metadata(dir.join(file)).is_ok_and(|found| found.len() == *size)
+        };
+        match self.away().find(|file| !whole(file)) {
+            Some((file, _)) => Err(format!("{name}: {file} did not arrive whole")),
+            None => Ok(()),
+        }
+    }
+}
+
+fn place(path: &Path, write: impl Fn(&Path) -> std::io::Result<()>) -> Result<(), String> {
+    let dir = path.parent().unwrap_or(path);
+    std::fs::create_dir_all(dir)
+        .and_then(|()| write(path))
+        .map_err(|e| format!("writing {}: {e}", path.display()))
+}
+
+fn open(tar: &Path, dir: &Path) -> Result<(), String> {
+    run(Command::new("tar").arg("xf").arg(tar).arg("-C").arg(dir))
+}
+
+fn run(command: &mut Command) -> Result<(), String> {
+    let done = command.status().map_err(|e| format!("running {command:?}: {e}"))?;
+    done.success().then_some(()).ok_or(format!("{command:?} failed"))
+}
+
+/// Writes what `oc` doesn't carry into a folder, one archive for each page. A page that changes gets
+/// another name, so the folder can be served and kept forever.
+pub fn pack(to: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(to).map_err(|e| format!("creating {}: {e}", to.display()))?;
+    for (name, mark, files) in PAGES {
+        let page = Example(name, mark, files);
+        let away: Vec<_> = page.away().map(|(file, _)| file).collect();
+        if !away.is_empty() {
+            run(Command::new("tar")
+                .arg("cf")
+                .arg(to.join(page.packed()))
+                .arg("-C")
+                .arg(Path::new(REPO).join(name))
+                .args(away))?;
+        }
+    }
+    Ok(())
 }
 
 pub fn show(asked: &[String]) -> Result<(), String> {
@@ -257,8 +355,8 @@ pub fn show(asked: &[String]) -> Result<(), String> {
     if let [name] = asked {
         if let Some(page) = pages.iter().find(|page| page.name == name) {
             println!("{}\n{}\n", page.name, page.notes.trim_end());
-            for (file, bytes) in page.files {
-                println!("  {file}, {} KB", bytes.len().div_ceil(1000));
+            for (file, _, size) in page.files {
+                println!("  {file}, {} KB", size.div_ceil(1000));
             }
             println!(
                 "\n  To start from it: oc stage DIR --size WxH --length SECONDS --example {name}"
@@ -359,7 +457,7 @@ mod tests {
     fn every_page_says_what_it_is() {
         let faults: Vec<_> = PAGES
             .iter()
-            .filter_map(|(name, files)| Page::read(name, files).err())
+            .filter_map(|(name, _, files)| Page::read(name, files).err())
             .collect();
         assert!(faults.is_empty(), "{}", faults.join("\n"));
         let listed = INDEX.lines().filter(|line| line.starts_with("| [")).count();
@@ -372,16 +470,16 @@ mod tests {
 
     #[test]
     fn what_was_not_made_here_says_where_it_is_from() {
-        for (name, files) in PAGES {
+        for (name, _, files) in PAGES {
             let credits = files
                 .iter()
-                .find(|(file, _)| *file == "assets/credits.json");
+                .find(|(file, ..)| *file == "assets/credits.json");
             let credits: Vec<BTreeMap<String, String>> = credits
-                .map(|(_, all)| serde_json::from_slice(all).unwrap())
+                .map(|(_, all, _)| serde_json::from_slice(all).unwrap())
                 .unwrap_or_default();
             let assets = files
                 .iter()
-                .filter_map(|(file, _)| file.strip_prefix("assets/"));
+                .filter_map(|(file, ..)| file.strip_prefix("assets/"));
             for file in assets.filter(|file| *file != "credits.json") {
                 // The pictures of one clip are named by their folder.
                 let about = credits.iter().find(|about| {
@@ -400,15 +498,15 @@ mod tests {
     #[test]
     fn a_page_with_modelled_pictures_says_how_to_do_without() {
         let mut faults = Vec::new();
-        for (name, files) in PAGES {
+        for (name, _, files) in PAGES {
             let page = Page::read(name, files).unwrap();
             // With the scene itself in the page, the page draws it and nobody needs the tool that built it.
-            if files.iter().any(|(file, _)| file.starts_with("assets/") && file.ends_with("/model.glb.gz")) {
+            if files.iter().any(|(file, ..)| file.starts_with("assets/") && file.ends_with("/model.glb.gz")) {
                 continue;
             }
             let made = [
-                ("blender", "Blender", files.iter().any(|(file, _)| file.starts_with("blender/"))),
-                ("bloodshot", "Bloodshot", files.iter().any(|(file, _)| file.ends_with(".blood"))),
+                ("blender", "Blender", files.iter().any(|(file, ..)| file.starts_with("blender/"))),
+                ("bloodshot", "Bloodshot", files.iter().any(|(file, ..)| file.ends_with(".blood"))),
             ];
             for (label, tool, scripts) in made {
                 let said = page.labels.last().unwrap().contains(&label);
@@ -460,11 +558,11 @@ mod tests {
             "Helvetica", "Times", "Times New Roman", "Courier", "Courier New", "ui-sans-serif",
         ];
         let mut faults = Vec::new();
-        for (name, files) in PAGES {
+        for (name, _, files) in PAGES {
             let texts: Vec<&str> = files
                 .iter()
-                .filter(|(file, _)| [".html", ".js", ".css"].iter().any(|end| file.ends_with(end)))
-                .filter_map(|(_, bytes)| std::str::from_utf8(bytes).ok())
+                .filter(|(file, ..)| [".html", ".js", ".css"].iter().any(|end| file.ends_with(end)))
+                .filter_map(|(_, bytes, _)| std::str::from_utf8(bytes).ok())
                 .map(|text| text.split_once("-->").map_or(text, |(_, page)| page))
                 .collect();
             let own: Vec<&str> = texts
@@ -490,21 +588,21 @@ mod tests {
                 for path in text.split(['"', '\'', '`', '(', ')']) {
                     let whole = path.starts_with("assets/") && !path.contains(['$', ' ', '*']);
                     let is_file = path.rsplit('/').next().is_some_and(|last| last.contains('.'));
-                    if whole && is_file && !files.iter().any(|(file, _)| *file == path) {
+                    if whole && is_file && !files.iter().any(|(file, ..)| *file == path) {
                         faults.push(format!("{name}: there is no {path}"));
                     }
                 }
             }
         }
         // `"Anton-Regular"` in a Blender script, which stops there if it doesn't find the file.
-        for (name, files) in PAGES {
-            let scripts = files.iter().filter(|(file, _)| file.ends_with(".py"));
-            for text in scripts.filter_map(|(_, bytes)| std::str::from_utf8(bytes).ok()) {
+        for (name, _, files) in PAGES {
+            let scripts = files.iter().filter(|(file, ..)| file.ends_with(".py"));
+            for text in scripts.filter_map(|(_, bytes, _)| std::str::from_utf8(bytes).ok()) {
                 for font in text.split('"').filter(|said| {
                     let end = said.split_once('-').map(|(_, weight)| weight);
                     end.is_some_and(|end| ["Regular", "Bold", "Black", "Medium"].contains(&end))
                 }) {
-                    if !files.iter().any(|(file, _)| file.ends_with(&format!("/{font}.ttf"))) {
+                    if !files.iter().any(|(file, ..)| file.ends_with(&format!("/{font}.ttf"))) {
                         faults.push(format!("{name}: a script needs the font {font}, which isn't beside it"));
                     }
                 }
@@ -520,8 +618,12 @@ mod tests {
         let list = include_str!("../../../examples/stage/flashes.txt");
         let known: BTreeMap<&str, &str> =
             list.lines().filter_map(|line| line.split_once(' ')).collect();
-        for (name, files) in PAGES {
-            let mark = flashed::mark(files.iter().copied());
+        for (name, _, files) in PAGES {
+            let whole: Vec<_> = files
+                .iter()
+                .map(|(file, ..)| (*file, std::fs::read(Path::new(REPO).join(name).join(file)).unwrap()))
+                .collect();
+            let mark = flashed::mark(whole.iter().map(|(file, bytes)| (*file, &bytes[..])));
             // Older pages may be `unchecked`, or have too many, for as long as they stay as they are.
             let counted = known.get(name).is_some_and(|line| line.starts_with(&mark));
             assert!(
@@ -531,14 +633,14 @@ mod tests {
             );
         }
         for name in known.keys() {
-            assert!(PAGES.iter().any(|(page, _)| page == name), "no page {name}");
+            assert!(PAGES.iter().any(|(page, ..)| page == name), "no page {name}");
         }
     }
 
     #[test]
     fn a_film_people_watched_comes_first_among_equals() {
         for name in first("launch") {
-            let (_, files) = PAGES.iter().find(|(known, _)| *known == name).unwrap();
+            let (_, _, files) = PAGES.iter().find(|(known, ..)| *known == name).unwrap();
             let page = Page::read(name, files).unwrap();
             assert!(page.labels[0].contains(&"winner"), "{name}");
         }
@@ -554,8 +656,8 @@ mod tests {
         ];
         files
             .iter()
-            .filter(|(file, _)| file.ends_with(".js"))
-            .filter_map(|(_, bytes)| std::str::from_utf8(bytes).ok())
+            .filter(|(file, ..)| file.ends_with(".js"))
+            .filter_map(|(_, bytes, _)| std::str::from_utf8(bytes).ok())
             .flat_map(str::lines)
             .map(str::trim)
             .filter(|line| {
@@ -570,12 +672,12 @@ mod tests {
     #[test]
     fn a_new_page_has_music_of_its_own() {
         let mut faults = Vec::new();
-        for (name, files) in PAGES.iter().filter(|(name, _)| !SAME_BAND.contains(name)) {
+        for (name, _, files) in PAGES.iter().filter(|(name, ..)| !SAME_BAND.contains(name)) {
             for line in instruments(files) {
                 let other = PAGES
                     .iter()
-                    .find(|(other, files)| other != name && instruments(files).contains(&line));
-                if let Some((other, _)) = other {
+                    .find(|(other, _, files)| other != name && instruments(files).contains(&line));
+                if let Some((other, ..)) = other {
                     let what = line.split(" = ").next().unwrap_or_default();
                     faults.push(format!("{name} has the {what} of {other}"));
                 }

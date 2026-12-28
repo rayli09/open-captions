@@ -49,7 +49,12 @@ enum Commands {
     /// Without words it lists the labels. With a page's name it prints that page's
     /// notes: why it works, what to change first, how it is made. Small pieces that work
     /// in any design are searched too. `stage --example NAME` starts from a page.
-    Examples { words: Vec<String> },
+    Examples {
+        words: Vec<String>,
+        /// Write the pictures and sounds that `oc` doesn't carry into this folder, an archive for each page
+        #[arg(long, value_name = "DIR", conflicts_with = "words")]
+        pack: Option<PathBuf>,
+    },
     /// Put captions on a video in one step
     ///
     /// To change more than the look's name, use `stage --style` and edit its page.
@@ -92,7 +97,8 @@ fn run() -> Result<(), String> {
             }
             Ok(())
         }
-        Commands::Examples { words } => examples::show(&words),
+        Commands::Examples { pack: Some(dir), .. } => examples::pack(&dir),
+        Commands::Examples { words, .. } => examples::show(&words),
         Commands::Make { words, out, style, width, height } => {
             let parsed = read_words(&words)?;
             let preset = preset(&style, width, height)?;

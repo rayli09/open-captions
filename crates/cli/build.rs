@@ -1,11 +1,14 @@
-//! Puts the example pages into the binary, and tells the Mac ones where the system
+//! Puts what one reads of the example pages into the binary, lists their pictures, sounds and
+//! fonts, which are hundreds of megabytes, and tells the Mac ones where the system
 //! keeps Swift's async runtime, which the speech bridge in `crates/stage` needs. A
 //! library cannot pass that on by itself.
 
-use std::collections::HashMap;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+
+/// The files that `oc` carries, because it searches or prints them.
+const TEXT: [&str; 9] = ["html", "js", "cjs", "css", "json", "md", "py", "txt", "blood"];
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
@@ -20,32 +23,39 @@ fn main() {
         .canonicalize()
         .unwrap();
     println!("cargo:rerun-if-changed={}", dir.display());
-    // The same font lies beside several pages, and goes in once.
-    let mut known: HashMap<Vec<u8>, usize> = HashMap::new();
-    let (mut kept, mut rows) = (String::new(), String::new());
+    let mut rows = String::new();
     for page in inside(&dir).into_iter().filter(|path| path.is_dir()) {
-        writeln!(rows, "({:?}, &[", page.file_name().unwrap()).unwrap();
-        let mut left = vec![page.clone()];
+        let (mut files, mut left) = (Vec::new(), vec![page.clone()]);
         while let Some(path) = left.pop() {
             if path.is_dir() {
                 left.extend(inside(&path));
-                continue;
+            } else {
+                files.push(path);
             }
-            let next = known.len();
-            let n = *known.entry(std::fs::read(&path).unwrap()).or_insert(next);
-            if n == next {
-                writeln!(kept, "const F{n}: &[u8] = include_bytes!({path:?});").unwrap();
-            }
-            writeln!(rows, "({:?}, F{n}),", path.strip_prefix(&page).unwrap()).unwrap();
         }
-        rows += "]),\n";
+        files.sort();
+        let (mut list, mut mark) = (String::new(), 0xcbf2_9ce4_8422_2325_u64);
+        for path in files {
+            let name = path.strip_prefix(&page).unwrap();
+            let size = path.metadata().unwrap().len();
+            let held = if TEXT.iter().any(|end| path.extension().is_some_and(|e| e == *end)) {
+                format!("include_bytes!({path:?})")
+            } else {
+                // FNV-1a, so that other files get another name, and old ones stay for an older `oc`.
+                let bytes = std::fs::read(&path).unwrap();
+                for byte in name.to_string_lossy().bytes().chain(bytes) {
+                    mark = (mark ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+                }
+                "&[]".to_string()
+            };
+            writeln!(list, "({name:?}, {held}, {size}),").unwrap();
+        }
+        let name = page.file_name().unwrap();
+        writeln!(rows, "({name:?}, \"{mark:016x}\", &[\n{list}]),").unwrap();
     }
+    println!("cargo:rustc-env=EXAMPLES_FROM={}", dir.display());
     let out = std::env::var("OUT_DIR").unwrap();
-    std::fs::write(
-        Path::new(&out).join("pages.rs"),
-        format!("{{\n{kept}&[{rows}]\n}}"),
-    )
-    .unwrap();
+    std::fs::write(Path::new(&out).join("pages.rs"), format!("&[{rows}]")).unwrap();
 }
 
 /// Has git run the checks in `.githooks` before a push, in a clone that has no hooks of its own.
