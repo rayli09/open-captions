@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: journey, reveal | Look: solid, screen | Needs: nothing
+  A 27 second launch film for an app that looks things up. A cold cup, and somebody types "Why is my coffee cold?" A round lens slams in and
+  checks one thing after the other, 77 old pictures on 77 notes. "The cup? Fine." "The coffee? Fine.", thirteen pots tipping over to pour one
+  stream between them. "The weather? Fine." "The time? Hm." "And you?" People read, until one of them, painted in 1769, looks up from her
+  book. "Oh." The answer: "You went to look something up. That was 47 minutes ago." Then a cup that still steams.
+  Suits anything that goes through a lot to give one short answer: search, research, assistants, diagnosis, support.
+  Why it works: everything in the lens sits in the same place at the same size, so the eye stays still while centuries go by. The film does
+  what it is about, it gets lost in looking things up, and the answer is about whoever is watching.
+  Change first: `ASKED` (the questions and which pictures belong to each), `QUESTION`, `FOUND` and the answer in `js/film.js`, and the titles in
+  `js/pictures.js`. A new picture is 1040 square, with the thing in the middle at the size of the one before it.
+  Craft: every cut is a note (`CUTS`). Things were cut out of their photographs and laid on one colour for each question, matched by hand: the
+  handle of a cup, the spout of a pot, the middle of a dial. Pictures next to each other are about as bright, so fast cuts don't flicker.
+  Honest: the app is made up. The pictures are real things with their real dates, and `assets/credits.json` says which museum has each.
+  Sound (`js/sound.js`): Grieg's "In the Hall of the Mountain King", faster with each round, stops dead at "Oh." and becomes "Morning Mood";
+  both written out in `tune/make.py`. Keys, glass, clocks and pouring are made by the page.
+  Fonts: Gloock, Instrument Sans. No graphics card needed, 1920x1080, 27.4 s:
+    oc stage DIR --size 1920x1080 --length 27.4 --fps 60
+  After: Claude Fable 5.1 by Anthropic, https://x.com/i/status/2094848572143407483 (21M views by 2026-12-28). One round lens through old
+  pictures, each matched to the one before, faster and faster, then the open sky. The form and the pace come from there. The product, the
+  story, the pictures, the words and the music are ours.
+-->
+<style>
+  @font-face { font-family: Gloock; src: url(assets/fonts/gloock.woff2); }
+  @font-face { font-family: Instrument; font-weight: 500; src: url(assets/fonts/instrument-sans-500.woff2); }
+  @font-face { font-family: Instrument; font-weight: 600; src: url(assets/fonts/instrument-sans-600.woff2); }
+  html, body { margin: 0; background: #000; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/pictures.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
