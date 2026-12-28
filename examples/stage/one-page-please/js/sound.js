@@ -20,5 +20,5 @@ stage.score(async (audio) => {
   whoosh(at(25), .8, .5); paper(at(26.5), .9, .1, .4); brass(at(27.45), .55, 720); click(at(27.47), .8, 380); TICKS.forEach((_, i) => { click(at(28.8 + i * .75), .5, 1300 + i * 220, .4); pop(at(28.8 + i * .75), .25, 520 + i * 90, .4); });
   thump(at(33), 1); whoosh(at(32.6), .3, 1); pop(at(35), .4, 380);
   const lid = audio.createDynamicsCompressor(); lid.threshold.value = -10; lid.ratio.value = 4; lid.attack.value = .003; lid.release.value = .1; lid.connect(audio.destination);
-  for (const [buffer, loud] of [[band, .75], [made, .6]]) { const s = audio.createBufferSource(), v = audio.createGain(); s.buffer = buffer; v.gain.value = loud; s.connect(v).connect(lid); s.start(0); }
+  for (const [buffer, loud] of [[band, .6], [made, .48]]) { const s = audio.createBufferSource(), v = audio.createGain(); s.buffer = buffer; v.gain.value = loud; s.connect(v).connect(lid); s.start(0); }
 });
