@@ -44,7 +44,7 @@ That is why a batch is worth more than a best script. Make several, cheap ones f
 
 | Shape | What it needs |
 | --- | --- |
-| Arguments by text, sung | One song and drawn messages. No camera |
+| Arguments by text, sung | One song and drawn messages, no camera. The example page `argued-by-text` does it: a new script is a new `words.js`, and half a minute of rendering |
 | What the product made is the answer | A few seconds of a silent face, then the real thing on screen |
 | The product loses patience | One face, one voice, short takes. The same face can go on for a series |
 | The calm one | Two people in one long take: the hardest for a video model |
