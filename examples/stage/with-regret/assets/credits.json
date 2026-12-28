@@ -1,0 +1,8 @@
+[
+  {"file": "fonts/EBGaramond.woff2", "title": "EB Garamond", "by": "Georg Duffner, Octavio Pardo", "from": "https://fonts.google.com/specimen/EB+Garamond", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/EBGaramond-Italic.woff2", "title": "EB Garamond Italic", "by": "Georg Duffner, Octavio Pardo", "from": "https://fonts.google.com/specimen/EB+Garamond", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/PinyonScript-Regular.woff2", "title": "Pinyon Script", "by": "Nicole Fally", "from": "https://fonts.google.com/specimen/Pinyon+Script", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/ArchivoBlack-Regular.woff2", "title": "Archivo Black", "by": "Omnibus-Type", "from": "https://fonts.google.com/specimen/Archivo+Black", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/Barlow-Bold.woff2", "title": "Barlow Bold", "by": "Jeremy Tribby", "from": "https://fonts.google.com/specimen/Barlow", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/band.mp3", "title": "The Celebrated Minuet, cut", "by": "Luigi Boccherini, played by Rafael Krux", "from": "https://archive.org/details/freepd", "licence": "Public domain (FreePD)"}
+]
