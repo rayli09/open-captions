@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: change, journey | Look: drawn, screen | Needs: nothing
+  A 30 second launch film for an app that says no to meetings. Your Tuesday is a road and every invitation is a sign on it: "Quick sync" turns
+  round and says 55 minutes, "Brainstorm" goes in circles, a leaping elk in a tie is the boss dropping in. They come faster until forty of
+  them block the road. One sentence takes them away, each in its own manner, and the same Tuesday turns out to have lunch in it.
+  Suits anything that filters, tidies or protects: inboxes, alerts, tickets, spam, calendars, approvals.
+  Why it works: everybody can read a road sign in half a second, so twelve jokes fit in ten seconds. The world changes colour only once, at
+  the moment the product has done its work.
+  Change first: `KINDS` in `js/signs.js`, what an invitation says and what it is, with its picture in `PICTURES`; `GOOD` for what is left when
+  they are gone; `SAID` and `TALK` in `js/film.js` for the sentence and the answer.
+  Craft: the road in `js/road.js` really bends and climbs, and everything on it is placed in metres, so a new shot is one line in `ROADS`. What
+  is driven past is filmed with an open shutter, up to 24 pictures in one, or it would flicker. Signs that follow each other fast stand in
+  exactly the same place, so that only the picture on them changes.
+  Sound (`js/sound.js`): a western for the drive, dragged to a stop by the brake and then small on the car radio; sunny pop when the road is
+  clear; enamel, rubber and keys made in the page.
+  Font: Overpass, drawn after the letters on American road signs.
+  Plain canvas, without a graphics card, 1920x1080, 60 fps, 30.2 s:
+    oc stage DIR --size 1920x1080 --length 30.2 --fps 60
+  After: Bouncer by Imbue, https://x.com/i/status/2042736985320923343 (5.5M views by 2026-12-28). A feed whose posts turn into what they do to
+  you, faster and faster, a stop, one typed sentence, a kinder feed. The order and the pace come from there. The product, the road, the signs,
+  the words and the music are ours.
+-->
+<style>
+  @font-face { font-family: Overpass; src: url(assets/fonts/overpass.woff2); font-weight: 400 900; }
+  html, body { margin: 0; background: #fff; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+<canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/kit.js"></script>
+<script src="js/signs.js"></script>
+<script src="js/road.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

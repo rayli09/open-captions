@@ -1,0 +1,23 @@
+[
+  {
+    "file": "fonts/overpass.woff2",
+    "title": "Overpass",
+    "by": "The Overpass Project Authors",
+    "from": "https://fonts.google.com/specimen/Overpass",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/drive.mp3",
+    "title": "Del Rio Bravo, cut to the film",
+    "by": "Kevin MacLeod, in the FreePD.com library",
+    "from": "https://archive.org/details/freepd",
+    "licence": "Public domain, as FreePD.com gave it"
+  },
+  {
+    "file": "sounds/clear.mp3",
+    "title": "City Sunshine, cut to the film",
+    "by": "Kevin MacLeod, in the FreePD.com library",
+    "from": "https://archive.org/details/freepd",
+    "licence": "Public domain, as FreePD.com gave it"
+  }
+]
