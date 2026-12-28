@@ -10,8 +10,9 @@
   For another clip: `cut.json` for the best sentences, then `oc words` and the scenes in js/film.js, one for each shot. Each
   hangs on stage.cue("the words"), and stands in the half of the picture where the speaker isn't. Give the thing that
   changes a face and let it react; write no more than two or three words at a time, those the sentence turns on.
-  js/pen.js is the pen of `marker-notes`, with more letters. The clip isn't here: assets/words.json has its words.
-  Needs a "subject" cut-out for the first two shots only (0 to 10.17 s). Two seconds a picture without a graphics card.
+  js/pen.js is the pen of `marker-notes`, with more letters. To see the page as it was, copy the folder and run
+  `oc stage NEW assets/clip.mp4 --words assets/words.json`, then put this page and its folders in NEW: the clip is a small copy.
+  A "subject" cut-out for the first two shots only (0 to 10.17 s) lets words stand behind her; without one they lie over her. Two seconds a picture without a graphics card.
 -->
 <style>
   @font-face { font-family: Schib; src: url(assets/fonts/schibsted-grotesk.woff2); font-weight: 400 900; }
@@ -24,10 +25,11 @@
 </style>
 <canvas data-layer="plate" id="room"></canvas>
 <canvas id="behind" width="1920" height="1080"></canvas>
-<canvas data-layer="subject" id="her"></canvas>
+<canvas id="her"></canvas>
 <canvas id="ink" width="1920" height="1080"></canvas>
 <div id="sub"></div>
 <div id="note">Invented company. The person is AI-generated.</div>
+<script>if (stage.layers.includes("subject")) document.querySelector("#her").dataset.layer = "subject";</script>
 <script src="js/pen.js"></script>
 <script src="js/film.js"></script>
 <script src="js/sound.js"></script>

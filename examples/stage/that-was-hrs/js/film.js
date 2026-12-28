@@ -230,7 +230,7 @@ const lines = [];
 }
 
 stage.draw((t) => {
-  const cut = CUTS.findLastIndex((c) => c <= t + 1e-4), cutout = cut < 2;
+  const cut = CUTS.findLastIndex((c) => c <= t + 1e-4), cutout = cut < 2 && stage.layers.includes("subject");
   room.style.setProperty("--dim", cutout ? .5 : .82);
   her.style.visibility = cutout ? "visible" : "hidden";
   const line = lines.findLast((l) => l[0].start - .04 <= t), text = line && t < line.at(-1).end + .5 ? line.map((w) => w.text).join(" ") : "";
