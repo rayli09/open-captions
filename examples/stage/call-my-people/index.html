@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: acting, journey | Look: solid | Needs: nothing
+  A 23 second launch film for assistants that arrange things with each other. "Have your people call my people." These are the people: a tall
+  blue one in a bowler hat and a round red one with a moustache. The phone asks whether to ask Dana's people about lunch, and "Yes, please."
+  opens a peace summit: a green table, eight flags, two name plates. "Tuesday?" Dentist. "Wednesday?" Yoga. "Friday?" Kids. No, no, no, no,
+  until the pages lie in a heap and the band stops. One more page falls out: Thursday, 12:30. Their eyes. "Deal." The phone: it took 41
+  messages, you wrote one. "They talk. You eat." At the end they have lunch too. "Same time next week?" "Dentist."
+  Suits anything where two sides must agree: calendars, contracts, support, procurement, agents that talk to agents, integrations.
+  Why it works: everybody knows the phrase, and nobody has seen the people. The work the app does for you becomes something to watch, and it is
+  as hard for them as it is for us. The last joke is the first refusal again.
+  Change first: the words in `js/words.js`; the days, the refusals and the name plates in `blender/tex.cjs`, then `node tex.cjs` (any Chrome
+  will do) and the exporter below. Keep a refusal that comes back at the end.
+  The scene: `assets/model.glb.gz` holds the things, `film.json.gz` where they, the camera and the lamps are in each picture. `js/rooms.js` draws
+  them, so no Blender is needed to draw the film. To change it, edit `blender/main.py` and write the files again, in under a minute:
+    cd blender && python export.py main.py ../assets 0 742     (needs `pip install bpy`, draws nothing)
+  Without Blender: colours, lamps and moves can still be changed in `film.json.gz` (`looks`, `lamps`, `ways`), things can't be made anew.
+  Craft: `blender/main.py` has a function for each shot. `One.pose` acts: lean, squash, look, lids, brows, mouth and where the hands
+  go; the arms find their own way there. Look at one moment with `WIDE=640 SPP=8 python main.py 17.1b` (b for beats), about 3 seconds.
+  Whoever speaks is on screen, and a refusal lands on the beat. Two pictures are divided, both faces at once (`SPLIT` in `js/film.js`):
+  the right halves are drawn as pictures 700 to 741, after the end of the film.
+  Flicker: two shiny figures shaking hands four times a second failed the flash count, twice a second passes. Few pages in the air, too.
+  Sound: the Habanera from Bizet's Carmen, written out in `tune/make.py`. A bassoon talks for one side and a muted trumpet for the other; when
+  they agree everybody plays it in major. Steps, stamps, pages and the phone are made by `js/sound.js`.
+  Honest: the app and the 41 messages are made up. Show a number yours has really saved.
+  Fonts: Urbanist, in `assets`. 1920x1080, 30 fps, a minute and a half for the whole film on a Mac mini, about ten seconds a frame without a graphics card.
+    oc stage DIR --size 1920x1080 --length 23.334 --fps 30
+  After: Muse by Meta, https://x.com/alexandr_wang/status/2135107362432143592 (4.0M views, 11k likes by 2026-12-28). Two figures who stand for
+  two people's assistants meet, the phone asks, they settle it at a desk, the phone has the answer. The figures, the summit, the story, the
+  words, the timing and the music are ours.
+-->
+<style>
+  @font-face { font-family: Urban; font-weight: 100 900; src: url(assets/fonts/urbanist.woff2); }
+  html, body { margin: 0; background: #f6c33f; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

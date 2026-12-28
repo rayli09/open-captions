@@ -1,0 +1,44 @@
+[
+ {
+  "file": "fonts/urbanist.woff2",
+  "title": "Urbanist",
+  "by": "The Urbanist Project Authors",
+  "from": "https://github.com/coreyhu/Urbanist",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "fonts/OFL.txt",
+  "title": "The licence of Urbanist",
+  "by": "The Urbanist Project Authors",
+  "from": "https://github.com/coreyhu/Urbanist",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "sounds/habanera.mp3",
+  "title": "Habanera from Carmen, for bassoon, muted trumpet and band",
+  "by": "Georges Bizet, 1875; arranged by Open Captions, played by the FluidR3 GM sounds",
+  "from": "tune/make.py in this folder",
+  "licence": "Public domain tune; arrangement and sounds MIT"
+ },
+ {
+  "file": "model.glb.gz",
+  "title": "The two, their table and their lunch",
+  "by": "Open Captions",
+  "from": "blender/main.py and blender/export.py in this folder",
+  "licence": "MIT"
+ },
+ {
+  "file": "film.json.gz",
+  "title": "How everything moves",
+  "by": "Open Captions",
+  "from": "blender/main.py and blender/export.py in this folder",
+  "licence": "MIT"
+ },
+ {
+  "file": "tone.bin.gz",
+  "title": "Blender's way from light to colour, as a table",
+  "by": "Open Captions",
+  "from": "blender/main.py and blender/export.py in this folder",
+  "licence": "MIT"
+ }
+]

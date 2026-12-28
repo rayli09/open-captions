@@ -59,9 +59,9 @@ Light bounces from what a lamp or the sun shines on, in that thing's colour, unl
 glasses show what the picture itself shows (`mirrors: true`, always on for scenes out of Blender). Take Bloodshot for glass and water that bend light,
 for true mirrors and for worn surfaces, which the page can't draw.
 
-Scenes built by a Blender script work too: [export.py](../../examples/stage/all-in/blender/export.py) runs the script, draws nothing, and writes the
+Scenes built by a Blender script work too: [export.py](../../examples/stage/call-my-people/blender/export.py) runs the script, draws nothing, and writes the
 same files, with up to four lamps, colours and pictures on surfaces, shapes that bend (cards, paper) and Blender's own way from light to colour. The
-script needs a function `scene(k)` that sets everything for picture k. The pages `all-in`, `firstly-lunch` and `found-a-bug` are made this way: from
+script needs a function `scene(k)` that sets everything for picture k. Give the cuts as `CUTS_AT`, a list of picture numbers, or moves of the camera are taken for cuts and stay sharp. The pages `all-in`, `firstly-lunch` and `found-a-bug` are made this way: from
 15 to 30 minutes of drawing in Blender to 56 to 88 seconds in the page (on the Mac mini), and each page is 4 to 6 MB instead of 16 to 23. It reads the usual surface
 settings, one noise pattern for colour and one for bumps. Of see-through things it keeps only how much shines through. Put its picture and Blender's side by side
 once (`oc see` and one `scene(k)` still) before you trust it with a new scene.
