@@ -96,6 +96,7 @@ paper-collage 312964de1162e2bc unchecked
 plain-characters 03e50fc48564ecde unchecked
 pop-up-book d724daa73cf4b94a unchecked
 quick-one 8be070622c1fc419 unchecked
+quick-sync-ahead b4898f33d6dd2243 3
 quiet-pages 8803c43fe87d5c61 unchecked
 racing-clock de5ecd5c536d48b1 unchecked
 ran-it-to-say-it 49861abb85034c75 unchecked
