@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: acting, reveal | Look: real, screen | Needs: nothing
+  A launch film for an app that keeps what a company's people know. WANTED: a man with a straw hat and a snorkel, laughing in a swan boat. Swan boats with blue lights
+  chase him, a crowd cheers, he is in the crowd, among the servers, on the platform with a flamingo, on every photo of an investigation wall, on a tower, in an eye.
+  Then the band stops dead, and the news says why: "Nobody can deploy. Martin is on holiday." Only Martin knows. In the app somebody asks how, and gets it in Martin's
+  words: "Don't touch the blue button." A pointer goes there all the same: "Really. Don't." Cut to Martin, asleep on the water. "Let him swim."
+  Suits knowledge bases, wikis, assistants that answer from what a team wrote, handovers, onboarding.
+  Why it works: a manhunt is far too large for the small thing it is about, and everybody knows a Martin. Nobody has to say that knowledge gets lost.
+  Change first: `js/words.js`, all that is read and when. Then who is missed and what only they know. Keep the question small and the hunt large.
+  Craft: 27 pictures in ten seconds, cut in frames, `SHOTS`. Between them the film itself is seen: light leaks, the hole at the edge, scratches, ink, a negative, fingerprints
+  for two or three frames each. Words on the poster, in the phone and on the television lie in the picture by three of its corners (`lie`), so they stay words.
+  One grain (`grain`) goes over photographs, clips and the drawn app, which is why the cut to the screen doesn't look like another film.
+  Flashes: cuts this fast flash at once. What helped: neighbours of like brightness, burns that only come once in a second, no zoom on hard black and white. At most 2 a second.
+  Sound: the chorus of "Aloha 'Oe" as surf rock at 180 beats a minute, cut off before its last line, which a ukulele and a steel guitar play at the end, in peace.
+  `python3 tune/make.py OUT.wav` writes it out, with the water, the keys and the television.
+  Honest: Knowingly and Martin are made up. The people and places are generated (see `assets/credits.json`); two eyes, a wall and a hand are free photographs.
+  Type: Bricolage Grotesque, in `assets/fonts`. 1920x1080, 30 fps, a minute to render.
+    oc stage DIR --size 1920x1080 --length 19.4 --fps 30
+  After: a film by @krishAthul46, https://x.com/krishAthul46/status/2137419984351752377. A bandaged man, hunted and watched in ten seconds of hard cuts with burning film
+  between them, then the news and a title of three words. Its pace, its order of shots and the idea of film accidents come from there. The man, the joke, the product, every
+  picture and word, and the music are ours.
+-->
+<style>
+  @font-face { font-family: bricolage; src: url(assets/fonts/bricolage-grotesque.woff2); font-weight: 200 800; }
+  html, body { margin: 0; background: #0b0a09; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

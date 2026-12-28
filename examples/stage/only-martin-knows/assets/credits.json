@@ -1,0 +1,16 @@
+[
+  {"file": "film", "title": "Martin laughing, chased, cheered, on a tower and asleep on the water, and the television", "by": "Nano Banana 3 and Muse Video 2.0, December 2026", "from": "https://kie.ai", "licence": "Generated for this page; shows nobody and nothing that exists"},
+  {"file": "pictures/portrait.webp", "title": "Martin at the sea", "by": "Nano Banana 3, December 2026", "from": "https://kie.ai", "licence": "Generated for this page; shows nobody and nothing that exists"},
+  {"file": "pictures/negative.webp", "title": "The same, as a negative", "by": "Nano Banana 3, December 2026", "from": "https://kie.ai", "licence": "Generated for this page; shows nobody and nothing that exists"},
+  {"file": "pictures/crossing.webp", "title": "Martin on a crossing", "by": "Nano Banana 3, December 2026", "from": "https://kie.ai", "licence": "Generated for this page; shows nobody and nothing that exists"},
+  {"file": "pictures/wall.webp", "title": "A wall of clues", "by": "Nano Banana 3, December 2026", "from": "https://kie.ai", "licence": "Generated for this page; shows nobody and nothing that exists"},
+  {"file": "pictures/hands.webp", "title": "Hands pinning up a photograph", "by": "Nano Banana 3, December 2026", "from": "https://kie.ai", "licence": "Generated for this page; shows nobody and nothing that exists"},
+  {"file": "pictures/office.webp", "title": "Four colleagues at a screen", "by": "Nano Banana 3, December 2026", "from": "https://kie.ai", "licence": "Generated for this page; shows nobody and nothing that exists"},
+  {"file": "pictures/tv.webp", "title": "A television on a fridge", "by": "Nano Banana 3, December 2026", "from": "https://kie.ai", "licence": "Generated for this page; shows nobody and nothing that exists"},
+  {"file": "pictures/eye.webp", "title": "An eye, with the tower in it", "by": "A photograph from Pexels, changed; what is in it is generated", "from": "https://images.pexels.com/photos/3939256/pexels-photo-3939256.jpeg", "licence": "Pexels licence, https://www.pexels.com/license/"},
+  {"file": "pictures/pupil.webp", "title": "An eye, with Martin in it", "by": "A photograph from Pexels, changed; what is in it is generated", "from": "https://images.pexels.com/photos/11360127/pexels-photo-11360127.jpeg", "licence": "Pexels licence, https://www.pexels.com/license/"},
+  {"file": "pictures/poster.webp", "title": "A torn wall, with a poster", "by": "A photograph from Pexels, changed; what is in it is generated", "from": "https://images.pexels.com/photos/5443369/pexels-photo-5443369.jpeg", "licence": "Pexels licence, https://www.pexels.com/license/"},
+  {"file": "pictures/phone.webp", "title": "A hand with a phone", "by": "A photograph from Pexels, changed; what is in it is generated", "from": "https://images.pexels.com/photos/6831054/pexels-photo-6831054.jpeg", "licence": "Pexels licence, https://www.pexels.com/license/"},
+  {"file": "sounds/aloha.mp3", "title": "Aloha 'Oe", "by": "Queen Liliʻuokalani, 1878; written out for this page in tune/make.py", "from": "tune/make.py", "licence": "Public domain; played with FluidR3 GM (MIT)"},
+  {"file": "fonts/bricolage-grotesque.woff2", "title": "Bricolage Grotesque", "by": "Mathieu Triay", "from": "https://github.com/ateliertriay/bricolage", "licence": "SIL Open Font License 1.1"}
+]
