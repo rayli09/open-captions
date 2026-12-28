@@ -1,0 +1,40 @@
+<!doctype html>
+<!--
+  For: launch, winner | Told by: reveal, journey | Look: solid, paper | Needs: nothing
+  A 24 second launch film for an app that knows why things are as they are. "Why is this button green?" No idea. Before my time. Ask Kevin.
+  Kevin left. The page goes through a shredder and lands on a heap. "Somebody wrote it down. Somewhere." Then the scraps fly back together: a
+  mail (Kevin was very clear), an invite (three hours, 14 people, outcome: ask Kevin), a canteen menu, a budget, a parking fine, a goodbye
+  card, and a napkin with a green button on it: "Keep it", a hole, and three more scraps, R, E, D. Kevin is colour-blind.
+  Suits search over a company's papers, docs, knowledge bases, audit, history, support, anything that finds a reason.
+  Why it works: everybody has asked this about something at work. One waits for the heap to say it, each paper gives a little, and the last
+  three scraps are late. The picture tells the reason before the app does.
+  Change first: the words in `js/words.js`; the papers in `js/pages.js` (a size, a number of strips, and a drawing each). Keep one paper whose
+  picture and words disagree, or another reason that one sees at a glance, and let its most important strips land last.
+  The scraps: `js/scraps.js` says on which beat each strip lands (`PLAN`) and where it is at any moment. What is needed first lies on top, so
+  the heap wears away and nothing in it moves. `js/paper.js` draws them all as one shape many times (WebGL2): sun with soft shadows, shade
+  from a map of heights, torn ends. A new paper needs an entry in `PAGES` and one in `PLAN`, no more.
+  Flicker: hundreds of light scraps over a darker table are the hard case. What passed: a pale table, a shutter of two pictures for what flies
+  and a third of that for the camera, thin shadows from high scraps, cuts instead of camera moves over the heap.
+  Sound: Flight of the Bumblebee, written out in `tune/make.py` for a clarinet, two gypsy guitars, an upright bass and brushes. Something
+  lands on each of its notes. The pats, the shredder and the flutter are made by `js/sound.js` from the same list of landings (`HOPS`).
+  Fonts: Familjen Grotesk, Caveat Brush, Courier Prime, in `assets`. 1920x1080, 30 fps, 20 seconds for the whole film on a Mac mini, about 12 seconds a picture
+  without a graphics card.
+    oc stage DIR --size 1920x1080 --length 24.4 --fps 30
+  After: shredded paper put together by Astra, by thijs, https://x.com/thijs/status/2132926162313920640 (54M views by 2026-12-28). A real heap
+  of shreds becomes four papers, strip by strip, and one looks closer. The papers, the question, the story, the look and the music are ours.
+-->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Fam; font-weight: 400 700; src: url(assets/fonts/familjen-grotesk.woff2); }
+  @font-face { font-family: Pen; src: url(assets/fonts/caveat-brush.woff2); }
+  @font-face { font-family: Typed; src: url(assets/fonts/courier-prime.woff2); }
+  html, body { margin: 0; background: #f7a9c6; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/scraps.js"></script>
+<script src="js/paper.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

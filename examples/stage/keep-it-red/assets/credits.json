@@ -1,0 +1,6 @@
+[
+  {"file": "fonts/familjen-grotesk.woff2", "title": "Familjen Grotesk", "by": "The Familjen Grotesk Project Authors", "from": "https://fonts.google.com/specimen/Familjen+Grotesk", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/caveat-brush.woff2", "title": "Caveat Brush", "by": "Impallari Type", "from": "https://fonts.google.com/specimen/Caveat+Brush", "licence": "SIL Open Font License 1.1"},
+  {"file": "fonts/courier-prime.woff2", "title": "Courier Prime", "by": "The Courier Prime Project Authors", "from": "https://fonts.google.com/specimen/Courier+Prime", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/bumblebee.mp3", "title": "Flight of the Bumblebee, for clarinet, guitars, bass and brushes", "by": "Nikolai Rimsky-Korsakov, 1900; arranged by Open Captions, played by the FluidR3 GM sounds", "from": "tune/make.py in this folder", "licence": "Public domain tune; arrangement and sounds MIT"}
+]
