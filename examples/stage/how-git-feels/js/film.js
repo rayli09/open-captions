@@ -55,11 +55,11 @@ const BIG = { weight: 800, tight: -.05 };
 function huge(text, x, y, size, ink, alpha = 1) { g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 50; say(text, x, y, size, { ...BIG, ink, alpha }); g.restore(); }
 const RED = "#ff3b1f", CREAM = "#ffe9cf";
 async function title(f) {
-  g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.drawImage(await picture("title", 2 * Math.round(clamp(f, 0, 62) / 2)), 0, 0, W, H); say("How it feels to use", 960, 112, 44, { weight: 500, tight: -.04, align: "center", ink: "#fff", alpha: soft((f - 5) / 5) });
+  g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.drawImage(await picture("title", 2 * Math.round(clamp(f, 0, 60) / 2)), 0, 0, W, H); say("How it feels to use", 960, 112, 44, { weight: 500, tight: -.04, align: "center", ink: "#fff", alpha: soft((f - 5) / 5) });
   const size = 384, w = wide("GIT", size, BIG), p = clamp((f - 21) / 4); huge("GIT", 960 - w / 2, 468, size, CREAM, p);
 }
 async function last(s) {
-  const f = s * FPS; g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.drawImage(await picture("plate", 2 * Math.round(clamp(f, 0, 62) / 2)), 0, 0, W, H); const size = 384, a = wide("G", size, BIG), one = wide("GIT", size, BIG), gap = 100, all = one + gap + wide("IT", size, BIG), k = out((s - 2 * BEAT) / .28), x = 960 - mix(one, all, k) / 2, turn = clamp((s - BEAT) / .2), adv = wide("GI", size, BIG) - a;
+  const f = s * FPS; g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.drawImage(await picture("plate", 2 * Math.round(clamp(f, 0, 60) / 2)), 0, 0, W, H); const size = 384, a = wide("G", size, BIG), one = wide("GIT", size, BIG), gap = 100, all = one + gap + wide("IT", size, BIG), k = out((s - 2 * BEAT) / .28), x = 960 - mix(one, all, k) / 2, turn = clamp((s - BEAT) / .2), adv = wide("GI", size, BIG) - a;
   say("Alongside".slice(0, Math.floor(clamp((s - .1) / .5) * 9)) + " has".slice(0, Math.floor(clamp((s - 2 * BEAT) / .2) * 4)), 960, 112, 44, { weight: 500, tight: -.04, align: "center" });
   huge("G", x, 468, size, CREAM); huge("T", x + a + adv, 468, size, CREAM); if (k > .3) huge("IT", x + one + gap, 468, size, CREAM, (k - .3) / .5);
   g.save(); g.beginPath(); g.rect(0, 140, W, 350); g.clip(); huge("I", x + a, 468 + 360 * soft(turn), size, CREAM, 1 - soft(turn * 1.2)); huge("O", x + a, 468 - 360 * (1 - out(turn)), size, RED, clamp(turn * 3)); g.restore();
