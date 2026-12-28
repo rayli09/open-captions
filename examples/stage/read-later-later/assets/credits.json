@@ -1,0 +1,23 @@
+[
+  {"file": "pictures/bread.webp", "title": "Still Life", "by": "Georg Flegel", "from": "https://www.metmuseum.org/art/collection/search/436305", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/cat.webp", "title": "The Favorite Cat", "by": "Nathaniel Currier", "from": "https://www.metmuseum.org/art/collection/search/357184", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/face.webp", "title": "The Favorite Cat", "by": "Nathaniel Currier", "from": "https://www.metmuseum.org/art/collection/search/357184", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/chair.webp", "title": "Comb-back Windsor armchair", "by": "unknown", "from": "https://www.metmuseum.org/art/collection/search/692598", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/guitar.webp", "title": "L-4 Archtop Guitar (serial no.", "by": "Gibson Mandolin-Guitar Manufacturing Co., Ltd.", "from": "https://www.metmuseum.org/art/collection/search/506864", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/umbrella.webp", "title": "Umbrella", "by": "unknown", "from": "https://www.metmuseum.org/art/collection/search/157159", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/octopus.webp", "title": "Netsuke of Octopus", "by": "unknown", "from": "https://www.metmuseum.org/art/collection/search/59679", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/mushrooms.webp", "title": "Netsuke of Three Mushrooms", "by": "unknown", "from": "https://www.metmuseum.org/art/collection/search/59651", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/lobster.webp", "title": "Large Lobster", "by": "Katsushika Hokusai", "from": "https://www.metmuseum.org/art/collection/search/54430", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/moon.webp", "title": "The Moon", "by": "John Adams Whipple", "from": "https://www.metmuseum.org/art/collection/search/263157", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/shoes.webp", "title": "Shoes", "by": "unknown", "from": "https://www.metmuseum.org/art/collection/search/156124", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/sofa.webp", "title": "Sofa", "by": "Duncan Phyfe", "from": "https://www.metmuseum.org/art/collection/search/7593", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/dog.webp", "title": "Shock Dog (nickname for a dog of the Maltese breed)", "by": "Anne Seymour Damer", "from": "https://www.metmuseum.org/art/collection/search/642422", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/tub.webp", "title": "Chlorite miniature bathtub", "by": "unknown", "from": "https://www.metmuseum.org/art/collection/search/243905", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/ship.webp", "title": "A Ship in a Stormy Sea", "by": "Ivan Konstantinovich Aivazovsky (Hovhannes Aivazian)", "from": "https://www.metmuseum.org/art/collection/search/435570", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/watch.webp", "title": "Pocket watch", "by": "Firm of Breguet et Fils", "from": "https://www.metmuseum.org/art/collection/search/206812", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/telescope.webp", "title": "Spectacles and Telescope with Cases", "by": "Ryūryūkyo Shinsai", "from": "https://www.metmuseum.org/art/collection/search/54919", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/rocker.webp", "title": "Rocking Chair", "by": "Hudson and Brooks", "from": "https://www.metmuseum.org/art/collection/search/223", "licence": "CC0, The Met's open access"},
+  {"file": "pictures/slippers.webp", "title": "Shoes", "by": "unknown", "from": "https://www.metmuseum.org/art/collection/search/156182", "licence": "CC0, The Met's open access"},
+  {"file": "fonts/gabarito.woff2", "title": "Gabarito", "by": "The Gabarito Project Authors", "from": "https://fonts.google.com/specimen/Gabarito", "licence": "SIL Open Font License 1.1"},
+  {"file": "sounds/band.mp3", "title": "Frogs Legs Rag, cut to the film", "by": "played by Kevin MacLeod, in the FreePD.com library", "from": "https://archive.org/details/freepd", "licence": "Public domain, as FreePD.com gave it"}
+]

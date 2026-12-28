@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: counting, change | Look: type, solid | Needs: nothing
+  A 23.5 second launch film for an app that reads your open tabs so that you can close them. OPEN. SKIM. KEEP. ANOTHER. Sourdough, a chair,
+  a cat, flights to Lisbon: tabs come at fifteen a second until there are 212 and the first one is lost. A calendar loses its Saturdays, a
+  button says "read later later later later". Then silence: "you were never going to read them. that's okay." One click closes the lot, and
+  the app says what was in them. The chair is 12 cm too wide. The cat isn't mad, that's just its face.
+  Suits anything that ends a pile people feel guilty about: reading lists, inboxes, backlogs, notes, bookmarks.
+  Why it works: everybody has done this today. The film does to you what the tabs do, faster and faster, and lets you off the moment it stops.
+  Change first: `TABS` in `js/print.js`, the pictures and the titles of their tabs, then `WORDS`, `DAYS` and `FOUND` in `js/film.js`.
+  Craft: museum pictures printed as two inks on coloured paper (`print`). A picture is a file with the ink in red, the second ink in green and
+  the thing's outline in blue. All papers are equally bright and the ink is lighter while the pictures race, so 15 cuts a second don't flash
+  (`PAPER`, `frame`), and `FLASH` stands in an order in which dark and light take turns seldom. All places are frame numbers at 30 a second.
+  Sound (`js/sound.js`): a rag that starts over at each scene, speeds up under the button and stops dead, with paper flicks and clicks.
+  Font: Gabarito. One page, tall or wide, plain canvas, without a graphics card:
+    oc stage DIR --size 1920x1080 --length 23.5 --fps 30        (or --size 1080x1350)
+  After: a film about watching too much by heydeepakr, https://x.com/heydeepakr/status/2137211738001215539 (2,100 views, 46 likes by
+  2026-12-28).
+  It stays in the head because the flood of pictures is what it talks about, and because it stops. The length and order of the scenes come
+  from there. The product, the words, the pictures, the look and the music are ours.
+-->
+<style>
+  @font-face { font-family: Gab; src: url(assets/fonts/gabarito.woff2); font-weight: 400 900; }
+  html, body { margin: 0; background: #f7ecd4; }
+  canvas { position: absolute; left: 0; top: 0;  }
+</style>
+<canvas id="film"></canvas>
+<script src="js/print.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
