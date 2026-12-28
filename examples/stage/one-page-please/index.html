@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: change, sides | Look: solid | Needs: nothing
+  A 20 second launch film for a tool that shortens things. A report of 102 pages, tied with a ribbon, flies at a letterbox and
+  bounces off: "Too long. Limit: one page". It tries again, falls on the mat, the band stops, and a voice behind the door asks
+  "So?? What does it say?". "Drop it in.", "Pick a length.", and 101 pages fly out while the number falls to 1. The last page
+  says "Raise prices in May." It goes through the same slot, and the voice says "Raise prices. Got it!"
+  Suits summaries, compression, file transfer, forms, or anything else in which something doesn't fit until your product has been at it.
+  Why it works: it begins inside a failure everybody has had, and ends in the very place where it failed, so nobody has to say
+  that it works.
+  Change first: `js/words.js`. It holds the words, the colours, the number of pages and what the last page says. For another
+  product, change what is refused and by what; keep the same door at both ends.
+  Craft: `js/paper.js` is a small WebGL2 room with one kind of thing, a box that can be a sheet, bend and cast a shadow. The
+  counter counts the sheets that are still lying there. `js/film.js` has the flight of each sheet as a sum of the time: up,
+  round, down like a leaf, flat on the floor. Paper takes only half the shadow of other paper, or the pile flickers.
+  Render it with `--shutter 180`.
+  Honest: the tool, the report and its numbers are made up. Keep the three ticks at the end only if they are true of yours.
+  Sound (`js/sound.js`): "Tiki Chanter", a tiki lounge band at 120 beats a minute, cut in `band.mp3`. It stops dead at the second
+  bounce and comes back with "Drop it in.". Paper, brass, thumps and clicks are made by the page.
+  Take other music for yours, and set `BEAT` to its tempo.
+  Fonts: Shrikhand and Gabarito, in `assets`. 1920x1080, 30 fps, about a second a frame without a graphics card.
+    oc stage DIR --size 1920x1080 --length 20.2 --fps 30
+  After: "Video Shrink", https://x.com/KingMrock/status/2136512361309888780 (145k views, 1.8k likes by 2026-12-27). The refused
+  thing, the friend who asks again, the falling number, the way back to the same place, and the times of these come from there.
+  The door, the report, the words, the pictures and the music are ours.
+-->
+<style>
+  @font-face { font-family: Big; src: url(assets/fonts/shrikhand.woff2); }
+  @font-face { font-family: Say; src: url(assets/fonts/gabarito.woff2); font-weight: 400 900; }
+  html, body { margin: 0; background: #ef8d7c; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="room"></canvas>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/paper.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
