@@ -1,0 +1,37 @@
+[
+ {
+  "file": "clip.mp4",
+  "title": "The cut with its sound, small. Voices: Kokoro 82M . Pictures: National Park Service, Yellowstone: Siesta (Neal Herbert); National Park Service, Joshua Tree: How to Move a Tortoise; National Park Service, Valles Caldera: Prairie Dog in Valle Grande (L. Ray); National Park Service, Point Reyes: Elephant Seal, Bull Vocalizing (Ellen Greenblatt)",
+  "by": "NeverSkipped, after the National Park Service",
+  "from": "https://archive.org/details/nps-video-yell-siesta https://archive.org/details/nps-video-jotr-how-to-move-a-tortoise-audio-described https://archive.org/details/nps-video-vall-prairie-dog-in-valle-grande https://archive.org/details/nps-video-pore-elephant-seal---bull-vocalizing-on-limantour-beach---february-7-2021---point-reyes-na",
+  "licence": "Pictures: public domain. The rest: MIT"
+ },
+ {
+  "file": "fonts/bagel-fat-one.woff2",
+  "title": "Bagel Fat One",
+  "by": "The Bagel Fat One Project Authors",
+  "from": "https://fonts.google.com/specimen/Bagel+Fat+One",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "fonts/flex.woff2",
+  "title": "Roboto Flex",
+  "by": "The Roboto Flex Project Authors",
+  "from": "https://fonts.google.com/specimen/Roboto+Flex",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "fonts/instrument-serif-italic.woff2",
+  "title": "Instrument Serif",
+  "by": "The Instrument Serif Project Authors",
+  "from": "https://fonts.google.com/specimen/Instrument+Serif",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ }
+]

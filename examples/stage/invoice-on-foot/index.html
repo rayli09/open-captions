@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, story | Told by: voice, change | Look: real, type | Needs: video
+  A tortoise crosses a road, and two men call it like a cup final: it is Invoice 114, on day 41, and it is looking for a signature. The rent goes past. Accounts check the purchase order number, in blue. Then
+  two hands pick it up and carry it over the line.
+  Why it works: something slow that everybody has waited for is given the full weight of sport: a board, a circle round the head, a check, a substitution, confetti. The product is the hands, and it really happens in the footage.
+  After: a sports commentator's calls of his own dogs. Take a slow, true thing and never wink. The board, the ring, the tag and the check each stand on a word.
+  For another product: write the lines first, speak them, and put each word's time in js/lines.js. What is drawn hangs on those words, not on seconds.
+  The voices are made on this machine with Kokoro, a small open model (Apache 2.0), at no cost: one voice for each person, a little quicker than it wants to be.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then put this page and its folders in NEW: the clip is a small copy,
+  so set width 1080 and height 1920 in stage.json.
+-->
+<style>
+  @font-face { font-family: Any; src: url(assets/fonts/anybody.woff2); font-weight: 100 900; font-stretch: 50% 150%; }
+  @font-face { font-family: Archivo; src: url(assets/fonts/archivo.woff2); font-weight: 100 900; font-stretch: 62% 125%; }
+  :root { --lime: #d4ff3a; --navy: #0b1440; --pink: #ff3d77; }
+  body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--navy); font-family: Archivo; color: #fff; }
+  #plate { position: absolute; left: 0; top: 0; }
+  #vid { position: absolute; left: 0; top: 330px; width: 1080px; height: 1120px; overflow: hidden; } #vid canvas { top: -330px; transform-origin: 50% 890px; }
+  #top { position: absolute; left: 0; top: 0; width: 1080px; height: 330px; background: var(--navy); }
+  #cup { position: absolute; left: 44px; top: 40px; font: 800 34px/1 Archivo; } #cup b { background: var(--pink); padding: 5px 13px 6px; margin-right: 16px; }
+  #ai { position: absolute; right: 44px; top: 45px; font: 500 26px/1 Archivo; color: #aab3e0; }
+  #name { position: absolute; left: 0; top: 104px; height: 116px; width: 730px; background: #fff; color: var(--navy); clip-path: polygon(0 0, 100% 0, calc(100% - 34px) 100%, 0 100%); }
+  #name span { position: absolute; left: 44px; top: 22px; font: 900 74px/1 Any; font-stretch: 76%; letter-spacing: -.02em; white-space: nowrap; }
+  #day { position: absolute; right: 0; top: 104px; height: 116px; width: 370px; background: var(--lime); color: var(--navy); clip-path: polygon(34px 0, 100% 0, 100% 100%, 0 100%); }
+  #day span { position: absolute; left: 62px; top: 22px; font: 900 74px/1 Any; font-stretch: 76%; letter-spacing: -.02em; white-space: nowrap; }
+  #track { position: absolute; left: 44px; top: 244px; width: 992px; height: 70px; } #track i { position: absolute; top: 14px; height: 6px; left: 0; right: 0; background: #ffffff38; } #track u { position: absolute; top: 14px; height: 6px; left: 0; background: var(--lime); }
+  #track b { position: absolute; top: 38px; font: 650 28px/1 Archivo; color: #aab3e0; transform: translateX(-50%); white-space: nowrap; } #track b:first-of-type { transform: none } #track b:last-of-type { transform: translateX(-100%) } #track b.on { color: #fff }
+  #track em { position: absolute; top: 0; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 6px var(--navy); }
+  #talk { position: absolute; left: 0; top: 1450px; width: 1080px; height: 470px; background: var(--navy); }
+  #who { position: absolute; left: 0; top: 0; height: 66px; padding: 0 46px 0 44px; font: 800 38px/64px Archivo; color: var(--navy); clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
+  #line { position: absolute; left: 44px; right: 20px; top: 96px; font: 900 118px/.95 Any; font-stretch: 70%; letter-spacing: -.02em; text-wrap: balance; transform: skewX(-7deg); transform-origin: 0 0; } #line span { display: inline-block; }
+  #ink { position: absolute; left: 0; top: 0; width: 1080px; height: 1120px; overflow: visible; } #ink path { fill: none; stroke: var(--lime); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px #0009); }
+  .tag { position: absolute; font: 900 62px/1 Any; font-stretch: 74%; background: var(--lime); color: var(--navy); padding: 13px 26px 15px; white-space: nowrap; clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+  #rent { position: absolute; left: 0; top: 120px; height: 190px; width: 1080px; } #rent b { position: absolute; left: -60px; top: 0; padding: 10px 90px 0 100px; height: 180px; background: var(--pink); font: 900 172px/1 Any; font-stretch: 92%; letter-spacing: -.03em; clip-path: polygon(0 0, 100% 0, calc(100% - 50px) 100%, 0 100%); white-space: nowrap; }
+  #check { position: absolute; left: 90px; top: 90px; width: 900px; height: 250px; background: #0b1440f2; border: 5px solid #fff; box-sizing: border-box; text-align: center; } #check small { display: block; font: 700 40px/1 Archivo; margin-top: 38px; } #check b { display: block; font: 900 86px/1 Any; font-stretch: 68%; margin-top: 20px; white-space: nowrap; }
+  #sub { position: absolute; right: 50px; top: 60px; width: 520px; height: 300px; background: #111; border: 10px solid #333; border-radius: 20px; box-sizing: border-box; text-align: center; color: #57ff6e; font: 900 104px/1 Any; font-stretch: 62%; text-shadow: 0 0 24px #57ff6e88; } #sub p { margin: 34px 0 0; white-space: nowrap; } #sub p + p { color: #ff5a4a; text-shadow: 0 0 24px #ff5a4a88; margin-top: 10px; }
+  #paid { position: absolute; left: 540px; top: 890px; font: 900 470px/1 Any; font-stretch: 78%; color: var(--lime); -webkit-text-stroke: 26px var(--navy); paint-order: stroke; letter-spacing: -.03em; }
+  #conf { position: absolute; left: 0; top: 0; }
+  #end { position: absolute; left: 0; top: 1450px; width: 1080px; height: 470px; background: var(--lime); color: var(--navy); } #end h1 { position: absolute; left: 44px; top: 36px; margin: 0; font: 900 170px/1 Any; font-stretch: 82%; letter-spacing: -.04em; } #end p { position: absolute; left: 50px; top: 218px; margin: 0; font: 750 58px/1.05 Archivo; letter-spacing: -.02em; } #end small { position: absolute; left: 50px; right: 40px; top: 370px; font: 550 26px/1.3 Archivo; }
+</style>
+<div id="vid"><canvas data-layer="plate" id="plate"></canvas>
+  <svg id="ink"><path></path></svg><div class="tag" id="tag"></div><div id="rent"><b>THE RENT</b></div><div id="check"><small>Accounts are checking</small><b></b></div><div id="sub"><p>TUPPENCE ↑</p><p>WAITING ↓</p></div></div>
+<div id="top"><div id="cup"><b>LIVE</b>The Accounts Payable Cup</div><div id="ai">AI voices, real tortoise</div><div id="name"><span>INVOICE 114</span></div><div id="day"><span>DAY 41</span></div><div id="track"><i></i><u></u><em></em><b style="left:0">Sent</b><b style="left:34%">Received</b><b style="left:67%">Signed</b><b style="left:100%">Paid</b></div></div>
+<div id="talk"><div id="who"></div><div id="line"></div></div>
+<div id="end"><h1>Tuppence</h1><p>pays your invoice the day you send it.<br>And does the walking.</p><small>A sample ad. Tuppence is invented, the voices are AI. The tortoise is real, and helped across by a ranger of the US National Park Service.</small></div>
+<canvas id="conf" width="1080" height="1920"></canvas><div id="paid">PAID</div>
+<script src="js/lines.js"></script><script src="js/film.js"></script>

@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch | Told by: voice, series | Look: screen, type | Needs: nothing
+  The real screen of a posting tool, called like a record attempt: a clock, splits for every network, a shouting commentator, a chat that can't believe it. "He is not copying!" Then we look in on Dave, who holds the
+  old record. He is cropping a picture.
+  Why it works: the demo is the plot. One press on one button is dull until forty minutes hang on it, and the loser is where everybody has been.
+  After: speedruns and the people who call them. SHOW says which recorded picture stands there when, and SPLITS, CHAT and the shouting hang on the same words. Say on screen that waits are trimmed.
+  For another product: write the lines first, speak them, and put each word's time in js/lines.js. What is drawn hangs on those words, not on seconds.
+  The voices are made on this machine with Kokoro, a small open model (Apache 2.0), at no cost: one voice for each person, a little quicker than it wants to be.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then put this page and its folders in NEW: the clip is a small copy,
+  so set width 1080 and height 1920 in stage.json.
+-->
+<style>
+  @font-face { font-family: Pix; src: url(assets/fonts/pixelify-sans.woff2); font-weight: 400 700; }
+  @font-face { font-family: Start; src: url(assets/fonts/press-start-2p.woff2); }
+  @font-face { font-family: VT; src: url(assets/fonts/vt323.woff2); }
+  :root { --go: #4dff88; --gold: #ffd23e; --bad: #ff5a6e; }
+  body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #17112e; color: #fff; }
+  #bg { position: absolute; inset: 0; background: conic-gradient(#1f1740 25%, #17112e 0 50%, #1f1740 0 75%, #17112e 0) 0 0 / 80px 80px; }
+  .pan { position: absolute; background: #0b0818; box-shadow: 0 0 0 6px #6b4dff, 0 0 0 12px #0b0818; overflow: hidden; }
+  #title { left: 40px; top: 44px; width: 1000px; height: 100px; } #title b { position: absolute; left: 24px; top: 34px; font: 400 34px/1 Start; color: var(--gold); } #title span { position: absolute; right: 24px; top: 34px; font: 400 34px/1 Start; color: #b9a8ff; }
+  #game { left: 40px; top: 176px; width: 1000px; height: 1060px; background: #2a1f5c; } #ui { position: absolute; left: 0; top: 0; width: 1080px; transform-origin: 0 0; box-shadow: 0 0 0 5px #0b0818; }
+  #cur { position: absolute; left: 0; top: 0; width: 90px; image-rendering: pixelated; }
+  #real { position: absolute; left: 16px; bottom: 14px; font: 400 32px/1 VT; background: #0b0818d8; padding: 7px 12px 8px; }
+  #split { left: 40px; top: 1268px; width: 560px; height: 608px; } .r { position: absolute; left: 0; width: 560px; height: 70px; font: 400 50px/70px VT; } .r i { position: absolute; left: 18px; font-style: normal; } .r u { position: absolute; right: 168px; text-decoration: none; } .r s { position: absolute; right: 16px; text-decoration: none; color: var(--go); }
+  .r.now { background: #3a2c86; } .r.hd { color: #b9a8ff; } #clock { position: absolute; right: 16px; bottom: 64px; font: 400 78px/1 Start; color: var(--go); letter-spacing: -.06em; } #dave { position: absolute; left: 18px; bottom: 14px; font: 400 40px/1 VT; color: #b9a8ff; white-space: nowrap; }
+  #chat { left: 632px; top: 1268px; width: 408px; height: 608px; } #chat p { position: absolute; left: 16px; right: 10px; margin: 0; font: 400 39px/.95 VT; } #chat b { font-weight: 400; }
+  #say { position: absolute; left: 40px; top: 176px; width: 1000px; height: 1060px; pointer-events: none; } #say span { position: absolute; font-family: Pix; font-weight: 700; line-height: .84; white-space: pre; paint-order: stroke; -webkit-text-stroke: 20px #0b0818; letter-spacing: .015em; color: #fff; }
+  #end { position: absolute; left: 0; bottom: 0; width: 1080px; height: 700px; background: #fff; color: #111; } #end h1 { position: absolute; left: 60px; top: 70px; margin: 0; font: 700 220px/1 Pix; letter-spacing: -.03em; } #end p { position: absolute; left: 66px; top: 330px; margin: 0; font: 700 74px/1.04 Pix; } #end small { position: absolute; left: 68px; top: 530px; font: 400 40px/1 VT; color: #555; }
+</style>
+<div id="bg"></div>
+<div class="pan" id="title"><b></b><span></span></div>
+<div class="pan" id="game"><img id="ui"><canvas id="fx" width="1000" height="1060" style="position:absolute;left:0;top:0"></canvas><svg id="cur" viewBox="0 0 11 16" shape-rendering="crispEdges"><path d="M0 0h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1H7v2h1v2H7v1H5v-1H4v-2H3v1H2v1H1v1H0z" fill="#000"/><path d="M1 2h1v1h1v1h1v1h1v1h1v1h1v1h1v1H6v2h1v2H5v-2H4v-1H3v1H2v1H1z" fill="#fff"/></svg><div id="real"></div></div>
+<div class="pan" id="split"></div><div class="pan" id="chat"></div><div id="say"></div>
+<div id="end"><h1>PubNio</h1><p>One post, every account.<br>Go outside.</p><small>A sample ad. Dave is invented, the voice is AI.</small></div>
+<script src="js/lines.js"></script><script src="js/film.js"></script>

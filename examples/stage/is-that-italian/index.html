@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, captions | Told by: voice, journey | Look: drawn, paper | Needs: nothing
+  Mum has left a voicemail. She has seen one post in five places at one minute past nine, knows her child was asleep, and draws the only conclusion: there is a woman. Whoever listens has a ballpoint in hand and
+  scribbles along, words and all, across a legal pad. The camera follows the pen, and at the end the whole page lies on the table.
+  Why it works: she is wrong in every sentence and tells you exactly what the product does. The one word she reads out is its name.
+  After: real voicemails from mothers, which people share. It needs one voice and no picture at all: DOODLES in js/draw.js are lists of points on a field of 1000 by 860, and the pen follows them in their order.
+  Two quick moves of the camera flicker a little, which is taken out of the finished film:
+    oc calm film.mp4 calm.mp4
+  For another product: write the lines first, speak them, and put each word's time in js/lines.js. What is drawn hangs on those words, not on seconds.
+  The voices are made on this machine with Kokoro, a small open model (Apache 2.0), at no cost: one voice for each person, a little quicker than it wants to be.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then put this page and its folders in NEW: the clip is a small copy,
+  so set width 1080 and height 1920 in stage.json.
+-->
+<style>
+  @font-face { font-family: Reenie; src: url(assets/fonts/reenie-beanie.woff2); }
+  @font-face { font-family: Figtree; src: url(assets/fonts/figtree.woff2); font-weight: 300 900; }
+  body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #b9925f url(assets/oak-veneer-01.jpg) 0 0 / 1080px; }
+  #page { position: absolute; left: 0; top: 0; }
+  #mail { position: absolute; left: 40px; top: 44px; height: 116px; width: 620px; border-radius: 34px; background: #17181c; color: #fff; box-shadow: 0 14px 34px #0005; }
+  #mail b { position: absolute; left: 118px; top: 24px; font: 700 34px/1 Figtree; } #mail small { position: absolute; left: 118px; top: 66px; font: 500 27px/1 Figtree; color: #b9bcc6; white-space: nowrap; }
+  #mail i { position: absolute; left: 22px; top: 21px; width: 74px; height: 74px; border-radius: 50%; background: #ff8a5c; font: 700 38px/74px Figtree; text-align: center; font-style: normal; color: #3a1405; } #mail svg { position: absolute; right: 26px; top: 26px; }
+  #end { position: absolute; left: 0; bottom: 0; width: 1080px; height: 470px; background: #fff; color: #111; } #end h1 { position: absolute; left: 60px; top: 58px; margin: 0; font: 800 170px/1 Figtree; letter-spacing: -.055em; } #end p { position: absolute; left: 66px; top: 250px; margin: 0; font: 600 50px/1.14 Figtree; letter-spacing: -.02em; }
+</style>
+<canvas id="page" width="1080" height="1920"></canvas>
+<div id="mail"><i>M</i><b>Mum</b><small></small><svg width="190" height="64"></svg></div>
+<div id="end"><h1>PubNio</h1><p>One post, every account, while you sleep.<br>Does not eat.</p></div>
+<script src="js/lines.js"></script><script src="js/draw.js"></script><script src="js/film.js"></script>

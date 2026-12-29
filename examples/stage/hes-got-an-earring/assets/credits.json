@@ -1,0 +1,30 @@
+[
+ {
+  "file": "clip.mp4",
+  "title": "The cut with its sound, small. Voices: Kokoro 82M . Pictures: National Park Service, Yosemite: Bears in Cars",
+  "by": "NeverSkipped, after the National Park Service",
+  "from": "https://archive.org/details/nps-video-yose-bears-in-cars",
+  "licence": "Pictures: public domain. The rest: MIT"
+ },
+ {
+  "file": "fonts/archivo.woff2",
+  "title": "Archivo",
+  "by": "The Archivo Project Authors",
+  "from": "https://fonts.google.com/specimen/Archivo",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "fonts/courier-prime.woff2",
+  "title": "Courier Prime",
+  "by": "The Courier Prime Project Authors",
+  "from": "https://fonts.google.com/specimen/Courier+Prime",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ }
+]

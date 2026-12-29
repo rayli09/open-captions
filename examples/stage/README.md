@@ -38,6 +38,11 @@ comment alone.
 | [signs-in-the-room](signs-in-the-room) | Words are neon and lit glass that belong to the place |
 | [marker-notes](marker-notes) | Someone draws on the picture while he talks |
 | [knock-knock](knock-knock) | A man who quit by accident hides in a cupboard, and every word he says shoves in and takes room from him, until somebody knocks; upright |
+| [hes-got-an-earring](hes-got-an-earring) | Two bears take a car apart at night while a calm night desk takes the call: a box says PERSON 71%, and the damage report fills itself in, jewellery included; upright |
+| [skip-skip-skip](skip-skip-skip) | A street interview with animals about ads: words chewed by an elk, dragged by a tortoise, bellowed by a seal, and a skip button that gets eaten; upright |
+| [invoice-on-foot](invoice-on-foot) | A tortoise is Invoice 114 on day 41, and two commentators call it like a cup final: the rent drives past, accounts check, and two hands carry it over the line; upright |
+| [is-that-italian](is-that-italian) | A mother’s voicemail about one post in five places, scribbled along in ballpoint on a legal pad: she concludes that the software is a woman and invites her for lamb; upright |
+| [still-cropping](still-cropping) | A real screen called like a speedrun, with a clock, splits, a chat and shouting in pixels: five networks in ten seconds, while Dave is still cropping; upright |
 | [the-one-im-wearing](the-one-im-wearing) | A bride has sold the dress she wears: paint on the car's roof and window, felt pen on the dress, and she is in front of all of it; upright |
 | [open-to-sit](open-to-sit) | An armchair has to go on LinkedIn, told in cut paper with a new sheet at every thought, until the real garden is there; upright |
 | [t-minus-cereal](t-minus-cereal) | A post from five phones, shown as a space launch: letters that lift off on fire, a phone that falls, splashdown in the cereal; upright |
