@@ -1,0 +1,51 @@
+[
+  {
+    "file": "pictures/cat.webp",
+    "title": "Winter: Cat on a Cushion, 1909 (cropped)",
+    "by": "Theophile-Alexandre Steinlen; Art Institute of Chicago",
+    "from": "https://www.artic.edu/artworks/51719",
+    "licence": "Public domain, CC0"
+  },
+  {
+    "file": "fonts/bricolage-grotesque.woff2",
+    "title": "Bricolage Grotesque",
+    "by": "Mathieu Triay",
+    "from": "https://fonts.google.com/specimen/Bricolage+Grotesque",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/newsreader.woff2",
+    "title": "Newsreader",
+    "by": "Production Type",
+    "from": "https://fonts.google.com/specimen/Newsreader",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/jetbrains-mono.woff2",
+    "title": "JetBrains Mono",
+    "by": "JetBrains",
+    "from": "https://fonts.google.com/specimen/JetBrains+Mono",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/caveat.woff2",
+    "title": "Caveat",
+    "by": "Impallari Type",
+    "from": "https://fonts.google.com/specimen/Caveat",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/inter.woff2",
+    "title": "Inter",
+    "by": "Rasmus Andersson",
+    "from": "https://fonts.google.com/specimen/Inter",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Surprise Symphony, second movement, arranged for this film",
+    "by": "Joseph Haydn, 1791; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen",
+    "from": "https://github.com/pianobooster/fluid-soundfont",
+    "licence": "Tune in the public domain, instruments MIT"
+  }
+]

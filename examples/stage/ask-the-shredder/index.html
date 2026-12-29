@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Wholly</title>
+<!--
+  For: launch, winner | Told by: journey, reveal | Look: paper, solid | Needs: nothing
+  A 38 second launch film for anything that answers from your documents. "The answer is in the contract." "Or in the handbook." "Or on Kevin's napkin." All of it goes through a shredder. A heap: "Nobody has
+  read all of it." Then somebody asks "Can we send the chairs back?", strips fly out of the heap, turn over and fit together: "Yes. Until Friday." Three questions, three at once, and then a cat: "This was in
+  there, too." At the end every document is whole again, except for one strip, and it looks at you.
+  Suits search, assistants for a team's knowledge, support, legal, archives, medical notes, research, and anything that reads so that people don't have to.
+  Why it works: everybody knows that shredded means gone, so every answer is a small wonder. You see where it came from, because each strip keeps the colour of its own document. Quiet, quiet, then the loud chord.
+  Change first: `js/words.js`. It holds every line, the questions and answers, all eight documents, the colours and a place for a logo. `LAST` picks the strip that stays behind.
+  Pieces to reuse: `js/strips.js` (1,120 strips with two sides that curl, heap up, fly and fit together, drawn in one go), `js/papers.js` (a contract, a handbook, a chat, a napkin, a slide, a sheet, an email and
+  a receipt, all from words), `shred` in `js/film.js` (a page goes in, strips come out below), `js/world.js` (soft light from many samples).
+  Craft: every picture is drawn 28 times with the light, the lens and the moment moved a little. While strips fly the shutter stays open longer (`shutter: 2`), or they would flicker.
+  Rights: the cat is "Winter: Cat on a Cushion" by Steinlen, 1909, public domain. Sound: Haydn's Surprise Symphony, arranged in `tune/make.py`.
+  Good to know: an answer needs to be short. One word is best, two are fine, and the yellow line says the rest.
+-->
+<style>body { margin: 0; overflow: hidden; background: #e4a32f; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>
