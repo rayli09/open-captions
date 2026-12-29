@@ -29,7 +29,7 @@ effortless 6025a4c0c667eab9 3
 eleven-fields 7c70dd9e94cdab1e 3
 every-circle 2d78fcf5e000e4e1 unchecked
 everything-but-the-bird 874afaf88375a8b0 3
-everything-gets-a-cake 60f9310ee5df7f45 3
+everything-gets-a-cake 945d253d074f04ee 3
 everything-is-urgent 04c02889e74c907d 3
 exactly-one-user d3fe4769cd95bb56 3
 fade-by-hand 8ff46b079755e7f7 unchecked
@@ -68,7 +68,7 @@ it-starts-small 5f6d9bdcc06d867d 2
 it-was-better-before 1a42a82dd85f782f 3
 its-a-light-switch 164328aad6c674bd 3
 its-the-gym 2e2820e76bf4b4bc 3
-just-left dbb595e1453aa7af 3
+just-left 3e57739396094f6c 3
 kaleidoscope 98ee3772aab3a333 3
 keep-it-red 7918880d4e6ec4f4 3
 kept-like-flowers 67920d992aebc6db 3

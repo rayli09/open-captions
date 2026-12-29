@@ -1,6 +1,6 @@
 // Everything that is said, and when: 168 beats a minute, 30 pictures a second.
 const BEAT = 60 / 168, END = 83, NAME = "Namely", ASK = "What do you sell?", TAG = "A shop for anything.", OPEN = "Your shop is open.", PAIR = "Sold as a pair.";
-const ICON = 4.4, CHAT = 7, ZOOM = 16, GRID = 24, ANY = 52, LINE = 56, AGAIN = 60, ALONE = 67.4, COMES = 69, MEETS = 72, SHY = 73.4, CLOSE = 74.4, SOLD = 76, LOGO = 80;
+const ICON = 4.4, CHAT = 7, ZOOM = 16, GRID = 24, ANY = 52, LINE = 56, AGAIN = 60, ALONE = 67.4, COMES = 69, MEETS = 72, SHY = 73.4, CLOSE = 74.4, SOLD = 76, NAMED = 80;
 // a shop: from which beat, its word in the row above, who sells, colours (all round, the big panel, the letters), its type, what its page says, how the talk went
 const SHOPS = [
   { at: 28, word: "left socks", who: "left", name: "Leftovers", back: "#f4502f", panel: "#ffc83d", ink: "#23160f", font: "bagel", size: 210, title: "LEFT.", sub: "Goes with nothing.", buy: "Buy one", price: "£4", stars: 5, said: "My right foot is cold.", by: "Bea, hopping", talk: ["What do you sell?", "Left socks.", "Just left?", "Just left."] },
@@ -11,3 +11,6 @@ const SHOPS = [
   { at: 48, word: "bad advice", who: "pigeon", name: "Ask Gary", back: "#dc1f63", panel: "#ffe14a", ink: "#1d1020", font: "anton", size: 142, title: "TEXT\nYOUR EX", sub: "Trust me. I’m a pigeon.", buy: "Ask Gary", price: "£5", stars: 5, said: "I quit my job! Now what?", by: "Tom, at home", talk: ["What do you sell?", "Advice.", "Is it good?", "No."] }];
 const FIRST = [8, 10, 12.2, 14], SECOND = [["What do you sell?", 60.4], ["Right socks.", 62], ["Somebody’s waiting.", 64.6]];
 const ORDERS = [["1 left sock", "Bea", "Sent"], ["1 left sock", "A flamingo", "Sent"], ["1 left sock", "Omar", "Sent"], ["200 left socks", "A centipede", "Packing"], ["1 right sock", "Anna", "Sorry"]];
+// the small words of the app, its other windows (the list, the chart, the poster) and what it answers at the end
+const UI = { say: "Say anything", nav: ["Shop", "About", "Bag"], orders: "Orders", today: "204 today", chart: "What people buy", bars: [["100%", "Left"], ["0%", "Right"]], poster: ["Only", "left."], button: "See all one", any: ["What do you sell?", "Anything", "Anything?", "Anything."] };
+const LOGO = "", SIGN = ""; // files in `assets`: a light logo in the place of sign and NAME at the end, a square mark in the place of the shop front beside each question

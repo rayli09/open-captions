@@ -21,5 +21,5 @@ stage.score(async (audio) => {
   SECOND.forEach(([, b], i) => bubble(b - (i === 2 ? .9 : 0), i % 2)); keys(SECOND[1][1] + .15, SECOND[1][1] + .8);
   const woof = (b) => { tone(on(b), 420, 190, .1, .5, { kind: "sawtooth", soft: .008 }); air(on(b), 900, 500, .09, .5, { q: 1.2, soft: .006 }); }; woof(41.4); woof(42.1); const coo = (b, f) => { for (let i = 0; i < 6; i++) tone(on(b) + i * .034, f, f * 1.07, .03, .2, { soft: .008 }); }; coo(49.3, 420); coo(50.2, 380);
   tone(on(45.6), 260, 120, .42, .22, { kind: "triangle", soft: .06 }); air(on(45.6), 900, 380, .42, .22, { soft: .08 }); air(on(36.8), 5200, 6000, .5, .16, { soft: .12, q: .6 }); // a sigh, and shh
-  tone(on(ALONE + .4), 330, 190, .4, .16, { kind: "triangle", soft: .06 }); for (let i = 0; i < 5; i++) thud(on(COMES + .3 + i * .62), .8, .8 - i * .15); pop(on(MEETS), 700); pop(on(MEETS + .3), 900); rush(on(CLOSE), .22, .3); thud(on(CLOSE + .6), 1); thud(on(SOLD), 1.6); air(on(SOLD), 3800, 900, .07, .8); leap(LOGO + .1, .8);
+  tone(on(ALONE + .4), 330, 190, .4, .16, { kind: "triangle", soft: .06 }); for (let i = 0; i < 5; i++) thud(on(COMES + .3 + i * .62), .8, .8 - i * .15); pop(on(MEETS), 700); pop(on(MEETS + .3), 900); rush(on(CLOSE), .22, .3); thud(on(CLOSE + .6), 1); thud(on(SOLD), 1.6); air(on(SOLD), 3800, 900, .07, .8); leap(NAMED + .1, .8);
 });
