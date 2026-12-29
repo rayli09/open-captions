@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, promo | Told by: voice | Look: solid, type | Needs: video
+  A woman of 1964 speaks about a telephone call, and the red coiled cord of the telephone writes the words that matter: "invited out", "turn it down", "extra special call", where it rings. When a thought is over the cord
+  is pulled straight, and the next word is written from it. At "solve that problem" it writes "problem" and pulls it out of the world.
+  Why it works: one line does everything, writes, wipes and ends the film. It never leaves, so there is one thing to look at.
+  For another clip: anything with a cable, thread, rope, road or ribbon in it. `lines` is text, when it is written, when it is pulled; small letters look best, and about sixteen letters fit in the width. Everything else is `type`,
+  in the two quiet corners. Move the picture up a little if the letters would touch the mouth.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then put this page and its folders in NEW. The clip is a small copy, so set width 1920 and height 1080
+  in stage.json. Voice and sounds are mixed in the clip. The clip: "Century 21 Calling", Jerry Fairbanks Productions, 1964, public domain, from the Internet Archive.
+-->
+<style>
+  @font-face { font-family: Jost; font-weight: 100 900; src: url(assets/fonts/jost.ttf); }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+</style>
+<canvas data-layer="plate" data-under></canvas>
+<canvas id="top"></canvas>
+<script src="js/film.js"></script>

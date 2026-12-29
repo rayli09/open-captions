@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, promo, demo | Told by: voice | Look: screen, type | Needs: video
+  A man introduces "the first truly all-purpose film", with a gap for your company name and your product. A mouse pointer edits the captions while he speaks: it types, pulls a word large by its corner, puts the empty boxes on him, the
+  product on his forehead at "in mind". At "history" the list of everything it did opens, and "in the making" is typed as its newest line.
+  Why it works: one watches somebody work, and each thing they do is what is being said. The last word is a pun the whole film was collecting for.
+  For another clip: a product for making, writing, building or designing, or a speech with a gap to fill. `move` is where the pointer rests and when, `clicks` when it presses; what is dragged follows the pointer, so move the pointer and not the
+  thing. `did` is the list. Use the colour of the customer's own tool for V.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then put this page and its folders in NEW. The clip is a small copy, so set width 1920 and height 1080
+  in stage.json. Voice and sounds are mixed in the clip. The clip: "Your Name Here", Calvin Communications, 1960, public domain, from the Internet Archive.
+-->
+<style>
+  @font-face { font-family: Inter; font-weight: 100 900; src: url(assets/fonts/inter.woff2); }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+</style>
+<canvas data-layer="plate" data-under></canvas>
+<canvas id="top"></canvas>
+<script src="js/film.js"></script>

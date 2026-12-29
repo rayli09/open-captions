@@ -1,0 +1,23 @@
+[
+ {
+  "file": "fonts/caveat-brush.woff2",
+  "title": "Caveat Brush",
+  "by": "Impallari Type",
+  "from": "https://fonts.google.com/specimen/Caveat+Brush",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "The Relaxed Wife, a part of it, small, with our sound",
+  "by": "On Film Inc., 1957",
+  "from": "https://archive.org/details/RelaxedW1957",
+  "licence": "Public domain"
+ }
+]

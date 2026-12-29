@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story | Told by: voice | Look: drawn, type | Needs: video
+  "But suppose it doesn't alight": a man lies awake and hears a mosquito. It flies in front of him and writes what he thinks in the air; it comes back through the line and blows the words away. The
+  "buzz, buzz" goes from ear to ear, and on the last word it sits down on his nose.
+  Why it works: the thing that annoys him is the one that writes, so the eye follows it as his does. It is never explained.
+  For another clip: something small that moves and is talked about: a fly, a paper plane, a cursor, a rocket. `line` is the path of each phrase, `gone` when it is blown away. The path goes over the forehead or beside the head,
+  never over eyes or mouth. The insect flies a little ahead of the newest letter, or it hides it.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then put this page and its folders in NEW. The clip is a small copy, so set width 1920 and height 1080
+  in stage.json. Voice and sounds are mixed in the clip. The clip: "The Relaxed Wife", On Film Inc., 1957, public domain, from the Internet Archive.
+-->
+<style>
+  @font-face { font-family: Brush; src: url(assets/fonts/caveat-brush.woff2); }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+</style>
+<canvas data-layer="plate" data-under></canvas>
+<canvas id="top"></canvas>
+<script src="js/film.js"></script>

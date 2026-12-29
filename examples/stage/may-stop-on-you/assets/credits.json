@@ -1,0 +1,30 @@
+[
+ {
+  "file": "fonts/BarlowCondensed-Bold.ttf",
+  "title": "Barlow Condensed Bold",
+  "by": "The Barlow Project Authors",
+  "from": "https://fonts.google.com/specimen/Barlow+Condensed",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "fonts/stencil.woff2",
+  "title": "Saira Stencil One",
+  "by": "Omnibus-Type",
+  "from": "https://fonts.google.com/specimen/Saira+Stencil+One",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "Safety: It's Your Responsibility, a part of it, small, with our sound",
+  "by": "U.S. Postal Inspection Service",
+  "from": "https://archive.org/details/gov.ntis.ava11950vnb1",
+  "licence": "Public domain"
+ }
+]

@@ -1,0 +1,23 @@
+[
+ {
+  "file": "fonts/inter.woff2",
+  "title": "Inter",
+  "by": "The Inter Project Authors",
+  "from": "https://fonts.google.com/specimen/Inter",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "Your Name Here, a part of it, small, with our sound",
+  "by": "Calvin Communications, 1960",
+  "from": "https://archive.org/details/YourName1960",
+  "licence": "Public domain"
+ }
+]

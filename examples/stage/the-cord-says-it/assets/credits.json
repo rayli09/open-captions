@@ -1,0 +1,30 @@
+[
+ {
+  "file": "alphabet.json",
+  "title": "A joined-up alphabet as lines: the Hershey Fonts, originally created by Dr. A. V. Hershey while working at the U. S. National Bureau of Standards",
+  "by": "A. V. Hershey",
+  "from": "https://en.wikipedia.org/wiki/Hershey_fonts",
+  "licence": "Free to use with this acknowledgement"
+ },
+ {
+  "file": "fonts/jost.ttf",
+  "title": "Jost",
+  "by": "Owen Earl, indestructible type*",
+  "from": "https://fonts.google.com/specimen/Jost",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "Century 21 Calling, a part of it, small, with our sound",
+  "by": "Jerry Fairbanks Productions, 1964",
+  "from": "https://archive.org/details/Century21964",
+  "licence": "Public domain"
+ }
+]

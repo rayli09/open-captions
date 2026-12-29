@@ -1,0 +1,37 @@
+[
+ {
+  "file": "balloons.json",
+  "title": "Where each letter lies in balloons.webp",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "pictures/balloons.webp",
+  "title": "Letters, digits and signs as rubber balloons: light, rim, mirrors and shape, one above the other; the letters are those of Chango (Fontstage, SIL Open Font License 1.1)",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "fonts/fredoka.woff2",
+  "title": "Fredoka",
+  "by": "The Fredoka Project Authors",
+  "from": "https://fonts.google.com/specimen/Fredoka",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "The Relaxed Wife, a part of it, small, with our sound",
+  "by": "On Film Inc., 1957",
+  "from": "https://archive.org/details/RelaxedW1957",
+  "licence": "Public domain"
+ }
+]

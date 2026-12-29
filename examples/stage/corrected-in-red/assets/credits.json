@@ -1,0 +1,37 @@
+[
+ {
+  "file": "fonts/SpecialElite-Regular.ttf",
+  "title": "Special Elite",
+  "by": "Astigmatic",
+  "from": "https://fonts.google.com/specimen/Special+Elite",
+  "licence": "Apache License 2.0"
+ },
+ {
+  "file": "fonts/covered-by-your-grace.woff2",
+  "title": "Covered By Your Grace",
+  "by": "Kimberly Geswein",
+  "from": "https://fonts.google.com/specimen/Covered+By+Your+Grace",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "pictures/old-paper.webp",
+  "title": "Old blank warm paper",
+  "by": "NeverSkipped",
+  "from": "made with AI (Kie), for its asset library",
+  "licence": "MIT"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "American Fashion and Department Stores, part 1, a part of it, small, with our sound",
+  "by": "Unknown",
+  "from": "https://archive.org/details/american_fashion_dept_1",
+  "licence": "Public domain"
+ }
+]

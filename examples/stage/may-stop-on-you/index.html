@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story | Told by: voice | Look: solid, drawn, type | Needs: video
+  "This conveyor's going to be running steady for the rest of the tour" and every word he says rides past on a parcel. "Because it just may stop on you": at STOP the belt jerks, the lamp turns red, and the
+  last two words are thrown on top of the pile.
+  Why it works: the captions are the thing he talks about, so nobody has to choose between reading and watching, and the joke needs no extra picture. The two steel housings hide where an old 4:3 picture ends.
+  For another clip: something that moves in a row and can stop: a queue, a pipeline, orders, a train. The list of parcels is word|time, a line for each parcel; big ones are the words that matter. The belt times itself
+  to the voice, so a parcel is in the picture when its first word is heard. The last words, thrown on top, are written apart below it.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then put this page and its folders in NEW. The clip is a small copy, so set width 1920 and height 1080
+  in stage.json. Voice and sounds are mixed in the clip. The clip: "Safety: It's Your Responsibility", U.S. Postal Inspection Service, public domain, from the Internet Archive.
+-->
+<style>
+  @font-face { font-family: Stencil; src: url(assets/fonts/stencil.woff2); }
+  @font-face { font-family: Barlow; font-weight: 700; src: url(assets/fonts/BarlowCondensed-Bold.ttf); }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+</style>
+<canvas data-layer="plate" data-under></canvas>
+<canvas id="top"></canvas>
+<script src="js/film.js"></script>

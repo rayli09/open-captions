@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, quote | Told by: voice | Look: paper, type | Needs: video
+  "Most of us know enough. The only trouble is, half of what we know ain't so." The quote is typed on a sheet beside the speaker as he says it. Then a red pencil comes: it underlines "know enough", writes the second half by hand
+  below, and crosses out what it had just underlined.
+  Why it works: a quote with a turn in it, and the hand that corrects it is the turn. The red comes only when the sentence starts to disagree.
+  For another clip: a saying, a claim, a headline that the speaker takes back or sharpens. `typed` is the sheet, word|time; `writes`, `stroke` and `line` are the pencil, `places` is where it rests between marks. Put the sheet on the
+  side he does not look to, and keep it clear of his face.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then put this page and its folders in NEW. The clip is a small copy, so set width 1920 and height 1080
+  in stage.json. Voice and sounds are mixed in the clip. The clip: "American Fashion and Department Stores, part 1", public domain, from the Internet Archive.
+-->
+<style>
+  @font-face { font-family: Type; src: url(assets/fonts/SpecialElite-Regular.ttf); }
+  @font-face { font-family: Grace; src: url(assets/fonts/covered-by-your-grace.woff2); }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+</style>
+<canvas data-layer="plate" data-under></canvas>
+<canvas id="top"></canvas>
+<script src="js/film.js"></script>

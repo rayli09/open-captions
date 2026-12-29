@@ -45,6 +45,12 @@ comment alone.
 | [never-in-your-drafts](never-in-your-drafts) | A man quit his job by accident: small calm words, and where the story turns a staircase of them out of a blur, the last one large and gold |
 | [rockies-at-dawn](rockies-at-dawn) | A speaker says "the majestic Rockies" and the word rises behind him as mountains; the sun of his next sentence comes up on it |
 | [five-hundred-thousand-for-a-plant](five-hundred-thousand-for-a-plant) | A man is angry about a price: it jumps up on a giant cash register, a receipt prints what he says, and the "plant" is a potted one that wilts |
+| [under-more-pressure](under-more-pressure) | A man names his worries and each is blown up as a rubber balloon beside his head, until he says "reduce" and the letters whizz off |
+| [may-stop-on-you](may-stop-on-you) | What two postal workers say rides past on parcels on a conveyor belt, and at the word STOP it stops |
+| [a-mosquito-writes-it](a-mosquito-writes-it) | A mosquito writes in the air what a sleepless man says about it, and lands on his nose |
+| [the-cord-says-it](the-cord-says-it) | The coiled cord of a red telephone writes the words that matter and is pulled straight when a thought is over |
+| [corrected-in-red](corrected-in-red) | A quote is typed on a sheet beside the man who says it, and a red pencil underlines it, answers it and crosses it out |
+| [edited-while-you-watch](edited-while-you-watch) | A mouse pointer edits the captions while a man speaks: types, stretches, drags, and at "history" the list of all it did opens |
 | [fair-play-on-the-scales](fair-play-on-the-scales) | A cut-paper poster: the words of an argument are weighed on a pair of scales, and JUSTICE is too light to stay |
 | [needs-no-introduction](needs-no-introduction) | A host's speech is printed on his own suit; then the curtain opens on a name in lamps, and the man it belongs to does not blink |
 | [a-bad-day-at-sea](a-bad-day-at-sea) | A man tells how he got seasick: he gets the wheel his fists are holding, the words float on the waves, and he goes green |
