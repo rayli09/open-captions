@@ -1,0 +1,20 @@
+// ---------------------------------------------------------------- everybody else: a greengrocer's display is a grandstand. A few hundred parts drawn in one go each
+import * as T from "./three.js"; import { V, TAU, clamp, mix, rnd, rgb } from "./kit.js"; import { veg, KINDS } from "./veg.js"; import { MAT, EYE, PUPIL, LID, MOUTH } from "./face.js";
+const Q = .34, MOUTHS = ["flat", "smile", "frown", "open"];
+export function crowd(scene, seats, leave = []) {
+  const kinds = KINDS.filter((k) => !leave.includes(k)), who = [], N = seats.length, near = (i, k) => { for (let j = Math.max(0, i - 40); j < i; j++) if (who[j] === k && Math.hypot(seats[i][0] - seats[j][0], (seats[i][3] - seats[j][3]) * 1.6) < 3.6) return true; return false; };
+  for (let i = 0; i < N; i++) { let k, n = 0; do k = kinds[Math.floor(rnd(i * 7.3 + n++ * 3.1) * kinds.length)]; while (near(i, k) && n < 60); who.push(k); }
+  const heads = who.flatMap((k, i) => (veg(k, Q).heads || [0]).map((h) => [i, h])), H = heads.length, inst = (g, n) => { const m = new T.InstancedMesh(g, MAT, n); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; };
+  const bodies = {}; for (const k of kinds) { const list = who.flatMap((w, i) => (w === k ? [i] : [])); if (list.length) bodies[k] = { m: inst(veg(k, Q).geometry, list.length), list }; }
+  const eye = inst(EYE(Q), H * 2), pupil = inst(PUPIL(Q), H * 2), lid = inst(LID("#ffffff", Q), H * 2), mouths = MOUTHS.map((k) => inst(MOUTH(k, Q), H)), c = new T.Color(); heads.forEach(([i], h) => { for (let e = 0; e < 2; e++) lid.setColorAt(h * 2 + e, c.set(veg(who[i], Q).lid)); });
+  const D = new T.Object3D(), E = new T.Object3D(), F = new T.Object3D(); D.add(E); E.add(F); const sizeOf = (i) => (who[i] === "peas" ? .62 : who[i] === "pumpkin" ? .72 : .86) * (.94 + rnd(i + 5) * .12), all = [eye, pupil, lid, ...mouths], base = heads.map(([i, h]) => { const o = veg(who[i], Q), [fy, gap, r, my] = o.face, l = (o.rise || 0) * h * h; return { o, r, my: my + l, h, mz: o.front(h, my + l) + .015, e: [-1, 1].map((s) => [h + s * gap, fy + l, o.front(h + s * gap, fy + l) - r * .3]) }; });
+  // f(i, seat) gives null for "not here" or { x, y, z, sq: squash, rx, ry, rz, lid, look, mouth, open }
+  const set = (f) => { const S = seats.map((s, i) => f(i, s)), z0 = new T.Matrix4().makeScale(0, 0, 0), place = (i) => { const s = S[i], q = s.sq || 0, k = sizeOf(i); D.position.set(s.x, s.y, s.z); D.rotation.set(s.rx || 0, s.ry || 0, s.rz || 0); D.scale.set(k * (1 + q * .5), k * (1 - q), k * (1 + q * .5)); };
+    for (const k in bodies) { const b = bodies[k]; b.list.forEach((i, n) => { if (!S[i]) return b.m.setMatrixAt(n, z0); place(i); D.updateMatrix(); b.m.setMatrixAt(n, D.matrix); }); b.m.instanceMatrix.needsUpdate = true; }
+    heads.forEach(([i], h) => { const s = S[i], b = base[h]; if (!s) { for (let e = 0; e < 2; e++) for (const m of [eye, pupil, lid]) m.setMatrixAt(h * 2 + e, z0); for (const m of mouths) m.setMatrixAt(h, z0); return; } place(i); const look = s.look || [0, 0];
+      for (let e = 0; e < 2; e++) { E.position.set(...b.e[e]); E.scale.setScalar(b.r); E.rotation.set(0, 0, 0); F.rotation.set(0, 0, 0); D.updateMatrixWorld(true); eye.setMatrixAt(h * 2 + e, E.matrixWorld); E.rotation.set(-look[1] * .55, look[0] * .55, 0); D.updateMatrixWorld(true); pupil.setMatrixAt(h * 2 + e, E.matrixWorld); E.rotation.set(mix(-1.25, 1.12, s.lid ?? .15), 0, 0); D.updateMatrixWorld(true); lid.setMatrixAt(h * 2 + e, E.matrixWorld); }
+      E.rotation.set(0, 0, 0); E.position.set(b.h, b.my, b.mz); const w = b.r * (s.wide || 1.05); E.scale.set(w, s.mouth === "open" ? w * (s.open ?? .7) : w, w); D.updateMatrixWorld(true); MOUTHS.forEach((k, n) => mouths[n].setMatrixAt(h, k === (s.mouth || "flat") ? E.matrixWorld : z0)); });
+    for (const m of all) m.instanceMatrix.needsUpdate = true; };
+  const show = (v) => { for (const m of all) m.visible = v; for (const k in bodies) bodies[k].m.visible = v; };
+  return { set, show, who, N, top: (i) => veg(who[i], Q).h * sizeOf(i) };
+}

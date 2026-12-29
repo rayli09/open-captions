@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Audibly</title>
+<!--
+  For: launch, winner | Told by: acting, reveal | Look: solid, real | Needs: nothing
+  A 38 second launch film for anything that listens to customers. A chili with a megaphone: "THE BUTTON IS THE WRONG BLUE!" "Chili writes to you every day." The camera flies back: "You have 119 other
+  customers. They say nothing." Nine of them, one after the other: the onion "Cries at every update.", the lemon "Says it's fine.", the peas "Share one login." "They don't complain. They leave." Then somebody
+  asks everybody, all of them fall back into their seats, and forty speech bubbles say the same thing: "It's the login." "And the blue."
+  Suits feedback tools, surveys, support, analytics, communities, property managers, schools, and anything that asks people what they think.
+  Why it works: everybody who sells something knows a chili, and has never heard from the potato. Each vegetable does what its name promises, so three beats are enough.
+  Change first: `js/words.js`. It holds every line, who shouts, the nine voices (who, words, what they do, the colour behind them), what the bubbles say, all colours and a place for a logo.
+  Pieces to reuse: `js/veg.js` (22 vegetables and fruits made from rules, no files), `js/face.js` (eyes that look, lids, brows and seven mouths on any of them), `js/crowd.js` (119 of them with faces, drawn in a few
+  goes), `js/acts.js` (cry, sleep, fine, share, shy, love, cool, crack, alone; each works on any vegetable, except that crack wants an egg, and share is made for peas), `js/world.js` (soft light).
+  Craft: every picture is drawn 28 times with the light, the lens and the moment moved a little.
+  Rights: everything here is drawn by code. Sound: "Oranges and Lemons" (traditional, about 1744), arranged in `tune/make.py`.
+  Good to know: voices are best at two to five words. In tall the grandstand gets eight seats across and fifteen rows.
+-->
+<style>body { margin: 0; overflow: hidden; background: #ffc81e; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>
