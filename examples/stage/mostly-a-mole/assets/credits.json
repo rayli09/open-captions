@@ -1,0 +1,44 @@
+[
+  {
+    "file": "fonts/alfa-slab-one.woff2",
+    "title": "Alfa Slab One",
+    "by": "JM Sole",
+    "from": "https://fonts.google.com/specimen/Alfa+Slab+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/courier-prime.woff2",
+    "title": "Courier Prime Bold",
+    "by": "Alan Dague-Greene for Quote-Unquote Apps",
+    "from": "https://fonts.google.com/specimen/Courier+Prime",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "animals",
+    "title": "19 animals in human clothes, cut out and jointed, from Vie privée et publique des animaux",
+    "by": "J. J. Grandville, 1842 (edition of 1867, scanned by the University of Toronto)",
+    "from": "https://archive.org/details/viepriveetpubl00stahuoft",
+    "licence": "Public domain"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Old MacDonald Had a Farm, arranged by tune/make.py",
+    "by": "Traditional; the band is FluidR3 GM",
+    "from": "https://en.wikipedia.org/wiki/Old_MacDonald_Had_a_Farm",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "A printer",
+    "by": "Made with Muse Video 2.0",
+    "from": "https://kie.ai",
+    "licence": "Paid use allowed"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "The crow, the gobble, the snore, the drill, the elephant, stamps",
+    "by": "Open Captions",
+    "from": "tune/make.py",
+    "licence": "Made for this page"
+  }
+]

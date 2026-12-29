@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: series, acting | Look: paper, drawn | Needs: nothing
+  A 39 second launch film for an app that tells what kind of person somebody is. A machine prints a ticket: WHAT ARE YOU AT WORK? Then animals in human clothes, cut from engravings of 1842, one flat
+  colour each: "Mostly a mole. Deep work." drills itself into the ground, "Mostly an owl. It's in the docs." turns its head all the way round, "Mostly a crocodile. My door is always open." snaps. They
+  come twice as fast at the end. Then everything stops: AND DAVE? DAVE IS MOSTLY ... LUNCH. He is the turkey. "Every team is a zoo. Know who's who." Three questions on a ticket, one animal, the name.
+  Suits anything that sorts people or things into kinds: quizzes, hiring, team and customer research, segments, support, personas, dating, plans for different users.
+  Why it works: everybody looks for themselves and for a colleague, and sends it to them. Each animal is a joke of three words and one movement.
+  Change first: `js/words.js`. It holds every word, number and ground, the name and a place for a logo. The animals can stand for customers, users, bugs, meetings or competitors as well as for people at
+  work: "Mostly an owl" may become "The night shopper". Names of up to 12 letters stay large, longer ones shrink to fit; keep what they say under 16 letters a line.
+  Other animals: put another entry into CAST in `js/animals.js`. Here and not in a scene of their own: penguin, hoopoe, hawk (`assets/animals`). The book has 200 more, at the address in credits.json.
+  Pieces to reuse: `animal` in `js/puppets.js` (a cut-out with joints: `parts` turns a head, a jaw, an arm; `tint` dyes it), `ticket` (a till roll whose rows are stamped on at a beat), `machine`, `poster`.
+  Craft: big engravings of dark coats and white trousers flash when they hurry. One animal that moves at a time, and nothing crosses the same place twice in a second. The machine puts out blank paper and
+  the words are stamped on it, because a printed text that slides past flashes. In a tall picture the whole gag is moved under the words by `at`, so both shapes use the same code.
+  Sound: one finished file by `tune/make.py`: Old MacDonald at 168 beats a minute. Every animal plays its own four beats on its own instrument, a bassoon asks E-I-E-I, and the O is Dave.
+  Honest: Mostly is made up.
+  Type: Alfa Slab One and Courier Prime, in `assets`. 1920x1080 or 1080x1920 (a layout of its own), 30 fps, plain 2D canvas: the whole film in half a minute without a graphics card. No motion blur.
+    oc stage DIR --size 1920x1080 --length 39.286 --fps 30
+  After: CapCut's "What's your creation type?", https://x.com/i/status/2135321618113249737. The machine that prints a type, the row of animals in clothes on flat colour, the stop for one more and the
+  tickets come from there. The animals, the words, the gags, the story and the music are ours.
+-->
+<style>
+  @font-face { font-family: Slab; src: url(assets/fonts/alfa-slab-one.woff2); }
+  @font-face { font-family: Till; src: url(assets/fonts/courier-prime.woff2); font-weight: 700; }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/puppets.js"></script>
+<script src="js/animals.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
