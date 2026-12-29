@@ -224,7 +224,7 @@ fn run(ask: &Ask) -> Result<bool, mac::Failed> {
     if ask.hand { once::at(out, std::os::unix::process::parent_id()); }
     let stage_js = std::fs::read_to_string(stage_js).map_err(|e| { eprintln!("{stage_js}: {e}"); mac::Failed })?;
     // Only the Mac's engine has to be made to count and sort as V8 does.
-    let like_v8 = if cfg!(target_os = "macos") { concat!(include_str!("sort.js"), include_str!("maths.js")) } else { "globalThis.__powers = (text) => text;\n" };
+    let like_v8 = if cfg!(target_os = "macos") { concat!(include_str!("sort.js"), include_str!("modules.js"), include_str!("maths.js")) } else { concat!(include_str!("modules.js"), "globalThis.__powers = (text) => text;\n") };
     let script = [like_v8, concat!("globalThis.__proven = ", include_str!("proven.json"), ";\n", include_str!("checks.js"), include_str!("colour.js"), include_str!("dom.js"), include_str!("canvas.js"), include_str!("pictures.js"), include_str!("css.js"), include_str!("fonts.js"),
         include_str!("bidi.js"), include_str!("layout.js"), include_str!("paint.js"), include_str!("cover.js"), include_str!("svg.js"), include_str!("sound.js"), "\n;globalThis.__gl = ", include_str!("gl.json"), ";\n", include_str!("gl.js"))].concat();
     let about = mac::page(stage, &stage_js, &script)?;

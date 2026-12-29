@@ -82,6 +82,10 @@ pub struct Skia {
     holes: bool,
     /// Of each canvas, for every save of it: what holds there.
     levels: HashMap<u32, Vec<Level>>,
+    /// How many pixels went through a sheet of their own since the chip last got its work: such a sheet lies in its memory until that is done.
+    through: f32,
+    /// And how many the canvas has that is drawn on.
+    wide: f32,
     blanks: HashMap<(i32, i32), Image>,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -127,13 +131,14 @@ impl Skia {
     pub fn new(device: *const std::ffi::c_void, queue: *const std::ffi::c_void) -> Option<ManuallyDrop<Self>> {
         let chip = Chip::new(device, queue)?;
         let props = props(PixelGeometry::Unknown);
-        Some(ManuallyDrop::new(Self { sheets: HashMap::new(), near: HashMap::new(), alone: HashSet::new(), solid: HashSet::new(), cuts: HashMap::new(), here: false, kept: HashMap::new(), pictures: Pictures::default(), faces: HashMap::new(), chip, props, srgb: ColorSpace::new_srgb(), drawn: false, prints: HashMap::new(), names: vec![], besides: vec![], looks: made::looks(), holes: false, levels: HashMap::new(), blanks: HashMap::new() }))
+        Some(ManuallyDrop::new(Self { sheets: HashMap::new(), near: HashMap::new(), alone: HashSet::new(), solid: HashSet::new(), cuts: HashMap::new(), here: false, kept: HashMap::new(), pictures: Pictures::default(), faces: HashMap::new(), chip, props, srgb: ColorSpace::new_srgb(), drawn: false, prints: HashMap::new(), names: vec![], besides: vec![], looks: made::looks(), holes: false, through: 0., wide: 0., levels: HashMap::new(), blanks: HashMap::new() }))
     }
 
     /// Hands all that is drawn to the queue.
     pub fn flush(&mut self) -> Result<(), Failed> {
         if !self.drawn { return Ok(()); }
         self.drawn = false;
+        self.through = 0.;
         made(|m| m.sent(|id| self.near.contains_key(&id)));
         if self.looks { return Ok(()); }
         self.chip.send()
@@ -229,6 +234,14 @@ impl Skia {
             for (path, m) in level { c.set_matrix(&M44::from(*m)); cut(c, path, smooth); }
         }
         c.set_matrix(&matrix);
+        Ok(())
+    }
+    /// A page that draws a picture many times over for its own blur, with hundreds of shadows, would fill the chip's memory with sheets in one go: so it gets the work in parts, and is waited for.
+    fn relieved(&mut self) -> Result<(), Failed> {
+        const ROOM: f32 = 96. * 1920. * 1080.;
+        if self.through < ROOM || self.looks || self.levels.values().flatten().any(|l| l.layer) { return Ok(()); }
+        self.broken_off()?;
+        self.chip.finished();
         Ok(())
     }
     /// Hands over what is drawn, in the middle of drawing.
@@ -389,6 +402,7 @@ impl Skia {
                 made => match self.gradient(made, r) { Some(s) => { paint.set_shader(s).set_dither(true); } None => { paint.set_shader(skia_safe::shaders::empty()).set_dither(true); } },
             }
         }
+        if shadow.is_some() || filter.is_some() { self.through += self.wide; }
         Pen { paint, image, blend, shadow, filter }
     }
 
@@ -524,6 +538,7 @@ impl Skia {
             // What was drawn just now, with contents in place of numbers.
             if let Some(from) = told.take() { self.tell(target, &list[from..r.at], from); if std::mem::take(&mut self.holes) { made(|m| m.full(target, false)); } }
             if r.at >= list.len() { break; }
+            self.relieved()?;
             let op = r.id();
             if op == 1 { let (id, size) = (r.id(), r.all());
                 target = id;
@@ -531,6 +546,7 @@ impl Skia {
                 alone = self.alone.contains(&id);
                 if let Some(n) = self.near.get_mut(&id) { n.sent = Default::default(); self.here = true; }
                 surface = Some(self.sheet(id, size)?.surface.clone());
+                self.wide = if self.here { 0. } else { size[0] * size[1] };
                 continue;
             }
             if op == 20 { let id = r.id(); let near = r.n(); if near != 0. { self.bring(id)?; } else { self.send(id)?; } made(|m| m.tell(id, &[20., near])); surface = None; continue; }

@@ -8,7 +8,7 @@ outside the workspace, with its own lock file and target folder: run its command
 - `src/*.js` the page's side, in the order main.rs loads them; pages and `stage.js` run unchanged. What is drawn becomes one list of numbers a frame.
   What is not there yet is refused by name (`missing`, `refuse` in checks.js). `dom.js` the document, `css.js` styles and their movement in time, `layout.js`
   where boxes and lines lie, `paint.js` and `cover.js` drawing them through `canvas.js`, `svg.js`, `gl.js` WebGL on the Mac's ANGLE, `sound.js` the score,
-  `maths.js` and `sort.js` V8's last digits
+  `modules.js` turns a page's modules into functions (what is imported is read once, so an export that changes later is refused), `maths.js` and `sort.js` V8's last digits
 - `src/skia.rs` reads that list and draws it with Skia's Graphite on Metal, call for call as Blink does
 - `build.rs`, `skia/` Skia itself comes ready made with the crates `skia-safe` and `skia-bindings`, the only two; the few files of it that
   Chrome builds with other settings are compiled again from `skia/`, each with its reason in `build.rs`

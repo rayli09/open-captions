@@ -163,14 +163,14 @@ fn shape(s: &mut PinScope, a: Args, mut r: ReturnValue) {
 // what: one letter for each argument: i a whole number, b yes or no, f a fraction, p an array or a place in a buffer, s a text, S the same behind a pointer, L lines, each a text behind a pointer.
 struct Call { to: usize, id: i32, what: Vec<u8>, back: u8, error: bool }
 /// Six whole numbers and eight fractions go in registers, the rest on the stack, eight bytes each; what a function does not take it does not see.
-type Any = unsafe extern "C" fn(u64, u64, u64, u64, u64, u64, f32, f32, f32, f32, f32, f32, f32, f32, u64, u64, u64, u64, u64, u64) -> u64;
+type Any = unsafe extern "C" fn(u64, u64, u64, u64, u64, u64, f32, f32, f32, f32, f32, f32, f32, f32, u64, u64, u64, u64, u64, u64, u64, u64, u64, u64) -> u64;
 #[cfg(not(target_arch = "x86_64"))]
 compile_error!("how the arguments beyond the registers are laid out is written for x86-64 only");
 fn call_gl(s: &mut PinScope, a: Args, mut r: ReturnValue) {
     let k = unsafe { &*Local::<v8::External>::try_from(a.data()).unwrap().value().cast::<Call>() };
     let now = NOW.get();
     gl::theirs(now);
-    let (mut x, mut f, mut nx, mut nf) = ([0u64; 12], [0f32; 8], 0, 0);
+    let (mut x, mut f, mut nx, mut nf) = ([0u64; 16], [0f32; 8], 0, 0);
     let mut told = [Told { v: 0, at: null(), n: 0 }; 16];
     let (mut texts, mut lines, mut last): (Vec<CString>, Vec<Vec<*const c_char>>, usize) = (vec![], vec![], 0);
     for (i, w) in k.what.iter().enumerate() {
@@ -200,14 +200,14 @@ fn call_gl(s: &mut PinScope, a: Args, mut r: ReturnValue) {
         let text = unsafe { std::slice::from_raw_parts(made_vertex(now, size.as_mut_ptr(), &mut long), long) };
         gl::theirs(now);
         let (to, x, f) = (k.to, x, f);
-        let all = gl::reaches(now, text, size, || { unsafe { std::mem::transmute::<usize, Any>(to)(x[0], x[1], x[2], x[3], x[4], x[5], f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], x[6], x[7], x[8], x[9], x[10], x[11]) }; });
+        let all = gl::reaches(now, text, size, || { unsafe { std::mem::transmute::<usize, Any>(to)(x[0], x[1], x[2], x[3], x[4], x[5], f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], x[6], x[7], x[8], x[9], x[10], x[11], x[12], x[13], x[14], x[15]) }; });
         unsafe { made_reaches(now, all.into()) };
         how = ask();
     }
     if how == 2 { x[last] = 0; }
     let to = &told[many.saturating_sub(1)];
     if how == 4 && unsafe { kept_answer(to.at.cast_mut(), to.n, 1) } != 0 { how = 1; }
-    let out = if how == 1 { 0 } else { unsafe { std::mem::transmute::<usize, Any>(k.to)(x[0], x[1], x[2], x[3], x[4], x[5], f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], x[6], x[7], x[8], x[9], x[10], x[11]) } };
+    let out = if how == 1 { 0 } else { unsafe { std::mem::transmute::<usize, Any>(k.to)(x[0], x[1], x[2], x[3], x[4], x[5], f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], x[6], x[7], x[8], x[9], x[10], x[11], x[12], x[13], x[14], x[15]) } };
     if how == 4 { unsafe { kept_new(to.at, to.n) }; }
     if k.error { unsafe { made_error(out as u32) }; }
     match k.back { 0 => {} b'b' => r.set_bool(out & 0xff != 0), b'u' => r.set_uint32(out as u32), b'p' => r.set_double(out as f64), _ => r.set_int32(out as i32) }
@@ -258,6 +258,8 @@ fn gl_texture(s: &mut PinScope, a: Args, mut r: ReturnValue) {
 fn gl_after(s: &mut PinScope, a: Args, _: ReturnValue) { if a.get(0).boolean_value(s) { gl::ours(); unsafe { kinora_flush() }; } }
 /// Our next work comes after all of WebGL's so far.
 fn gl_before(_: &mut PinScope, _: Args, _: ReturnValue) { if unsafe { made_looks() } == 0 { gl::theirs(NOW.get()); unsafe { gl!("glFlush", fn())() }; } }
+/// What the chip and its driver call themselves: a page may draw less on a slow one.
+fn gl_named(s: &mut PinScope, a: Args, mut r: ReturnValue) { gl::theirs(NOW.get()); let t = unsafe { gl!("glGetString", fn(u32) -> *const c_char)(int(s, a.get(0)) as u32) }; if t.is_null() { return; } let t = unsafe { std::ffi::CStr::from_ptr(t) }.to_string_lossy(); r.set(v8::String::new(s, &t).unwrap().into()); }
 fn gl_sent(_: &mut PinScope, _: Args, mut r: ReturnValue) { r.set_double(super::SENT.get() as f64); }
 /// A copy of a buffer's bytes: ES has no call for it but looking at the buffer itself.
 fn gl_look(s: &mut PinScope, a: Args, _: ReturnValue) {
@@ -292,7 +294,7 @@ pub fn open(dir: &str, stage_js: &str, canvas_js: &str) -> Result<About, Failed>
         offer!(native: "submit" submit, "hit" hit, "read" read, "write" write, "file" file, "encode" encode, "decode" decode, "picture" picture, "pixels" pixels, "crossings" crossings, "measure" measure, "font" font, "sound" sound, "voice" voice, "unpack" unpack,
             "encoded" encoded, "once" once, "give" give, "feign" feign, "face" face, "shape" shape, "power" power, "plate" plate, "axes" axes, "vary" vary, "metrics" metrics);
         let own = v8::Object::new(s);
-        offer!(own: "context" gl_context, "canvas" gl_canvas, "call" gl_call, "use" gl_use, "texture" gl_texture, "after" gl_after, "before" gl_before, "sent" gl_sent, "look" gl_look);
+        offer!(own: "context" gl_context, "canvas" gl_canvas, "call" gl_call, "use" gl_use, "texture" gl_texture, "after" gl_after, "before" gl_before, "sent" gl_sent, "named" gl_named, "look" gl_look);
         let k = text(s, "gl"); native.set(s, k, own.into());
         set(s, "native", native.into());
         // What Chrome is set to on Linux.

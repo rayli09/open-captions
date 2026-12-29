@@ -52,7 +52,10 @@ pub fn face(family: &str, weight: i32, italic: bool, caps: i32, width: f64) -> i
         if let Some(n) = all.names.get(&name) { return *n; }
         let wide = [50., 62.5, 75., 87.5, 100., 112.5, 125., 150., 200.].iter().position(|w| width <= *w).map_or(9, |i| i as i32 + 1);
         let style = FontStyle::new(Weight::from(weight), Width::from(wide), if italic { Slant::Italic } else { Slant::Upright });
-        let n = match all.store().match_family_style(family, style) {
+        // A family that is not here gives way to the one that is drawn like it, as in Blink (font_cache.cc).
+        let instead = [("Arial", "Helvetica"), ("Times New Roman", "Times"), ("Courier New", "Courier")].iter().find_map(|(a, b)| if family.eq_ignore_ascii_case(a) { Some(*b) } else if family.eq_ignore_ascii_case(b) { Some(*a) } else { None });
+        let own = all.store().match_family_style(family, style).or_else(|| all.store().match_family_style(instead?, style));
+        let n = match own {
             None => -1,
             Some(skia) => {
                 let feigned = lacking(&skia, weight, italic);

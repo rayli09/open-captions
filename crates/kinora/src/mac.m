@@ -65,7 +65,7 @@ static int face(NSString *family, int weight, int italic, int caps, int width) {
     if (best && even) better = nearer(weight, heavy, w);
     if (better) { best = (__bridge CTFontDescriptorRef)one; has = signs; heavy = w; }
   }
-  CTFontRef made = best ? CTFontCreateWithFontDescriptor(best, 1000, NULL) : CTFontCreateWithName((CFStringRef)family, 1000, NULL); NSString *own_name = CFBridgingRelease(CTFontCopyPostScriptName(made));
+  CTFontRef made = best ? CTFontCreateWithFontDescriptor(best, 1000, NULL) : CTFontCreateWithNameAndOptions((CFStringRef)family, 1000, NULL, kCTFontOptionsPreventAutoDownload); NSString *own_name = CFBridgingRelease(CTFontCopyPostScriptName(made));
   // One font by its own name, or by the family that its name table has for old programs ("Avenir Next Heavy"). Never by its full name.
   // A font asked for by its own name that is not as bold or as slanted as asked gives way to its family.
   uint32_t must = (italic ? kCTFontTraitItalic : 0) | (weight >= 600 ? kCTFontTraitBold : 0);

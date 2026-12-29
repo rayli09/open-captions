@@ -47,6 +47,8 @@ impl Chip {
     /// All that is drawn goes to the queue.
     pub fn send(&mut self) -> Result<(), Failed> { gl::ours(); let _ = self.context.flush_and_submit(); crate::mac::sent(); Ok(()) }
     fn target(&mut self, info: &ImageInfo, props: Option<&SurfaceProps>) -> Option<Surface> { gl::ours(); surfaces::render_target(&mut self.context, Budgeted::No, info, None, SurfaceOrigin::TopLeft, props, false, false) }
+    /// Waits until the chip has done all it was sent.
+    pub fn finished(&mut self) { gl::ours(); let _ = self.context.flush_submit_and_sync_cpu(); }
     /// What a canvas is drawn on.
     pub fn canvas(&mut self, _: u32, size: (i32, i32), srgb: &ColorSpace, props: &SurfaceProps) -> Option<Surface> { let mut s = self.target(&ImageInfo::new(size, ColorType::RGBA8888, AlphaType::Premul, srgb.clone()), Some(props))?; s.canvas().clear(skia_safe::Color::TRANSPARENT); Some(s) }
     /// Something to draw on for a while.

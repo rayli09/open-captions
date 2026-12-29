@@ -48,15 +48,7 @@
   for (const [name, f] of Object.entries({ sin, cos, tan, atan, atan2, asin, acos, cbrt, exp, log, pow: (x, y) => power(+x, +y) })) Object.defineProperty(Math, name, { value: f, writable: true, configurable: true });
 
   // `a ** n` in a page's script, where nothing but its text can be changed: it becomes `__power(a, n)`, unless n is written there and is not a whole number above 2.
-  const word = /\s+|\/\/[^\n]*|\/\*[^]*?\*\/|[\p{ID_Start}$_#][\p{ID_Continue}$\u200c\u200d]*|(?:0[xXbBoO][\da-fA-F_]+|(?:\d[\d_]*\.?[\d_]*|\.\d[\d_]*)(?:[eE][+-]?\d+)?)n?|"(?:[^"\\]|\\[^])*"|'(?:[^'\\]|\\[^])*'|\*\*=?|=>|\?\.(?!\d)|\+\+|--|[^]/uy, pattern = /\/(?:[^\\/[\n]|\\.|\[(?:[^\\\]\n]|\\.)*\])+\/[a-z]*/y;
-  const words = (text, at, list, inside) => {
-    let deep = 0, last = ""; while (at < text.length) {
-      const c = text[at]; let next;
-      if (c === "`") { next = template(text, at); } else if (c === "/" && !/[/*]/.test(text[at + 1]) && !(/^[\w$)\]}#"'`]/.test(last) && !/^(?:return|typeof|case|in|of|do|else|void|delete|throw|new|instanceof|await|yield)$/.test(last))) { pattern.lastIndex = at; const m = pattern.exec(text); next = at + (m ? m[0].length : 1); } else { word.lastIndex = at; next = at + word.exec(text)[0].length; }
-      const w = text.slice(at, next); if (inside && w === "}" && !deep) return at; if (w === "{") deep++; if (w === "}") deep--; list?.push(w); if (!/^\s|^\/[/*]/.test(w)) last = w; at = next;
-    } return at;
-  };
-  const template = (text, at) => { for (at++; at < text.length; at++) { if (text[at] === "\\") at++; else if (text[at] === "`") return at + 1; else if (text[at] === "$" && text[at + 1] === "{") at = words(text, at + 2, null, true); } return at; };
+  const { words } = globalThis.__words;
   const blank = (w) => /^(?:\s|\/[/*])/.test(w), open = { ")": "(", "]": "[", "}": "{" };
   const change = (text) => {
     const l = []; words(text, 0, l); for (let i = 0; i < l.length; i++) if (l[i][0] === "`" && l[i].includes("**")) l[i] = in_template(l[i]);

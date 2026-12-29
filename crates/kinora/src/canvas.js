@@ -293,7 +293,7 @@
     getTransform() { return new DOMMatrix(this.#m); }
     transform(a, b, c, d, e, f) { this.#by(a, b, c, d, e, f); }
     translate(x, y) { this.#by(1, 0, 0, 1, x, y); }
-    scale(x, y) { check("scale", { factor: Math.min(Math.abs(x), Math.abs(y)) }); check("scale", { factor: Math.max(Math.abs(x), Math.abs(y)) }); this.#by(x, 0, 0, y, 0, 0); }
+    scale(x, y) { if (!real(x, y)) return; check("scale", { factor: Math.min(Math.abs(x), Math.abs(y)) }); check("scale", { factor: Math.max(Math.abs(x), Math.abs(y)) }); this.#by(x, 0, 0, y, 0, 0); }
     rotate(a) { const snap = (v) => Math.abs(v) <= 1 / 65536 ? 0 : v, c = snap(Math.cos(a)), s = snap(Math.sin(a)); this.#by(c, s, -s, c, 0, 0); }   // a turn by a right angle is exact (SkScalarSinSnapToZero)
     beginPath() { this.#way = new Way(); }
     moveTo(x, y) { this.#way.moveTo(x, y); }
@@ -303,7 +303,7 @@
     closePath() { this.#way.closePath(); }
     arcTo(a, b, c, d, r) { check("arcTo", {}); this.#way.arcTo(a, b, c, d, r); }
     rect(x, y, w, h) { this.#way.rect(x, y, w, h); }
-    #round(row, ...r) { const m = this.#m, k = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])); check(row, { radius: Math.max(...r) * k, matrix: kind(m) }); }
+    #round(row, ...r) { const m = this.#m, k = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])); if (k) check(row, { radius: Math.max(...r) * k, matrix: kind(m) }); else check(row, { matrix: "flat" }); }
     arc(x, y, r, from, to, reverse) { this.#round("arc", r); this.#way.arc(x, y, r, from, to, reverse); }
     ellipse(x, y, rx, ry, turn, from, to, reverse) { this.#round("ellipse", rx, ry); this.#way.ellipse(x, y, rx, ry, turn, from, to, reverse); }
     roundRect(x, y, w, h, radii) { check("roundRect", { ...px(this.#m, w, h), matrix: kind(this.#m) }); this.#way.roundRect(x, y, w, h, radii); }
@@ -335,12 +335,12 @@
     stroke(path) { check("stroke", { matrix: kind(this.#m) }); this.#draw(1, path ?? this.#way); }
     clip(a = "nonzero", b = "nonzero") { const [way, rule] = a instanceof Path2D ? [a, b] : [this.#way, a]; check("clip", { rule }); this.#ready(); put(WAY); way.write(frame, rule === "evenodd" ? 1 : 0); put(CLIP); }
     #rect(kind_, row, x, y, w, h) {
-      check(row, { ...px(this.#m, w, h), matrix: kind(this.#m) }); if (this.#flat || !w && !h || !real(x, y, w, h)) return; if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
+      if (!real(x, y, w, h)) return; check(row, { ...px(this.#m, w, h), matrix: kind(this.#m) }); if (this.#flat || !w && !h) return; if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
       this.#ready(); put(RECT, x, y, F(F(x) + F(w)), F(F(y) + F(h))); this.#paint(kind_);
     }
     fillRect(x, y, w, h) { this.#rect(0, "fillRect", x, y, w, h); }
     strokeRect(x, y, w, h) { this.#rect(1, "strokeRect", x, y, w, h); }
-    clearRect(x, y, w, h) { check("clearRect", { ...px(this.#m, w, h), matrix: kind(this.#m) }); if (this.#flat || !real(x, y, w, h)) return; if (this.#solid) return this.#black(x, y, w, h); this.#ready(); put(WIPE, Math.min(x, x + w), Math.min(y, y + h), Math.max(x, x + w), Math.max(y, y + h)); }
+    clearRect(x, y, w, h) { if (!real(x, y, w, h)) return; check("clearRect", { ...px(this.#m, w, h), matrix: kind(this.#m) }); if (this.#flat) return; if (this.#solid) return this.#black(x, y, w, h); this.#ready(); put(WIPE, Math.min(x, x + w), Math.min(y, y + h), Math.max(x, x + w), Math.max(y, y + h)); }
     setLineDash(list) { const l = [...list].map(Number); if (l.every((v) => v >= 0 && v < Infinity)) this.#dashes = l.length % 2 ? [...l, ...l] : l; }
     getLineDash() { return [...this.#dashes]; }
     createLinearGradient(...q) { return new CanvasGradient("createLinearGradient", 1, ...q.slice(0, 4).map(Number)); }
@@ -376,7 +376,7 @@
     strokeText(text, x, y, most) { this.#text(1, "strokeText", text, x, y, most); }
     #text(kind_, row, text, x, y, most) {
       text = String(text).replace(/[\t\n\f\r]/g, " "); this.#text0();
-      { const m = this.#m, [a, b, c, d] = m, u = a * a + b * b + c * c + d * d, det = a * d - b * c, size = this.#font.size * Math.sqrt((u + Math.sqrt(Math.max(0, u * u - 4 * det * det))) / 2); check(row, { size: Math.max(.01, size), matrix: kind(m), reach: Math.max(Math.abs(a * x + c * y + m[4]), Math.abs(b * x + d * y + m[5])), mixing: this.globalCompositeOperation }); }
+      { const m = this.#m, [a, b, c, d] = m, u = a * a + b * b + c * c + d * d, det = a * d - b * c, size = this.#font.size * Math.sqrt((u + Math.sqrt(Math.max(0, u * u - 4 * det * det))) / 2); check(row, { ...(det ? { size: Math.max(.01, size) } : {}), matrix: kind(m), reach: Math.max(Math.abs(a * x + c * y + m[4]), Math.abs(b * x + d * y + m[5])), mixing: this.globalCompositeOperation }); }
       const s = this.#set(text), f = this.#font, all = s[8], side = this.#side; if (this.#flat || !all.length || !real(x, y) || most !== undefined && !(most > 0 && most < Infinity)) return;
       const k = most < s[0] ? most / s[0] : 1, wide = s[0] * k; if (side === "center") x -= wide / 2; else if (side === "right") x -= wide;
       const em = Math.round(f.size * 64) / 64;   // Blink keeps the em in 64ths of a pixel

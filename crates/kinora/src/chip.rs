@@ -25,6 +25,8 @@ impl Chip {
         self.context.check_async_work_completion();
         if sent { Ok(()) } else { eprintln!("Skia could not send its work"); Err(Failed) }
     }
+    /// Waits until the chip has done all it was sent.
+    pub fn finished(&mut self) { self.context.submit_and_wait(); self.context.check_async_work_completion(); }
     /// What a canvas is drawn on.
     pub fn canvas(&mut self, id: u32, (w, h): (i32, i32), srgb: &ColorSpace, props: &SurfaceProps) -> Option<Surface> {
         let texture = unsafe { mtl::backend_textures::make_metal((w, h), mac::texture(id, w as u32, h as u32)) };

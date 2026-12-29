@@ -146,9 +146,9 @@
     get innerHTML() { return this.$kids.map(written).join(""); } set innerHTML(t) { this.$clear(); this.$put(read_html(String(t), this)); }
     get outerHTML() { return written(this); } set outerHTML(t) { this.replaceWith(...read_html(String(t), this.parentNode)); }
     get innerText() { return inside.inner_text ? inside.inner_text(this) : this.textContent; } set innerText(t) { this.$clear(); String(t).split("\n").forEach((line, i) => { if (i) this.$put([made("br")]); if (line) this.$put([line]); }); }
-    insertAdjacentHTML(where, t) { const home = /^before?begin|^afterend/i.test(where) ? this.parentNode : this; this.$beside(where, read_html(String(t), home)); }
-    insertAdjacentElement(where, n) { this.$beside(where, [n]); return n; } insertAdjacentText(where, t) { this.$beside(where, [String(t)]); }
-    $beside(where, all) { switch (where.toLowerCase()) { case "beforebegin": return this.before(...all); case "afterbegin": return this.prepend(...all); case "beforeend": return this.append(...all); case "afterend": return this.after(...all); } throw wrongly("SyntaxError", `${where} is no place`); }
+    insertAdjacentHTML(where, t) { const home = /^before?begin|^afterend/i.test(where) ? this.parentNode : this; this.$module_at(where, read_html(String(t), home)); }
+    insertAdjacentElement(where, n) { this.$module_at(where, [n]); return n; } insertAdjacentText(where, t) { this.$module_at(where, [String(t)]); }
+    $module_at(where, all) { switch (where.toLowerCase()) { case "beforebegin": return this.before(...all); case "afterbegin": return this.prepend(...all); case "beforeend": return this.append(...all); case "afterend": return this.after(...all); } throw wrongly("SyntaxError", `${where} is no place`); }
     matches(text) { return matches(this, selectors(String(text)), this); } closest(text) { const s = selectors(String(text)); for (let n = this; n?.nodeType === 1; n = n.parentNode) if (matches(n, s, this)) return n; return null; }
     attachShadow() { missing("attachShadow"); } get shadowRoot() { return null; }
     getBoundingClientRect() { return new DOMRect(...inside.box(this, "client")); } getClientRects() { return inside.boxes(this).map((b) => new DOMRect(...b)); }
@@ -381,11 +381,25 @@
   };
   window.DecompressionStream = class DecompressionStream { constructor(kind) { if (!["gzip", "deflate", "deflate-raw"].includes(kind)) throw new TypeError(`Failed to construct 'DecompressionStream': Unsupported compression format: '${kind}'`); this.$turn = (b) => unpacked(b, kind); } };
   // A stream here is all of its bytes at once.
-  class ReadableStream { constructor(b) { this.$bytes = b; this.locked = false; } pipeThrough(way) { if (!way?.$turn) missing("pipeThrough", "with a stream of the page's own"); return new ReadableStream(way.$turn(this.$bytes)); } getReader() { let done = false; return { read: async () => done ? { done, value: undefined } : (done = true, { done: false, value: this.$bytes }), releaseLock() {}, cancel: async () => {} }; } async *[Symbol.asyncIterator]() { yield this.$bytes; } }
+  // $bytes: all of it, where it is known from the start. What a page fills itself comes piece by piece.
+  class ReadableStream {
+    #queue = []; #waiting = []; #end = null; #from = null; #begun; #hand; locked = false;
+    constructor(from = {}) {
+      if (from instanceof Uint8Array) { this.$bytes = from; this.#queue.push(from); this.#end = {}; return; } this.#from = from; const over = (end) => { this.#end ??= end; for (const w of this.#waiting.splice(0)) this.#next().then(...w); };
+      this.#hand = { desiredSize: 1, enqueue: (v) => { const w = this.#waiting.shift(); if (w) w[0]({ done: false, value: v }); else this.#queue.push(v); }, close: () => over({}), error: (why) => over({ why }) }; this.#begun = Promise.resolve(from.start?.(this.#hand)); this.#begun.catch(this.#hand.error);
+    }
+    async #next() { if (this.#queue.length) return { done: false, value: this.#queue.shift() }; if (this.#end) { if ("why" in this.#end) throw this.#end.why; return { done: true, value: undefined }; } const p = new Promise((...w) => this.#waiting.push(w)); if (this.#from.pull) this.#begun.then(() => this.#from.pull(this.#hand)).catch(this.#hand.error); return p; }
+    async $all() { if (this.$bytes) return this.$bytes; const all = []; for (;;) { const { done, value } = await this.#next(); if (done) return new Blob(all).$bytes; all.push(value); } }
+    pipeThrough(way) { if (!way?.$turn) missing("pipeThrough", "with a stream of the page's own"); if (this.$bytes) return new ReadableStream(way.$turn(this.$bytes)); return new ReadableStream({ start: async (c) => { c.enqueue(way.$turn(await this.$all())); c.close(); } }); }
+    getReader() { this.locked = true; return { read: () => this.#next(), releaseLock: () => { this.locked = false; }, cancel: async () => { this.#queue = []; this.#end = {}; }, closed: Promise.resolve() }; }
+    async *[Symbol.asyncIterator]() { for (;;) { const { done, value } = await this.#next(); if (done) return; yield value; } }
+  }
   window.ReadableStream ??= ReadableStream; Blob.prototype.stream = function () { return new ReadableStream(this.$bytes); };
-  class Response { get body() { return this.$blob.stream(); } constructor(body, { status = 200, statusText = "", headers = {}, url = "" } = {}) { this.$blob = body instanceof Blob ? body : body instanceof ReadableStream ? new Blob([body.$bytes]) : new Blob(body === null || body === undefined ? [] : [body]); this.status = status; this.statusText = statusText; this.ok = status >= 200 && status < 300; this.headers = new Headers(headers); this.url = url; } arrayBuffer() { return this.$blob.arrayBuffer(); } bytes() { return this.$blob.bytes(); } text() { return this.$blob.text(); } async json() { return JSON.parse(await this.text()); } async blob() { return this.$blob; } clone() { return this; } }
+  class Response { get body() { return this.$stream ?? this.$blob.stream(); } async #whole() { return this.$stream ? this.$blob = new Blob([await this.$stream.$all()]) : this.$blob; } constructor(body, { status = 200, statusText = "", headers = {}, url = "" } = {}) { this.$blob = body instanceof Blob ? body : body instanceof ReadableStream ? new Blob(body.$bytes ? [body.$bytes] : []) : new Blob(body === null || body === undefined ? [] : [body]); this.status = status; this.statusText = statusText; this.ok = status >= 200 && status < 300; this.headers = new Headers(headers); this.url = url; if (body instanceof ReadableStream && !body.$bytes) this.$stream = body; } async arrayBuffer() { return (await this.#whole()).arrayBuffer(); } async bytes() { return (await this.#whole()).bytes(); } async text() { return (await this.#whole()).text(); } async json() { return JSON.parse(await this.text()); } async blob() { return this.#whole(); } clone() { return this; } }
+  class Request extends Response { constructor(what, { method, headers, body, signal = null } = {}) { super(body ?? what.$blob, { headers: headers ?? what.headers, url: String(what?.url ?? what) }); this.method = (method ?? what.method ?? "GET").toUpperCase(); this.signal = signal; } }
   const once = "/__once/", typed = (kind, b) => new Response(b ?? null, { headers: { "content-type": `stage/${kind}` } });
   window.fetch = async (what, how) => {
+    if (what instanceof Request) how = { method: what.method, body: what.$blob, ...how };
     const url = String(what?.url ?? what);
     if (url.startsWith(once)) {
       if (how?.method === "POST") { native.give(url, new Response(how.body).$blob.$bytes); return new Response(); }
@@ -414,22 +428,46 @@
   window.scheduler = { postTask: (fn, { delay = 0 } = {}) => new Promise((done, failed) => later(() => { try { done(fn()); } catch (e) { failed(e); } }, delay)), yield: () => new Promise((done) => later(done, 0)) };
   window.structuredClone ??= (value) => { const seen = new Map(); const copy = (v) => { if (typeof v === "function" || typeof v === "symbol") throw wrongly("DataCloneError", `${String(v)} could not be cloned.`); if (typeof v !== "object" || v === null) return v; if (seen.has(v)) return seen.get(v); const keep = (n) => { seen.set(v, n); return n; }; if (v instanceof Date) return keep(new Date(v)); if (v instanceof RegExp) return keep(new RegExp(v)); if (v instanceof ArrayBuffer) return keep(v.slice(0)); if (ArrayBuffer.isView(v)) return keep(new v.constructor(v)); if (Array.isArray(v)) { const n = keep(new Array(v.length)); for (const k of Object.keys(v)) n[k] = copy(v[k]); return n; } if (v instanceof Map) { const n = keep(new Map()); for (const [k, w] of v) n.set(copy(k), copy(w)); return n; } if (v instanceof Set) { const n = keep(new Set()); for (const w of v) n.add(copy(w)); return n; } if (v instanceof Error) return keep(new Error(v.message)); const n = keep({}); for (const k of Object.keys(v)) n[k] = copy(v[k]); return n; }; return copy(value); };
   window.crypto ??= { getRandomValues: (a) => { for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 ** 32; return a; }, randomUUID: () => "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (+c ^ Math.random() * 16 >> +c / 4).toString(16)) };
-  window.AbortController ??= class { constructor() { this.signal = Object.assign(new EventTarget(), { aborted: false }); } abort() { this.signal.aborted = true; this.signal.dispatchEvent(new Event("abort")); } };
-  Object.assign(window, { Blob, File, URL, URLSearchParams, FileReader, Headers, Response });
+  window.AbortSignal ??= class AbortSignal extends EventTarget { aborted = false; reason = undefined; onabort = null; $stop(why = wrongly("AbortError", "signal is aborted without reason")) { if (this.aborted) return; this.aborted = true; this.reason = why; const e = new Event("abort"); this.onabort?.(e); this.dispatchEvent(e); } throwIfAborted() { if (this.aborted) throw this.reason; } static abort(why) { const s = new AbortSignal(); s.$stop(why); return s; } static any(all) { const s = new AbortSignal(); for (const one of all) { if (one.aborted) { s.$stop(one.reason); break; } one.addEventListener("abort", () => s.$stop(one.reason)); } return s; } };
+  window.AbortController ??= class AbortController { signal = new AbortSignal(); abort(why) { this.signal.$stop(why); } };
+  Object.assign(window, { Blob, File, URL, URLSearchParams, FileReader, Headers, Request, Response });
 
   // ---- The page is read: script after script ----
   let left = null, late = [];   // late: scripts that wait until the page is whole
-  // A module's names are its own, and it may wait.
-  const module = (text) => { if (/^\s*(import\s*[\w{*"']|export\s)/m.test(text)) missing("<script type=module>", "import and export"); const waits = /\bawait\b/.test(text); return `(${waits ? "async " : ""}function () { "use strict"; ${text}\n}).call(undefined)${waits ? ".catch((e) => setTimeout(() => { throw e; }))" : ""};`; };
+  // Modules (modules.js): each is a function that runs after those it asks for. What it gives is read where it is asked for once that one has run; if it is given another value later, the page is refused.
+  let modules = new Map(), names = {}, pages = 0; const giving = new Map(), taken = [];
+  const no_module = (what) => missing("<script type=module>", what);
+  const module_at = (where, from) => {
+    if (/^(?:[a-z]+:|\/\/)/i.test(where)) return where;
+    if (!/^\.{0,2}\//.test(where)) { const exact = names[where]; if (exact) return module_at(exact, ""); const start = Object.keys(names).filter((k) => k.endsWith("/") && where.startsWith(k)).sort((a, b) => b.length - a.length)[0]; if (!start) throw new TypeError(`Failed to resolve module specifier "${where}". Relative references must start with either "/", "./", or "../".`); return module_at(names[start] + where.slice(start.length), ""); }
+    const parts = where.startsWith("/") ? [] : from.split("/").slice(0, -1); for (const p of where.split("/")) if (p === "..") parts.pop(); else if (p && p !== ".") parts.push(p); return parts.join("/");
+  };
+  // Puts a module into `late`, after all that it asks for.
+  const module = (text, name) => {
+    if (modules.has(name)) { if (!modules.get(name)) no_module("modules that ask for each other"); return; } modules.set(name, false);
+    const m = globalThis.__words.module(text, no_module), said = JSON.stringify, from = m.asks.map((where) => module_at(where, name));
+    from.forEach((at, i) => { if (modules.has(at)) { if (!modules.get(at)) no_module("modules that ask for each other"); return; } const b = file(at); if (!b) throw new TypeError(`Failed to fetch the module ${m.asks[i]}`); module(__powers(new TextDecoder().decode(b)), at); });
+    const code = `"use strict"; $gives({${m.gives.map(([n, here]) => `get ${said(n)}() { return ${here}; }`).join(", ")}}); ${m.brings.map(([i, there, here]) => `const ${here} = ${there === null ? `$from[${i}]` : `$from.take(${i}, ${said(there)})`};`).join(" ")} ${m.text}\n`;
+    let waits = false; if (/\bawait\b/.test(m.text)) try { new Function("$gives", "$from", code); } catch { waits = true; }
+    late.push([`__module(${said(name)}, ${said(from)}, ${said(m.all)}, ${waits ? "async " : ""}function ($gives, $from) { ${code}});`, name]); modules.set(name, true);
+  };
+  window.__module = (name, asks, all, run) => {
+    const own = Object.create(null, { [Symbol.toStringTag]: { value: "Module" } }), one = { own, waits: null }; giving.set(name, one);
+    const from = asks.map((a) => giving.get(a).own); from.take = (i, there) => { if (!(there in from[i])) throw new SyntaxError(`The requested module '${asks[i]}' does not provide an export named '${there}'`); const v = from[i][there]; taken.push([from[i], there, v]); return v; };
+    const gives = (g) => { const its = {}; for (const i of all) for (const k of Object.keys(from[i])) if (k !== "default") its[k] = { get: () => from[i][k], enumerable: true }; Object.assign(its, Object.getOwnPropertyDescriptors(g)); for (const k of Object.keys(its).sort()) Object.defineProperty(own, k, its[k]); };
+    const go = () => run.call(undefined, gives, from), before = asks.map((a) => giving.get(a).waits).filter(Boolean);
+    const done = before.length ? Promise.all(before).then(go) : go(); if (done instanceof Promise) { one.waits = done; done.catch((e) => setTimeout(() => { throw e; })); }
+  };
+  const same_still = () => { for (const [own, name, v] of taken) if (!Object.is(own[name], v)) no_module(`an export that changes, ${name}`); };
   // Gives the next script as [its text, its name], or null when the page is whole.
-  window.__open = (html) => { document.$put([made("html")]); late = []; left = reading(html, document.documentElement); };
+  window.__open = (html) => { document.$put([made("html")]); late = []; modules = new Map(); names = {}; left = reading(html, document.documentElement); };
   window.__next = () => {
     for (;;) {
       const { value: s, done } = left.next(); if (done) { document.currentScript = null; return late.shift() ?? null; }
-      const type = s.type.toLowerCase(); if (type === "importmap") missing("<script type>", type); if (type && type !== "module" && !/javascript|ecmascript/.test(type)) continue;
+      const type = s.type.toLowerCase(); if (type === "importmap") { Object.assign(names, JSON.parse(s.textContent).imports); continue; } if (type && type !== "module" && !/javascript|ecmascript/.test(type)) continue;
       document.currentScript = s; const src = s.getAttribute("src"); if (src !== null) { const b = file(src); if (!b) { console.error(`cannot load ${src}`); continue; } } const text = src === null ? s.textContent : new TextDecoder().decode(file(src)), name = src ?? "index.html";
-      if (type === "module") { late.push([module(__powers(text)), name]); continue; } if (src !== null && s.hasAttribute("defer")) { late.push([__powers(text), name]); continue; } return [__powers(text), name];
+      if (type === "module") { module(__powers(text), src === null ? `index.html#${++pages}` : module_at(src.startsWith("/") || /^[a-z]+:/i.test(src) ? src : `./${src}`, "")); continue; } if (src !== null && s.hasAttribute("defer")) { late.push([__powers(text), name]); continue; } return [__powers(text), name];
     }
   };
-  window.__ready = () => { inside.moment++; document.readyState = "interactive"; document.dispatchEvent(new Event("DOMContentLoaded", { bubbles: true })); document.readyState = "complete"; inside.fonts_settle(); window.dispatchEvent(new Event("load")); inside.fonts_settle(); if (typeof window.onload === "function" && !window.$heard) void 0; };
+  window.__ready = () => { same_still(); inside.moment++; document.readyState = "interactive"; document.dispatchEvent(new Event("DOMContentLoaded", { bubbles: true })); document.readyState = "complete"; inside.fonts_settle(); window.dispatchEvent(new Event("load")); inside.fonts_settle(); if (typeof window.onload === "function" && !window.$heard) void 0; };
 })();
