@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: series, reveal | Look: real, type | Needs: blender
+  A 32 second launch film for an app that gives every meeting a receipt. A small red machine stands on a meeting table in the sun and prints what the weekly sync cost: "Waiting for Greg $118.00",
+  "Good idea (Priya) $3.10", "Same idea, louder (Mark) $96.00", "Somebody's dog FREE". The paper runs down the whole table ("Circling back $12.00", again and again) and piles up on the floor.
+  TOTAL $3,076.10. Decisions made: 0. Then: "Cancel the next one?" A pen ticks YES. "You saved $3,076.10. Go outside."
+  Suits meetings, time, invoices, expenses, subscriptions, tracking, and whatever has a price nobody looks at: one list of short lines tells the whole story.
+  Changing the words is a matter of minutes: everything is in `js/words.js`: the lines with their prices, name, logo on the paper and on the machine, the machine's paint, the ink. Long lines break by
+  themselves. No new pictures are needed for any of it: the room was drawn without a word on it, and the page prints on the paper.
+  Pieces to reuse: `js/room.js` (pictures of a room in layers, light from everywhere and sun apart, so that leaves move in the sun and the day goes by), `js/print.js` (a strip of paper with lines).
+  How it is made: `blender/scene.py` draws every view without a word (`get.py` fetches chairs, laptops, clock, plants from Poly Haven), `blender/prep.py` makes the small files in `assets/room`.
+  `paper.json` holds the shape of the paper as a line, `*-cams.json` the cameras, so the page knows where each point of the paper is.
+  Without Blender: keep the room and change the words, the logo and the paint, which is a whole new film. For another place, put one still or a slow clip behind and draw the paper as a flat strip that slides up out of it.
+  Craft: a line comes out on a beat, always finished before the next cut; the joke is in the price, so that comes last. The paper on the long table moves by a line every beat and a half: faster flashes.
+  Sound: one finished file by `tune/make.py`: My Grandfather's Clock at 168 beats a minute. The printer hums the tune. When a line moves to another beat, change `LINES` there too.
+  Honest: Dearly is made up, and so are the meeting, its people and its prices.
+  Type: IBM Plex Mono, in `assets`. 1920x1080 or 1080x1920 (own cameras), 30 fps.
+    oc stage DIR --size 1920x1080 --length 31.8 --fps 30
+  After: Treg's launch film, https://x.com/i/status/2137504462876938344 (1.3 million views on its first day, 2026-12-28). A machine in the sun that prints a receipt with a joke in its total comes from
+  there. The story, the room, the machine, every word and the music are ours.
+-->
+<style>
+  @font-face { font-family: Plex; src: url(assets/fonts/plex-mono-600.woff2); font-weight: 600; }
+  @font-face { font-family: Plex; src: url(assets/fonts/plex-mono-700.woff2); font-weight: 700; }
+  body { margin: 0; overflow: hidden; background: #e8d9c4; }
+  canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>
+<script src="js/sound.js"></script>

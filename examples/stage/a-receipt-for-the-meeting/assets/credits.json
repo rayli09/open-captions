@@ -1,0 +1,30 @@
+[
+ {
+  "file": "fonts/plex-mono-600.woff2",
+  "title": "IBM Plex Mono",
+  "by": "Mike Abbink, Bold Monday, IBM",
+  "from": "https://github.com/IBM/plex",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "fonts/plex-mono-700.woff2",
+  "title": "IBM Plex Mono",
+  "by": "Mike Abbink, Bold Monday, IBM",
+  "from": "https://github.com/IBM/plex",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "room",
+  "title": "The meeting room: chairs, laptops, clock, plants, croissant, binder, oak and floor from Poly Haven; machine, paper, mugs and table are our own",
+  "by": "Poly Haven, put together in Blender by Open Captions",
+  "from": "https://polyhaven.com/models",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "sounds/score.mp3",
+  "title": "My Grandfather's Clock, by Henry Clay Work, 1876, public domain",
+  "by": "Written out and played by Open Captions with FluidR3 GM (MIT); printer, pen and birds made from numbers",
+  "from": "https://github.com/rayli09/open-captions",
+  "licence": "Made for this page"
+ }
+]
