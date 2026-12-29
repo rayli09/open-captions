@@ -55,6 +55,8 @@ wrote a line can't hear it. It is all text, so it costs next to nothing next to 
 
 Working alone, do the passes one after another, and at pass 3 be strict about "seen before".
 
+**For a podcast clip,** read [clips.md](clips.md) before you cut: what 31 clips with up to 8 million views look and sound like.
+
 **When several creator-style ads are wanted,** or ideas keep coming out neat and flat, start from videos that already worked: [from-winners.md](from-winners.md).
 
 **Starting from an example or a template,** ask how close to stay. *Follow* keeps its order of events and look, with new words, people and objects.
