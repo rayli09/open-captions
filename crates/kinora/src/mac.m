@@ -348,7 +348,7 @@ int mac_page(const uint8_t *dir, size_t dn, const uint8_t *stage_js, size_t sn, 
   NSString *folder = stage = text(dir, dn), *(^read)(NSString *) = ^(NSString *p) { return [NSString stringWithContentsOfFile:p encoding:NSUTF8StringEncoding error:nil]; };
   NSData *raw = [NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:@"stage.json"]]; if (!raw) return wrong(@"no stage.json in this folder");
   NSDictionary *s = [NSJSONSerialization JSONObjectWithData:raw options:0 error:nil]; NSArray *rate = [s[@"rate"] componentsSeparatedByString:@"/"];
-  double fps = [rate[0] doubleValue] / [rate[1] doubleValue], frames = [s[@"frames"] doubleValue];
+  double fps = [rate[0] doubleValue] / (rate.count > 1 ? [rate[1] doubleValue] : 1), frames = [s[@"frames"] doubleValue];
   id (^data)(NSString *, id) = ^(NSString *name, id none) { NSData *d = [NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:name]]; return (d ? [NSJSONSerialization JSONObjectWithData:d options:NSJSONReadingFragmentsAllowed error:nil] : nil) ?: none; };
   // The layers with a picture for every frame.
   NSMutableArray *layers = [NSMutableArray new]; if (s[@"source"] && s[@"source"] != NSNull.null) [layers addObject:@"plate"];

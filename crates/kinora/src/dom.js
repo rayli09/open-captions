@@ -339,7 +339,51 @@
   class URLSearchParams { constructor(t = "") { this.$all = typeof t === "string" ? t.replace(/^\?/, "").split("&").filter(Boolean).map((p) => { const [k, v = ""] = p.split("="); return [k, v].map((x) => decodeURIComponent(x.replace(/\+/g, " "))); }) : Object.entries(t); } get(k) { return this.$all.find((p) => p[0] === k)?.[1] ?? null; } has(k) { return this.$all.some((p) => p[0] === k); } getAll(k) { return this.$all.filter((p) => p[0] === k).map((p) => p[1]); } [Symbol.iterator]() { return this.$all[Symbol.iterator](); } toString() { return this.$all.map((p) => p.map(encodeURIComponent).join("=")).join("&"); } }
   class FileReader extends EventTarget { $read(b, how) { Promise.resolve().then(() => { this.result = how(b); const e = new Event("load"); this.dispatchEvent(e); this.dispatchEvent(new Event("loadend")); }); } readAsArrayBuffer(b) { this.$read(b, (b) => b.$bytes.slice().buffer); } readAsText(b) { this.$read(b, (b) => new TextDecoder().decode(b.$bytes)); } readAsDataURL(b) { this.$read(b, (b) => `data:${b.type || "application/octet-stream"};base64,${text64(b.$bytes)}`); } }
   class Headers { constructor(h = {}) { this.$all = new Map(Object.entries(h).map(([k, v]) => [k.toLowerCase(), String(v)])); } get(k) { return this.$all.get(k.toLowerCase()) ?? null; } has(k) { return this.$all.has(k.toLowerCase()); } }
-  class Response { constructor(body, { status = 200, statusText = "", headers = {}, url = "" } = {}) { this.$blob = body instanceof Blob ? body : new Blob(body === null || body === undefined ? [] : [body]); this.status = status; this.statusText = statusText; this.ok = status >= 200 && status < 300; this.headers = new Headers(headers); this.url = url; } arrayBuffer() { return this.$blob.arrayBuffer(); } bytes() { return this.$blob.bytes(); } text() { return this.$blob.text(); } async json() { return JSON.parse(await this.text()); } async blob() { return this.$blob; } clone() { return this; } }
+  // What gzip and zlib packed (RFC 1951 and 1952): `kind` is one of DecompressionStream's.
+  const LENGTHS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], AWAY = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+  const unpacked = (b, kind) => {
+    const bad = () => { throw new TypeError("The compressed data was not valid."); };
+    let at = 0, held = 0, n = 0, out = new Uint8Array(Math.max(65536, b.length * 4)), o = 0;
+    if (kind === "gzip") {
+      if (b[0] !== 31 || b[1] !== 139 || b[2] !== 8) bad();
+      const f = b[3], name = () => { while (b[at++]) if (at > b.length) bad(); }; at = 10;
+      if (f & 4) at += 2 + b[at] + b[at + 1] * 256; if (f & 8) name(); if (f & 16) name(); if (f & 2) at += 2;
+    } else if (kind === "deflate") { if ((b[0] & 15) !== 8 || (b[0] * 256 + b[1]) % 31) bad(); at = 2; }
+    const need = (k) => { while (n < k) { if (at > b.length + 4) bad(); held |= (b[at++] ?? 0) << n; n += 8; } }, bits = (k) => { if (!k) return 0; need(k); const v = held & (1 << k) - 1; held >>>= k; n -= k; return v; };
+    // A table of 2^15 at most: the next bits give the sign and how many of them it took.
+    const table = (sizes) => {
+      const most = Math.max(...sizes, 1), t = new Uint32Array(1 << most), many = new Uint16Array(17), next = new Uint16Array(17);
+      for (const s of sizes) many[s]++; many[0] = 0; for (let i = 1; i < 17; i++) next[i] = next[i - 1] + many[i - 1] << 1;
+      sizes.forEach((s, v) => { if (!s) return; let c = next[s]++, r = 0; for (let i = 0; i < s; i++) { r = r << 1 | c & 1; c >>= 1; } for (; r < t.length; r += 1 << s) t[r] = v << 4 | s; });
+      return { t, most, mask: t.length - 1 };
+    };
+    const sign = (h) => { while (n < h.most) { held |= (b[at++] ?? 0) << n; n += 8; } if (at > b.length + 8) bad(); const v = h.t[held & h.mask]; if (!v) bad(); held >>>= v & 15; n -= v & 15; return v >> 4; };
+    const room = (k) => { if (o + k > out.length) { const more = new Uint8Array(Math.max(out.length * 2, o + k)); more.set(out); out = more; } };
+    for (let last = 0; !last;) {
+      last = bits(1); const how = bits(2);
+      if (how === 0) { at -= n >> 3; held = n = 0; const k = b[at] + b[at + 1] * 256; at += 4; if (at + k > b.length) bad(); room(k); out.set(b.subarray(at, at + k), o); o += k; at += k; continue; }
+      if (how === 3) bad();
+      let signs, aways;
+      if (how === 1) { signs = table([...Array(144).fill(8), ...Array(112).fill(9), ...Array(24).fill(7), ...Array(8).fill(8)]); aways = table(Array(30).fill(5)); }
+      else {
+        const a = bits(5) + 257, d = bits(5) + 1, k = bits(4) + 4, small = Array(19).fill(0); for (let i = 0; i < k; i++) small[[16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15][i]] = bits(3);
+        const t = table(small), all = []; while (all.length < a + d) { const v = sign(t); if (v < 16) all.push(v); else { const [what, times] = v === 16 ? [all.at(-1), bits(2) + 3] : [0, v === 17 ? bits(3) + 3 : bits(7) + 11]; for (let i = 0; i < times; i++) all.push(what); } }
+        signs = table(all.slice(0, a)); aways = table(all.slice(a, a + d));
+      }
+      for (;;) {
+        const v = sign(signs); if (v === 256) break; room(258);
+        if (v < 256) { out[o++] = v; continue; }
+        const l = v - 257, long = LENGTHS[l] + (l < 8 || l === 28 ? 0 : bits((l >> 2) - 1)), d = sign(aways), away = AWAY[d] + (d < 4 ? 0 : bits((d >> 1) - 1)); if (away > o) bad();
+        for (let i = 0; i < long; i++, o++) out[o] = out[o - away];
+      }
+    }
+    return out.slice(0, o);
+  };
+  window.DecompressionStream = class DecompressionStream { constructor(kind) { if (!["gzip", "deflate", "deflate-raw"].includes(kind)) throw new TypeError(`Failed to construct 'DecompressionStream': Unsupported compression format: '${kind}'`); this.$turn = (b) => unpacked(b, kind); } };
+  // A stream here is all of its bytes at once.
+  class ReadableStream { constructor(b) { this.$bytes = b; this.locked = false; } pipeThrough(way) { if (!way?.$turn) missing("pipeThrough", "with a stream of the page's own"); return new ReadableStream(way.$turn(this.$bytes)); } getReader() { let done = false; return { read: async () => done ? { done, value: undefined } : (done = true, { done: false, value: this.$bytes }), releaseLock() {}, cancel: async () => {} }; } async *[Symbol.asyncIterator]() { yield this.$bytes; } }
+  window.ReadableStream ??= ReadableStream; Blob.prototype.stream = function () { return new ReadableStream(this.$bytes); };
+  class Response { get body() { return this.$blob.stream(); } constructor(body, { status = 200, statusText = "", headers = {}, url = "" } = {}) { this.$blob = body instanceof Blob ? body : body instanceof ReadableStream ? new Blob([body.$bytes]) : new Blob(body === null || body === undefined ? [] : [body]); this.status = status; this.statusText = statusText; this.ok = status >= 200 && status < 300; this.headers = new Headers(headers); this.url = url; } arrayBuffer() { return this.$blob.arrayBuffer(); } bytes() { return this.$blob.bytes(); } text() { return this.$blob.text(); } async json() { return JSON.parse(await this.text()); } async blob() { return this.$blob; } clone() { return this; } }
   const once = "/__once/", typed = (kind, b) => new Response(b ?? null, { headers: { "content-type": `stage/${kind}` } });
   window.fetch = async (what, how) => {
     const url = String(what?.url ?? what);

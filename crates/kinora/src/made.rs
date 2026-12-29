@@ -3,21 +3,37 @@
 //! out of its last one is never taken for the same. What is not known here is a doubt, and a process in doubt vouches for nothing.
 //! A process that only looks runs the page's script and draws nothing; src/kept.rs says what for.
 
-use std::{cell::RefCell, collections::{BTreeMap, HashMap}, ffi::{CStr, c_char, c_void}, io::Read};
+use std::{cell::RefCell, collections::{BTreeMap, HashMap}, ffi::{CStr, c_char}, io::Read};
 
 pub type Print = u128;
 
 /// SHA-256, which the Mac's processor has built in.
+#[cfg(target_os = "macos")]
 #[repr(C)]
 #[derive(Clone)]
 pub struct Hasher([u32; 26]);
-unsafe extern "C" { fn CC_SHA256_Init(c: *mut Hasher) -> i32; fn CC_SHA256_Update(c: *mut Hasher, data: *const c_void, n: u32) -> i32; fn CC_SHA256_Final(out: *mut u8, c: *mut Hasher) -> i32; }
+#[cfg(target_os = "macos")]
+unsafe extern "C" { fn CC_SHA256_Init(c: *mut Hasher) -> i32; fn CC_SHA256_Update(c: *mut Hasher, data: *const std::ffi::c_void, n: u32) -> i32; fn CC_SHA256_Final(out: *mut u8, c: *mut Hasher) -> i32; }
+#[cfg(target_os = "macos")]
 impl Hasher {
-    pub fn new(what: &str) -> Self { let mut h = Self([0; 26]); unsafe { CC_SHA256_Init(&raw mut h) }; h.add(what.as_bytes()).add(&[0]) }
+    fn begun() -> Self { let mut h = Self([0; 26]); unsafe { CC_SHA256_Init(&raw mut h) }; h }
+    fn more(&mut self, bytes: &[u8]) { unsafe { CC_SHA256_Update(self, bytes.as_ptr().cast(), bytes.len() as u32) }; }
+    fn ended(mut self) -> [u8; 32] { let mut out = [0; 32]; unsafe { CC_SHA256_Final(out.as_mut_ptr(), &raw mut self) }; out }
+}
+#[cfg(not(target_os = "macos"))]
+#[derive(Clone)]
+pub struct Hasher(sha2::Sha256);
+#[cfg(not(target_os = "macos"))]
+impl Hasher {
+    fn begun() -> Self { Self(sha2::Digest::new()) }
+    fn more(&mut self, bytes: &[u8]) { sha2::Digest::update(&mut self.0, bytes); }
+    fn ended(self) -> [u8; 32] { sha2::Digest::finalize(self.0).into() }
+}
+impl Hasher {
+    pub fn new(what: &str) -> Self { Self::begun().add(what.as_bytes()).add(&[0]) }
     pub fn feed(&mut self, bytes: &[u8]) {
         let much = if bytes.len() >= 1024 { Some(unsafe { crushed(bytes) }) } else { None };
-        let bytes = much.as_ref().map_or(bytes, |m| m);
-        unsafe { CC_SHA256_Update(self, bytes.as_ptr().cast(), bytes.len() as u32) };
+        self.more(much.as_ref().map_or(bytes, |m| m));
     }
     pub fn add(mut self, bytes: &[u8]) -> Self { self.feed(bytes); self }
     /// What is in a file, however large it is, in parts of one size.
@@ -31,24 +47,38 @@ impl Hasher {
         if n.len() < 8 { let mut all = [0; 8]; all[0] = n.len() as i64; all[1..=n.len()].copy_from_slice(n); self.feed(bytes_of(&all[..=n.len()])); } else { self.feed(&(n.len() as u64).to_le_bytes()); self.feed(bytes_of(n)); }
         self
     }
-    pub fn done(mut self) -> Print { let mut out = [0; 32]; unsafe { CC_SHA256_Final(out.as_mut_ptr(), &raw mut self) }; Print::from_le_bytes(out[..16].try_into().unwrap()) }
+    pub fn done(self) -> Print { Print::from_le_bytes(self.ended()[..16].try_into().unwrap()) }
 }
 /// Much data brought down to 136 bytes, ten times as fast as SHA-256 would read it: eight lanes, each by two rounds of AES for every 16 bytes, and the length.
 /// No shield against somebody who wants two pictures to be taken for one, but pictures do not come out alike by chance.
 #[target_feature(enable = "aes")]
 fn crushed(bytes: &[u8]) -> [u8; 136] {
+    #[cfg(target_arch = "aarch64")]
     use std::arch::aarch64::{vaeseq_u8, vaesmcq_u8, vdupq_n_u8, vld1q_u8, vst1q_u8};
-    let mut lanes: [_; 8] = std::array::from_fn(|i| vdupq_n_u8(i as u8 * 29 + 1));
-    let key = vdupq_n_u8(0x9d);
+    #[cfg(target_arch = "x86_64")]
+    use std::arch::x86_64::{_mm_aesenc_si128, _mm_loadu_si128, _mm_set1_epi8, _mm_storeu_si128};
+    #[cfg(target_arch = "aarch64")]
+    let all = |v: u8| vdupq_n_u8(v);
+    #[cfg(target_arch = "x86_64")]
+    let all = |v: u8| _mm_set1_epi8(v as i8);
+    let mut lanes: [_; 8] = std::array::from_fn(|i| all(i as u8 * 29 + 1));
+    let key = all(0x9d);
     let mut take = |block: &[u8; 128]| for (i, lane) in lanes.iter_mut().enumerate() {
-        let data = unsafe { vld1q_u8(block.as_ptr().add(i * 16)) };
-        *lane = vaesmcq_u8(vaeseq_u8(vaesmcq_u8(vaeseq_u8(*lane, data)), key));
+        #[cfg(target_arch = "aarch64")]
+        { let data = unsafe { vld1q_u8(block.as_ptr().add(i * 16)) }; *lane = vaesmcq_u8(vaeseq_u8(vaesmcq_u8(vaeseq_u8(*lane, data)), key)); }
+        #[cfg(target_arch = "x86_64")]
+        { let data = unsafe { _mm_loadu_si128(block.as_ptr().add(i * 16).cast()) }; *lane = _mm_aesenc_si128(_mm_aesenc_si128(*lane, data), key); }
     };
     let (blocks, rest) = bytes.as_chunks::<128>();
     blocks.iter().for_each(&mut take);
     let mut last = [0; 128]; last[..rest.len()].copy_from_slice(rest); take(&last);
     let mut out = [0; 136];
-    for (i, lane) in lanes.iter().enumerate() { unsafe { vst1q_u8(out.as_mut_ptr().add(i * 16), *lane) }; }
+    for (i, lane) in lanes.iter().enumerate() {
+        #[cfg(target_arch = "aarch64")]
+        unsafe { vst1q_u8(out.as_mut_ptr().add(i * 16), *lane) };
+        #[cfg(target_arch = "x86_64")]
+        unsafe { _mm_storeu_si128(out.as_mut_ptr().add(i * 16).cast(), *lane) };
+    }
     out[128..].copy_from_slice(&(bytes.len() as u64).to_le_bytes());
     out
 }

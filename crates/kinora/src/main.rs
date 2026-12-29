@@ -2,7 +2,14 @@
 //! A video is refused if anything the page does lies outside src/proven.json. A folder of pictures is for tests: what would be
 //! refused is told, as lines that begin with "refused", and drawn all the same.
 
+#[cfg(target_os = "macos")]
+mod chip;
+#[cfg(not(target_os = "macos"))]
+#[path = "linux/chip.rs"]
+mod chip;
 mod kept;
+/// What the system brings: a Mac's frameworks, or on Linux what Chrome and the distribution have.
+#[cfg_attr(not(target_os = "macos"), path = "linux/mod.rs")]
 mod mac;
 mod made;
 mod once;
@@ -17,6 +24,9 @@ use std::{cell::{Cell, RefCell}, collections::BTreeSet, io::{PipeReader, PipeWri
 #[derive(Default)]
 struct Drawing { skia: Option<std::mem::ManuallyDrop<skia::Skia>>, reading: Duration, handing: Duration, file: Vec<u8>, clip: Option<sound::Clip>, playing: Option<std::thread::JoinHandle<Vec<f32>>> }
 thread_local! { static DRAWING: RefCell<Drawing> = RefCell::default(); }
+
+#[cfg(not(target_os = "macos"))]
+fn with_skia<T>(f: impl FnOnce(&mut skia::Skia) -> T) -> T { DRAWING.with_borrow_mut(|d| f(d.skia.as_mut().unwrap())) }
 
 /// Takes a list of canvas.js's. 0: all went well.
 #[unsafe(no_mangle)]
@@ -210,9 +220,11 @@ fn run(ask: &Ask) -> Result<bool, mac::Failed> {
     if let Some(name) = film_name { let folder = format!("{name}.part"); std::fs::create_dir_all(&folder).map_err(told(&folder))?; once::at(&folder, std::process::id()); }
     if ask.hand { once::at(out, std::os::unix::process::parent_id()); }
     let stage_js = std::fs::read_to_string(stage_js).map_err(|e| { eprintln!("{stage_js}: {e}"); mac::Failed })?;
-    let script = concat!("globalThis.__proven = ", include_str!("proven.json"), ";\n", include_str!("sort.js"), include_str!("maths.js"), include_str!("checks.js"), include_str!("colour.js"), include_str!("dom.js"), include_str!("canvas.js"), include_str!("pictures.js"), include_str!("css.js"), include_str!("fonts.js"),
-        include_str!("bidi.js"), include_str!("layout.js"), include_str!("paint.js"), include_str!("cover.js"), include_str!("svg.js"), include_str!("sound.js"), "\n;globalThis.__gl = ", include_str!("gl.json"), ";\n", include_str!("gl.js"));
-    let about = mac::page(stage, &stage_js, script)?;
+    // Only the Mac's engine has to be made to count and sort as V8 does.
+    let like_v8 = if cfg!(target_os = "macos") { concat!(include_str!("sort.js"), include_str!("maths.js")) } else { "globalThis.__powers = (text) => text;\n" };
+    let script = [like_v8, concat!("globalThis.__proven = ", include_str!("proven.json"), ";\n", include_str!("checks.js"), include_str!("colour.js"), include_str!("dom.js"), include_str!("canvas.js"), include_str!("pictures.js"), include_str!("css.js"), include_str!("fonts.js"),
+        include_str!("bidi.js"), include_str!("layout.js"), include_str!("paint.js"), include_str!("cover.js"), include_str!("svg.js"), include_str!("sound.js"), "\n;globalThis.__gl = ", include_str!("gl.json"), ";\n", include_str!("gl.js"))].concat();
+    let about = mac::page(stage, &stage_js, &script)?;
     let first = ((ask.from * about.fps).round() as u32).min(about.frames);
     let part = first..first.saturating_add((ask.length * about.fps).round() as u32).min(about.frames);
     if part.is_empty() { eprintln!("there are no frames in this part"); return Err(mac::Failed); }
@@ -430,7 +442,7 @@ fn anew(ask: &Ask, failed: bool) -> Result<(), mac::Failed> {
 const HOW: &str = "kinora STAGE OUT.mp4|OUT.wav|FOLDER [--from SECONDS] [--for SECONDS] [--shutter DEGREES] [--samples 12] [--every 1] [--hands 3] [--kept FOLDER, or '' for none] [--look 1] [--stage-js FILE]";
 fn asked() -> Option<Ask> {
     let mut words = std::env::args().skip(1);
-    let mut ask = Ask { stage: words.next()?, out: words.next()?, stage_js: concat!(env!("CARGO_MANIFEST_DIR"), "/../stage/src/stage.js").into(), every: 1, from: 0., length: f64::INFINITY, shutter: 0., samples: 12, hands: 3, hand: false, kept: std::env::var("HOME").map(|h| h + "/Library/Caches/kinora").unwrap_or_default(), look: true };
+    let mut ask = Ask { stage: words.next()?, out: words.next()?, stage_js: concat!(env!("CARGO_MANIFEST_DIR"), "/../stage/src/stage.js").into(), every: 1, from: 0., length: f64::INFINITY, shutter: 0., samples: 12, hands: 3, hand: false, kept: std::env::var("HOME").map(|h| h + if cfg!(target_os = "macos") { "/Library/Caches/kinora" } else { "/.cache/kinora" }).unwrap_or_default(), look: true };
     while let Some(name) = words.next() {
         let value = words.next()?;
         match name.as_str() {
