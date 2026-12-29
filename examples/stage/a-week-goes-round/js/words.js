@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------- everything you change for your own product: all words and colours
-export const NAME = "Repeatedly", LINE = "The work that comes back every week, done.";
+export const NAME = "Roundly", LINE = "The work that comes back every week, done.";
 export const LOGO = "";                                                 // a file in `assets` that goes in the place of NAME, on dark
 export const OPEN = "This is a week.";
 export const DAYS = ["On Monday, Otto stamps the forms.", "On Tuesday, Ines asks who has the file.", "On Wednesday, Hugo sits in a meeting.", "On Thursday, everybody answers everybody.", "On Friday, they are nearly done."];
