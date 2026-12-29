@@ -3,10 +3,13 @@
 // The times, the wall, the light of the day, the buttons and the music are the film: they stay. If a line is too long, the film stops and says which.
 // Before filling it in, decide the story: one user, one ordinary day, four things this product does for them without being asked again, each set up in one plain sentence. Jobs most of its users have, so nobody thinks it is for another trade.
 // The first is set right, the second changed, the third is the one that is kind or funny, the last ends the day. Each has to be something the product really can do.
+// The colours, red, green, blue: the letters, what is white, the [yellow] and the {red} button, the light in the letters; and the wall, from 0 to 1.
+const INK = [91, 24, 32], CREAM = [255, 243, 220], BUTTER = [244, 184, 52], TOMATO = [214, 58, 38], LAMP = [255, 226, 176], WALL = [.60, .70, .50];
 const FILM = {
   // Every sentence begins with this word, and it never moves. If the name begins and ends with its letters (When, Whereupon) it opens into the name; if not, it goes out and the name comes on.
   word: "When",
   name: "Whereupon",
+  logo: "", // a file in `assets`: it lights up on the dark wall at the end in the place of the name, so take a light or a coloured one
   tagline: "Say when.", // what it does, or the joke that sums it up
   // Both may stay empty. A small line above the sentences, and one under the first when it has run. If one can't tell from the sentences alone who is being told and what the product is,
   // write them, as "You, to your assistant:" and "Set up on NAME.": people who don't know the product need its name long before the end.

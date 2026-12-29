@@ -1,5 +1,10 @@
 // Every word of the film. `BEATS` are the moments, in seconds, where the strings land: they were played by hand, so they sway.
-const NAME = "Politely", TAG = "It says no, so you don’t have to.";
+const NAME = "Politely", LOGO = "", TAG = "It says no, so you don’t have to.";
+// LOGO: a file in `assets` that is written on the paper in the place of the name, both times. The paper is CREAM. SEAL is the word pressed into the wax.
+// DEEP and GREEN are the dark paper, CREAM the light one, INK what is written on it; WINE the seal and the sleeve; NEON what the internet looks like.
+const GREEN = "#1b4a39", DEEP = "#0e2a20", CREAM = "#f7f0e0", GOLD = "#c9a24b", WINE = "#8e1b33", INK = "#1b3a2e", NEON = ["#ffe600", "#ff2fa0", "#18c8ff", "#ff5a1f", "#8cff2e"];
+// Drawn icons, by name: cookie, letter, sale (a letter with a red number), hi, bubble (a question mark), star, screen, form, bell, wheel.
+const PIPS = { sale: "9", hi: "Hi!", bubble: "?" };
 const FIELD = "Dear internet,", REFUSED = "We said no to";
 const TILES = ["cookie", "sale", "hi"];
 const WANTED = [["They", "only"], ["wanted", "to", "improve"], ["your", "experience."]];
@@ -9,7 +14,7 @@ const PLEAS = [["Are you sure?", "#ff2fa0"], ["Are you really sure?", "#ffe600"]
 const MAY = "May we introduce";
 const WHAT = [["The", "app", "that"], ["says", "no"], ["for", "you,"]], TO = [["to", null], ["cookies,", "cookie"], ["newsletters,", "letter"], ["and “are you sure?”", "bubble"]];
 const SHOP = { url: "megasocks.example", name: "MEGA SOCKS", line: "Socks. But mega.", ask: "We value your privacy!", small: "That is why we share it with 1,482 partners.", yes: "ACCEPT ALL", tiny: "manage options" };
-const COUNT = 1482, PARTNERS = "partners", NONE = ["All declined.", "With regret."];
+const COUNT = 1482, /* any number: the 1,482 switches count it down */ PARTNERS = "partners", NONE = ["All declined.", "With regret."];
 const DEAL = { top: "WAIT!!", mid: "SPIN TO WIN", prize: "10%", yes: "YES! I LOVE DEALS", tiny: "No thanks, I hate saving money" }, CARD = "No, thank you.";
 const YEAR = { title: "Your year of “Accept all”", rows: [["Accepted", 1204, 1], ["Regretted", 1203, .985], ["Read first", 0, 0]] };
 const DECLINE = { say: "We decline", list: [["surveys", "form"], ["newsletters", "letter"], ["webinars", "screen"], ["five-star ratings", "star"], ["wheels of fortune", "wheel"], ["quick calls", "bubble"], ["push messages", "bell"], ["cookies", "cookie"]] };

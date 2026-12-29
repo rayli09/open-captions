@@ -1,5 +1,5 @@
 // Where each scrap is at a beat. A paper is shredded, its strips fall on a heap, and on a note they fly back to their place.
-const HEAP = [-2.15, -.1], DESK = [1.75, 0];
+const HEAP = pick([-2.15, -.1], [0, -2.5]), DESK = pick([1.75, 0], [0, 1.45]); // on a tall page the papers come together above the heap
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, k) => a + (b - a) * k, soft = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, out = (x) => 1 - (1 - clamp(x)) ** 4, into = (x) => clamp(x) ** 2.6;
 let seed = 7; const toss = () => (seed = seed * 48271 % 2147483647) / 2147483647;
 const quat = (x, y, z, a) => { const s = Math.sin(a / 2); return [x * s, y * s, z * s, Math.cos(a / 2)]; };
@@ -8,7 +8,7 @@ const turn = (a, b, k) => { let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[
 const step = (n, per = .25) => Math.floor(n) * per;
 // at: where the paper lies. land(c, r): on which beat a strip is in its place. gone: when the paper is pushed aside, and where to
 const LETTER = (c) => c >= 3 && c <= 13, PLAN = {
-  site: { at: [0, 0], turn: 0, again: { at: [-2.05, -.1], turn: .05, land: (c, r) => 39.25 + step((c + r) / 4, .25) } },
+  site: { at: [0, 0], turn: 0, again: { at: pick([-2.05, -.1], [0, -1.65]), turn: .05, land: (c, r) => 39.25 + step((c + r) / 4, .25) } },
   mail: { at: DESK, turn: -.03, land: (c) => 13.75 + step(c), gone: [19.3, 7.2, 1.6] },
   invite: { at: DESK, turn: .025, land: (c) => 19.75 + step(Math.min(c, 17 - c)), gone: [24.2, 7.4, -.6] },
   menu: { at: DESK, turn: -.05, land: () => 24.75 + step(toss() * 3), gone: [25.95, 7, 1.2] },
