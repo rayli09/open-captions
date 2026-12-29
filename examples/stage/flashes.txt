@@ -63,6 +63,7 @@ home-is-delayed 7fa2cdca06b4bce2 3
 how-come 6a892551064776ba 2
 how-git-feels f867def1ad986abd 3
 how-hard-to-hold 57f3a0493f35cc16 3
+how-to-buy-socks 426f37e0c43db524 3
 how-was-tuesday b7f26ca64174028d 3
 i-feel-weird 4a36043cba00b2f9 3
 in-the-tunnel f3559101832466bf unchecked

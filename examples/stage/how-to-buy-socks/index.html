@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>How to buy socks</title>
+<!--
+  For: launch, winner | Told by: counting, reveal | Look: solid, type | Needs: nothing
+  A 39 second launch film for a shop's checkout. "Socks, please." "Sure! Just a few steps." A wooden doll turns a crank, and a machine grows: a hen types (make an account), a pigeon
+  brings a letter, a woodpecker knocks ("Not that one."), a bear accepts all cookies, an owl looks for traffic lights, a donkey says no to the newsletter. 40 steps for 2 socks. They come
+  down on a string, almost there: YOUR SESSION HAS EXPIRED. "What if it was one?" The machine goes the way it came. One turn. "Socks." "We kept the duck."
+  Suits anything that takes steps away: checkout, sign-up, forms, onboarding, payments, booking, paperwork.
+  Why it works: everybody knows every step, each has its own small animal that does one thing over and over, and the last joke arrives just when she can touch the socks.
+  Change first: `js/words.js`. It holds every word, all 40 steps, the colours, what hangs on the string, and a place for a logo. The animals stay the same.
+  Pieces to reuse: `gear` and `mesh` in `js/kit.js` (wheels that fit into each other, whatever their size), `Kit` (carved, sawn and turned wood with a real grain, raw or painted), ten toys in
+  `js/toys.js`, each with the shape of the wheel that lifts it, a doll whose hands reach any point, and `shoot` in `js/world.js`: each picture is drawn 28 times with the light, the lens and
+  the clock moved a little, which gives soft shadows, depth and movement without any baking.
+  Craft: the shape of every light wooden wheel is the movement of its animal, so what you see is how it works. Nine teeth and eight beats a turn: just under three teeth a second go by, more
+  would flicker. For the same reason the way back is three cuts, not one long pull, and the wheels are about as light as the wood behind them.
+  Sound: one finished file by `tune/make.py`: The Irish Washerwoman at 152 beats a minute, one more instrument for every step, dead silence when the session expires.
+  Honest: Readily is made up.
+  Type: Bowlby One, in `assets`. three.js, in `js`. 1920x1080 or 1080x1920 (a layout of its own), 30 fps. Wants a graphics card; without one a small picture takes two seconds: look at stills.
+    oc stage DIR --size 1920x1080 --length 38.7 --fps 30
+  After: Meshy's launch film for its desktop app, https://x.com/i/status/2127402397786063231 (1.6 million views): a toy with a crank that is built piece by piece, its wheels, all its parts, and
+  the finished toy turning. The story, the machine, the animals, every word and the music are ours.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #f5b32c; }
+  canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>
+<script src="js/sound.js"></script>

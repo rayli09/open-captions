@@ -1,0 +1,16 @@
+[
+  {
+    "file": "fonts/bowlby.woff2",
+    "title": "Bowlby One",
+    "by": "Vernon Adams",
+    "from": "https://github.com/googlefonts/bowlby-one",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "The Irish Washerwoman, arranged for this film",
+    "by": "Traditional; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen",
+    "from": "https://github.com/pianobooster/fluid-soundfont",
+    "licence": "Tune in the public domain, instruments MIT"
+  }
+]
