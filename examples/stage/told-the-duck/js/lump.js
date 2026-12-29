@@ -2,9 +2,10 @@
 
 // Every thing is a formula that says how far a point is from it, and what colour it is there. Two of them mixed are
 // something in between, which is all the magic there is: no models, no footage.
-const lumpCanvas = document.getElementById("lump"), gl = lumpCanvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
+const Z = Math.min(1, innerWidth / SW); // a small draft is drawn small, which is much faster
+const lumpCanvas = Object.assign(document.getElementById("lump"), { width: Math.round(SW * Z), height: Math.round(SH * Z) }), gl = lumpCanvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
 const VERTEX = `#version 300 es
-in vec2 corner; uniform vec4 frame; out vec2 at; void main() { at = corner; vec2 p = frame.xy + corner * frame.zw; gl_Position = vec4(p.x / 960. - 1., 1. - p.y / 540., 0, 1); }`;
+in vec2 corner; uniform vec4 frame; out vec2 at; void main() { at = corner; vec2 p = frame.xy + corner * frame.zw; gl_Position = vec4(p.x / ${SW / 2}. - 1., 1. - p.y / ${SH / 2}., 0, 1); }`;
 const FRAGMENT = `#version 300 es
 precision highp float; in vec2 at; out vec4 color;
 uniform int A, B; uniform float mixAB, puff, yaw, twist, squash, roll, hover, px, flatShade, lids, wag; uniform vec3 shadeColor;
@@ -56,8 +57,8 @@ const program = (() => { const p = gl.createProgram(); for (const [k, s] of [[gl
 gl.useProgram(program); { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); const a = gl.getAttribLocation(program, "corner"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); }
 const uni = Object.fromEntries(["frame", "A", "B", "mixAB", "puff", "yaw", "twist", "squash", "roll", "hover", "px", "flatShade", "shadeColor", "lids", "wag"].map((n) => [n, gl.getUniformLocation(program, n)]));
 gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-const wipe = () => { gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, 1920, 1080); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
+const wipe = () => { gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, lumpCanvas.width, lumpCanvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
 // x, y: the middle of the stage on the page; half: how many pixels the stage reaches from there (2.06 units).
 function lump({ x, y, half, a, b = a, m = 0, puff = 0, yaw = 0, twist = 0, squash = 0, roll = 0, hover = 0, shade = [0, 0, 0], ground = 1, lids = 1, wag = 0 }) {
-  gl.uniform4f(uni.frame, x, y, half, half); gl.uniform1i(uni.A, a); gl.uniform1i(uni.B, b); for (const [k, v] of Object.entries({ mixAB: m, puff, yaw, twist, squash, roll, hover, px: 2.06 / half / 9, flatShade: ground, lids, wag })) gl.uniform1f(uni[k], v); gl.uniform3f(uni.shadeColor, ...shade); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.uniform4f(uni.frame, x, y, half, half); gl.uniform1i(uni.A, a); gl.uniform1i(uni.B, b); for (const [k, v] of Object.entries({ mixAB: m, puff, yaw, twist, squash, roll, hover, px: 2.06 / half / 9 / Z, flatShade: ground, lids, wag })) gl.uniform1f(uni[k], v); gl.uniform3f(uni.shadeColor, ...shade); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }

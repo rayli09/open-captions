@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------- when everything happens, in seconds
 
 const T = { land: .42, second: 2.15, flood: 3.9, full: 8.4, blink: 9.15, push: 9.75, shh: 11.25, sink: 12.9, hop: 12.75, rosa: 19.2, card: 20.6, reply: 22.3, fresh: 23.0, clear: 25.55, name: 26.0, end: 31 };
-const W = 1920, H = 1080, TAU = Math.PI * 2, FPS = 60, FRAMES = T.end * FPS;
+const W = SW, H = SH, TAU = Math.PI * 2, FPS = 60, FRAMES = T.end * FPS;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, p) => a + (b - a) * p, ramp = (t, a, b) => clamp((t - a) / (b - a));
 const soft = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };
 const out = (x) => 1 - (1 - clamp(x)) ** 3;
@@ -11,25 +11,32 @@ const dice = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul
 // ---------------------------------------------------------------- who falls when
 
 // The first few land on the letter somebody is writing. `floor` is the line they stand on until `off`.
-const LINE1 = 372, LINE2 = 540, LINE3 = 708;
-const FIRST = [
+const LINE1 = pick(372, 470), LINE2 = pick(540, 810), LINE3 = pick(708, 980), HALFWAY = 640; // the line in between is there on a tall page only
+const FIRST = pick([
   { at: 0, x: 1622, y: -40, r: 78, floor: LINE2 + 4, hold: 1.0 },
   { at: T.second - .55, x: 908, y: -90, r: 58, floor: LINE1 + 4 },
   { at: 2.35, x: 1236, y: -90, r: 62, floor: LINE2 - 62 },
   { at: 2.95, x: 420, y: -90, r: 52, floor: LINE1 - 62 },
   { at: 3.35, x: 700, y: -90, r: 50, floor: LINE2 - 62 },
   { at: 3.62, x: 1790, y: -90, r: 70, floor: LINE2 + 4 },
-].map((d, i) => ({ ...d, app: FILM.first[i][0], say: FILM.first[i][1] }));
+], [
+  { at: 0, x: 890, y: -40, r: 78, floor: LINE2 + 4, hold: 1.0 },
+  { at: T.second - .55, x: 830, y: -90, r: 58, floor: LINE1 + 4 },
+  { at: 2.35, x: 560, y: -90, r: 62, floor: HALFWAY - 72 },
+  { at: 2.95, x: 240, y: -90, r: 52, floor: LINE1 - 72 },
+  { at: 3.35, x: 330, y: -90, r: 50, floor: LINE2 - 72 },
+  { at: 3.62, x: 985, y: -90, r: 64, floor: HALFWAY + 4 },
+]).map((d, i) => ({ ...d, app: FILM.first[i][0], say: FILM.first[i][1] }));
 const MORE = FILM.more;
-const LATE = [{ at: 15.75, x: 1010 }, { at: 16.75, x: 1262 }, { at: 17.75, x: 1085 }].map((d, i) => ({ ...d, say: FILM.late[i] }));
-const ROSA = 19.2, HOME = { x: 1490, y: 872, r: 84 };
+const LATE = [{ at: 15.75, x: pick(1010, 420) }, { at: 16.75, x: pick(1262, 620) }, { at: 17.75, x: pick(1085, 300) }].map((d, i) => ({ ...d, say: FILM.late[i] }));
+const ROSA = 19.2, HOME = { x: pick(1490, 850), y: H - 208, r: 84 }, MID = { x: W / 2, y: H / 2 + 20 };
 
 const balls = [];
 {
   const r = dice(11);
   for (const f of FIRST) balls.push({ ...f, z: 0, off: 4.3, seed: r() });
   // The flood, two deep, so that no paper shows between them.
-  const N = 540; for (let i = 0; i < N; i++) { const p = i / N, z = i % 9 < 5 ? 0 : 1; balls.push({ at: T.flood + (T.full - T.flood - .75) * Math.pow(p, .62), x: 40 + r() * 1840, y: -90 - r() * 260, r: 40 + 26 * r() * r() + (i % 23 === 0 ? 14 : 0), z, vy: 700 + 700 * p, seed: r(), say: i % 11 === 3 && i < 135 ? MORE[(i - 3) / 11 | 0] : undefined }); }
+  const N = 540; for (let i = 0; i < N; i++) { const p = i / N, z = i % 9 < 5 ? 0 : 1; balls.push({ at: T.flood + (T.full - T.flood - .75) * Math.pow(p, .62), x: 40 + r() * (W - 80), y: -90 - r() * 260, r: 40 + 26 * r() * r() + (i % 23 === 0 ? 14 : 0), z, vy: 700 + 700 * p, seed: r(), say: i % 11 === 3 && i < 135 ? MORE[(i - 3) / 11 | 0] : undefined }); }
   for (const l of LATE) balls.push({ ...l, y: -90, r: 50 + 12 * r(), z: 0, seed: r(), late: true });
 }
 
@@ -37,11 +44,11 @@ const balls = [];
 const parab = (p, a, b, up) => ({ x: mix(a.x, b.x, p), y: mix(a.y, b.y, p) - up * 4 * p * (1 - p) });
 function keeper(t) {
   if (t < T.push) return null;
-  const C = { x: 960, y: 560 }, grow = 190 * clamp(spring(t - T.push, 9, 7), 0, 1.2);
+  const C = MID, grow = 190 * clamp(spring(t - T.push, 9, 7), 0, 1.2);
   if (t < T.hop) return { ...C, r: grow, solid: grow };
   const p = ramp(t, T.hop, T.hop + .95), q = parab(p, C, HOME, 170); return { ...q, r: mix(190, HOME.r, soft(p)), solid: p < 1 ? 0 : HOME.r };
 }
-const floorAt = (t) => H + 34 + 985 * soft((t - T.sink) / 1.75);
+const floorAt = (t) => H + 34 + pick(985, 1790) * soft((t - T.sink) / 1.75);
 
 // ---------------------------------------------------------------- the crowd falls, once, before the film starts
 

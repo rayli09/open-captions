@@ -2,20 +2,21 @@
 
 // Each dot is a real ball worked out per pixel: soft rubber, light from the upper left, its neighbours' shade, and a face
 // painted on it that turns with the ball. No textures and no meshes.
-const dotsCanvas = document.getElementById("dots"), gl = dotsCanvas.getContext("webgl2", { premultipliedAlpha: true, alpha: true, antialias: false, preserveDrawingBuffer: true });
+const Z = Math.min(1, innerWidth / SW); // a small draft is drawn small, which is much faster
+const dotsCanvas = Object.assign(document.getElementById("dots"), { width: Math.round(W * Z), height: Math.round(H * Z) }), gl = dotsCanvas.getContext("webgl2", { premultipliedAlpha: true, alpha: true, antialias: false, preserveDrawingBuffer: true });
 const NEAR = 9, MOST = 640;
 const VERTEX = `#version 300 es
 in vec2 corner; in vec4 place, face, look, coat; uniform float shade;
 out vec2 at; flat out vec4 vplace, vface, vlook, vcoat; flat out int me;
 void main() { vplace = place; vface = face; vlook = look; vcoat = coat; me = gl_InstanceID; float r = place.z; vec2 big = shade > .5 ? vec2(1.9) : vec2(1.0 + abs(place.w)) + 2. / r; at = corner * big;
-  vec2 p = place.xy + at * r + (shade > .5 ? vec2(.34, .5) * r : vec2(0)); gl_Position = vec4(p.x / 960. - 1., 1. - p.y / 540., 0, 1); }`;
+  vec2 p = place.xy + at * r + (shade > .5 ? vec2(.34, .5) * r : vec2(0)); gl_Position = vec4(p.x / ${W / 2}. - 1., 1. - p.y / ${H / 2}., 0, 1); }`;
 const FRAGMENT = `#version 300 es
 precision highp float; in vec2 at; flat in vec4 vplace, vface, vlook, vcoat; flat in int me; uniform float shade, dusk; uniform highp sampler2D near; out vec4 color;
 // place: x, y, r, squash. face: look x, look y, open, size of the mouth. look: spin, layer, kind, rush. coat: colour, alpha
 void main() {
   float r = vplace.z, q = vplace.w; vec2 wide = vec2(1. + q * .55, 1. - q);
   if (shade > .5) { float d = length(at / wide); float a = smoothstep(1.55, .35, d) * .20 * vcoat.a * (1. - vlook.w); color = vec4(vec3(.16, .07, .10) * a, a); return; }
-  vec2 e = at / wide; float d = length(e), px = 1. / (r * min(wide.x, wide.y)); float cover = clamp((1. - d) / px + .5, 0., 1.); if (cover <= 0.) discard;
+  vec2 e = at / wide; float d = length(e), px = 1. / (r * min(wide.x, wide.y) * ${Z.toFixed(4)}); float cover = clamp((1. - d) / px + .5, 0., 1.); if (cover <= 0.) discard;
   float z = sqrt(max(0., 1. - d * d)); vec3 n = normalize(vec3(e.x, -e.y, z + .0001));
   vec3 L = normalize(vec3(-.42, .74, .62)); float lit = dot(n, L), key = smoothstep(-.55, 1., lit); key = key * key * (1.6 - .6 * key);
   // Shade from whoever is close: a cone of sky is taken away by each neighbour.
@@ -55,7 +56,7 @@ gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
 // list: { x, y, r, q, look: [x, y], open, mouth, spin, layer, hero, rush, coat: [r, g, b], a }, back to front.
 function drawDots(list, dusk) {
-  gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); list = list.filter((o) => o && o.y < H + o.r * 2.5 && o.y > -o.r * 2.5 && o.r > .5 && o.a !== 0).slice(0, MOST); if (!list.length) return; NEARS.fill(0);
+  gl.viewport(0, 0, dotsCanvas.width, dotsCanvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); list = list.filter((o) => o && o.y < H + o.r * 2.5 && o.y > -o.r * 2.5 && o.r > .5 && o.a !== 0).slice(0, MOST); if (!list.length) return; NEARS.fill(0);
   const cell = 160, grid = new Map(), key = (x, y) => Math.floor(x / cell) + 200 * Math.floor(y / cell); list.forEach((o) => { const c = key(o.x, o.y); (grid.get(c) || grid.set(c, []).get(c)).push(o); });
   list.forEach((o, i) => {
     const reach = o.r > 90 ? 2 : 1, all = []; for (let a = -reach; a <= reach; a++) for (let b = -reach; b <= reach; b++) for (const p of grid.get(key(o.x + a * cell, o.y + b * cell)) || []) if (p !== o) { const dz = ((o.layer || 0) - (p.layer || 0)) * 58, d = Math.hypot(p.x - o.x, p.y - o.y, dz) - p.r - o.r; if (d < o.r * .9) all.push([d - (dz > 0 ? 25 : 0), p, dz]); }

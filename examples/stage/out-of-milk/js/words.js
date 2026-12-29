@@ -1,10 +1,13 @@
+const LOGO = ""; // a file in `assets` that stands in the place of the name at the end, on PAPER
+const TALL = innerHeight > innerWidth, pick = (wide, tall) => (TALL ? tall : wide), SW = pick(1920, 1080), SH = pick(1080, 1920); // on a tall page the words stand over or under the shape
+const PAPER = "#ffe9c9", DROP = "#ff5a36", STRONG = "#e0402a"; // the ground, the drop, the name and what is stressed
 // One sentence in fifteen voices. By the beat (11 pictures): from, to, the shape in js/shapes.js, the side it stands on (1 right, -1 left), the paper, the ink,
 // who speaks, the lines, their face, their height, the colour of the letters.
 const BEAT = 11 / 30, END = 96, NAME = "Tonally", TAG = ["Say it in any voice.", "Even yours."], DARK = "#1b1530", PALE = "#fffaf0";
 const SAID = [
-  [0, 4, "drop", 1, "#ffe9c9", "#ff5a36", "", ["We’re out", "of milk."], "base", 190, DARK],
+  [0, 4, "drop", 1, PAPER, DROP, "", ["We’re out", "of milk."], "base", 190, DARK],
   [4, 8.5, "desk", 1, "#e3e6ea", "#8b95a3", "As customer service", ["We are experiencing", "a temporary", "dairy shortfall."], "office", 104, "#3b434e"],
-  [8.5, 12, "drop", 1, "#ffe9c9", "#ff5a36", "", ["Nobody", "talks like that."], "base", 150, DARK],
+  [8.5, 12, "drop", 1, PAPER, DROP, "", ["Nobody", "talks like that."], "base", 150, DARK],
   [12, 16, "ship", -1, "#0f6e78", "#ffc531", "As a pirate", ["The milk", "be gone!"], "pirate", 262, "#ffe9b8"],
   [16, 20, "scales", 1, "#f3dfc1", "#7a1f2b", "As a lawyer", ["The milk,", "allegedly,", "is gone."], "lawyer", 172, "#4a1019"],
   [20, 24, "teapot", -1, "#ffb3cf", "#e0304f", "As your mum", ["And who", "finished it?"], "mum", 200, "#7a0f2c"],
@@ -22,4 +25,5 @@ const SAID = [
   [68, 73, "cat", -1, "#ffe9c9", "#ff8a1f", "As the cat", ["You had", "one job."], "cat", 250, "#4a1d00"],
 ];
 const REEL = ["pin", "teapot", "wine", "horn", "pad", "helmet", "moon", "swan"], STEP = .8; // some of them once more, from beat 73. Faster than .75 beats each it flickers
-const LAST = [["We’re out", "of milk."], ["Speak for", "yourself."]];
+const ONCE = ["One sentence.", "Every voice."]; // over the shapes that come back
+const LAST = [["We’re out", "of milk."], ["Speak for", "yourself."]], GUEST = ["cow", "#bfe6ff", "#fbf6f0"]; // the last word: who has it, on what ground, in what colour
