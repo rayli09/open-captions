@@ -51,8 +51,9 @@ pub fn start() -> Result<(), String> {
     library()?;
     ALL.with_borrow_mut(|a| unsafe {
         let device = if std::env::var("KINORA_CHIP").as_deref() == Ok("swiftshader") { 0x3487 } else { 0x320A };
-        // Vulkan, on hardware (or a driver that says it is), without a window system.
-        let how: [isize; 9] = [0x3203, 0x3450, 0x3209, device, 0x348F, 0x34A5, NONE as isize, 0, 0];
+        // Vulkan, on hardware (or a driver that says it is), without a window system: "surfaceless", since NVIDIA has no headless surface. SwiftShader starts only the other way.
+        let without = if device == 0x3487 { 0x34A5 } else { 0x31DD };
+        let how: [isize; 9] = [0x3203, 0x3450, 0x3209, device, 0x348F, without, NONE as isize, 0, 0];
         a.display = gl!("eglGetPlatformDisplay", fn(u32, Ref, *const isize) -> Ref)(0x3202, null(), how.as_ptr()) as usize;
         let (mut x, mut y, mut n, mut found) = (0, 0, 0, null());
         if a.display == 0 || gl!("eglInitialize", fn(Ref, *mut i32, *mut i32) -> u32)(a.display as Ref, &mut x, &mut y) == 0 { return Err(format!("ANGLE does not start, error {:x}", error())); }

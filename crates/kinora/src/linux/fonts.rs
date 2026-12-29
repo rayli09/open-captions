@@ -7,7 +7,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 /// One face. feigned: what the font lacks and is drawn as: 1 bold, 2 slanted.
 #[derive(Clone)]
-pub struct Face { pub skia: Typeface, pub feigned: u8, set: Vec<(u32, f32)>, features: Vec<(Tag, u32)>, shaper: Rc<harfrust::Font>, about: Rc<Vec<u8>> }
+pub struct Face { pub skia: Typeface, pub feigned: u8, installed: bool, set: Vec<(u32, f32)>, features: Vec<(Tag, u32)>, shaper: Rc<harfrust::Font>, about: Rc<Vec<u8>> }
 #[derive(Default)]
 struct Fonts { store: Option<FontMgr>, faces: Vec<Face>, names: HashMap<String, i32>, instead: HashMap<(char, i32, bool, String), i32> }
 thread_local! { static FONTS: RefCell<Fonts> = RefCell::default(); }
@@ -17,7 +17,8 @@ pub fn with<T>(face: i32, f: impl FnOnce(&Face) -> T) -> T { FONTS.with_borrow(|
 fn shaper_of(face: &Typeface, set: &[(u32, f32)]) -> Option<(harfrust::Font, Vec<u8>)> {
     let (bytes, index) = face.to_font_bytes()?;
     let print = crate::made::Hasher::new("font").add(&bytes).numbers(&[index as i64]).done().to_le_bytes().to_vec();
-    let plain = harfrust::Font::new(bytes, index as u32)?;
+    // The upper half names one of a font's ready settings, which comes with the axes below.
+    let plain = harfrust::Font::new(bytes, index as u32 & 0xffff)?;
     let own: Vec<(Tag, f32)> = set.iter().map(|(t, v)| (Tag::from_be_bytes(t.to_be_bytes()), *v)).collect();
     // FontConfig may have chosen one of a font's ready settings.
     let own = if own.is_empty() { face.variation_design_position().unwrap_or_default().iter().map(|c| (Tag::from_be_bytes((*c.axis).to_be_bytes()), c.value)).collect() } else { own };
@@ -28,7 +29,8 @@ impl Fonts {
     fn add(&mut self, name: String, skia: Typeface, feigned: u8) -> i32 {
         if let Some(n) = self.names.get(&name) { return *n; }
         let Some((shaper, about)) = shaper_of(&skia, &[]) else { return -1 };
-        self.push(name, Face { skia, feigned, set: vec![], features: vec![], shaper: Rc::new(shaper), about: Rc::new(about) })
+        let installed = name.starts_with('=');
+        self.push(name, Face { skia, feigned, installed, set: vec![], features: vec![], shaper: Rc::new(shaper), about: Rc::new(about) })
     }
     fn push(&mut self, name: String, f: Face) -> i32 { let n = self.faces.len() as i32; self.faces.push(f); self.names.insert(name, n); n }
     fn feign(&mut self, f: i32, how: u8) -> i32 {
@@ -90,11 +92,12 @@ pub fn axes(f: i32) -> Vec<(String, [f32; 3])> {
 }
 /// The same face with axes and features set: "wght:560 tnum=1"; "opsz~14": for such a size, if it is drawn otherwise for small print.
 pub fn vary(f: i32, how: &str) -> i32 {
-    let own = axes(f);
+    let (own, installed) = (axes(f), with(f, |f| f.installed));
     let mut words = vec![];
     for w in how.split_whitespace() {
         if let Some(size) = w.strip_prefix("opsz~") {
-            if !how.contains("opsz:") && let Some((_, [low, _, high])) = own.iter().find(|a| a.0 == "opsz") { words.push(format!("opsz:{}", size.parse::<f32>().unwrap_or(0.).clamp(*low, *high))); }
+            // On Linux, Blink sets the optical size of a page's own fonts, never of the installed ones.
+            if !installed && !how.contains("opsz:") && let Some((_, [low, _, high])) = own.iter().find(|a| a.0 == "opsz") { words.push(format!("opsz:{}", size.parse::<f32>().unwrap_or(0.).clamp(*low, *high))); }
         } else { words.push(w.to_string()); }
     }
     if words.is_empty() { return f; }
