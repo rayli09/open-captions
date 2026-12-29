@@ -318,6 +318,32 @@ mod tests {
     }
 
     #[test]
+    fn a_shutter_looks_three_times_where_that_shows_the_same() {
+        let folder = Scratch::new("stage");
+        let stage = Stage::blank(&folder.0, (64, 64), 1.0, "30", &[]).unwrap();
+        let shutter = Shutter { angle: 180.0, samples: 12 };
+        // How fast something moves, and at how many times it is drawn for one frame.
+        for (speed, looks) in [(0.0, 2), (2.0, 3), (600.0, 12)] {
+            let page = format!("<style>body {{ margin: 0; background: #123 }} div {{ width: 32px; height: 64px; background: #fc8 }}</style>
+                <div></div><script>window.drawn = new Set(); stage.draw((t) => {{ drawn.add(t); document.querySelector('div').style.transform = `translateX(${{t * {speed}}}px)`; }})</script>");
+            std::fs::write(stage.dir.join("index.html"), page).unwrap();
+            let mut page = Page::open(&stage, "index.html").unwrap();
+            let count = |page: &mut Page, of: &str| page.chrome.run(&format!("{of}drawn.size")).unwrap().as_u64().unwrap();
+            page.chrome.run("drawn.clear()").unwrap();
+            let shown = page.frame(3, shutter).unwrap();
+            assert_eq!(count(&mut page, ""), looks, "{speed} pixels a second");
+            page.enter("index.html", true).unwrap();
+            page.chrome.run("page.contentWindow.drawn.clear()").unwrap();
+            let how = json!(shutter.exposure(&stage, 3));
+            let own = page.chrome.run(&format!("expose({how}, 30).then(() => new Promise((done) => film.toBlob(done))).then(text)")).unwrap();
+            assert_eq!(count(&mut page, "page.contentWindow."), looks, "{speed} pixels a second, in a film");
+            let own = image::load_from_memory(&decoded(&own).unwrap()).unwrap().to_rgb8();
+            assert!(own.iter().zip(shown.iter()).all(|(a, b)| a.abs_diff(*b) <= 1));
+        }
+        std::fs::remove_dir_all(&folder.0).unwrap();
+    }
+
+    #[test]
     fn many_slow_frames_are_not_a_page_that_hangs() {
         let folder = Scratch::new("stage");
         let stage = Stage::blank(&folder.0, (64, 64), 1.0, "30", &[]).unwrap();

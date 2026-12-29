@@ -100,7 +100,9 @@
     for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
     return true;
   };
-  // The light of a frame, summed over what the shutter saw, or its only picture if nothing moved.
+  // With more looks than ENOUGH, three do if halfway the picture is within BEND of what its ends give.
+  const ENOUGH = 4, BEND = 8;
+  // The light of a frame, summed `of` what the shutter saw, or its only picture if nothing moved.
   async function lit(start, open, samples) {
     await draw(start);
     if (!open || samples < 2) return null;
@@ -112,11 +114,24 @@
     const add = (all) => { for (let i = 0; i < all.length; i++) sums[i] += LIGHTS[all[i]]; };
     add(first.all);
     add(last.all);
+    const half = samples >> 1, ask = samples > ENOUGH;
+    if (ask) {
+      await draw(start + gap * half);
+      const { all } = await points();
+      let calm = true;
+      for (let i = 0; calm && i < all.length; i++) calm = Math.abs(SCREEN[sums[i] >> 1] - all[i]) <= BEND;
+      add(all);
+      if (calm) {
+        add(all);
+        return { sums, how: first.how, of: 4 };
+      }
+    }
     for (let k = 1; k < samples - 1; k++) {
+      if (ask && k === half) continue;
       await draw(start + gap * k);
       add((await points()).all);
     }
-    return { sums, how: first.how };
+    return { sums, how: first.how, of: samples };
   }
   // The same on a graphics card, where the pictures are anyway: to fetch each one takes longer
   // than most pages need to draw it. Null where it can't sum.
@@ -147,7 +162,8 @@
     const differ = program("if (texelFetch(a, p, 0).rgb == texelFetch(b, p, 0).rgb) discard; o = vec4(1.);");
     const show = program("vec3 l = texelFetch(a, ivec2(p.x, high - 1 - p.y), 0).rgb / samples; o = vec4(mix(1.055 * pow(l, vec3(1. / 2.4)) - .055, l * 12.92, lessThan(l, vec3(.0031308))), 1.);");
     const weigh = program("o = vec4(texelFetch(a, p, 0).rgb / samples, 1.);");
-    if (!add || !differ || !show || !weigh) return null;
+    const bend = program(`vec3 l = texelFetch(a, p, 0).rgb / 2., v = mix(1.055 * pow(l, vec3(1. / 2.4)) - .055, l * 12.92, lessThan(l, vec3(.0031308))); if (all(lessThan(abs(v - texelFetch(b, p, 0).rgb), vec3(${(BEND + .5) / 255})))) discard; o = vec4(1.);`);
+    if (!add || !differ || !show || !weigh || !bend) return null;
     const texture = (format) => {
       const made = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, made);
@@ -163,20 +179,21 @@
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, made.all, 0);
       return gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE ? made : null;
     };
-    const first = texture(gl.RGBA8), other = texture(gl.RGBA8), sums = sheet(gl.RGBA32F);
-    if (!sums || !sheet(gl.RGBA16F)) return null;
+    const first = texture(gl.RGBA8), other = texture(gl.RGBA8), sums = sheet(gl.RGBA32F), spare = sheet(gl.RGBA16F);
+    if (!sums || !spare) return null;
     gl.viewport(0, 0, film.width, film.height);
     gl.blendFunc(gl.ONE, gl.ONE);
     const bind = (unit, made) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, made); };
     const pass = (made) => { gl.useProgram(made); gl.drawArrays(gl.TRIANGLES, 0, 3); };
     const take = (made) => { bind(0, made); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, film); };
     const sum = (made) => { bind(0, made); pass(add); };
-    const moved = async () => {
+    // Whether `made` leaves any point of the two that it compares.
+    const any = async (made, one, two) => {
       const query = gl.createQuery();
-      bind(0, first);
-      bind(1, other);
+      bind(0, one);
+      bind(1, two);
       gl.beginQuery(gl.ANY_SAMPLES_PASSED, query);
-      pass(differ);
+      pass(made);
       gl.endQuery(gl.ANY_SAMPLES_PASSED);
       gl.flush();
       while (!gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) {
@@ -207,12 +224,27 @@
       await draw(start + gap * (samples - 1));
       take(other);
       onto(sums.into);
-      if (!await moved()) return 1;
+      if (!await any(differ, first, other)) return 1;
       onto(sums.into, true);
       gl.enable(gl.BLEND);
       sum(first);
       sum(other);
+      const half = samples >> 1, ask = samples > ENOUGH;
+      if (ask) {
+        await draw(start + gap * half);
+        take(other);
+        onto(spare.into);
+        const calm = !await any(bend, sums.all, other);
+        onto(sums.into);
+        sum(other);
+        if (calm) {
+          sum(other);
+          gl.disable(gl.BLEND);
+          return 4;
+        }
+      }
       for (let k = 1; k < samples - 1; k++) {
+        if (ask && k === half) continue;
         await draw(start + gap * k);
         take(other);
         sum(other);
@@ -277,7 +309,7 @@
       const one = await own(mix[0][0]);
       if (!one || one.still) return;
       ({ how } = one);
-      all = Uint8Array.from(one.sums, (sum) => SCREEN[Math.round(sum / samples)]);
+      all = Uint8Array.from(one.sums, (sum) => SCREEN[Math.round(sum / one.of)]);
     } else {
       for (const n of near.keys()) if (n < mix[0][0]) near.delete(n);
       for (const [n] of mix) if (!near.has(n)) near.set(n, await own(n));
@@ -285,9 +317,9 @@
       const whole = mix.reduce((sum, [, part]) => sum + part, 0);
       const light = new Float32Array(near.get(mix[0][0]).still?.length ?? near.get(mix[0][0]).sums.length);
       for (const [n, part] of mix) {
-        const { still, sums } = near.get(n);
+        const { still, sums, of } = near.get(n);
         if (still) for (let i = 0; i < light.length; i++) light[i] += part / whole * LIGHTS[still[i]];
-        else for (let i = 0; i < light.length; i++) light[i] += part / whole / samples * sums[i];
+        else for (let i = 0; i < light.length; i++) light[i] += part / whole / of * sums[i];
       }
       all = new Uint8Array(light.length);
       for (let i = 0; i < all.length; i++) all[i] = SCREEN[Math.min(65535, Math.round(light[i]))];

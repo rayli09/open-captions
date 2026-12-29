@@ -263,12 +263,29 @@ impl Page {
             return Ok(first);
         }
         let mut shots = vec![(1.0, first), (1.0, last)];
-        for k in 1..samples - 1 {
+        let half = samples / 2;
+        if samples > ENOUGH {
+            let ends = blend(&shots);
+            let middle = self.shot(start + gap * f64::from(half))?;
+            let calm = ends.iter().zip(middle.iter()).all(|(a, b)| a.abs_diff(*b) <= BEND);
+            shots.push((if calm { 2.0 } else { 1.0 }, middle));
+            if calm {
+                return Ok(blend(&shots));
+            }
+        }
+        for k in (1..samples - 1).filter(|k| samples <= ENOUGH || *k != half) {
             shots.push((1.0, self.shot(start + gap * f64::from(k))?));
         }
         Ok(blend(&shots))
     }
 }
+
+/// With more looks than this, the shutter first asks whether three show the same: if halfway the
+/// picture is what its two ends give together, nothing moved further than its own soft edge.
+/// `film.html` does it as well.
+const ENOUGH: u32 = 4;
+/// How far a colour may be from that, of 255.
+const BEND: u8 = 8;
 
 /// Draws these frames, with several Chromes sharing the work, and gives them in
 /// this order. Returns the page's faults and what it wrote to the console. A page that is
