@@ -1,0 +1,16 @@
+[
+  {
+    "file": "fonts/racing.woff2",
+    "title": "Racing Sans One",
+    "by": "Pablo Impallari and Rodrigo Fuenzalida",
+    "from": "https://fonts.google.com/specimen/Racing+Sans+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "The Ride of the Valkyries, arranged for this film",
+    "by": "Richard Wagner, 1856; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen",
+    "from": "https://en.wikipedia.org/wiki/Ride_of_the_Valkyries",
+    "licence": "Music in the public domain, instruments MIT"
+  }
+]

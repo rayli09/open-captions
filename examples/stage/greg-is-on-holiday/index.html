@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Breezily</title>
+<!--
+  For: launch, winner | Told by: journey, sides | Look: solid | Needs: nothing
+  A 37 second launch film told as a downhill race, seen by whoever pushes the cart. "This is a request." A mouse sits in a mail cart. "One mouse. €14." It tears through the company while a calendar counts the days: past Greg's desk,
+  Finance ("has a question"), Legal ("has eleven"), hanging forms, down the stairs, over the roofs at sunset, and stops at a barrier. "Greg is on holiday." Four seasons go by, the mouse goes grey with boredom, day 212.
+  "Or you use Breezily." Same cart, a short sunny road, three gates that say yes, 38 seconds.
+  Suits approvals, onboarding, shipping, support, hiring, invoices, permits, and anything that travels through many hands and should be there already.
+  Why it works: the viewer is inside the thing that is slow, and the ride itself is fast, so waiting feels like a crash. Then the same ride without the detour needs no explanation.
+  Change first: `js/words.js`. It holds every sign, day and number, the three offices, the note in the booth, the name, a place for a logo, the colours, and what rides in the cart: the mouse, or a parcel.
+  Pieces to reuse: `js/course.js` (a road that bends and dips, with anything set beside it), `js/places.js` (ten places to ride through), `js/cart.js` (the mouse, the cart, the hands in knitted sleeves), the calendar, chart and gauge in `js/film.js`.
+  Craft: every picture can be drawn alone. Each is drawn 28 times with the light, the lens and the moment moved a little, which gives the speed its blur.
+  Rights: everything here is drawn by code. Sound: "The Ride of the Valkyries" (Wagner, 1856), arranged in `tune/make.py`. Racing Sans One by Pablo Impallari and Rodrigo Fuenzalida (OFL).
+  Good to know: a sign holds about six words, on two lines when the film is tall. The days have to rise from sign to sign.
+-->
+<style>body { margin: 0; overflow: hidden; background: #2f7f86; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>
