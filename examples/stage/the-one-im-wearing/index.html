@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story | Told by: voice, acting | Look: drawn | Needs: cutout
+  A bride has sold the dress she is wearing. Somebody writes along while she talks: white and yellow paint on the car's roof and window, and a felt pen on the dress itself. SOLD is
+  there from the first picture and never comes off, under her arm and under the seat belt.
+  Why it works: the words are in the car. They move with the roof, the door and the cloth, she is in front of them, and the one word on the dress is the whole story.
+  After: marker-notes, in this folder, whose pen this is, with more letters. New: a second pen for cloth, which multiplies, and lines that fit themselves to the room there is.
+  For another clip: `write` and `draw` say on what (glass or cloth), with what it moves, the words, from, to, where and how tall. A stroke lives until the next cut. track.json has the
+  turn, size and shift of each thing for every picture, starting anew at each cut: `oc track --on` measures the same. Write as fast as the voice. Keep the ink off the face.
+  Fonts: Roboto Flex for the label and the name; the rest are strokes. The cut-out of her comes from `oc matte`.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then put this page and its folders in NEW: the clip is a small copy,
+  so set width 1080 and height 1920 in stage.json, and run `oc matte NEW`. The person and the story are made with AI.
+-->
+<style>
+  @font-face { font-family: Flex; src: url(assets/fonts/flex.woff2); font-weight: 100 1000; font-stretch: 25% 151%; }
+  body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+  #cam { position: absolute; inset: 0; transform-origin: 0 0; }
+  #cam > * { position: absolute; inset: 0; }
+  #plate { filter: brightness(.9) contrast(1.05) saturate(1.06); }
+  #skirt { mix-blend-mode: multiply; }
+  #card { inset: auto; left: 470px; top: 965px; width: 555px; height: 800px; overflow: hidden; background: #fff; box-shadow: 0 18px 50px #0009; transform-origin: 50% 50%; }
+  #card img { position: absolute; }
+  #lab { position: absolute; left: 30px; bottom: 28px; font: 600 24px/1.3 Flex; color: #fff; background: #0009; padding: 8px 13px; border-radius: 8px; white-space: pre; }
+  #end { position: absolute; left: 56px; top: 56px; color: #fff; font: 600 50px/1.2 Flex; text-shadow: 0 2px 16px #000a; }
+  #end b { display: block; font: 900 150px/1 Flex; letter-spacing: -.03em; }
+</style>
+<div id="cam">
+  <canvas data-layer="plate" id="plate"></canvas>
+  <canvas id="skirt" width="1080" height="1920"></canvas>
+  <div id="card"><img></div>
+  <canvas id="ink" width="1080" height="1920"></canvas>
+</div>
+<div id="end"><b>PubNio</b>One post, every account.</div>
+<div id="lab"></div>
+<canvas data-layer="subject" id="sub" style="display:none"></canvas>
+<script src="js/pen.js"></script>
+<script src="js/film.js"></script>

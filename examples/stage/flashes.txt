@@ -77,6 +77,7 @@ just-left 3e57739396094f6c 3
 kaleidoscope 98ee3772aab3a333 3
 keep-it-red d3c1f3d3693bd63e 3
 kept-like-flowers 67920d992aebc6db 3
+knock-knock ce320e2fda45d2c7 3
 knows-what-time-it-is f49efe319ff32239 unchecked
 late-edition db711c74b6f4f03f 3
 late-for-lunch 1f6ec81f0650587b 2
@@ -128,6 +129,7 @@ only-the-cards 5c94cb7d6fd85f35 2
 only-the-code-knew 3aa689804f98e341 unchecked
 open-at-nine 062169368edd8ac0 3
 open-secret 04f9f72cf9854f66 2
+open-to-sit 9e02ece3a8da9346 3
 out-of-milk e6cbdae41c9194e2 3
 out-of-the-sea 7362c1f74b8a4fe5 unchecked
 paper-collage 312964de1162e2bc unchecked
@@ -177,6 +179,7 @@ the-goldfish-remembers b7ff633979324e64 2
 the-keys-have-the-day-off a33834c2adcbc7df 3
 the-next-word c0748e893658f398 3
 the-night-shift 373e07b9efd34ef8 3
+the-one-im-wearing b9627105be6694df 2
 the-other-sock 9d51ac36bdea0776 3
 the-rest-is-a-drawing b2b1b4947313e848 unchecked
 the-sentence-does-it d2c47440c71cef89 3
