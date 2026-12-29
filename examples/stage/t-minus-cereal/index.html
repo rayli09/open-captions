@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story | Told by: acting, voice | Look: type | Needs: cutout
+  A launch post goes out from five phones at once, and the picture takes it for a space launch: countdown, five phones and the body parts that hold them, LAUNCHING takes off on
+  fire while one phone falls the other way, SPLASHDOWN in the cereal. The next launch is one button, five clean orbits and toast.
+  Why it works: the graphics are dead serious about something silly, and every label is true. The second launch has the same instruments, now bored.
+  New: letters that each burn and lift by themselves, rings that name real things in the room, a dotted fall that follows the phone, orbits that rise behind the people.
+  For another clip: CUTS has the cuts, `giant` fits a word to any box behind the people, `mark` rings a thing, LINES has who says what, `desk` draws the instruments, DROP is
+  where the falling thing is. Darken the room behind big light words (`dim`), or a pale kitchen eats them.
+  Fonts: Unbounded, Martian Mono. The cut-out of the people comes from `oc matte`.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then put this page and its folders in NEW: the clip is a small copy,
+  so set width 1080 and height 1920 in stage.json, and run `oc matte NEW`. The people and the story are made with AI.
+-->
+<style>
+  @font-face { font-family: Un; src: url(assets/fonts/unbounded.woff2); font-weight: 200 900; }
+  @font-face { font-family: Mono; src: url(assets/fonts/martian-mono.woff2); font-weight: 100 800; font-stretch: 75% 112.5%; }
+  body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #0b0d12; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="air" width="1080" height="1920"></canvas>
+<canvas data-layer="plate" style="display:none"></canvas>
+<canvas data-layer="subject" style="display:none"></canvas>
+<script src="js/film.js"></script>

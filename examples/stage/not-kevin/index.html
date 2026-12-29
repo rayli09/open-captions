@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story | Told by: acting, voice | Look: paper | Needs: video
+  A man lost one white cat, and strangers keep bringing him others. So every line is a missing-cat poster with a hole in it, and the wrong animal looks through: NOT KEVIN.
+  All the while Kevin lies on top of the fridge, unmarked, until his poster comes. Then nobody can know, and everybody's eyes are blacked out.
+  Why it works: the words are the thing the story is about. A poster does a job each time: it is filled in, copied five times, stamped, ticked, torn off. The viewer sees Kevin first.
+  New: a sheet with a hole that follows an animal, a form filled in with a pen, strips to tear off with a phone number, a stamp, black bars.
+  For another clip: `around` puts a poster round a hole [x0, y0, x1, y1] with rows above and below, each [when, text, height]; `strip`, `rubber` and `bar` do the rest.
+  track.json has how each animal moves in its cut: `oc track --on` measures the same. Keep paper off the mouth. The paper has to stay nearly white, or its colours turn to mud.
+  Fonts: Anton, Courier Prime, Permanent Marker.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then put this page and its folders in NEW: the clip is a small copy,
+  so set width 1080 and height 1920 in stage.json. The people and the story are made with AI.
+-->
+<style>
+  @font-face { font-family: Anton; src: url(assets/fonts/anton.woff2); }
+  @font-face { font-family: Typed; src: url(assets/fonts/courier-prime.woff2); }
+  @font-face { font-family: Pen; src: url(assets/fonts/permanentmarker.woff2); }
+  body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; }
+</style>
+<canvas id="wall" width="1080" height="1920"></canvas>
+<canvas data-layer="plate" style="display:none"></canvas>
+<script src="js/film.js"></script>

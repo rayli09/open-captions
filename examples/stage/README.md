@@ -40,6 +40,8 @@ comment alone.
 | [knock-knock](knock-knock) | A man who quit by accident hides in a cupboard, and every word he says shoves in and takes room from him, until somebody knocks; upright |
 | [the-one-im-wearing](the-one-im-wearing) | A bride has sold the dress she wears: paint on the car's roof and window, felt pen on the dress, and she is in front of all of it; upright |
 | [open-to-sit](open-to-sit) | An armchair has to go on LinkedIn, told in cut paper with a new sheet at every thought, until the real garden is there; upright |
+| [t-minus-cereal](t-minus-cereal) | A post from five phones, shown as a space launch: letters that lift off on fire, a phone that falls, splashdown in the cereal; upright |
+| [not-kevin](not-kevin) | A man lost his cat and gets every other one: each line is a missing-cat poster with a hole that an animal looks through; upright |
 | [never-in-your-drafts](never-in-your-drafts) | A man quit his job by accident: small calm words, and where the story turns a staircase of them out of a blur, the last one large and gold |
 | [rockies-at-dawn](rockies-at-dawn) | A speaker says "the majestic Rockies" and the word rises behind him as mountains; the sun of his next sentence comes up on it |
 | [five-hundred-thousand-for-a-plant](five-hundred-thousand-for-a-plant) | A man is angry about a price: it jumps up on a giant cash register, a receipt prints what he says, and the "plant" is a potted one that wilts |
