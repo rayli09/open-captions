@@ -9,6 +9,10 @@ const SENDS = [[8.4, 9.8, 1], [14, 15, -1], [18.8, 20.2, 1], [25, 26, -1], [30.8
 const DOC = [9.8, 14], DATE = [20.2, 24.4], MAIL = 32.2, TEAM = "Everybody (212)", HELLO = [33.2, 35.6, "Dear all,"], PEEK = [32.6, 36], JUMP = [36.2, 37.5], TYPES = [38, 43], SEND = 44;
 const REPLIES = [ // [beat, wall, letters, what they say, who]
   [54, YELLOW, INK, ["Bold."], "Anna, Design"], [57, BLUE, WHITE, ["Finally, somebody", "says it."], "Tom, Sales"], [60, PINK, INK, ["I cried."], "Legal"], [63, "#9bdcff", INK, "poster"], [66, RED, WHITE, "shirt"], [69, INK, YELLOW, ["That’s our", "new slogan."], "The board"], [72]];
+const UI = { // what stands on the two screens, and where you are: on the train, at the beach, on holiday
+  clock: "9:41", doc: "Contract", to: "Mr Berg", week: "This week", days: ["Mon", "Tue", "Wed", "Thu", "Fri"], when: "3 pm", mail: "New message", toWhom: "To", sent: "212 sent", chat: "My laptop", where: "at home", ask: "Ask for anything", places: ["On the train", "At the beach", "On holiday"],
+};
+const LOGO = ""; // a file in `assets` that goes in the place of NAME
 const RAISE = 81, NAME = [82.4, "Remotely"], TAG = [85.4, "Your laptop, from anywhere."], TITLE = "Head of Marketing", FISH = 93;
 const TAPS = [38, 38.5, 39, 39.5, 40, 40.5, 41, 41.33, 41.66, 42, 42.33, 42.66, 43, SEND, 93.8, 94.2, 94.6, 101, 101.5]; // when a paw comes down
 // How fast it goes: beat of the story, beat of the tune. The orders at the start and the talk after it are hurried, the replies are not. `heard` says when

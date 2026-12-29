@@ -1,5 +1,5 @@
 // Shapes that everything is made of, the cat, the phone and the laptop. g is the picture they are drawn into.
-const film = document.getElementById("film"), ALL = innerWidth / 1920; film.width = innerWidth; film.height = innerHeight; const g = film.getContext("2d");
+const film = document.getElementById("film"), TALL = innerHeight > innerWidth, pick = (wide, tall) => (TALL ? tall : wide), W = pick(1920, 1080), H = pick(1080, 1920), ALL = innerWidth / W; film.width = innerWidth; film.height = innerHeight; const g = film.getContext("2d");
 const clamp = (x, a = 0, z = 1) => Math.min(z, Math.max(a, x)), mix = (a, z, k) => a + (z - a) * k, out = (x) => 1 - (1 - clamp(x)) ** 4, swing = (x) => (x = clamp(x), x < .5 ? 4 * x ** 3 : 1 - 4 * (1 - x) ** 3), back = (x) => (x = clamp(x) - 1, 1 + 2.7 * x ** 3 + 1.7 * x * x), TAU = Math.PI * 2;
 const between = (keys, b) => { let v = keys[0][1]; for (const [t, to, way = 1] of keys) if (b >= t) v = way ? mix(v, to, swing((b - t) / way)) : to; return v; };
 const put = (x, y, s, fn, turn = 0, a = 1) => { if (s <= 0 || a <= 0) return; g.save(); g.globalAlpha *= clamp(a); g.translate(x, y); if (turn) g.rotate(turn); g.scale(s, s); fn(); g.restore(); };
