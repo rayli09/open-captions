@@ -428,10 +428,11 @@ int mac_gpu(const uint8_t *source, size_t n, void **device, void **line) { @auto
 
 // ---- The video ----
 static AVAssetWriter *writer; static AVAssetWriterInput *track; static AVAssetWriterInputPixelBufferAdaptor *into; static CVMetalTextureCacheRef cache;
-static dispatch_queue_t order; static double write_time;
+static dispatch_queue_t order; static double write_time; static dispatch_semaphore_t films;   // macOS runs out of encoders when a film is drawn faster than its finished parts close, so one part at a time
 int mac_video(const uint8_t *path, size_t n, uint32_t w, uint32_t h, double fps) { @autoreleasepool {
   NSString *out = text(path, n); fps_ = fps; if (!order) order = dispatch_queue_create("frames", DISPATCH_QUEUE_SERIAL);
   if (![out.pathExtension isEqual:@"mp4"]) { stills = out; [NSFileManager.defaultManager createDirectoryAtPath:out withIntermediateDirectories:YES attributes:nil error:nil]; return 0; }
+  if (!films) films = dispatch_semaphore_create(1); dispatch_semaphore_wait(films, DISPATCH_TIME_FOREVER);
   NSURL *url = [NSURL fileURLWithPath:out]; [NSFileManager.defaultManager removeItemAtURL:url error:nil];
   NSError *e; writer = [AVAssetWriter assetWriterWithURL:url fileType:AVFileTypeMPEG4 error:&e]; if (!writer) return wrong(e.description);
   track = [AVAssetWriterInput assetWriterInputWithMediaType:AVMediaTypeVideo outputSettings:@{AVVideoCodecKey: AVVideoCodecTypeH264, AVVideoWidthKey: @(w), AVVideoHeightKey: @(h),
@@ -534,7 +535,7 @@ int mac_show(int64_t frame, uint32_t shown) { @autoreleasepool {
 static dispatch_group_t closing;
 void mac_full(void) {
   if (!closing) closing = dispatch_group_create(); AVAssetWriter *film = writer; AVAssetWriterInput *line = track; writer = nil; dispatch_group_enter(closing);
-  dispatch_async(order, ^{ [line markAsFinished]; [film finishWritingWithCompletionHandler:^{ if (film.status != AVAssetWriterStatusCompleted) { wrong(film.error.description); failed = 1; } dispatch_group_leave(closing); }]; });
+  dispatch_async(order, ^{ [line markAsFinished]; [film finishWritingWithCompletionHandler:^{ if (film.status != AVAssetWriterStatusCompleted) { wrong(film.error.description); failed = 1; } dispatch_semaphore_signal(films); dispatch_group_leave(closing); }]; });
 }
 // times: waiting for a free slot, the writer's queue, the last frames of video.
 int mac_finish(double *times, size_t n) {
