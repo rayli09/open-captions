@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: series, reveal | Look: solid, type | Needs: nothing
+  A 44 second launch film for an app that shows who has your thing right now. "Where's my invoice?" The camera falls from space onto a toy planet, where Ada says: "I sent it in March." The
+  invoice, a sheet of paper with legs, sails off in a paper boat. Day 1: Legal is a castle and pulls up its bridge. Day 9: Finance is a bank in the snow, "Looks good! Not my call." Then a
+  queue in the desert, a maze, a lighthouse that is switched off and on again, a night alone at a camp fire. "Not us." "Not us." "Ask Kevin." Who's Kevin? He is on a boat. APPROVED.
+  Suits approvals, tracking, delivery, support and project tools, and anything where a thing goes from hand to hand and nobody knows where it is.
+  Why it works: you fall through the whole world to one small face in four seconds, every department is a place you know at once, and you want the little sheet to get home.
+  Change first: `js/words.js`. It holds every word, name, number and colour, what is written on the paper, and a place for a logo. The places stay the same.
+  Another place: a function in `js/isles.js` (what is painted on the ground, what stands on it, who lives there), a row in SHOTS in `js/film.js` (camera keys, who moves, the words).
+  Pieces to reuse: `Kit` (toys from round shapes, melted into one), `Isle` (an isle on a round planet: put things at x, z), `folk` (people), `sheet` (the paper), the sea, the aurora, and
+  `shoot` in `js/world.js`: each picture is drawn 28 times with the sun, the sky, the lens and the clock moved a little, which gives soft shadows, depth and movement without any baking.
+  Craft: the camera's distance shrinks by the same share all the time, as when you zoom into a map; it arrives over the place before it gets close. Night comes and goes only on a cut to another isle.
+  Sound: one finished file by `tune/make.py`: What Shall We Do with the Drunken Sailor at 168 beats a minute, in minor until Kevin says yes.
+  Honest: Elsewhere is made up, and so are its people.
+  Type: Nunito, in `assets`. three.js, in `js`. 1920x1080 or 1080x1920 (a layout of its own), 30 fps. Wants a graphics card; without one a small picture takes two seconds: look at stills.
+    oc stage DIR --size 1920x1080 --length 43.9 --fps 30
+  After: Anymap's launch film, https://x.com/i/status/2137224400479178790 (19 thousand views on its first day, 2026-12-28). The fall from the globe to a toy street, the round trip and the
+  globe that ends on a phone come from there. The story, the planet, the people, every word and the music are ours.
+-->
+<style>
+  @font-face { font-family: Nunito; src: url(assets/fonts/nunito.woff2); font-weight: 200 1000; }
+  body { margin: 0; overflow: hidden; background: #120e2e; }
+  canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>
+<script src="js/sound.js"></script>

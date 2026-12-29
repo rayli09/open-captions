@@ -1,0 +1,16 @@
+[
+  {
+    "file": "fonts/nunito.woff2",
+    "title": "Nunito",
+    "by": "Vernon Adams, Jacques Le Bailly and others",
+    "from": "https://github.com/googlefonts/nunito",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "What Shall We Do with the Drunken Sailor, arranged for this film",
+    "by": "Traditional; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen",
+    "from": "https://github.com/pianobooster/fluid-soundfont",
+    "licence": "Tune in the public domain, instruments MIT"
+  }
+]
