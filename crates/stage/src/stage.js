@@ -699,7 +699,7 @@ ${tail}`);
       bare = false;
       for (const n of soon.keys()) if (n < frame || n > frame + AHEAD) soon.delete(n);
       const how = live ? loadLive : load, due = pictures(frame, how);
-      for (let n = frame + 1; live && n <= Math.min(frame + AHEAD, clip.frames - 1); n++) pictures(n, how);
+      for (let n = frame + 1; live && n <= Math.min(frame + AHEAD, (window.__until ?? clip.frames) - 1); n++) pictures(n, how);
       const loaded = await due;
       if (!live) soon.clear();
       layers.forEach((name, i) => { images[name] = loaded[i]; });

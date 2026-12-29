@@ -444,6 +444,8 @@
       });
       encoder.configure({ ...chip ? how : soft, framerate: fps });
     }
+    // Another Chrome draws what comes after, so the footage isn't fetched for nothing.
+    page.contentWindow.__until = to;
     for (let n = from; n < to && !failed; n++) {
       await expose(shutters[n - from], fps);
       if (failed) break;
