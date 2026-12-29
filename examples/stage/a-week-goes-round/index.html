@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Repeatedly</title>
+<!--
+  For: launch, winner | Told by: series, change | Look: solid, drawn | Needs: nothing
+  A 39 second launch film: a week of work inside a zoetrope, the brass drum with slits that makes drawings move. "This is a week." The camera climbs over the rim, the light goes out, and
+  the strip on the wall is alive: "On Monday, Otto stamps the forms." Tuesday somebody asks who has the file, Wednesday is a meeting, Thursday everybody answers everybody, Friday is a paper ball
+  that goes uphill. "And then it is Monday." The drum winds up, a day a beat, until Otto stops and looks at us. Then the light comes back, and all four climb over the rim and walk away.
+  "It goes round. You don't have to." The forms stamp themselves now.
+  Suits anything that takes over work that comes back: bookkeeping, reports, payroll, invoices, follow-ups, scheduling.
+  Why it works: the object says the idea before any word does, since a drum can only repeat. The music is a round too. The one moment when nobody moves is the turn of the story.
+  Change first: `js/words.js`. It holds every word, the colours of the drawings and a place for a logo. Five days can be five steps of any job that repeats.
+  Pieces to reuse: `js/drum.js` (a zoetrope that turns any strip of twelve pictures), `js/ink.js` (drawing like an old engraving: hatching, outlines, bent limbs), `js/folk.js` (four paper people who
+  walk, sit, blink and look at us), `js/strips.js` (six acts in loops of twelve pictures), `put` in `js/film.js` (paper cut-outs that stand and jump in a real room), `js/world.js` (soft light from many samples).
+  Craft: no models and no pictures. The strips are drawn on canvas, the drum is turned shapes in three.js. Every picture is drawn 28 times with the light, the lens and the time moved a little.
+  Sound: one finished file by `tune/make.py`: "Row, Row, Row Your Boat" as a round, one more player every day, until it runs down like a music box.
+  Honest: Repeatedly and its people are made up. Show only work that the product really takes over.
+  Type: Abril Fatface, in `assets/fonts`. 1920x1080 or 1080x1920 (a layout of its own), 30 fps. Wants a graphics card; without one it takes 6 samples, which is fine for looking, not for the end.
+    oc stage DIR --size 1920x1080 --length 38.8 --fps 30
+  After: Google's film for Nano Banana 3, https://x.com/i/status/2130347339936088108 (31 million views): a zoetrope, a dive to the pictures on its wall, the way back to the light.
+  The story, the people, every drawing and word and the music's arrangement are ours.
+-->
+<style>body { margin: 0; overflow: hidden; background: #0a0806; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>

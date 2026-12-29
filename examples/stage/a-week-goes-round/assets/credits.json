@@ -1,0 +1,16 @@
+[
+  {
+    "file": "fonts/abril-fatface.woff2",
+    "title": "Abril Fatface",
+    "by": "TypeTogether",
+    "from": "https://fonts.google.com/specimen/Abril+Fatface",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Row, Row, Row Your Boat, arranged as a round for this film",
+    "by": "Eliphalet Oram Lyte, 1881; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen",
+    "from": "https://github.com/pianobooster/fluid-soundfont",
+    "licence": "Tune in the public domain, instruments MIT"
+  }
+]
