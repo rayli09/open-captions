@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Truly</title>
+<!--
+  For: launch, winner | Told by: reveal, voice | Look: solid, drawn | Needs: nothing
+  A 35 second launch film for a product that really does the work. A red car drives through a rainy night: "Fully automated." Then the camera steps back and it is a film set: "Well." Linda runs round with a tree on a stick
+  ("Linda is the integration."), Omar pours the rain, Priya shakes the thunder, Greg jumps on a plank so that the car bounces ("Greg is the retry."), Kevin sleeps at the moon's crank ("Kevin is the cron job."), "Nobody knows what
+  Dave does." "Then Kevin took a day off.": the moon falls, the trees fall, silence. "Truly runs by itself.": the car hops off the stage and leaps through the painted sky into a real morning, with everybody on its roof.
+  Suits automation, integrations, workflows, agents, back office, finance operations, data pipelines, and anything that replaces "automated" work which people do by hand.
+  Why it works: everybody has seen a demo like this one. The joke is about the competitors, the people in it are charming, and the end is a relief: nobody is replaced, they all get a lift.
+  Change first: `js/words.js`. It holds every line, the car's and the trees' colours and a place for a logo. Keep the jobs in their order (trees, rain, thunder, bouncing, moon, rope), and give them your own names and nouns.
+  Pieces to reuse: `js/props.js` (a car that can turn, lean and shine its lamps, trees and a cow sawn from board, a moon on a string, a watering can, a thunder sheet, a ladder, a stage lamp, a painted sky that a hole can be torn into),
+  `js/people.js` (round people with faces to choose from and arms that reach any point), `setup` in `js/film.js` (the whole crew at work, for any moment).
+  Craft: every picture is drawn 28 times with the light, the lens and the moment moved a little. Night, workshop and morning are three sets of light that melt into each other.
+  Rights: everything here is drawn by code. Sound: "She'll Be Coming Round the Mountain" (traditional), arranged in `tune/make.py`. Titan One by Rodrigo Fuenzalida (OFL).
+  Good to know: a scene holds one short line of up to seven words. Longer ones go onto two lines by themselves.
+-->
+<style>body { margin: 0; overflow: hidden; background: #0d0b16; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>

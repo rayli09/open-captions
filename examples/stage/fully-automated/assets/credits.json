@@ -1,0 +1,16 @@
+[
+  {
+    "file": "fonts/titan-one.woff2",
+    "title": "Titan One",
+    "by": "Rodrigo Fuenzalida",
+    "from": "https://fonts.google.com/specimen/Titan+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "She'll Be Coming Round the Mountain, arranged for this film",
+    "by": "Traditional (United States); arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen",
+    "from": "https://github.com/pianobooster/fluid-soundfont",
+    "licence": "Tune in the public domain, instruments MIT"
+  }
+]

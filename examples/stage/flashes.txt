@@ -57,6 +57,7 @@ found-a-bug eee86095774c0f4b 2
 founder-to-camera 44cd6f05634a2ed0 unchecked
 four-at-once 005b654236d6df9b 2
 friday-at-five 0cc5d5f5a256bbfd 3
+fully-automated 10c03ed746c8f9f0 3
 further-back 765702b3df9e4280 1
 gerd-has-a-fax c0a0a23cdb602f88 3
 goes-above-the-bucket 4db189945abe0185 1
