@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Doubly</title>
+<!--
+  For: launch, winner | Told by: acting, reveal | Look: solid, real | Needs: nothing
+  A 38 second launch film for anything that finds mistakes. Black and white, window blinds, a detective: "This scene has seven mistakes." "Where were you at nine?" "At home." "Then who ate this cake?" "What cake?"
+  "How many did you see?" Then a red pencil shows them, one after the other: the hat, the drink, the time, the painting, the cake, "That was a lamp." (it is a duck), "That's not even her." "Now your contract."
+  Page 4 says 30 days, page 19 says 60. "You signed it." Two detectives read everything twice, and she gives up: "Fine. I ate the cake." The last card: "There were eight, by the way."
+  Suits contract and document review, code review, testing, proofreading, compliance, bookkeeping, and anything that compares two things that should agree.
+  Why it works: the viewer is asked to find something, so nobody leaves before the answer. The two pages are the same game with real money. The eighth is there (look at the calendar) and nobody tells you.
+  Change first: `js/words.js`. It holds every line, the names of the seven, the two pages that disagree, the pencil's colour and a place for a logo. What goes wrong is WRONG in `js/film.js`; the talk names a cake,
+  so a change of the cake changes that line too.
+  Pieces to reuse: `js/people.js` (round people with faces to choose from and arms that reach any point), `js/props.js` (desk, lamp, a duck, two hats, two drinks, a cake with or without a slice, clock, painting, calendar,
+  blinds that only throw a shadow), `pencil` and `loop` in `js/film.js` (a red pencil that goes around anything in the room).
+  Craft: every picture is drawn 28 times with the light, the lens and the moment moved a little. The colour is taken out at the very end, so only the pencil has one.
+  Rights: everything here is drawn by code. Sound: "When Johnny Comes Marching Home" (Louis Lambert, 1863), arranged in `tune/make.py`.
+  Good to know: two short lines per answer are enough. Write the page's fact in one to three words, the red circle fits itself to them.
+-->
+<style>body { margin: 0; overflow: hidden; background: #0c0b0a; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>

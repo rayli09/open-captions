@@ -1,0 +1,23 @@
+[
+  {
+    "file": "fonts/londrina.woff2",
+    "title": "Londrina Solid",
+    "by": "Marcelo Magalhães",
+    "from": "https://fonts.google.com/specimen/Londrina+Solid",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/courier.woff2",
+    "title": "Courier Prime",
+    "by": "Alan Dague-Greene",
+    "from": "https://fonts.google.com/specimen/Courier+Prime",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "When Johnny Comes Marching Home, arranged for this film",
+    "by": "Louis Lambert (Patrick Gilmore), 1863; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen",
+    "from": "https://github.com/pianobooster/fluid-soundfont",
+    "licence": "Tune in the public domain, instruments MIT"
+  }
+]
