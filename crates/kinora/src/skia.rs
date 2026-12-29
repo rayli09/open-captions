@@ -84,7 +84,7 @@ pub struct Skia {
     levels: HashMap<u32, Vec<Level>>,
     /// How many pixels went through a sheet of their own since the chip last got its work: such a sheet lies in its memory until that is done.
     through: f32,
-    /// And how many the canvas has that is drawn on.
+    /// 1 for a canvas on the chip, 0 for one that is near.
     wide: f32,
     blanks: HashMap<(i32, i32), Image>,
 }
@@ -413,7 +413,6 @@ impl Skia {
                 made => match self.gradient(made, r) { Some(s) => { paint.set_shader(s).set_dither(true); } None => { paint.set_shader(skia_safe::shaders::empty()).set_dither(true); } },
             }
         }
-        if shadow.is_some() || filter.is_some() { self.through += self.wide; }
         Pen { paint, image, blend, shadow, filter }
     }
 
@@ -543,6 +542,7 @@ impl Skia {
         let mut surface: Option<Surface> = None;
         let (mut target, mut alone) = (u32::MAX, false);
         let mut shape = Way::Line([0.; 4]);
+        let mut dots = vec![];
         self.drawn = true;
         let mut told = None;
         loop {
@@ -557,7 +557,7 @@ impl Skia {
                 alone = self.alone.contains(&id);
                 if let Some(n) = self.near.get_mut(&id) { n.sent = Default::default(); self.here = true; }
                 surface = Some(self.sheet(id, size)?.surface.clone());
-                self.wide = if self.here { 0. } else { size[0] * size[1] };
+                self.wide = if self.here { 0. } else { 1. };
                 continue;
             }
             if op == 20 { let id = r.id(); let near = r.n(); if near != 0. { self.bring(id)?; } else { self.send(id)?; } made(|m| m.tell(id, &[20., near])); surface = None; continue; }
@@ -578,7 +578,7 @@ impl Skia {
                 4 => { if let Some(l) = self.levels.get_mut(&target) && l.len() > 1 { l.pop(); }
                     if let Some(l) = self.cuts.get_mut(&target) { l.pop(); } c.restore(); }
                 5 => { c.set_matrix(&M44::from(matrix(r.some(6)))); }
-                6 => shape = way(&mut r),
+                6 => { let at = r.at; shape = way(&mut r); dots = if cfg!(target_os = "macos") || self.here || self.looks { vec![] } else { apart(&r.list[at..r.at]) }; }
                 7 => {
                     let p = path_of(&shape);
                     cut(c, &p, !alone);
@@ -590,14 +590,16 @@ impl Skia {
                     if pen.plain() && pen.paint.shader().is_none() && pen.paint.alpha_f() >= 1. { self.covers(target, &c.local_to_device_as_3x3(), b, true); }
                     let thin = pen.paint.style() == PaintStyle::Stroke && (b.width() > 0.) != (b.height() > 0.);
                     let line = thin.then(|| { let mut p = PathBuilder::new(); p.move_to((b.left, b.top)).line_to((b.right, b.bottom)).close(); p.detach() });
-                    put(c, pen, b, |c, p| { if let Some(line) = &line { c.draw_path(line, p); } else { c.draw_rect(b, p); } });
+                    self.through += self.wide * put(c, pen, b, |c, p| { if let Some(line) = &line { c.draw_path(line, p); } else { c.draw_rect(b, p); } });
                 }
                 9 => {
                     let pen = self.pen(&mut r);
                     if let Way::Path(p) = &shape { let b = p.bounds(); if p.is_empty() || pen.paint.style() == PaintStyle::Stroke && b.width() == 0. && b.height() == 0. { continue; } }
                     if let Way::Line([a, b, x, y]) = shape && a == x && b == y { continue; }
                     let b = match &shape { Way::Path(p) => p.bounds().with_outset((0., 0.)), Way::Line([a, b, x, y]) => Rect::new(a.min(*x), b.min(*y), a.max(*x), b.max(*y)), Way::Arc(oval, ..) => *oval };
-                    put(c, pen, b, |c, p| match &shape {
+                    let dots = if pen.plain() { &dots[..] } else { &[] };
+                    self.through += self.wide * put(c, pen, b, |c, p| match &shape {
+                        Way::Path(_) if wide_apart(dots, c) => { for (at, radius) in dots { c.draw_circle(*at, *radius, p); } }
                         Way::Path(path) => { c.draw_path(path, p); }
                         Way::Line([a, b, x, y]) => { c.draw_line((*a, *b), (*x, *y), p); }
                         Way::Arc(oval, from, sweep, closed) => { if *closed { if sweep.abs() >= 360. { c.draw_oval(oval, p); } else { c.draw_path(&path_of(&shape), p); } } else { c.draw_arc(oval, *from, *sweep, false, p); } }
@@ -609,7 +611,7 @@ impl Skia {
                     let mut faces = vec![];
                     let blobs = text(&mut r, &mut self.faces, c.local_to_device_as_3x3().has_perspective(), &mut faces);
                     for (at, face) in faces { let p = self.print(What::Face, face); self.names.push((at, p)); }
-                    if !blobs.is_empty() { put(c, pen, ink, |c, p| { for b in &blobs { c.draw_text_blob(b, (x, y), p); } }); }
+                    if !blobs.is_empty() { self.through += self.wide * put(c, pen, ink, |c, p| { for b in &blobs { c.draw_text_blob(b, (x, y), p); } }); }
                 }
                 11 => {
                     let [id, how, tall, mut fine] = r.all();
@@ -664,7 +666,7 @@ impl Skia {
                     // WebGL's pictures stand on their heads.
                     let turned = how as u32 & 1 != 0;
                     if turned { (from.top, from.bottom) = (tall - from.bottom, tall - from.top); (to.top, to.bottom) = (-to.bottom, -to.top); }
-                    put(c, pen, seen, |c, p| {
+                    self.through += self.wide * put(c, pen, seen, |c, p| {
                         if turned { c.save(); c.scale((1., -1.)); }
                         // Beyond its edges a picture goes on as it is there; Skia would leave that out.
                         if from.left < 0. || from.top < 0. || from.right > image.width() as f32 || from.bottom > image.height() as f32 {
@@ -732,8 +734,8 @@ impl Skia {
                     let b = rounded(&mut r);
                     if b.is_rect() { c.clip_rect(b.rect(), how, kind != 2.); } else { c.clip_rrect(b, how, true); }
                 }
-                17 => { let (b, pen) = (rounded(&mut r), self.pen(&mut r)); put(c, pen, *b.rect(), |c, p| { c.draw_rrect(b, p); }); }
-                18 => { let (a, b, pen) = (rounded(&mut r), rounded(&mut r), self.pen(&mut r)); put(c, pen, *a.rect(), |c, p| { c.draw_drrect(a, b, p); }); }
+                17 => { let (b, pen) = (rounded(&mut r), self.pen(&mut r)); self.through += self.wide * put(c, pen, *b.rect(), |c, p| { c.draw_rrect(b, p); }); }
+                18 => { let (a, b, pen) = (rounded(&mut r), rounded(&mut r), self.pen(&mut r)); self.through += self.wide * put(c, pen, *a.rect(), |c, p| { c.draw_drrect(a, b, p); }); }
                 // What lies there already, through a filter, in a box.
                 19 => {
                     let (b, alpha, filter) = (rounded(&mut r), r.n(), self.filter(&mut r, None));
@@ -953,6 +955,36 @@ fn way(r: &mut Read) -> Way {
     }
     Way::Path(path(v, if rule == 1. { PathFillType::EvenOdd } else { PathFillType::Winding }))
 }
+/// The dots of a path that is nothing but many dots, none touching another, from left to right. Ganesh would have the processor fill such a path point by point.
+fn apart(list: &[f32]) -> Vec<(Point, f32)> {
+    let mut r = Read { list, at: 0 };
+    let (_, kind, n) = (r.n(), r.n(), r.n() as usize);
+    if kind != 0. || n < 8 * 9 { return vec![]; }
+    let (mut dots, mut from) = (vec![], None);
+    while r.at < list.len() {
+        match r.id() {
+            0 => { let [x, y] = r.all(); from = Some(Point::new(x, y)); }
+            5 => {
+                let (oval, [turn, sweep]) = (r.rect(), r.all());
+                let (at, radius) = (oval.center(), oval.width() / 2.);
+                let (sin, cos) = turn.to_radians().sin_cos();
+                let begins = Point::new(at.x + radius * cos, at.y + radius * sin);
+                if (sweep.abs() - 360.).abs() > 0.03 || (oval.width() - oval.height()).abs() > 1e-3 * radius || from.take().is_none_or(|f| Point::distance(f, begins) > 0.01 * radius) { return vec![]; }
+                dots.push((at, radius));
+            }
+            _ => return vec![],
+        }
+    }
+    dots.sort_by(|a, b| a.0.x.total_cmp(&b.0.x));
+    dots
+}
+/// Whether there is a pixel and more between any two of them.
+fn wide_apart(dots: &[(Point, f32)], c: &Canvas) -> bool {
+    let m = c.local_to_device_as_3x3();
+    if dots.is_empty() || !m.is_similarity() { return false; }
+    let (gap, most) = (2. / m.map_radius(1.).unwrap_or(1e-9), dots.iter().fold(0f32, |most, d| most.max(d.1)));
+    dots.iter().enumerate().all(|(i, a)| dots[i + 1..].iter().take_while(|b| b.0.x - a.0.x < a.1 + most + gap).all(|b| Point::distance(a.0, b.0) > a.1 + b.1 + gap))
+}
 fn path(v: &[f32], rule: PathFillType) -> Path {
     let (mut p, mut r) = (PathBuilder::new_with_fill_type(rule), Read { list: v, at: 0 });
     while r.at < v.len() {
@@ -1101,12 +1133,14 @@ fn blended_the_old_way(c: &Canvas, image: &Image, from: Rect, to: Rect, paint: &
     c.draw_rect(to, &p);
     true
 }
-fn put(c: &Canvas, pen: Pen, bounds: Rect, draw: impl Fn(&Canvas, &Paint)) {
+fn put(c: &Canvas, pen: Pen, bounds: Rect, draw: impl Fn(&Canvas, &Paint)) -> f32 {
+    let used = std::cell::Cell::new(0f32);
+    let device = c.local_to_device_as_3x3();
     let Pen { mut paint, image, blend, shadow, filter } = pen;
     let picture = image && paint.shader().is_none();
     let whole = matches!(blend, BlendMode::SrcIn | BlendMode::SrcOut | BlendMode::DstIn | BlendMode::DstATop);
     let mixes = matches!(blend, BlendMode::SrcOver | BlendMode::SrcATop | BlendMode::DstOut);
-    if blend == BlendMode::Src && filter.is_none() { c.clear(Color4f::new(0., 0., 0., 0.)); draw(c, &paint); return; }
+    if blend == BlendMode::Src && filter.is_none() { c.clear(Color4f::new(0., 0., 0., 0.)); draw(c, &paint); return 0.; }
     let srgb = ColorSpace::new_srgb();
     let none = image_filters::CropRect::NO_CROP_RECT;
     let dropped = |s: &Shadow, only: bool| if only { image_filters::drop_shadow_only(s.by, (s.sigma, s.sigma), s.color, srgb.clone(), None, none) } else { image_filters::drop_shadow(s.by, (s.sigma, s.sigma), s.color, srgb.clone(), None, none) };
@@ -1123,10 +1157,15 @@ fn put(c: &Canvas, pen: Pen, bounds: Rect, draw: impl Fn(&Canvas, &Paint)) {
         if s.sigma > 0. { paint.set_mask_filter(MaskFilter::blur(BlurStyle::Normal, s.sigma, true)); }
         paint.set_color_filter(color_filters::blend_with_color_space(s.color, srgb.clone(), BlendMode::SrcIn));
         c.save(); c.translate(s.by); draw(c, &paint); c.restore();
-        return;
+        return 0.;
     }
+    // Such things lie in the chip's memory until it has done its work: how many pixels they are.
+    let count = |around: Option<Rect>, soft: f32| { let all = c.device_clip_bounds().map_or(Rect::default(), Rect::from); let mut r = around.map_or(all, |r| r.with_outset((3. * soft, 3. * soft))); if !r.intersect(all) { r = Rect::default(); } used.set(used.get() + r.width() * r.height()); };
     // Through a layer in the canvas's own pixels.
-    let through = |layer: &Paint, inside: &dyn Fn()| { let m = c.local_to_device(); c.save(); c.reset_matrix(); c.save_layer(&SaveLayerRec::default().paint(layer)); c.set_matrix(&m); inside(); c.restore(); c.restore(); };
+    // Around a picture it is no larger than the picture: a shadow on a card costs what the card is, not the whole canvas.
+    let room = (picture && !whole && blend != BlendMode::Src && !device.has_perspective()).then(|| device.map_rect(bounds).0.with_outset((2., 2.)));
+    let soft = if filter.is_some() { 1e6 } else { shadow.as_ref().map_or(0., |s| s.sigma) };
+    let through = |layer: &Paint, inside: &dyn Fn()| { count(room, soft); let m = c.local_to_device(); c.save(); c.reset_matrix(); let rec = SaveLayerRec::default().paint(layer); c.save_layer(&match &room { Some(room) => rec.bounds(room), None => rec }); c.set_matrix(&m); inside(); c.restore(); c.restore(); };
     let layered = whole || filter.is_some() || shadow.is_some() && (!mixes || image && !picture);
     if !layered {
         // Blink leaves out what lies outside the clip by its own reckoning, though a soft edge of it might still show.
@@ -1135,13 +1174,13 @@ fn put(c: &Canvas, pen: Pen, bounds: Rect, draw: impl Fn(&Canvas, &Paint)) {
         } else { 0. };
         let mut seen = c.local_to_device_as_3x3().map_rect(bounds.with_outset((grow, grow))).0;
         if let Some(s) = &shadow { let b = seen.with_offset(s.by).with_outset((2. * s.sigma, 2. * s.sigma)); seen = Rect::new(seen.left.min(b.left), seen.top.min(b.top), seen.right.max(b.right), seen.bottom.max(b.bottom)); }
-        if c.device_clip_bounds().is_none_or(|clip| seen.right.ceil() <= clip.left as f32 || seen.left.floor() >= clip.right as f32 || seen.bottom.ceil() <= clip.top as f32 || seen.top.floor() >= clip.bottom as f32 || seen.left.floor() >= seen.right.ceil() || seen.top.floor() >= seen.bottom.ceil()) { return; }
+        if c.device_clip_bounds().is_none_or(|clip| seen.right.ceil() <= clip.left as f32 || seen.left.floor() >= clip.right as f32 || seen.bottom.ceil() <= clip.top as f32 || seen.top.floor() >= clip.bottom as f32 || seen.left.floor() >= seen.right.ceil() || seen.top.floor() >= seen.bottom.ceil()) { return 0.; }
         match &shadow {
             None => draw(c, &paint),
             Some(s) if picture => { let mut layer = Paint::default(); layer.set_blend_mode(blend).set_image_filter(dropped(s, false)); paint.set_blend_mode(BlendMode::SrcOver); through(&layer, &|| draw(c, &paint)); }
-            Some(s) => { cast(s, &paint); draw(c, &paint); }
+            Some(s) => { count(Some(seen), s.sigma); cast(s, &paint); draw(c, &paint); }
         }
-        return;
+        return used.get();
     }
     paint.set_blend_mode(BlendMode::SrcOver);
     let mut layer = Paint::default();
@@ -1156,4 +1195,5 @@ fn put(c: &Canvas, pen: Pen, bounds: Rect, draw: impl Fn(&Canvas, &Paint)) {
     }
     layer.set_image_filter(filter);
     through(&layer, &|| draw(c, &paint));
+    used.get()
 }
