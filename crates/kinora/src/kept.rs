@@ -87,7 +87,11 @@ pub fn numbers(at: &Path) -> Option<Vec<f32>> { get(at).map(|b| b.as_chunks().0.
 #[unsafe(no_mangle)]
 extern "C" fn kept_answer(out: *mut u8, n: usize, old: i32) -> i32 {
     ANSWERS.with_borrow_mut(|a| {
-        let Some(store) = &a.store else { return 0 };
+        let Some(store) = &a.store else {
+            // KINORA_PRINTS: nothing is drawn, so from here on the page would go other ways than it does. What it did until now was fine.
+            if looks() { println!("the page reads what it drew"); unsafe { crate::mac::_exit(0) } }
+            return 0;
+        };
         let out = unsafe { std::slice::from_raw_parts_mut(out, n) };
         let key = Hasher::new("answer").print(a.ground).print(made(|m| m.asked)).numbers(&[n as i64]);
         a.key = if old != 0 { key.add(out) } else { key }.done();

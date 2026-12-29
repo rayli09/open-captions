@@ -356,7 +356,7 @@ pub enum Quality {
 }
 
 impl Quality {
-    fn encoder(self) -> &'static [&'static str] {
+    pub(crate) fn encoder(self) -> &'static [&'static str] {
         match self {
             Self::Best => &["-c:v", "libx264", "-preset", "slow", "-crf", "15"],
             Self::Source => &[

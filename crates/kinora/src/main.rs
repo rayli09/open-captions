@@ -142,8 +142,9 @@ extern "C" fn kinora_voice(out: *mut *const u8) -> usize {
 struct Track { file: String, part: (f64, f64), packing: Option<std::thread::JoinHandle<bool>>, waits: bool }
 impl Track {
     /// part: from this second of the stage on, and so long.
-    fn new(file: String, part: (f64, f64)) -> Result<Self, mac::Failed> {
+    fn new(file: String, part: (f64, f64), silent: bool) -> Result<Self, mac::Failed> {
         let mut t = Self { file, part, packing: None, waits: false };
+        if silent { return Ok(t); }
         let score = mac::score(true)?;
         t.take(score);
         Ok(t)
@@ -200,7 +201,8 @@ fn draw(time: f64) -> Result<u32, mac::Failed> { DRAWING.with_borrow_mut(|d| d.s
 /// What is asked for: every so many of the frames from one second on, for so many seconds, their motion blurred by a shutter that is open so many
 /// degrees of a frame's 360 and looks so often. hands: how many processes share a video; hand: this is one that was called to help.
 /// kept: the folder in which finished pieces of video are kept; look: whether they may be used, and not only be added to.
-struct Ask { stage: String, out: String, stage_js: String, every: u32, from: f64, length: f64, shutter: f64, samples: u32, hands: u32, hand: bool, kept: String, look: bool }
+/// silent: its sound is not made, and the video has none. blur: seconds in which each frame is exposed for longer than it is shown, "4-5:0.067,…", as for `oc render`.
+struct Ask { stage: String, out: String, stage_js: String, every: u32, from: f64, length: f64, shutter: f64, samples: u32, hands: u32, hand: bool, kept: String, look: bool, silent: bool, blur: String }
 
 /// false: it only looked, and everything has to be drawn.
 fn run(ask: &Ask) -> Result<bool, mac::Failed> {
@@ -209,6 +211,7 @@ fn run(ask: &Ask) -> Result<bool, mac::Failed> {
     GPU.set(Some(std::thread::spawn(|| mac::gpu(include_str!("planes.metal")).map(|(d, q)| (d as usize, q as usize)))));
     let film_name = out.strip_suffix(".mp4");
     let store = (!ask.kept.is_empty() && (ask.hand || film_name.is_some())).then(|| Store::new(ask.kept.as_ref()).map_err(told(&ask.kept))).transpose()?;
+    if cfg!(target_os = "macos") && !ask.blur.is_empty() { eprintln!("refused: --blur on a Mac"); return Err(mac::Failed); }
     let own = place(stage)?;
     // Drawn before: then the page's script says first what has changed since.
     let crew = film_name.filter(|_| ask.look && store.as_ref().is_some_and(|s| s.knows(own))).map(|n| Crew::new(ask, &format!("{n}.part"))).transpose()?.map(|c| Rc::new(RefCell::new(c)));
@@ -232,7 +235,7 @@ fn run(ask: &Ask) -> Result<bool, mac::Failed> {
     if part.is_empty() { eprintln!("there are no frames in this part"); return Err(mac::Failed); }
     if prints {
         if part.start > 0 { draw(f64::from(part.start - 1) / about.fps)?; }
-        for f in part { println!("{f} {:x}", frame(ask, &about, f, 0, &mut Spent::default())?); }
+        for f in part.step_by(ask.every as usize) { println!("{f} {:x}", frame(ask, &about, f, 0, &mut Spent::default())?); }
         if let Some(why) = made(|m| m.doubt.take()) { println!("{why}"); }
         return Ok(true);
     }
@@ -273,21 +276,68 @@ struct Spent { page: Duration, show: Duration, others: Duration, joining: Durati
 fn place(stage: &str) -> Result<Print, mac::Failed> { Ok(Hasher::new("stage").add(std::fs::canonicalize(stage).map_err(told(stage))?.as_os_str().as_encoded_bytes()).done()) }
 fn told(what: &str) -> impl Fn(std::io::Error) -> mac::Failed + use<> { let what = what.to_string(); move |e| { eprintln!("{what}: {e}"); mac::Failed } }
 
+/// The seconds of `--blur`: from, to and how long a frame is exposed there.
+fn blurs(said: &str) -> Option<Vec<[f64; 3]>> {
+    said.split(',').filter(|one| !one.is_empty()).map(|one| { let (when, long) = one.split_once(':')?; let (from, to) = when.split_once('-')?; Some([from.parse().ok()?, to.parse().ok()?, long.parse().ok()?]) }).collect()
+}
+/// How a frame is taken: how long the shutter is open, how often it is looked at meanwhile, and in a blur which frames around it are mixed with it, each in what part. The same as `Shutter::exposure` in crates/stage/src/page.rs.
+fn exposure(ask: &Ask, about: &mac::About, f: u32) -> (f64, u32, Vec<(u32, f32)>) {
+    let (time, shown) = (f64::from(f) / about.fps, 1. / about.fps);
+    let long = blurs(&ask.blur).unwrap_or_default().iter().map(|[from, to, long]| {
+        let share = (1. + (time - from).min(to - time) / 0.1).clamp(0., 1.);
+        (shown + (long - shown).max(0.) * share) * about.fps
+    }).fold(1., f64::max);
+    if long < 1. + 1e-6 { return ((ask.shutter / 360.).clamp(0., 1.) / about.fps, if ask.shutter > 0. { ask.samples.max(1) } else { 1 }, vec![]); }
+    let reach = (long / 2.).ceil() as u32;
+    let near = f.saturating_sub(reach)..(f + reach + 1).min(about.frames);
+    let mix: Vec<(u32, f64)> = near.map(|n| (n, (long / 2. + 0.5 - f64::from(f.abs_diff(n))).clamp(0., 1.))).filter(|m| m.1 > 0.).collect();
+    let whole: f64 = mix.iter().map(|m| m.1).sum();
+    (shown, 8, mix.iter().map(|(n, part)| (*n, (part / whole) as f32)).collect())
+}
+
 /// One frame of the page, as number `at` of what is written; whoever only looks writes nothing. Gives what its picture was made of.
 fn frame(ask: &Ask, about: &mac::About, f: u32, at: u32, spent: &mut Spent) -> Result<Print, mac::Failed> {
-    let (open, samples) = ((ask.shutter / 360.).clamp(0., 1.) / about.fps, if ask.shutter > 0. { ask.samples.max(1) } else { 1 });
+    let (open, samples, mix) = exposure(ask, about, f);
     let t = Instant::now();
     let looks = looks();
     let mut print = Hasher::new("shown");
-    let mut shown = 0;
-    for k in 0..samples {
-        shown = draw(f64::from(f) / about.fps + open / f64::from(samples) * f64::from(k))?;
-        print = print.print(made(|m| m.of(shown)));
-        if samples > 1 && !looks { mac::gather(shown, k); }
-        // Showing a picture sends it off, and with it all that is drawn by then.
-        if looks && kinora_flush() != 0 { return Err(mac::Failed); }
+    let mut shown;
+    // All the time in frame `n` that the shutter is open. Its end is looked at right after its beginning: if they are the same, nothing moves, and one look is enough, as in film.html. Gives how many it took, and the last picture.
+    let lit = |n: u32, mut print: Hasher| {
+        let (mut first, mut shown) = (None, 0);
+        for (at, k) in std::iter::once(0).chain((samples > 1).then_some(samples - 1)).chain(1..samples.max(1) - 1).enumerate() {
+            shown = draw(f64::from(n) / about.fps + open / f64::from(samples) * f64::from(k))?;
+            let seen = made(|m| m.of(shown));
+            print = print.print(seen);
+            // Showing a picture sends it off, and with it all that is drawn by then.
+            if looks && kinora_flush() != 0 { return Err(mac::Failed); }
+            if at == 1 && first == Some(seen) { return Ok((print, 1, shown)); }
+            first = first.or(Some(seen));
+            if samples > 1 && !looks { mac::gather(shown, at as u32, samples); }
+        }
+        Ok((print, samples, shown))
+    };
+    if mix.is_empty() {
+        let took;
+        (print, took, shown) = lit(f, print)?;
+        if took > 1 && !looks { shown = mac::share(samples); }
+    } else {
+        // The frames around are needed again for the next one.
+        thread_local! { static NEAR: RefCell<std::collections::BTreeMap<u32, Print>> = RefCell::default(); }
+        let mut near = NEAR.take();
+        near.retain(|n, _| mix.iter().any(|m| m.0 == *n));
+        if !looks { mac::forget(&near.keys().copied().collect::<Vec<_>>()); }
+        for (n, part) in &mix {
+            if !near.contains_key(n) {
+                let (print, took, one) = lit(*n, Hasher::new("near"))?;
+                near.insert(*n, print.done());
+                if !looks { if took == 1 { mac::gather(one, 0, 1); } mac::keep(*n); }
+            }
+            print = print.print(near[n]).numbers(&[i64::from(part.to_bits())]);
+        }
+        NEAR.set(near);
+        shown = if looks { 0 } else { mac::mix(&mix) };
     }
-    if samples > 1 && !looks { shown = mac::share(samples); }
     spent.page += t.elapsed();
     if looks { return Ok(print.done()); }
     let t = Instant::now();
@@ -310,7 +360,7 @@ fn pieces(ask: &Ask, about: &mac::About, part: &Range<u32>, numbers: &mut impl R
     let mut warm = false;
     while numbers.read_exact(&mut number).is_ok() {
         // Whoever shared the work out is gone.
-        if ask.hand && std::os::unix::process::parent_id() == 1 { return Err(mac::Failed); }
+        if ask.hand && std::os::unix::process::parent_id() == 1 || left_alone() { return Err(mac::Failed); }
         let n = u32::from_le_bytes(number);
         // Many a page sets something in its first frame that stays: whoever begins in the middle draws the frame before that once.
         if !std::mem::replace(&mut warm, true) && n > 0 { draw(f64::from(part.start + n * PIECE - 1) / about.fps)?; }
@@ -333,7 +383,7 @@ impl Crew {
     fn new(ask: &Ask, folder: &str) -> Result<Self, mac::Failed> {
         std::fs::create_dir_all(folder).map_err(told(folder))?;
         let (numbers, give) = std::io::pipe().map_err(told("pipe"))?;
-        let words = [&ask.stage, folder, "--hand", "1", "--stage-js", &ask.stage_js, "--from", &ask.from.to_string(), "--for", &ask.length.to_string(), "--shutter", &ask.shutter.to_string(), "--samples", &ask.samples.to_string(), "--kept", &ask.kept].map(String::from);
+        let words = [&ask.stage, folder, "--hand", "1", "--stage-js", &ask.stage_js, "--from", &ask.from.to_string(), "--for", &ask.length.to_string(), "--shutter", &ask.shutter.to_string(), "--samples", &ask.samples.to_string(), "--blur", &ask.blur, "--kept", &ask.kept].map(String::from);
         Ok(Self { ask: words.into(), hands: ask.hands, folder: folder.into(), numbers: Some(numbers), give: Some(give), others: vec![], now: None, given: BTreeSet::new() })
     }
     fn call(&mut self, hands: u32) -> Result<(), mac::Failed> {
@@ -381,13 +431,13 @@ fn ground() -> Result<Print, mac::Failed> {
 /// until then an older one stays as it is. false: everything has to be drawn after all. crew: this process only looks, and has drawn what it does not find in the store.
 fn film(ask: &Ask, about: &mac::About, part: &Range<u32>, name: &str, store: Option<&(Store, Print)>, crew: Option<Rc<RefCell<Crew>>>, spent: &mut Spent) -> Result<bool, mac::Failed> {
     let (folder, count) = (format!("{name}.part"), (part.len() as u32).div_ceil(PIECE));
-    let ground = Hasher::new("video").print(store.map_or(Ok(0), |_| ground())?).numbers(&[about.width.into(), about.height.into(), about.fps.to_bits() as i64, ask.shutter.to_bits() as i64, ask.samples.into()]).done();
+    let ground = Hasher::new("video").print(store.map_or(Ok(0), |_| ground())?).numbers(&[about.width.into(), about.height.into(), about.fps.to_bits() as i64, ask.shutter.to_bits() as i64, ask.samples.into()]).add(ask.blur.as_bytes()).done();
     let key = |p: Print| Hasher::new("key").print(ground).print(p).done();
     // Several who share a video each begin in its middle, also when all of it is drawn. So what one of them drew is as good for a page that remembers as drawing it all would be, but not for one hand, which draws from the beginning.
     let shared = |p: Print| Hasher::new("shared").print(ground).print(p).done();
     let made = (|| {
         let t = Instant::now();
-        let mut track = Some(Track::new(format!("{folder}/sound.m4a"), (f64::from(part.start) / about.fps, part.len() as f64 / about.fps))?);
+        let mut track = Some(Track::new(format!("{folder}/sound.m4a"), (f64::from(part.start) / about.fps, part.len() as f64 / about.fps), ask.silent)?);
         spent.sound = t.elapsed();
         if let (Some(crew), Some((store, own))) = (&crew, store) {
             let (mut prints, many) = (vec![], ask.hands > 1);
@@ -451,10 +501,10 @@ fn anew(ask: &Ask, failed: bool) -> Result<(), mac::Failed> {
     Ok(())
 }
 
-const HOW: &str = "kinora STAGE OUT.mp4|OUT.wav|FOLDER [--from SECONDS] [--for SECONDS] [--shutter DEGREES] [--samples 12] [--every 1] [--hands 3] [--kept FOLDER, or '' for none] [--look 1] [--stage-js FILE]";
+const HOW: &str = "kinora STAGE OUT.mp4|OUT.wav|FOLDER [--from SECONDS] [--for SECONDS] [--shutter DEGREES] [--samples 12] [--every 1] [--hands 3] [--kept FOLDER, or '' for none] [--look 1] [--silent 1] [--blur FROM-TO:SECONDS,…] [--stage-js FILE]";
 fn asked() -> Option<Ask> {
     let mut words = std::env::args().skip(1);
-    let mut ask = Ask { stage: words.next()?, out: words.next()?, stage_js: concat!(env!("CARGO_MANIFEST_DIR"), "/../stage/src/stage.js").into(), every: 1, from: 0., length: f64::INFINITY, shutter: 0., samples: 12, hands: 3, hand: false, kept: std::env::var("HOME").map(|h| h + if cfg!(target_os = "macos") { "/Library/Caches/kinora" } else { "/.cache/kinora" }).unwrap_or_default(), look: true };
+    let mut ask = Ask { stage: words.next()?, out: words.next()?, stage_js: concat!(env!("CARGO_MANIFEST_DIR"), "/../stage/src/stage.js").into(), every: 1, from: 0., length: f64::INFINITY, shutter: 0., samples: 12, hands: 3, hand: false, kept: std::env::var("HOME").map(|h| h + if cfg!(target_os = "macos") { "/Library/Caches/kinora" } else { "/.cache/kinora" }).unwrap_or_default(), look: true, silent: false, blur: String::new() };
     while let Some(name) = words.next() {
         let value = words.next()?;
         match name.as_str() {
@@ -466,12 +516,20 @@ fn asked() -> Option<Ask> {
             "--hands" => ask.hands = value.parse().ok().filter(|n| *n > 0)?,
             "--hand" => ask.hand = true,
             "--kept" => ask.kept = value,
+            "--blur" => { ask.blur = value; blurs(&ask.blur)?; }
+            "--silent" => ask.silent = value != "0",
             "--look" => ask.look = value != "0",
             "--stage-js" => ask.stage_js = value,
             _ => return None,
         }
     }
     Some(ask)
+}
+
+/// Whether the program that started it, and said so in KINORA_FOR, is gone.
+fn left_alone() -> bool {
+    static FOR: std::sync::LazyLock<Option<u32>> = std::sync::LazyLock::new(|| std::env::var("KINORA_FOR").ok()?.parse().ok());
+    FOR.is_some_and(|p| std::os::unix::process::parent_id() == 1 && p != 1)
 }
 
 fn main() {

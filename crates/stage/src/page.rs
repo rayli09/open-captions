@@ -479,6 +479,16 @@ pub fn render(
     quality: Quality,
     mut progress: impl FnMut(u32),
 ) -> Result<Vec<String>, String> {
+    match crate::own::draw(stage, name, &part, shutter, quality) {
+        Some(Ok(film)) => {
+            std::fs::copy(&film.0, out).map_err(|e| format!("writing {}: {e}", out.display()))?;
+            eprintln!("drawn by Kinora");
+            progress(part.len() as u32);
+            return Ok(vec![]);
+        }
+        Some(Err(why)) => eprintln!("drawn by Chrome, since Kinora does not: {why}"),
+        None => {}
+    }
     // Motion blur mixes light, footage and all.
     let sharp = shutter.angle <= 0.0 && stage.blur.is_empty();
     let over = lies_over(stage, name);

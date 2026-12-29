@@ -80,9 +80,15 @@ fn hand_over(a: &mut All, raw: &[u8]) {
 }
 const MEAN: u32 = (1 << 23) + 2;
 /// Adds a canvas to those before it.
-pub fn gather(canvas: u32, before: u32) { if crate::with_skia(|k| { let i = k.whole(canvas)?; k.chip().gather(&i, before) }).is_none() { ALL.with_borrow_mut(|a| a.failed = true); } }
+pub fn gather(canvas: u32, before: u32, of: u32) { if crate::with_skia(|k| { let i = k.whole(canvas)?; k.chip().gather(&i, before, of) }).is_none() { ALL.with_borrow_mut(|a| a.failed = true); } }
 /// The mean light of so many canvases, as a canvas.
-pub fn share(many: u32) -> u32 { if crate::with_skia(|k| k.chip().share(many)).is_none() { ALL.with_borrow_mut(|a| a.failed = true); } MEAN }
+pub fn share(_: u32) -> u32 { if crate::with_skia(|k| k.chip().share()).is_none() { ALL.with_borrow_mut(|a| a.failed = true); } MEAN }
+/// What was gathered belongs to this frame, which is mixed with others.
+pub fn keep(frame: u32) { if crate::with_skia(|k| k.chip().keep(frame)).is_none() { ALL.with_borrow_mut(|a| a.failed = true); } }
+/// Only these are still needed.
+pub fn forget(but: &[u32]) { crate::with_skia(|k| k.chip().forget(but)); }
+/// Mixes kept frames, each in its part. Gives the canvas where that lies.
+pub fn mix(parts: &[(u32, f32)]) -> u32 { if crate::with_skia(|k| k.chip().mix(parts)).is_none() { ALL.with_borrow_mut(|a| a.failed = true); } MEAN }
 /// A canvas becomes this frame of the video.
 pub fn show(frame: u32, canvas: u32) -> Result<(), Failed> {
     gl::ours();

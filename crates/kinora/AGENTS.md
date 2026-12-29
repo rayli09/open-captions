@@ -36,8 +36,11 @@ outside the workspace, with its own lock file and target folder: run its command
 ~/Movies/caption-references/to-100/slot uv run tests/proof.py random --seed 20000 --shrink         # new drawings, failures cut down
 cargo clippy --offline
 ~/Movies/caption-references/to-100/slot uv run tools/pages.py [PAGE...]                            # the example pages against Chrome
-target/release/kinora STAGE OUT.mp4|OUT.wav|FOLDER [--from S] [--for S] [--shutter DEGREES] [--samples 12] [--every N] [--hands 3] [--kept FOLDER, '' for none] [--look 0]
+target/release/kinora STAGE OUT.mp4|OUT.wav|FOLDER [--from S] [--for S] [--shutter DEGREES] [--samples 12] [--blur FROM-TO:SECONDS,…] [--silent 1] [--every N] [--hands 3] [--kept FOLDER, '' for none] [--look 0]
 ```
+
+`OPEN_CAPTIONS_KINORA=path/to/kinora oc render STAGE OUT.mp4` asks Kinora first and has Chrome draw what it refuses (crates/stage/src/own.rs). Whether it
+refuses is found out by a look at 48 moments all over the film, so that parts drawn on several machines agree. `OPEN_CAPTIONS_KEPT` is a folder for finished pieces.
 
 Something new counts as supported when `src/proven.json` has a range for it, `tests/values.html` a drawing for each of its values, and
 random drawings with seeds nobody has fixed against pass. If a fix is not quick, narrow the range. Never loosen `tools/compare.py`.

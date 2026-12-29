@@ -21,14 +21,16 @@ float light(float x, float y) { return (16 + 219 * dot(at(x, y), float3(.2126, .
 float2 tint(float x, float y) { float3 c = (at(x, y) + at(x + 1, y) + at(x, y + 1) + at(x + 1, y + 1)) * .25; float l = dot(c, float3(.2126, .7152, .0722)); return float2(128 + 224 * (c.b - l) / 1.8556, 128 + 224 * (c.r - l) / 1.5748) / 255; }
 half4 main(float2 p) { float x = floor(p.x) * 4, y = floor(p.y); if (y < size.y) return half4(light(x, y), light(x + 1, y), light(x + 2, y), light(x + 3, y)); y = (y - size.y) * 2; float2 a = tint(x, y), b = tint(x + 2, y); return half4(a.x, a.y, b.x, b.y); }";
 /// Motion blur: light adds up, not the values of a screen. The same sums as in crates/stage/src/page.rs.
-const GATHER: &str = "uniform shader picture; half4 main(float2 p) { float4 c = picture.eval(p); float3 v = c.rgb + 1 - c.a; return half4(mix(pow((v + .055) / 1.055, float3(2.4)), v / 12.92, step(v, float3(.04045))), 1); }";
-const SHARE: &str = "uniform shader sum; uniform float many; half4 main(float2 p) { float3 v = sum.eval(p).rgb / many; return half4(mix(1.055 * pow(v, float3(1 / 2.4)) - .055, v * 12.92, step(v, float3(.0031308))), 1); }";
+const GATHER: &str = "uniform shader picture; uniform float part; half4 main(float2 p) { float4 c = picture.eval(p); float3 v = c.rgb + 1 - c.a; return half4(mix(pow((v + .055) / 1.055, float3(2.4)), v / 12.92, step(v, float3(.04045))) * part, 1); }";
+/// What was gathered, taken in part.
+const AGAIN: &str = "uniform shader sum; uniform float part; half4 main(float2 p) { return half4(sum.eval(p).rgb * part, 1); }";
+const SHARE: &str = "uniform shader sum; half4 main(float2 p) { float3 v = sum.eval(p).rgb; return half4(mix(1.055 * pow(v, float3(1 / 2.4)) - .055, v * 12.92, step(v, float3(.0031308))), 1); }";
 
 /// A frame on its way from the chip.
 struct Coming { buffer: u32, fence: usize, bytes: usize }
 /// How many frames may be on their way at once.
 const ALIVE: usize = 4;
-pub struct Chip { context: DirectContext, ways: [RuntimeEffect; 3], sum: Option<Surface>, mean: Option<Surface>, planes: Option<Surface>, frame: u32, coming: VecDeque<Coming>, free: Vec<(u32, usize)> }
+pub struct Chip { context: DirectContext, ways: [RuntimeEffect; 4], sum: Option<Surface>, near: std::collections::HashMap<u32, Surface>, mean: Option<Surface>, planes: Option<Surface>, frame: u32, coming: VecDeque<Coming>, free: Vec<(u32, usize)> }
 impl Chip {
     pub fn new(_: *const c_void, _: *const c_void) -> Option<Self> {
         if let Err(e) = gl::start() { eprintln!("{e}"); return None; }
@@ -42,7 +44,7 @@ impl Chip {
         let mut context = direct_contexts::make_gl(interface, &options)?;
         context.set_resource_cache_limit(1 << 30);
         let way = |text| RuntimeEffect::make_for_shader(text, None).map_err(|e| eprintln!("{e}")).ok();
-        Some(Self { context, ways: [way(PLANES)?, way(GATHER)?, way(SHARE)?], sum: None, mean: None, planes: None, frame: 0, coming: VecDeque::new(), free: vec![] })
+        Some(Self { context, ways: [way(PLANES)?, way(GATHER)?, way(SHARE)?, way(AGAIN)?], sum: None, near: Default::default(), mean: None, planes: None, frame: 0, coming: VecDeque::new(), free: vec![] })
     }
     /// All that is drawn goes to the queue.
     pub fn send(&mut self) -> Result<(), Failed> { gl::ours(); let _ = self.context.flush_and_submit(); crate::mac::sent(); Ok(()) }
@@ -101,19 +103,34 @@ impl Chip {
         to.canvas().draw_paint(&p);
         Some(())
     }
-    /// Adds a picture to those before it.
-    pub fn gather(&mut self, i: &Image, before: u32) -> Option<()> {
+    /// Adds one of `of` pictures to those before it. Skia keeps every sum below 1, so each comes in as its share.
+    pub fn gather(&mut self, i: &Image, before: u32, of: u32) -> Option<()> {
         let mut sum = match self.sum.take() { Some(s) if s.image_info().dimensions() == i.dimensions() => s, _ => self.target(&ImageInfo::new(i.dimensions(), ColorType::RGBAF16, AlphaType::Premul, None), None)? };
-        let done = self.pass(1, i, &mut sum, &[], before > 0);
+        let done = self.pass(1, i, &mut sum, &[1. / of as f32], before > 0);
         self.sum = Some(sum);
         done
     }
-    /// The mean light of so many.
-    pub fn share(&mut self, many: u32) -> Option<()> {
+    /// What was gathered is a frame that others are mixed with.
+    pub fn keep(&mut self, frame: u32) -> Option<()> { let sum = self.sum.take()?; self.near.insert(frame, sum); Some(()) }
+    /// All kept ones but these are done with.
+    pub fn forget(&mut self, but: &[u32]) { self.near.retain(|n, _| but.contains(n)); }
+    /// Kept frames, each in its part, as if they had been gathered.
+    pub fn mix(&mut self, parts: &[(u32, f32)]) -> Option<()> {
+        for (k, (n, part)) in parts.iter().enumerate() {
+            let i = self.near.get_mut(n)?.image_snapshot();
+            let mut sum = match self.sum.take() { Some(s) if s.image_info().dimensions() == i.dimensions() => s, _ => self.target(&ImageInfo::new(i.dimensions(), ColorType::RGBAF16, AlphaType::Premul, None), None)? };
+            let done = self.pass(3, &i, &mut sum, &[*part], k > 0);
+            self.sum = Some(sum);
+            done?;
+        }
+        self.share()
+    }
+    /// The mean light of all that was gathered.
+    pub fn share(&mut self) -> Option<()> {
         let mut sum = self.sum.take()?;
         let i = sum.image_snapshot();
         let mut mean = match self.mean.take() { Some(s) if s.image_info().dimensions() == i.dimensions() => s, _ => self.target(&ImageInfo::new(i.dimensions(), ColorType::RGBA8888, AlphaType::Premul, None), None)? };
-        let done = self.pass(2, &i, &mut mean, &[many as f32], false);
+        let done = self.pass(2, &i, &mut mean, &[], false);
         drop(i);
         (self.sum, self.mean) = (Some(sum), Some(mean));
         done

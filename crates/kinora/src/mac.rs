@@ -113,9 +113,13 @@ pub fn video(path: &str, about: &About) -> Result<(), Failed> {
 }
 
 /// Adds a canvas to those before it.
-pub fn gather(canvas: u32, before: u32) { unsafe { mac_gather(canvas, before) } }
+pub fn gather(canvas: u32, before: u32, _: u32) { unsafe { mac_gather(canvas, before) } }
 /// The mean light of so many canvases, as a canvas.
 pub fn share(many: u32) -> u32 { unsafe { mac_share(many) } }
+// Mixing frames for a blur is only there on Linux: `film` refuses it before.
+pub fn keep(_: u32) {}
+pub fn forget(_: &[u32]) {}
+pub fn mix(_: &[(u32, f32)]) -> u32 { 0 }
 
 /// A canvas becomes this frame of the video.
 pub fn show(frame: u32, canvas: u32) -> Result<(), Failed> { check(unsafe { mac_show(frame.into(), canvas) }).map(drop) }
