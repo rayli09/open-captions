@@ -37,9 +37,9 @@ comment alone.
 | [hero-behind](hero-behind) | One huge word rises behind the person |
 | [signs-in-the-room](signs-in-the-room) | Words are neon and lit glass that belong to the place |
 | [marker-notes](marker-notes) | Someone draws on the picture while he talks |
-| [getting-married-at-two](getting-married-at-two) | A bride has sold the dress she is wearing: each letter on the car's roof gets its weight from how loud she is, its height and colour from how high her voice gets |
-| [put-it-on-the-linkedin](put-it-on-the-linkedin) | A man in the armchair his mom wants on LinkedIn: his words small and white, hers out of the sky in the fat orange letters of her chair |
-| [two-words-i-quit](two-words-i-quit) | A man in a stationery cupboard quit by accident: one word at a time stands behind him from wall to wall, lit by the bulb over his head |
+| [never-in-your-drafts](never-in-your-drafts) | A man quit his job by accident: small calm words, and where the story turns a staircase of them out of a blur, the last one large and gold |
+| [can-it-actually-post-it](can-it-actually-post-it) | A woman says what an app does: each thing she names is set as a small poster at her chest, and the rest runs in a white box |
+| [hand-in-ice](hand-in-ice) | A woman posts a launch with one hand in ice: blocks of very wide capitals slide in from both sides, over a clock that counts her seconds |
 | [that-was-hrs](that-was-hrs) | A founder talks to the camera and what she names is drawn beside her as a cast: a wiki page with a face, robots that believe it |
 | [paper-collage](paper-collage) | People and words cut from paper act out the story |
 | [loud-tiles](loud-tiles) | Words shove each other, and the footage, around the frame |

@@ -1,0 +1,23 @@
+[
+ {
+  "file": "fonts/inter.woff2",
+  "title": "Inter",
+  "by": "The Inter Project Authors",
+  "from": "https://fonts.google.com/specimen/Inter",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "A man in a stationery cupboard quit his job by accident, small",
+  "by": "NeverSkipped",
+  "from": "made with AI (Kie). The person is not a real one",
+  "licence": "MIT"
+ }
+]

@@ -1,0 +1,30 @@
+[
+ {
+  "file": "fonts/archivo.woff2",
+  "title": "Archivo",
+  "by": "The Archivo Project Authors",
+  "from": "https://fonts.google.com/specimen/Archivo",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "fonts/martian.woff2",
+  "title": "Martian Mono",
+  "by": "The Martian Mono Project Authors",
+  "from": "https://fonts.google.com/specimen/Martian+Mono",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "A woman posts a launch with one hand in a tub of ice, small",
+  "by": "NeverSkipped",
+  "from": "made with AI (Kie). The person is not a real one",
+  "licence": "MIT"
+ }
+]

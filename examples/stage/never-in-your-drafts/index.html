@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story, winner | Told by: voice | Look: type | Needs: video
+  A man hides in a stationery cupboard, because he quit his job by accident. His words run in one place below his chin, a few at a time, small, and the
+  one that matters half as large again. Where the story turns, the words stay: each phrase comes out of a blur a step lower and to the right, and the
+  last is large and gold. Then the whole staircase goes back into the blur.
+  Why it works: small and still reads as calm and expensive, so the few moments that move count. Nothing pops or bounces. The eye stays on the face.
+  After: a clip of a speaking coach (@askvinh, about talking when you were quiet as a child): 1.5 million views by 2026-12-29, his usual is 33,000. We took how the
+  type behaves. Clip, words, timing, gold, size and the title are ours.
+  For another clip: RUN is the small line, from, till, words, size. It cuts on the voice and never moves. STEPS are the staircases: three or four rows, one
+  every four or five seconds and no more, on the sentence the story turns on, and the last row is the word one should remember. CUTS moves the camera in
+  at a new sentence. Keep the rows off the face: here the chin ends at 1200. The picture is darkened towards the bottom, which is what the type stands on.
+  Before a staircase leaves, end it a little early (`leave`), so that its blur is gone when the next small line comes.
+  Fonts: Inter. To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then
+  put this page and its folders in NEW: the clip is a small copy, so set width 1080 and height 1920 in stage.json. The person and the story are made with AI.
+-->
+<style>
+  @font-face { font-family: Inter; src: url(assets/fonts/inter.woff2); font-weight: 100 900; }
+  body { margin: 0; width: 1080px; height: 1920px; background: #000; overflow: hidden; position: relative; }
+  #clip { position: absolute; width: 1080px; height: 1920px; transform-origin: 50% 40%; filter: brightness(.86) contrast(1.07) saturate(.94); }
+  /* The ground the type stands on. */
+  #shade { position: absolute; inset: 0; background: linear-gradient(#0a0a0c00 48%, #0a0a0c99 72%, #0a0a0cee 100%), radial-gradient(circle at 50% 42%, #0000 50%, #0008 100%); }
+  #type > * { position: absolute; white-space: pre; line-height: 1; font-family: Inter; font-weight: 640; letter-spacing: -.038em; color: #fff; text-shadow: 0 2px 5px #0006, 0 4px 26px #000a; }
+  #type .run { left: 50%; bottom: 552px; translate: -50% 0; }
+  #type .run span { font-size: .8em; }
+  #type .hot { color: #ffd83d; }
+  #type .title { left: 50%; translate: -50% 0; bottom: 664px; text-align: center; font-weight: 720; font-size: 56px; line-height: 1.27; color: #0d0d0f; text-shadow: none; }
+  .title span { background: #fff; padding: .08em .34em .12em; border-radius: .2em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  #note { position: absolute; left: 34px; bottom: 26px; font: 500 24px Inter; color: #fffc; }
+</style>
+<canvas data-layer="plate" id="clip"></canvas>
+<div id="shade"></div>
+<div id="type"></div>
+<div id="note">AI-generated person</div>
+<script src="js/type.js"></script>
+<script src="js/film.js"></script>

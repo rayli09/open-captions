@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, launch, winner | Told by: voice | Look: type | Needs: video
+  A woman says what an app does, in the street and on her sofa. What she names stands on a pool of coloured shade at her chest, set like a little poster: one huge
+  sloping word, capitals that close up from wide apart, a line of warm serif whose words swing up as she says them, two sparks, or the product's own mark. What
+  is only said in between runs in a white box below, its words turning black one by one. A card leaves to the left in a smear.
+  Why it works: two voices of type share the work. The box makes every word readable without sound, and the card tells the thumb what this is about.
+  After: a clip of @aliabdaal about two apps: 4.7 million views by 2026-12-29, the usual there is 6,000. We took the two kinds of type and how they arrive. Clip, words,
+  colours, faces of type, drawing and timing are ours.
+  For another clip: CARDS has when a card is there and its pool; then `big`, `caps`, `rise`, `spark` and the mark fill it. One card for each thing that has a name, a
+  number or a price, three to five in half a minute. BOX is everything else; it finds the time of each word by itself. Take the pool's colours from
+  the brand or from the picture, and keep the type pale and the big word warm. Nothing on a card may reach over the pool's edge by more than a letter.
+  Fonts: Fraunces, soft and upright and sloping; Poppins. To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then
+  put this page and its folders in NEW: the clip is a small copy, so set width 1080 and height 1920 in stage.json. The person and the story are made with AI.
+-->
+<style>
+  @font-face { font-family: Fraunces; src: url(assets/fonts/fraunces.woff2); font-weight: 100 900; }
+  @font-face { font-family: Fraunces; font-style: italic; src: url(assets/fonts/fraunces-italic.woff2); font-weight: 100 900; }
+  @font-face { font-family: Poppins; src: url(assets/fonts/poppins600.woff2); }
+  body { margin: 0; width: 1080px; height: 1920px; background: #000; overflow: hidden; position: relative; }
+  #clip { position: absolute; width: 1080px; height: 1920px; transform-origin: 50% 34%; filter: brightness(.95) saturate(1.06); }
+  #shade { position: absolute; inset: 0; background: linear-gradient(#0000 45%, #1410104d 75%, #14101080); }
+  #type > * { position: absolute; white-space: pre; line-height: 1; }
+  #type .serif { font: 720 60px/1 Fraunces; font-variation-settings: "SOFT" 100, "opsz" 48; letter-spacing: -.005em; color: #fffaf0; text-shadow: 0 3px 22px #0006; }
+  #type .caps { font: 640 60px/1 Fraunces; font-variation-settings: "SOFT" 100, "opsz" 48; color: #ffe08a; }
+  #type .big { font: italic 860 300px/1 Fraunces; font-variation-settings: "SOFT" 100, "opsz" 100; letter-spacing: -.03em; color: #0000; background: linear-gradient(#ffc27a 18%, #ff6f59 78%); -webkit-background-clip: text; background-clip: text; padding: 0 .16em .12em .06em; }
+  /* A pool of coloured shade, so that pale letters stand on pale cloth. */
+  #type .pool { border-radius: 50%; background: radial-gradient(at 78% 22%, #e8896a99, #0000 58%), radial-gradient(at 16% 82%, #3f8f8a99, #0000 55%), #2c2a4fa6; backdrop-filter: blur(7px); }
+  #type .box { left: 50%; translate: -50% 0; top: 1432px; height: 98px; line-height: 98px; padding: 0 38px; border-radius: 16px; background: #fffdf8f2; font: 48px/98px Poppins; box-shadow: 0 6px 26px #0003; }
+  #type .mark { display: block; }
+  #note { position: absolute; left: 34px; bottom: 26px; font: 24px Poppins; color: #fffd; text-shadow: 0 1px 6px #0008; }
+</style>
+<canvas data-layer="plate" id="clip"></canvas>
+<div id="shade"></div>
+<div id="type"></div>
+<div id="note">AI-generated person</div>
+<script src="js/type.js"></script>
+<script src="js/film.js"></script>
