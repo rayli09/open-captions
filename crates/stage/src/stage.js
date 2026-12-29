@@ -414,6 +414,8 @@ ${tail}`);
   function strips(gl, width, height) {
     // A page may have put a way of its own in the place of gl.drawArrays.
     const { drawArrays } = Object.getPrototypeOf(gl), dot = new Float32Array(4);
+    // Nobody takes the card away from Kinora, and strips cut by the clock would make every render another one.
+    if (window.__kinora) return () => drawArrays.call(gl, gl.TRIANGLES, 0, 3);
     let rows = 1;
     return () => {
       gl.enable(gl.SCISSOR_TEST);

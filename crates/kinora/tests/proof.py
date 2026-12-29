@@ -286,6 +286,7 @@ def again(kinora, only=None):
         if many != 150 or "anew" in a + b or pictures(second) != pictures(third): wrong.append(f"again one that grows, shared: {many} pictures from the store, not 150")
         (mine, _, _), (whole, _, _) = drawn("alone", "--kept", store, *one), drawn("whole", "--kept", "", *one)
         if pictures(mine) != pictures(whole): wrong.append("again one that grows, shared: one hand takes what several drew")
+        for f in (store / "stages").iterdir(): f.unlink()   # one hand said that looking was for nothing
     # A page that stumbles over a picture that is not drawn, and says so.
     change("one that fails while looking", 0, says="nobody knows what the page reads there", system=dict(KINORA_ROOM="100"), html=page.replace("await picture.decode();", "await picture.decode(); own.fillStyle = '#123456'; own.fillRect(0, 0, 9, 9); if (own.getImageData(1, 1, 1, 1).data[0] !== 18) throw new Error('black');"))
     # Something broken in the store, and one with too little room.

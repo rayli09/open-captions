@@ -8,6 +8,7 @@ description = "Draws the canvas pages of open-captions on the graphics chip, wit
 
 [dependencies]
 skia-bindings = "=0.159.0"
+image-webp = "0.2.5"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 skia-safe = { version = "=0.159.0", features = ["graphite", "metal", "no-compile"] }
@@ -19,7 +20,6 @@ v8 = "=158.1.0"
 deno_core_icudata = "=0.78.0"
 harfrust = "=0.16.2"
 wuff = "0.2.10"
-image-webp = "0.2.5"
 unicode-segmentation = "1"
 rustfft = "6"
 sha2 = "0.11"

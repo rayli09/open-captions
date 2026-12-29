@@ -1,6 +1,6 @@
 // Loaded first: what is proven, what is refused, and the few things of a browser's window that everything else needs.
 (() => {
-  const window = globalThis; window.window = window.self = window;
+  const window = globalThis; window.window = window.self = window; window.__kinora = true;   // for stage.js
 
   // ---- What is proven: src/proven.json, the one source for this check, the tests and survey/matrix.md ----
   // Every call that draws tells what it is about to do, in canvas pixels, and anything outside a proven range is refused.

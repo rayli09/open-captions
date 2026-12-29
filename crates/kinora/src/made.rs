@@ -671,7 +671,7 @@ extern "C" fn made_read(id: u32, x: i32, y: i32, w: i32, h: i32, plain: i32) { m
 extern "C" fn made_write(id: u32, x: i32, y: i32, w: i32, h: i32, from: *const u8, row: i32, plain: i32) {
     let mut b = Hasher::new("written").numbers(&[x, y, w, h, plain].map(i64::from));
     for j in 0..h as usize { b.feed(unsafe { std::slice::from_raw_parts(from.add(j * row as usize), w as usize * 4) }); }
-    let b = b.done(); made(|m| { m.full(id, false); m.tell_print(id, b); });
+    let b = b.done(); crate::with_skia(|k| k.overwritten(id, (x, y), (w, h))); made(|m| { m.full(id, false); m.tell_print(id, b); });
 }
 /// A canvas that is a frame of the footage.
 #[unsafe(no_mangle)]

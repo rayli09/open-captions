@@ -25,7 +25,6 @@ use std::{cell::{Cell, RefCell}, collections::BTreeSet, io::{PipeReader, PipeWri
 struct Drawing { skia: Option<std::mem::ManuallyDrop<skia::Skia>>, reading: Duration, handing: Duration, file: Vec<u8>, clip: Option<sound::Clip>, playing: Option<std::thread::JoinHandle<Vec<f32>>> }
 thread_local! { static DRAWING: RefCell<Drawing> = RefCell::default(); }
 
-#[cfg(not(target_os = "macos"))]
 fn with_skia<T>(f: impl FnOnce(&mut skia::Skia) -> T) -> T { DRAWING.with_borrow_mut(|d| f(d.skia.as_mut().unwrap())) }
 
 /// Takes a list of canvas.js's. 0: all went well.

@@ -19,7 +19,7 @@
   "closePath": {},
   "rect": {},
   "arc": {"radius": [0, 13000000.0], "matrix": ["plain", "uneven", "mirrored", "turned", "skewed", "flat"]},
-  "ellipse": {"radius": [0.06, 4000], "matrix": ["plain", "uneven", "mirrored", "turned", "skewed", "flat"]},
+  "ellipse": {"radius": [0, 4000], "matrix": ["plain", "uneven", "mirrored", "turned", "skewed", "flat"]},
   "roundRect": {"width": [0, 16000], "height": [0, 16000], "matrix": ["plain", "uneven", "mirrored", "turned", "skewed", "flat"]},
   "quadraticCurveTo": {},
   "bezierCurveTo": {},

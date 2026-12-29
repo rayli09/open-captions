@@ -181,6 +181,18 @@ impl Skia {
             let Some(back) = now.invert() else { return };
             if [(-2., -2.), (size[0] + 2., -2.), (-2., size[1] + 2.), (size[0] + 2., size[1] + 2.)].iter().any(|p| { let q = back.map_point(*p); !(q.x >= there.left && q.x <= there.right && q.y >= there.top && q.y <= there.bottom) }) { return; }
         }
+        self.anew(id, now, full);
+    }
+    /// The page puts its own numbers there, whatever the matrix.
+    pub fn overwritten(&mut self, id: u32, at: (i32, i32), size: (i32, i32)) {
+        let Some(s) = self.sheets.get_mut(&id) else { return };
+        if at.0 > 0 || at.1 > 0 || ((at.0 + size.0) as f32) < s.size[0] || ((at.1 + size.1) as f32) < s.size[1] { return; }
+        let now = s.surface.canvas().local_to_device_as_3x3();
+        if self.levels.get(&id).is_some_and(|l| !l.iter().any(|l| l.cut || l.layer)) { self.anew(id, &now, false); }
+    }
+    /// What was drawn there no longer counts, but the state does.
+    fn anew(&mut self, id: u32, now: &Matrix, full: bool) {
+        let (Some(size), Some(levels)) = (self.sheets.get(&id).map(|s| s.size), self.levels.get(&id)) else { return };
         let state: Vec<f32> = levels.iter().skip(1).map(|l| l.matrix).chain([*now]).flat_map(|m| (0..9).map(move |i| m[i])).collect();
         made(|m| { m.fresh(id, &[size[0], size[1], self.near.contains_key(&id).into(), self.alone.contains(&id).into(), self.solid.contains(&id).into()]); m.tell(id, &state); m.full(id, full); });
     }
@@ -303,7 +315,6 @@ impl Skia {
     /// Takes a picture in: its size, and whether it has no holes. None: nobody can read it.
     pub fn take(&mut self, id: u32, from: From) -> Option<(i32, i32, bool)> {
         // Only its head is read now: many a layer's picture is never drawn.
-        #[cfg(not(target_os = "macos"))]
         if let Some(w) = webp(&from) {
             let ((width, height), whole) = (w.dimensions(), !w.has_alpha());
             self.pictures.from.insert(id, from);
@@ -894,8 +905,7 @@ pub fn encoded(rgba: &[u8], size: (i32, i32), quality: i32) -> Option<Vec<u8>> {
 fn opened(from: &From) -> Option<skia_safe::Codec<'static>> {
     skia_safe::Codec::from_data(match from { From::File(p) => skia_safe::Data::from_filename(p)?, From::Bytes(b) => skia_safe::Data::new_copy(b) })
 }
-/// Skia as it comes ready made for Linux cannot read WebP.
-#[cfg(not(target_os = "macos"))]
+/// Skia as it comes ready made cannot read WebP.
 fn webp(from: &From) -> Option<image_webp::WebPDecoder<std::io::Cursor<Vec<u8>>>> {
     let ours = |b: &[u8]| b.len() > 12 && b.starts_with(b"RIFF") && &b[8..12] == b"WEBP";
     let bytes = match from {
@@ -905,7 +915,6 @@ fn webp(from: &From) -> Option<image_webp::WebPDecoder<std::io::Cursor<Vec<u8>>>
     image_webp::WebPDecoder::new(std::io::Cursor::new(bytes)).ok()
 }
 fn decoded(from: &From) -> Option<Image> {
-    #[cfg(not(target_os = "macos"))]
     if let Some(mut w) = webp(from) {
         let ((width, height), alpha) = (w.dimensions(), w.has_alpha());
         let mut b = vec![0; w.output_buffer_size()?];
