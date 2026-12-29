@@ -12,7 +12,7 @@ float map(vec3 p) {
   float w = p.z + 13.5; if (w < d) { d = w; id = 4.; } return d; }
 vec3 nor(vec3 p) { vec2 e = vec2(.002, 0); float d = map(p); return normalize(vec3(map(p + e.xyy) - d, map(p + e.yxy) - d, map(p + e.yyx) - d)); }
 void main() {
-  vec2 s = (gl_FragCoord.xy - vec2(${X / 2}., ${Y / 2}.)) / ${Y / 2}.; vec3 rd = normalize(look * zoom + right * s.x + up * s.y), ro = eye; float t = .05; bool hit = false; for (int i = 0; i < 110; i++) { float d = map(ro + rd * t); if (d < .001 * t) { hit = true; break; } t += d * .85; if (t > 34.) break; }
+  vec2 s = (gl_FragCoord.xy - vec2(${X / 2}., ${Y / 2}.)) / ${S}.; vec3 rd = normalize(look * zoom + right * s.x + up * s.y), ro = eye; float t = .05; bool hit = false; for (int i = 0; i < 110; i++) { float d = map(ro + rd * t); if (d < .001 * t) { hit = true; break; } t += d * .85; if (t > 34.) break; }
   float lum = 1., bulge = 0., deep = 1., kind = 0.; if (hit) { vec3 p = ro + rd * t; map(p); float me = id; vec3 n = nor(p); vec3 l = normalize(sun); float sh = 1., u = .06; for (int i = 0; i < 26; i++) { float d = map(p + n * .01 + l * u); sh = min(sh, 7. * d / u); u += clamp(d, .05, .5); if (sh < .01 || u > 9.) break; } sh = clamp(sh, 0., 1.);
     float ao = clamp(.35 + .65 * map(p + n * .35) / .35, 0., 1.); lum = (.16 + .84 * max(0., dot(n, l)) * sh + .16 * max(0., dot(n, normalize(vec3(.8, .3, .6))))) * ao; if (me == 0.) { vec2 g = abs(fract(p.xz / 1.3) - .5); lum *= .97 - .45 * smoothstep(.485, .498, max(g.x, g.y)); } if (me == 4.) lum = .92; 
     bulge = me == 1. ? n.z * .30 : me == 0. ? p.z * .4 : n.x * .3 + n.y * .2; deep = t; kind = me + 1.; lum = mix(lum, .97, smoothstep(5., 17., t)); }
@@ -31,8 +31,9 @@ void main() {
   float fib = fbm(p * vec2(.02, .05)) * .5 + fbm(p * .5) * .5; vec3 col = sheet * (.965 + .07 * (fib - .5)); col *= 1. - .22 * dot(c, c) * 1.4; col = mix(col, ink, clamp(a, 0., 1.) * .94); col += (hash(p + seed * 31.) - .5) * .012; o = vec4(col, 1); }`);
 const FORM = texture(3, X, Y, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, null, false), FORM_F = target(FORM), STATUE = {}; let unit = 4;
 gl.activeTexture(gl.TEXTURE3); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+const tone = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 const statue = (n) => { if (STATUE[n] === undefined) { STATUE[n] = unit++; texture(STATUE[n], 1, 1, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE); picture(STATUE[n], RELIEF[n]); } return STATUE[n]; };
 function temple({ of = "chair", eye, at, fov = 40, roll = 0, size = 2, x = 0, z = 0, turn = 1, sun = [-.6, .75, .7], fine = .16, draw = 3, wide = 1, seed = 0, pedestal = 1 }) {
   use(HALL, { thing: { tex: statue(of) }, ...aim(eye, at, roll), zoom: 1 / Math.tan(rad(fov) / 2), sun, stat: [x, 0, z, size], turn, hasPed: pedestal, wide }, X, Y, FORM_F); paint();
-  use(CUT, { form: { tex: 3 }, seed, fine, draw, ink: [.07, .17, .60], sheet: [1.0, .985, .935] }); paint();
+  use(CUT, { form: { tex: 3 }, seed, fine, draw, ink: tone(INK), sheet: tone(SHEET) }); paint();
 }

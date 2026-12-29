@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------- the camera: a scene is drawn in light, then gets glow, film tone, grain and the words
-const STRIPS = 12, X = 1920, Y = 1080, SMALL = 1;   // SMALL: 3 draws a ninth of the points, for a quick look
+const STRIPS = 12, SMALL = 1; document.getElementById("film").width = X; document.getElementById("film").height = Y;   // SMALL: 3 draws a ninth of the points, for a quick look
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, p) => a + (b - a) * p;
 const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, out = (x, p = 3) => 1 - (1 - clamp(x)) ** p;
 const W = Object.assign(document.createElement("canvas"), { width: X, height: Y }).getContext("2d");
@@ -22,10 +22,10 @@ uint mixed(uvec2 q){ q = q * 1664525u + 1013904223u; q.x += q.y * 1664525u; q.y 
 float h1(vec2 p){ return float(mixed(uvec2(ivec2(floor(p)) + 65536))) / 4294967295.; }
 float noise(vec2 p){ vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + 1.), f.x), f.y); }
 vec3 soft(sampler2D s, vec2 p, float k){ vec2 e = exp2(k) / vec2(textureSize(s, 0)); vec3 c = textureLod(s, p, k).rgb * 4.; for (float x = -1.; x < 2.; x += 2.) { c += 2. * textureLod(s, p + e * vec2(x, 0), k).rgb + 2. * textureLod(s, p + e * vec2(0, x), k).rgb; for (float y = -1.; y < 2.; y += 2.) c += textureLod(s, p + e * vec2(x, y), k).rgb; } return c / 16.; }
-void main(){ vec3 c = texture(light, at).rgb, g = vec3(0); for (float k = 2.; k < 8.; k++) g += soft(light, at, k); c += g / 6. * glow; c *= expose * (1. - under * .93 * smoothstep(.34, .13, at.y) * smoothstep(1., .30, at.x));
+void main(){ vec3 c = texture(light, at).rgb, g = vec3(0); for (float k = 2.; k < 8.; k++) g += soft(light, at, k); c += g / 6. * glow; c *= expose * (1. - under * ${TALL ? ".997" : ".93"} * smoothstep(${TALL ? ".48, .33" : ".34, .13"}, at.y) * ${TALL ? "1." : "smoothstep(1., .30, at.x)"});
   c *= 1. - .35 * pow(length((at - .5) * vec2(1.1, .9)) * 1.3, 3.);
   c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); c = pow(clamp(c, 0., 1.), vec3(1. / 2.2)); c *= fade;
-  float l = dot(c, vec3(.3, .6, .1)); vec2 px = at * vec2(1920, 1080); c += (noise(px * .8 + n * 37.) + noise(px * .45 - n * 51.) - 1.) * grain * (.25 + l * (1. - l) * 3.);
+  float l = dot(c, vec3(.3, .6, .1)); vec2 px = at * vec2(${X}, ${Y}); c += (noise(px * .8 + n * 37.) + noise(px * .45 - n * 51.) - 1.) * grain * (.25 + l * (1. - l) * 3.);
   vec4 s = texture(words, vec2(at.x, 1. - at.y)); c = c * (1. - s.a) + s.rgb; o = vec4(c + (h1(px + floor(n) * 77.) - .5) / 255., 1); }`;
 function print(n, { expose = 1, glow = .5, fade = 1, grain = .035, under = 0 } = {}) {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, light); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE1); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, W.canvas); gl.generateMipmap(gl.TEXTURE_2D);

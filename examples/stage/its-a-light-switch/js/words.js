@@ -1,6 +1,8 @@
-// ---------------------------------------------------------------- everything that is said, and the beat it is said on (160 beats a minute)
+// ---------------------------------------------------------------- everything you change for your own product: all that is said, and the beat it is said on (160 beats a minute)
 const BEAT = .375, FPS = 24;
 const NAME = "Nightly", LINE = "Work has an off switch.";
+const LOGO = "", LOGO_NIGHT = "";                                  // files in `assets` that go in the place of NAME: on a white wall, and when the light is off (without the second one it turns white)
+const TAG = "WORK";                                               // the label under the switch: what it turns off, up to 8 letters
 //            shot, from beat, to beat, words
 const SAID = [
   [0, .8, 4, "Introducing something new."],
@@ -26,3 +28,5 @@ const SAID = [
 const MAILS = ["Re: Re: Re: Fwd: Budget", "Just bumping this", "Following up", "Did you see my last email?", "URGENT: lunch order", "Per my last email", "Circling back", "Reminder: reminder", "Action required (still)", "Re: that thing", "Synergy workshop", "You were mentioned 31 times", "Invoice, again", "Quick sync?", "FYI", "Re: FYI", "Thoughts?", "Any thoughts?", "???"];
 const CHAT = [["Quick question", 0], ["Got a sec?", 1], ["Hey", 0], ["You there?", 0], ["Circling back on this", 1], ["No rush", 0], ["But today", 0], ["Can you hop on a call", 1], ["It’ll be five minutes", 1], ["Ping", 0]];
 const PEOPLE = ["Carol", "Tom", "Priya", "Tom’s iPad", "You", "Lena", "Marcus", "Joan", "Notetaker"];
+const INBOX = ["Inbox", "unread"], MUTE = "You’re on mute";
+const APP = { before: "5:59", at: "6:00", name: "Nightly", done: "Nightly is on. Work is off.", rows: ["Inbox", "Meetings", "Chat"], until: "until 9:00", on: "#ff9f43" }; // your product on a screen: three things go off, one after the other

@@ -1,3 +1,4 @@
+const TALL = innerHeight > innerWidth, X = TALL ? 1080 : 1920, Y = TALL ? 1920 : 1080;   // both shapes see the same middle; the tall one sees more above and below
 // The switch: a plate, two screws and a lever, lit by up to four soft boxes. Everything the light does on its edges is worked out here, in the picture itself.
 const HEAD = `#version 300 es
 precision highp float; precision highp int; out vec4 o; uniform vec2 R; uniform float seed, flip, spp; uniform vec3 eye, at; uniform vec4 lens; // fov, roll, focus, aperture
@@ -37,7 +38,7 @@ vec3 boxes(vec3 p, vec3 r, float a){ vec3 c = vec3(0); // what a shiny surface s
   return c; }
 void main(){ vec3 sum = vec3(0); float fl = 1. / tan(lens.x * .5); vec3 f = normalize(at - eye), r = normalize(cross(f, vec3(0, 1, 0))), u = cross(r, f); mat2 ro = rot(lens.y); int N = int(spp);
   for (int s = 0; s < N; s++) { float a = h1(gl_FragCoord.xy + floor(seed) * 173. + float(s) * 771.), b = h1(gl_FragCoord.yx + floor(seed) * 911. + float(s) * 317. + 40.);
-    vec2 j = fract(vec2(.5 + float(s) * .7549, .5 + float(s) * .5698) + vec2(a, b) * .4) - .5, uv = (gl_FragCoord.xy + j - .5 * R) / R.y * 2.; uv = ro * uv; vec3 d = normalize(f * fl + r * uv.x + u * uv.y);
+    vec2 j = fract(vec2(.5 + float(s) * .7549, .5 + float(s) * .5698) + vec2(a, b) * .4) - .5, uv = (gl_FragCoord.xy + j - .5 * R) / min(R.x, R.y) * 2.; uv = ro * uv; vec3 d = normalize(f * fl + r * uv.x + u * uv.y);
     float th = 6.2832 * (float(s) + a) / float(N), rr = sqrt((float(s) + b) / float(N)) * lens.w; vec3 P = eye + d * lens.z / dot(d, f), O = eye + (r * cos(th) + u * sin(th)) * rr; d = normalize(P - O);
     float t = 0.; vec2 m = vec2(1, 0); float bound = O.z > .3 ? (.3 - O.z) / d.z : 0.; t = max(bound, 0.); bool hit = false; if (d.z < 0. || O.z < .3) for (int i = 0; i < 90; i++) { m = map(O + d * t); if (m.x < .0004) { hit = true; break; } t += m.x * .9; if (t > 9.) break; }
     if (!hit) { sum += sky; continue; }

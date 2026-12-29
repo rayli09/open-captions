@@ -1,6 +1,6 @@
 // The desk: mats, real things with shadows, and a pen that draws. Things are measured in their own units: a picture is 10 units wide and 10 high.
-const X = 1920, Y = 1080, FPS = 30, BEAT = 60 / 168;
-const film = document.getElementById("film"), c = film.getContext("2d");
+const TALL = innerHeight > innerWidth, X = TALL ? 1080 : 1920, Y = TALL ? 1920 : 1080, MID = X / 2, FPS = 30, BEAT = 60 / 168;
+const film = document.getElementById("film"), c = film.getContext("2d"); film.width = X; film.height = Y;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, p) => a + (b - a) * p, ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, out = (x, n = 3) => 1 - (1 - clamp(x)) ** n;
 const luck = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const sheet = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
@@ -16,14 +16,14 @@ const S = (s, o) => { const a = pts(s), p = []; for (let i = 0; i + 1 < a.length
 const O = (x, y, r, r2 = r, o) => { if (typeof r2 === "object") { o = r2; r2 = r; } const p = []; for (let i = 0; i <= 40; i++) { const a = -2 + i / 40 * 6.5; p.push([x + Math.cos(a) * r, y + Math.sin(a) * r2]); } return measure(p, o); };
 
 const CLOUD = (x, y, k, o) => { const p = [[x, y]]; for (const [a, b, r, f, t] of [[.75, -.7, .72, 2.0, 4.6], [1.9, -1.35, .95, 3.3, 5.5], [3.3, -1.15, .8, 3.9, 6.0], [4.4, -.62, .64, 4.3, 7.75]]) for (let i = 0; i <= 14; i++) { const q = mix(f, t, i / 14); p.push([x + (a + Math.cos(q) * r) * k, y + (b + Math.sin(q) * r) * k]); } p.push([x, y]); return measure(p, o); };
-let TIP = null, SHAKE = 0;                                       // where the pen is on the screen; how the hand trembles (8 times a second once a thing is alive)
+let BOLD = 1, TIP = null, SHAKE = 0;                                       // where the pen is on the screen; how the hand trembles (8 times a second once a thing is alive)
 const place = (g) => { if (!g) return; const [x, y, r = 0, dx = 0, dy = 0, sx = 1, sy = 1] = g; c.translate(x + dx, y + dy); c.rotate(r); c.scale(sx, sy); c.translate(-x, -y); };
 const toScreen = (x, y) => { const m = c.getTransform(); return [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]; };
 function line(q, k, u, thick = 8.5) {                             // k: how much of it is drawn
   if (k <= 0) return; const end = q.long * Math.min(1, k); c.beginPath(); let last = q.p[0];
   q.p.forEach((p, i) => { if (i && q.d[i - 1] >= end) return; let [x, y] = p; if (q.d[i] > end) { const f = (end - q.d[i - 1]) / (q.d[i] - q.d[i - 1]); x = mix(q.p[i - 1][0], x, f); y = mix(q.p[i - 1][1], y, f); } last = [x, y]; const j = i + SHAKE * 31 + q.long * 7; x += (luck(j) - .5) * 1.3 / u; y += (luck(j + .5) - .5) * 1.3 / u; i ? c.lineTo(x, y) : c.moveTo(x, y); });
   if (q.fill && k >= 1) { c.fillStyle = q.fill; c.fill(); }
-  c.strokeStyle = q.ink ?? "#fff"; c.lineWidth = thick * q.w / u; c.lineCap = c.lineJoin = "round"; c.stroke(); if (k < 1) TIP = toScreen(...last);
+  c.strokeStyle = q.ink ?? "#fff"; c.lineWidth = thick * BOLD * q.w / u; c.lineCap = c.lineJoin = "round"; c.stroke(); if (k < 1) TIP = toScreen(...last);
 }
 const share = (list, k) => { const all = list.reduce((a, q) => a + q.long + .5, 0); let left = k * all; return list.map((q) => { const f = left / q.long; left -= q.long + .5; return k >= 1 ? 1 : clamp(f); }); };   // the pen draws one line after the other
 function text(t, x, y, size, k, { font = "Hand", weight = 400, ink = "#fff", align = "center" } = {}) {   // written by the pen, from left to right
@@ -32,18 +32,18 @@ function text(t, x, y, size, k, { font = "Hand", weight = 400, ink = "#fff", ali
 }
 
 // ---------------------------------------------------------------- mats and things
-const MAT = { blue: "#1d62b4", coral: "#d2583f", violet: "#7354c0", teal: "#17808f", green: "#2f8560", pink: "#c4527f", orange: "#cc7120", ink: "#2a3a66" }, MATS = {};
-const WORLD = [2480, 1480], OFF = [-280, -200], EDGE = [-50, -40, 2020, 1160];   // the desk is larger than the picture; the mat lies on it from EDGE[0], EDGE[1], that wide and high
+const MATS = {};
+const WORLD = [X + 560, Y + 400], OFF = [-280, -200], EDGE = [-50, -40, X + 100, Y + 80];   // the desk is larger than the picture; the mat lies on it from EDGE[0], EDGE[1], that wide and high
 function mat(name, wood, plain) {
   const m = sheet(...WORLD), g = m.getContext("2d"), [x, y, w, h] = plain ? [...OFF, ...WORLD] : EDGE; g.translate(-OFF[0], -OFF[1]);
-  g.save(); g.translate(OFF[0], OFF[1]); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) g.drawImage(wood, i * 1000, j * 1000, 1001, 1001); g.restore(); g.fillStyle = "#b9743033"; g.fillRect(OFF[0], OFF[1], ...WORLD);
+  g.save(); g.translate(OFF[0], OFF[1]); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) g.drawImage(wood, i * 1000, j * 1000, 1001, 1001); g.restore(); g.fillStyle = "#b9743033"; g.fillRect(OFF[0], OFF[1], ...WORLD);
   g.shadowColor = "#0009"; g.shadowBlur = 40; g.shadowOffsetX = 14; g.shadowOffsetY = 20; g.fillStyle = MAT[name]; g.beginPath(); g.roundRect(x, y, w, h, 34); g.fill(); g.shadowColor = "transparent"; g.save(); g.clip();
-  if (!plain) for (let i = 0; i * 40 < w; i++) { g.fillStyle = i % 5 ? "#ffffff12" : "#ffffff2e"; g.fillRect(960 + (i - 25) * 40 - 1, y, 2, h); } if (!plain) for (let i = 0; i * 40 < h; i++) { g.fillStyle = i % 5 ? "#ffffff12" : "#ffffff2e"; g.fillRect(x, 540 + (i - 14) * 40 - 1, w, 2); }
-  g.fillStyle = "#ffffffb0"; g.font = "600 17px Print"; if (!plain) for (let i = 0; i < 100; i++) { const q = -30 + i * 20, long = i % 10 ? i % 5 ? 9 : 15 : 24; g.fillRect(q, y + 8, 2, long); g.fillRect(q, y + h - 8 - long, 2, long); if (i % 10 === 0) { g.fillText(i / 10, q + 7, y + 32); g.fillText(i / 10, q + 7, y + h - 18); } }
-  if (!plain) for (let i = 0; i < 56; i++) { const q = -10 + i * 20, long = i % 10 ? i % 5 ? 9 : 15 : 24; g.fillRect(x + 8, q, long, 2); g.fillRect(x + w - 8 - long, q, long, 2); if (i % 10 === 0) { g.fillText(i / 10, x + 36, q + 7); g.fillText(i / 10, x + w - 52, q + 7); } }
+  if (!plain) for (let i = 0; i * 40 < w; i++) { g.fillStyle = i % 5 ? "#ffffff12" : "#ffffff2e"; g.fillRect(MID + (i - 25) * 40 - 1, y, 2, h); } if (!plain) for (let i = 0; i * 40 < h; i++) { g.fillStyle = i % 5 ? "#ffffff12" : "#ffffff2e"; g.fillRect(x, Y / 2 + (i - (TALL ? 26 : 14)) * 40 - 1, w, 2); }
+  g.fillStyle = "#ffffffb0"; g.font = "600 17px Print"; if (!plain) for (let i = 0; i < (TALL ? 57 : 100); i++) { const q = -30 + i * 20, long = i % 10 ? i % 5 ? 9 : 15 : 24; g.fillRect(q, y + 8, 2, long); g.fillRect(q, y + h - 8 - long, 2, long); if (i % 10 === 0) { g.fillText(i / 10, q + 7, y + 32); g.fillText(i / 10, q + 7, y + h - 18); } }
+  if (!plain) for (let i = 0; i < (TALL ? 100 : 56); i++) { const q = -10 + i * 20, long = i % 10 ? i % 5 ? 9 : 15 : 24; g.fillRect(x + 8, q, long, 2); g.fillRect(x + w - 8 - long, q, long, 2); if (i % 10 === 0) { g.fillText(i / 10, x + 36, q + 7); g.fillText(i / 10, x + w - 52, q + 7); } }
   for (let i = 0; i < 26000; i++) { g.fillStyle = luck(i) > .5 ? "#ffffff0b" : "#0000000d"; g.fillRect(x + luck(i + .1) * w, y + luck(i + .2) * h, 2.4, 2.4); }
   for (let i = 0; i < 26; i++) { g.strokeStyle = "#ffffff10"; g.lineWidth = 1.4; g.beginPath(); const a = x + luck(i + .3) * w, b = y + luck(i + .4) * h, t = luck(i + .6) * 6; g.moveTo(a, b); g.lineTo(a + Math.cos(t) * 220 * luck(i + .8), b + Math.sin(t) * 220 * luck(i + .8)); g.stroke(); }
-  g.restore(); const s = g.createRadialGradient(480, 160, 60, 960, 540, 1500); s.addColorStop(0, "#fff6df44"); s.addColorStop(.35, "#fff6df10"); s.addColorStop(1, "#03061a78"); g.fillStyle = s; g.fillRect(OFF[0], OFF[1], ...WORLD); return m;
+  g.restore(); const s = g.createRadialGradient(X / 4, 160, 60, MID, Y / 2, 1500); s.addColorStop(0, "#fff6df44"); s.addColorStop(.35, "#fff6df10"); s.addColorStop(1, "#03061a78"); g.fillStyle = s; g.fillRect(OFF[0], OFF[1], ...WORLD); return m;
 }
 const lay = (name) => c.drawImage(MATS[name], ...OFF);
 // a thing: its picture, where its middle lies in units, turned by rot; h is how high it floats over the mat

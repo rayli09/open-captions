@@ -8,7 +8,8 @@
   The crocodile comes back for the pen.
   Suits ideas, whiteboards, notes, design and making tools, workshops, anything that turns what you have into something.
   Why it works: every thing asks a question and answers it within three seconds, the rule is learned at once, and then it is broken (the kiwi, the duck) and paid back (the pilot).
-  Change first: `js/things.js`. One entry is one thing: its words, its picture, the pen's lines in the picture's own units (10 wide, 10 high), and what moves once it lives.
+  Change first: `js/words.js`. It holds every word, the colours of the mats, the name and a place for a logo. The drawings stay what they are, so the words must stay true of them: "Possibly a
+  crocodile." can become "With Acme, a crocodile." Then `js/things.js`: one entry is one thing: its picture, the pen's lines in the picture's own units (10 wide, 10 high), and what moves once it lives.
   New things: any cutout seen flat (from the front or straight from above) with light from the upper left, as a square webp in `assets/things`; add its name to NAMES in `js/desk.js`.
   To place lines, put a grid of ten by ten over the picture and read the points off.
   Pieces to reuse: `S`, `L`, `O` (soft line, line with corners, circle), `share` (the pen draws a list of lines one after the other), `text` (written by the pen), `thing` (with a
@@ -17,7 +18,7 @@
   is grey, so that fast cuts and a fast pen don't flash. Spokes that turn over dark glass do: keep them slow and dim.
   Sound: one finished file by `tune/make.py`: Mozart's little sonata in C at 168 beats a minute, the tune while a thing lies there, the running scales while the pen draws.
   Honest: Possibly is made up.
-  Type: Bricolage Grotesque and Caveat Brush, in `assets`. 1920x1080, 30 fps, drawn on a plain canvas, no graphics card needed: the whole film takes about two minutes to render.
+  Type: Bricolage Grotesque and Caveat Brush, in `assets`. 1920x1080 or 1080x1920 (a layout of its own), 30 fps, drawn on a plain canvas, no graphics card needed: the whole film takes about two minutes to render.
     oc stage DIR --size 1920x1080 --length 42.33 --fps 30
   After: the launch film of the Blueprint desk mat, https://x.com/i/status/2130779410693566796. A blue mat seen from above with colourful things on it, and a white pen that draws
   round them, comes from there. The things that come alive, every drawing, the plane, every word and the music are ours.
@@ -28,7 +29,8 @@
   body { margin: 0; overflow: hidden; background: #000; }
   canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
 </style>
-<canvas id="film" width="1920" height="1080"></canvas>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
 <script src="js/desk.js"></script>
 <script src="js/things.js"></script>
 <script src="js/film.js"></script>
