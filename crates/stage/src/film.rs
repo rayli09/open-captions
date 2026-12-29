@@ -26,6 +26,8 @@ const UNLIKE: &str = "the film is not like the screen";
 
 /// How far a colour in the film may be from the screen's.
 const ALIKE: u8 = 10;
+/// The same where the screen is moved by a pixel, as a soft shadow under turned letters needs.
+const MOVED: u8 = 20;
 /// One in so many squares may differ because something sits a pixel elsewhere.
 const FEW: u32 = 50;
 
@@ -303,7 +305,7 @@ fn alike(own: &RgbImage, shown: &RgbImage) -> bool {
             *high = (*high).max(*here);
         }
     }
-    let within = |((own, low), high): ((&u8, &u8), &u8)| *own >= low.saturating_sub(ALIKE) && *own <= high.saturating_add(ALIKE);
+    let within = |((own, low), high): ((&u8, &u8), &u8)| *own >= low.saturating_sub(MOVED) && *own <= high.saturating_add(MOVED);
     own.iter().zip(low.iter()).zip(high.iter()).all(within)
 }
 
