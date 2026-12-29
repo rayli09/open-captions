@@ -1,0 +1,16 @@
+[
+  {
+    "file": "fonts/schibsted.woff2",
+    "title": "Schibsted Grotesk",
+    "by": "Bakken & Bæck, The Schibsted-Grotesk Project Authors",
+    "from": "https://github.com/schibsted/schibsted-grotesk",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Prelude from the Cello Suite no. 1 in G, BWV 1007, arranged for this film",
+    "by": "Johann Sebastian Bach, about 1720; notes typeset by Andreas Scherer for the Mutopia Project; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen",
+    "from": "https://www.mutopiaproject.org/cgibin/make-table.cgi?searchingfor=BWV+1007",
+    "licence": "Music and edition in the public domain, instruments MIT"
+  }
+]
