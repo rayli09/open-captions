@@ -1,0 +1,23 @@
+[
+ {
+  "file": "fonts/chango.ttf",
+  "title": "Chango",
+  "by": "Fontstage",
+  "from": "https://fonts.google.com/specimen/Chango",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "Three Men in a Boat, a part of chapter 6, cut",
+  "by": "LibriVox volunteers",
+  "from": "https://archive.org/details/three_men_boat_version_3_nb_1406_librivox",
+  "licence": "Public domain"
+ }
+]

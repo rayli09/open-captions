@@ -1,0 +1,23 @@
+[
+ {
+  "file": "fonts/press.ttf",
+  "title": "Press Start 2P",
+  "by": "CodeMan38",
+  "from": "https://fonts.google.com/specimen/Press+Start+2P",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "Alice’s Adventures in Wonderland, a part of act 2, cut",
+  "by": "LibriVox volunteers",
+  "from": "https://archive.org/details/aliceinwonderland_drama_1310_librivox",
+  "licence": "Public domain"
+ }
+]

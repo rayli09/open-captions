@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions | Told by: voice, counting | Look: real, type | Needs: video
+  Four men play golf, and one of them talks of nothing but springs. The club's scoreboard keeps count: painted letters slide in as he speaks, and at every spring the letters and the number jump up on one.
+  Beside it stands how many are still listening. It starts at three.
+  Why it works: every talk has a word that comes back too often. Counting it turns a dull stretch into a game, and people stay to see how far it goes.
+  For another talk: `COUNT` in js/words.js is the word that is counted, `LISTENING` when somebody gives up, `PAUSES` where the talk was cut, `CLOSER` how near the picture goes. The film stands in the board as it was shot, wide,
+  so nobody is cropped out.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --size 1080x1920 --words assets/words.json`, then put this page and its folders in NEW. The clip is a small copy. The sound is made in js/sound.js.
+  Heard and seen: A Case of Spring Fever, parts of it, Jam Handy, 1940, public domain. Fonts under the SIL Open Font License 1.1.
+-->
+<style>
+  @font-face { font-family: Tile; src: url(assets/fonts/barlow-condensed-800-normal.woff2); } @font-face { font-family: Club; src: url(assets/fonts/libre-caslon-text-400-normal.woff2); }
+  body { margin: 0; background: #0c4a2c; overflow: hidden; } canvas { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; } canvas[data-layer] { visibility: hidden; }
+</style>
+<canvas data-layer="plate"></canvas>
+<canvas id="board" width="1080" height="1920"></canvas>
+<script src="js/words.js"></script>
+<script type="module" src="js/film.js"></script>
+<script src="js/sound.js"></script>

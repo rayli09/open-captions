@@ -1,0 +1,30 @@
+[
+ {
+  "file": "fonts/imfell.ttf",
+  "title": "IM Fell English",
+  "by": "Igino Marini",
+  "from": "https://fonts.google.com/specimen/IM+Fell+English",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "fonts/alfa.ttf",
+  "title": "Alfa Slab One",
+  "by": "JM Solé",
+  "from": "https://fonts.google.com/specimen/Alfa+Slab+One",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "The Importance of Being Earnest, a part of act 1, cut",
+  "by": "LibriVox volunteers",
+  "from": "https://archive.org/details/importanceofbeingearnest_1205_librivox",
+  "licence": "Public domain"
+ }
+]

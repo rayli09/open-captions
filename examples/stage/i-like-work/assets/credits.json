@@ -1,0 +1,37 @@
+[
+ {
+  "file": "fonts/rubik.woff2",
+  "title": "Rubik",
+  "by": "Hubert and Fischer, Meir Sadan, Cyreal",
+  "from": "https://fonts.google.com/specimen/Rubik",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "Safety in Offices, parts of it, cut",
+  "by": "US Navy, 1944",
+  "from": "https://archive.org/details/safety_in_offices",
+  "licence": "Public domain"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "Original Films of Frank B. Gilbreth, a part of it, cut",
+  "by": "Frank B. Gilbreth",
+  "from": "https://archive.org/details/OriginalFilm",
+  "licence": "Public domain"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "Three Men in a Boat, a part of chapter 15, cut",
+  "by": "LibriVox volunteers",
+  "from": "https://archive.org/details/three_men_boat_librivox",
+  "licence": "Public domain"
+ }
+]

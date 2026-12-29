@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story | Told by: voice, acting | Look: screen, drawn | Needs: sound
+  A talk between two people is a scene in an old game. A box types what each one says, beside their face, and the world takes every word at its word: the signpost spins, "I don't much care" is a choice in a menu,
+  "walk long enough" is a step counter that comes back to the same tree, and "you're mad" is a level up.
+  Why it works: everybody knows the rules of such a game, so a line of talk can set off a menu, a quest or a lost heart, and each is a joke without one added word being spoken.
+  For another talk: `LINES` in js/words.js says who says what. Draw your people as rows of letters in js/world.js, one letter a colour, 16 squares wide, and a face of 40 by 40 for the box. Then go through the talk and ask what
+  each line would do in a game. The world is 180 by 320 squares, shown six times as large; everything is drawn on whole squares, so nothing is ever soft. No picture of the speakers is needed.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --size 1080x1920 --words assets/words.json`, then put this page and its folders in NEW. The clip is black: it only brings the voice. The sound is made in js/sound.js.
+  Heard and seen: Alice’s Adventures in Wonderland, a part of act 2, LibriVox volunteers, public domain. Fonts under the SIL Open Font License 1.1.
+-->
+<style>
+  @font-face { font-family: Press; src: url(assets/fonts/press.ttf); }
+  body { margin: 0; background: #0b0820; overflow: hidden; } #game { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; image-rendering: pixelated; }
+</style>
+<canvas id="game" width="180" height="320"></canvas>
+<script src="js/words.js"></script>
+<script src="js/world.js"></script>
+<script type="module" src="js/film.js"></script>
+<script src="js/sound.js"></script>
