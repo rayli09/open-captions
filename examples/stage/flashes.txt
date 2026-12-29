@@ -68,7 +68,7 @@ it-eats-receipts d0ca8370b95a6dce 3
 it-finds-lost-dogs 00507df916b5ee64 2
 it-fits-in-finnish ecd9f21d98908019 2
 it-starts-small 5f6d9bdcc06d867d 2
-it-was-better-before cb8ea6e0d6fdec6e 2
+it-was-better-before cb8ea6e0d6fdec6e 3
 its-a-light-switch 164328aad6c674bd 3
 its-the-gym 2e2820e76bf4b4bc 3
 just-left 3e57739396094f6c 3
@@ -98,7 +98,7 @@ ninety-four-words 888b911283ca207c 3
 no-more-passwords 3c2662335e2c40a1 3
 nobody-came 8b05d62383fd0526 2
 nobody-remembers-tuesday b1e2618b59fa4ef7 3
-not-counting-me 4f601e8370851860 2
+not-counting-me 4f601e8370851860 3
 not-now 952bf82e70626216 3
 not-one-drop 42b0efa279983219 3
 not-responding fe15ac1f2e9b85b4 3
@@ -143,7 +143,7 @@ room-temperature 963a324cc4791a69 3
 said 053c21d172ffcc98 2
 same-door e4b0c7082463a48d 2
 same-five-stars e869421209445660 1
-saturday-same-song 445394756bcb0246 2
+saturday-same-song 445394756bcb0246 3
 say-it-then-turn-it b170f082038848b0 3
 second-draft 31e75698eb7e7a44 2
 seconds-minutes-hours 9cafeba53799cfe0 1
@@ -177,7 +177,7 @@ the-next-word c0748e893658f398 3
 the-night-shift 373e07b9efd34ef8 3
 the-other-sock 9d51ac36bdea0776 3
 the-rest-is-a-drawing b2b1b4947313e848 unchecked
-the-sentence-does-it d2c47440c71cef89 2
+the-sentence-does-it d2c47440c71cef89 3
 the-undo-key 7257a7dfc1189de8 3
 the-way-out 03b5a824489bbe16 3
 to-do bfaaa0b2d2578385 unchecked
