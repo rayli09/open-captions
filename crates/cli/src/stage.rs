@@ -231,7 +231,8 @@ pub enum Tools {
         part: Part,
         /// Fetch the model that finds people if it is missing (224 MB). A Mac needs none.
         /// Elsewhere it takes ONNX Runtime, about 7 GB of memory and, on four cores, one
-        /// to four seconds a frame
+        /// to four seconds a frame. `tools/quick-matte.py` in the source makes a model that
+        /// needs 3 GB and half the time: name it in OPEN_CAPTIONS_MATTE_MODEL
         #[arg(long)]
         download: bool,
     },

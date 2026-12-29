@@ -192,6 +192,9 @@ pub fn cut(
     let mut pieces = Vec::new();
     let mut seen: VecDeque<Seen> = VecDeque::new();
     let mut read = part.start;
+    // Lifting and writing takes a frame about a third of a second, so several are done at once.
+    let hands = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let mut waiting = Vec::new();
     for frame in part.clone() {
         while read < part.end.min(frame + NEAR as u32 + 1) {
             matter.ahead(read, part.end, &|n| footage.picture(n))?;
@@ -208,10 +211,22 @@ pub fn cut(
         let matte = steady(seen.make_contiguous(), now);
         let picture = &seen[now].picture;
         track(&mut pieces, islands(&matte), frame, picture.dimensions());
-        let path = frame_file(&layer, frame);
-        lift(picture, &matte)
-            .save(&path)
-            .map_err(|e| format!("writing {}: {e}", path.display()))?;
+        waiting.push((frame_file(&layer, frame), picture.clone(), matte));
+        if waiting.len() < hands && frame + 1 < part.end {
+            continue;
+        }
+        std::thread::scope(|s| {
+            let work = waiting.drain(..).map(|(path, picture, matte)| {
+                s.spawn(move || {
+                    lift(&picture, &matte)
+                        .save(&path)
+                        .map_err(|e| format!("writing {}: {e}", path.display()))
+                })
+            });
+            let work: Vec<_> = work.collect();
+            work.into_iter()
+                .try_for_each(|one| one.join().map_err(|_| "cutting out stopped".to_string())?)
+        })?;
         progress(done + 1);
     }
     crate::layer::clear_rest(stage, &layer)?;

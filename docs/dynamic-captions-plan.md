@@ -116,7 +116,8 @@ a different job called matting. So picking and edges are separate.
 | Job | Choice | Notes |
 |---|---|---|
 | People, on a Mac | Apple Vision | Built in. A soft person matte, its holes filled from the mask of things in front, hands restored from the hand finder, and flicker evened out over neighbouring frames. About 0.46 s per 1080p frame on an M2 Max, including file access. |
-| People, on Linux | BiRefNet lite, by ONNX Runtime | MIT. Cleaner than MODNet, U2-Net, ISNet and RobustVideoMatting on clips people film of themselves. 7 to 8 s a look on four cores and about 6 GB of memory, so only every eighth frame is looked at, or more where movement cannot be followed; the ones between are moved there by optical flow. |
+| People, on Linux | BiRefNet lite, by ONNX Runtime | MIT. Cleaner than MODNet, U2-Net, ISNet and RobustVideoMatting on clips people film of themselves. 7 to 8 s a look on four cores and about 6 GB of memory, or 3.5 s and 2.4 GB once `tools/quick-matte.py` has rewritten it. Only every sixteenth frame is looked at, or more where movement cannot be followed; the ones between are moved there by optical flow. |
+| Tested, not used | MODNet and MediaPipe's selfie multiclass | Both Apache 2.0. 0.3 and 0.1 s a frame, and as good on a plain talking head in colour, but they lose laps, laptops, dark coats and black and white film. |
 | Pick anything by name | SAM 3.1 (March 2026) | Text or clicks, follows through video. Custom Meta licence, gated weights, officially needs an NVIDIA GPU; Mac ports are community-made. |
 | Tested, not used | BiRefNet HR matting | MIT, and runs from Rust with ONNX Runtime. 31 s per frame on the processor, Core ML could not compile it, and it lost the same hands. Slightly finer hair. |
 | Not usable by default | MatAnyone 2, RobustVideoMatting | Non-commercial, and GPL-3.0. |

@@ -27,7 +27,7 @@ const MODEL: Model = Model {
 /// The model sees every picture this wide and high.
 const SIDE: u32 = 1024;
 /// Frames from one that is looked at to the next, where all is easy to follow.
-const STRIDE: u32 = 8;
+const STRIDE: u32 = 16;
 /// How far off a matte may be once it is moved to the next one, for those between to be made
 /// from the two: the share of the picture that is in one and not in the other. In the middle
 /// they are then about a tenth as far off, seen on people who walk and film themselves.
