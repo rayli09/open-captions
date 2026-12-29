@@ -1488,3 +1488,28 @@ fn a_page_draws_the_trails_that_calm_its_film() {
     let longer = Stage::blank(&folder.0, (320, 180), 4.0, "30", &[]).unwrap();
     assert!(calm(&film, Some(Open::Page(&longer, "index.html")), Quality::Fast, &out).is_err());
 }
+
+#[test]
+fn hard_squares_and_turned_letters_are_filmed_the_quick_way() {
+    let page = "<style>body { margin: 0; background: #246 } canvas { width: 160px; height: 160px; margin: 10px; image-rendering: pixelated }
+          p { position: absolute; left: 150px; top: 20px; margin: 0; font: 900 40px sans-serif; color: #fff; filter: drop-shadow(0 4px 3px #0008); transform-origin: 0 0 }</style>
+        <canvas width=8 height=8></canvas><p>Turned</p><script>
+        const pen = document.querySelector('canvas').getContext('2d');
+        stage.draw((t) => {
+          for (let i = 0; i < 64; i++) { pen.fillStyle = (i + (i >> 3)) % 2 ? '#fff' : '#000'; pen.fillRect(i % 8, i >> 3, 1, 1); }
+          document.querySelector('p').style.transform = `rotate(${3 + t * 5}deg)`;
+        });</script>";
+    let (stage, folder) = blank("squares", page);
+    let out = folder.0.join("film.mp4");
+    // Nothing said of the slow way.
+    assert_eq!(render(&stage, "index.html", 0..5, &out, Shutter::OFF, Quality::Best, |_| ()), Ok(Vec::new()));
+    let mut shots = Vec::new();
+    video::read(&out, 0.0, 9.0, u32::MAX, |_, shot| {
+        shots.push(shot.clone());
+        Ok(())
+    })
+    .unwrap();
+    // A pixel from an edge a square has its whole colour, where a smooth one is grey.
+    let (dark, light) = (shots[2].get_pixel(27, 20).0[0], shots[2].get_pixel(33, 20).0[0]);
+    assert!(dark < 40 && light > 215, "{dark} {light}");
+}

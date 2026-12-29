@@ -26,6 +26,8 @@ const UNLIKE: &str = "the film is not like the screen";
 
 /// How far a colour in the film may be from the screen's.
 const ALIKE: u8 = 10;
+/// One in so many squares may differ because something sits a pixel elsewhere.
+const FEW: u32 = 50;
 
 /// How coarse the video is, 0 to 51: closer to the picture than `Quality::Fast`, which it
 /// stands for.
@@ -42,8 +44,8 @@ fn looks(count: u32) -> u32 {
     (count / 30).clamp(2, 6)
 }
 
-/// The film of these frames of a page without its sound, and the page's faults. None if this page cannot be
-/// filmed, or this computer cannot do it: then its pictures have to be taken one by one.
+/// The film of these frames of a page without its sound, and the page's faults. Or why this page cannot be
+/// filmed here: then its pictures have to be taken one by one.
 /// It stops when `progress` fails.
 pub(crate) fn film(
     stage: &Stage,
@@ -52,10 +54,10 @@ pub(crate) fn film(
     shutter: Shutter,
     quality: Quality,
     progress: &mut impl FnMut(u32) -> Result<(), String>,
-) -> Result<Option<(Scratch, Vec<String>)>, String> {
+) -> Result<Result<(Scratch, Vec<String>), String>, String> {
     match shoot(stage, name, part, shutter, quality, progress) {
-        Ok(done) => Ok(Some(done)),
-        Err(e) if [NO_CHIP, UNLIKE, LOST].contains(&e.as_str()) || ended(&e) => Ok(None),
+        Ok(done) => Ok(Ok(done)),
+        Err(e) if [NO_CHIP, UNLIKE, LOST].contains(&e.as_str()) || ended(&e) => Ok(Err(e)),
         Err(e) => Err(e),
     }
 }
@@ -240,14 +242,13 @@ impl Page {
         self.enter(name, without)?;
         for (time, shown) in times.iter().zip(&screen) {
             // What is wrong with the page is told by the other way.
-            let own = self
-                .chrome
-                .run(&format!("__film({time})"))
-                .map_err(|_| UNLIKE)?;
-            let own = image::load_from_memory(&decoded(&own)?)
-                .map_err(|e| format!("reading the film: {e}"))?
-                .to_rgb8();
-            if !alike(&own, shown) {
+            let mut same = || {
+                let own = self.chrome.run(&format!("__film({time})")).map_err(|_| UNLIKE)?;
+                let own = image::load_from_memory(&decoded(&own)?).map_err(|e| format!("reading the film: {e}"))?;
+                Ok::<_, String>(alike(&own.to_rgb8(), shown))
+            };
+            // On a busy computer a canvas can come a picture late.
+            if !same()? && !same()? {
                 return Err(UNLIKE.to_string());
             }
         }
@@ -271,13 +272,39 @@ impl Page {
     }
 }
 
-/// Letters may sit a fraction of a pixel elsewhere: squares of eight tell. The film lacks
-/// the last line of an odd picture.
+/// Squares of eight tell, as letters may sit a fraction of a pixel elsewhere. Turned or moving
+/// ones show that in some squares even so: those count as alike if they are once the screen is
+/// moved by a pixel. The film lacks the last line of an odd picture.
 fn alike(own: &RgbImage, shown: &RgbImage) -> bool {
-    let shown = imageops::crop_imm(shown, 0, 0, own.width(), own.height()).to_image();
-    let [a, b] = [own, &shown]
-        .map(|shot| imageops::thumbnail(shot, shot.width().div_ceil(8), shot.height().div_ceil(8)));
-    a.iter().zip(b.iter()).all(|(a, b)| a.abs_diff(*b) <= ALIKE)
+    let (w, h) = own.dimensions();
+    let small = |shot: &RgbImage| imageops::thumbnail(shot, w.div_ceil(8), h.div_ceil(8));
+    let moved = |x: i64, y: i64| {
+        let mut shot = imageops::crop_imm(shown, 0, 0, w, h).to_image();
+        if (x, y) != (0, 0) {
+            let still = shot.clone();
+            imageops::replace(&mut shot, &still, x, y);
+        }
+        small(&shot)
+    };
+    let own = small(own);
+    let screen = moved(0, 0);
+    let off = own.pixels().zip(screen.pixels()).filter(|(a, b)| (0..3).any(|c| a.0[c].abs_diff(b.0[c]) > ALIKE)).count();
+    if off == 0 {
+        return true;
+    }
+    // More than a few letters, such as a whole picture that came out soft.
+    if off as u32 > own.width() * own.height() / FEW {
+        return false;
+    }
+    let (mut low, mut high) = (screen.clone(), screen);
+    for (x, y) in (-1..=1).flat_map(|x| (-1..=1).map(move |y| (x, y))) {
+        for ((low, high), here) in low.iter_mut().zip(high.iter_mut()).zip(moved(x, y).iter()) {
+            *low = (*low).min(*here);
+            *high = (*high).max(*here);
+        }
+    }
+    let within = |((own, low), high): ((&u8, &u8), &u8)| *own >= low.saturating_sub(ALIKE) && *own <= high.saturating_add(ALIKE);
+    own.iter().zip(low.iter()).zip(high.iter()).all(within)
 }
 
 /// Bytes that came as text.

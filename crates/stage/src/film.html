@@ -42,6 +42,8 @@
     hardwareAcceleration: "prefer-software", bitrateMode: "quantizer", latencyMode: "realtime" };
   let chip = true;
   let address = "", without = true;
+  // At its first picture Chrome may not have a page's canvases yet, and leaves them out.
+  let fresh = false;
   const load = async () => {
     await new Promise((done) => {
       page.onload = done;
@@ -50,7 +52,9 @@
     // Without a transform of its own, Chrome draws a canvas in the page's corner here,
     // wherever it is.
     const style = page.contentDocument.createElement("style");
-    style.textContent = ":where(canvas) { transform: translateZ(0) }";
+    style.textContent = ":where(canvas) { transform: translateZ(0) } canvas[data-squares] { visibility: hidden !important }";
+    squares.clear();
+    fresh = true;
     page.contentDocument.head.prepend(style);
   };
   // Gives whether this Chrome and this computer can do it.
@@ -65,14 +69,64 @@
     await load();
     return chip ? "chip" : "soft";
   };
+  // Chrome smooths a canvas in here even where the page wants its few points as hard squares. So
+  // a large copy of it, whose squares are drawn, stands in its place.
+  const squares = new Map();
+  function sharpen() {
+    const { document, getComputedStyle } = page.contentWindow, all = new Set(document.querySelectorAll("canvas"));
+    for (const [canvas, copy] of squares) all.delete(copy);
+    for (const canvas of all) {
+      let copy = squares.get(canvas);
+      const wide = canvas.offsetWidth, high = canvas.offsetHeight, style = getComputedStyle(canvas);
+      const hard = /^(pixelated|crisp-edges)$/.test(style.imageRendering) && canvas.width && canvas.height && wide > canvas.width;
+      if (!hard) {
+        copy?.remove();
+        squares.delete(canvas);
+        canvas.removeAttribute("data-squares");
+        continue;
+      }
+      if (!copy) {
+        copy = document.createElement("canvas");
+        squares.set(canvas, copy);
+      }
+      // As the page has it now.
+      canvas.removeAttribute("data-squares");
+      for (const { name } of [...copy.attributes]) if (!/^(width|height)$/.test(name)) copy.removeAttribute(name);
+      for (const { name, value } of canvas.attributes) if (!/^(width|height)$/.test(name)) copy.setAttribute(name, value);
+      if (style.position === "static" || style.position === "relative") {
+        copy.style.position = "absolute";
+        copy.style.margin = 0;
+        copy.style.left = `${canvas.offsetLeft}px`;
+        copy.style.top = `${canvas.offsetTop}px`;
+        copy.style.width = `${wide}px`;
+        copy.style.height = `${high}px`;
+      }
+      if (canvas.nextSibling !== copy) canvas.after(copy);
+      canvas.setAttribute("data-squares", "");
+      const times = Math.min(Math.ceil(wide * scale / canvas.width), Math.floor(8192 / Math.max(canvas.width, canvas.height)));
+      if (copy.width !== canvas.width * times || copy.height !== canvas.height * times) {
+        copy.width = canvas.width * times;
+        copy.height = canvas.height * times;
+      }
+      const pen = copy.getContext("2d");
+      pen.imageSmoothingEnabled = false;
+      pen.globalCompositeOperation = "copy";
+      pen.drawImage(canvas, 0, 0, copy.width, copy.height);
+    }
+  }
   window.__lost = () => page.contentWindow.__lost();
 
   async function draw(time) {
+    if (fresh) {
+      fresh = false;
+      await draw(time);
+    }
     if (!await page.contentWindow.__place(time, without)) {
       without = false;
       await load();
       await page.contentWindow.__place(time, without);
     }
+    sharpen();
     await new Promise((done, fail) => {
       painted = { done, fail };
       film.requestPaint();

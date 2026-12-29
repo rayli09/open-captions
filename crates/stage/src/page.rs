@@ -375,6 +375,9 @@ pub(crate) fn begin<T>(
     Ok((page, done))
 }
 
+/// Begins what `render` says of a page that took several times as long as it could.
+pub const SLOW: &str = "drawn the slow way, picture by picture";
+
 /// How many Chromes work side by side when there is this much to share. A computer with many
 /// cores and a large card may do better with more than ours: OPEN_CAPTIONS_CHROMES says so.
 pub(crate) fn hands(pieces: usize) -> usize {
@@ -484,6 +487,7 @@ pub fn render(
     let stage = &Stage { scale, ..stage.clone() };
     let size = [stage.width, stage.height].map(|side| (f64::from(side) * scale).ceil() as u32);
     let size = (size[0], size[1]);
+    let mut slow = None;
     if !(sharp && over) {
         let heard = OnceLock::new();
         let film = std::thread::scope(|s| {
@@ -500,11 +504,14 @@ pub fn render(
                 heard.get().map_or(Ok(()), |made| made.as_ref().map(|_| ()).map_err(String::clone))
             })
         });
-        if let Some((film, faults)) = film? {
-            let (sound, made) = heard.into_inner().ok_or("making the sound stopped early")??;
-            let sound = sound.as_ref().map(|file| file.0.as_path());
-            video::join(&film.0, &stage.rate, sound, out)?;
-            return Ok(faults.into_iter().chain(loud(&made)).collect());
+        match film? {
+            Ok((film, faults)) => {
+                let (sound, made) = heard.into_inner().ok_or("making the sound stopped early")??;
+                let sound = sound.as_ref().map(|file| file.0.as_path());
+                video::join(&film.0, &stage.rate, sound, out)?;
+                return Ok(faults.into_iter().chain(loud(&made)).collect());
+            }
+            Err(why) => slow = Some(format!("{SLOW}: {why}")),
         }
     }
     let open = || Page::open(stage, name);
@@ -528,7 +535,7 @@ pub fn render(
             Ok(())
         })?;
         writer.finish()?;
-        return Ok(faults.into_iter().chain(loud).collect());
+        return Ok(faults.into_iter().chain(loud).chain(slow).collect());
     }
 
     let size = (size.0 & !1, size.1 & !1);
@@ -571,7 +578,7 @@ pub fn render(
             },
         )?;
         writer.finish()?;
-        Ok(faults.into_iter().chain(loud).collect())
+        Ok(faults.into_iter().chain(loud).chain(slow).collect())
     })
 }
 
