@@ -60,6 +60,7 @@ how-was-tuesday b7f26ca64174028d 3
 i-feel-weird 4a36043cba00b2f9 3
 in-the-tunnel f3559101832466bf unchecked
 in-there-somewhere 675efa39b2f1612b 2
+insert-coffee b3c206286bb146e5 3
 it-cannot-do-that 87ca7f50bd8d0dea 2
 it-eats-receipts d0ca8370b95a6dce 3
 it-finds-lost-dogs 00507df916b5ee64 2

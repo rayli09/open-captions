@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: series, reveal | Look: drawn, type | Needs: blender
+  A 41 second launch film for an app that turns a dull to-do list into small video games. MONDAY. INSERT COFFEE. Then fourteen tasks, each as a game of another kind: 47 emails come down in
+  rows, a MEETING blocks the way, a red button says REPLY ALL, the lake gives you final_v2 (again), the printer is the last boss, Legal is a pinball table, the stapler is in the basement
+  with Greg, and you leave the 3:00 meeting by typing SAY THE WIFI IS BAD. At five the door opens: LEVEL CLEAR. The camera goes back, and all of it was your to-do list. TUESDAY.
+  Suits to-do lists, help desks, project and office tools, and anything that makes dull work lighter. Every task can be one of your product's.
+  Why it works: a new game every one or two seconds, each with a joke of its own that everybody at an office knows, the same white line with its box to tick in all of them, and a reason for
+  it all that comes at the end.
+  Change first: `js/words.js`. It holds every word, name, number and colour, and a place for a logo.
+  Another game: a function in `js/games.js` (beats since it began, how many it lasts), and a row in GAMES in `js/film.js`. A game can go without breaking the others; then cut its beats from the sound.
+  Pieces to reuse: `sprite` (pixel drawings made from round shapes, with their dark line), `person` (Dave from three sides, running), `pixels`, `todo`, `burst`, SWEETS (a board that solves
+  itself), `wall` (small pictures of all scenes that fly into a list).
+  Without Blender: the printer, the basement and Dave on his chair are finished pictures in `assets/art`. `blender/rooms.py` draws them again.
+  Craft: letters stand close to flat colours and never change size while they are read. When the camera goes back, the other games light up only once it is slow, or bright and dark cards flash.
+  Sound: one finished file by `tune/make.py`: Mozart's Symphony no. 40 at 160 beats a minute. Each game plays the next piece of the tune on its own machine.
+  Honest: Gamely is made up. No game shows another maker's figures, pictures or music.
+  Type: Press Start 2P, Pixelify Sans, VT323, Cinzel, Orbitron, Fredoka and Figtree, in `assets`. 1920x1080 or 1080x1920 (a layout of its own), 30 fps, a plain canvas: a draft takes 15 seconds.
+    oc stage DIR --size 1920x1080 --length 40.9 --fps 30
+  After: The Sandbox's film of games made by its players, https://x.com/i/status/2127779891630538787 (5.6 million views, 2026-12-29). Small games that cut every second and the wall of all
+  of them come from there. The story, every game, every word, the pictures and the music are ours.
+-->
+<style>
+  @font-face { font-family: Arcade; src: url(assets/fonts/press-start-2p.woff2); }
+  @font-face { font-family: Pixel; src: url(assets/fonts/pixelify-sans.woff2); font-weight: 700; }
+  @font-face { font-family: Term; src: url(assets/fonts/vt323.woff2); }
+  @font-face { font-family: Stone; src: url(assets/fonts/cinzel.woff2); font-weight: 700; }
+  @font-face { font-family: Neon; src: url(assets/fonts/orbitron.woff2); font-weight: 900; }
+  @font-face { font-family: Soft; src: url(assets/fonts/fredoka.woff2); font-weight: 700; }
+  @font-face { font-family: App; src: url(assets/fonts/figtree.woff2); font-weight: 700; }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/lens.js"></script>
+<script src="js/games.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>

@@ -1,0 +1,128 @@
+[
+  {
+    "file": "fonts/press-start-2p.woff2",
+    "title": "Press Start 2P",
+    "by": "CodeMan38",
+    "from": "https://github.com/google/fonts/tree/main/ofl/pressstart2p",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/pixelify-sans.woff2",
+    "title": "Pixelify Sans",
+    "by": "Stefie Justprince",
+    "from": "https://github.com/eifetx/Pixelify-Sans",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/vt323.woff2",
+    "title": "VT323",
+    "by": "Peter Hull",
+    "from": "https://github.com/phoikoi/VT323",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/cinzel.woff2",
+    "title": "Cinzel",
+    "by": "Natanael Gama",
+    "from": "https://github.com/NDISCOVER/Cinzel",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/orbitron.woff2",
+    "title": "Orbitron",
+    "by": "Matt McInerney",
+    "from": "https://github.com/theleagueof/orbitron",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/fredoka.woff2",
+    "title": "Fredoka",
+    "by": "Milena Brandao, Hafontia",
+    "from": "https://github.com/hafontia/Fredoka-One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/figtree.woff2",
+    "title": "Figtree",
+    "by": "Erik Kennedy",
+    "from": "https://github.com/erikdkennedy/figtree",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "art/plant-0.webp",
+    "title": "A potted plant",
+    "by": "James Ray Cock, Poly Haven",
+    "from": "https://polyhaven.com/a/potted_plant_04",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "art/plant-1.webp",
+    "title": "A potted plant",
+    "by": "Rico Cilliers, Poly Haven",
+    "from": "https://polyhaven.com/a/potted_plant_02",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "art/archive.webp",
+    "title": "The archive in the basement",
+    "by": "Open Captions, with a marble bust, boxes, stapler, gnome, boombox and fire extinguisher from Poly Haven",
+    "from": "https://polyhaven.com/models",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "art/greg.webp",
+    "title": "Greg",
+    "by": "Open Captions, with a marble bust, boxes, stapler, gnome, boombox and fire extinguisher from Poly Haven",
+    "from": "https://polyhaven.com/models",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "art/printer.webp",
+    "title": "The printer",
+    "by": "Open Captions",
+    "from": "https://github.com/rayli09/open-captions",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "art/dave0.webp",
+    "title": "Dave on his office chair, from behind",
+    "by": "Open Captions",
+    "from": "https://github.com/rayli09/open-captions",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "art/dave1.webp",
+    "title": "Dave on his office chair, from behind",
+    "by": "Open Captions",
+    "from": "https://github.com/rayli09/open-captions",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "art/dave2.webp",
+    "title": "Dave on his office chair, from behind",
+    "by": "Open Captions",
+    "from": "https://github.com/rayli09/open-captions",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "art/dave3.webp",
+    "title": "Dave on his office chair, from behind",
+    "by": "Open Captions",
+    "from": "https://github.com/rayli09/open-captions",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "art/dave4.webp",
+    "title": "Dave on his office chair, from behind",
+    "by": "Open Captions",
+    "from": "https://github.com/rayli09/open-captions",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Symphony no. 40, first movement, by Wolfgang Amadeus Mozart (1788), arranged for game machines",
+    "by": "Open Captions, instruments from FluidR3 GM (Frank Wen, MIT)",
+    "from": "https://github.com/rayli09/open-captions",
+    "licence": "Made for this page"
+  }
+]
