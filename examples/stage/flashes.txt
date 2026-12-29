@@ -64,7 +64,7 @@ how-come 6a892551064776ba 2
 how-git-feels f867def1ad986abd 3
 how-hard-to-hold 57f3a0493f35cc16 3
 how-to-buy-socks 426f37e0c43db524 3
-how-was-tuesday b7f26ca64174028d 3
+how-was-tuesday 7bc87dd46cbb3378 3
 i-feel-weird 4a36043cba00b2f9 3
 in-the-tunnel f3559101832466bf unchecked
 in-there-somewhere 675efa39b2f1612b 2
@@ -107,7 +107,7 @@ no-more-passwords 3c2662335e2c40a1 3
 nobody-came 8b05d62383fd0526 2
 nobody-remembers-tuesday b1e2618b59fa4ef7 3
 not-counting-me 4f601e8370851860 3
-not-now 952bf82e70626216 3
+not-now 3f3a684860dd67a5 3
 not-one-drop 42b0efa279983219 3
 not-responding fe15ac1f2e9b85b4 3
 nothing-is-on-fire 8e275c387bff4c82 unchecked
@@ -135,7 +135,7 @@ only-the-code-knew 3aa689804f98e341 unchecked
 open-at-nine 062169368edd8ac0 3
 open-secret 04f9f72cf9854f66 2
 open-to-sit 9e02ece3a8da9346 3
-out-of-milk e6cbdae41c9194e2 3
+out-of-milk e92bd690cdfed675 3
 out-of-the-sea 7362c1f74b8a4fe5 unchecked
 paper-collage 312964de1162e2bc unchecked
 plain-characters 03e50fc48564ecde 1
@@ -166,7 +166,7 @@ sliced-titles d6fe1473e8faec3c unchecked
 slow-coffee 9fc7e00037c6746d 3
 snail-on-the-loading-bar 54da5537c6dbfdc0 1
 some-assembly-required add7b51c3980515e 3
-some-terms-apply b69adf8ab93bf3bb 3
+some-terms-apply 0970926ddd65f602 3
 somebody-did 1c4c7f5e21290a59 3
 somebody-paying 9e2dc072033ad7e2 2
 somebody-should dceda9527225c8cd 3
@@ -193,7 +193,7 @@ the-undo-key 7257a7dfc1189de8 3
 the-way-out 03b5a824489bbe16 3
 to-do bfaaa0b2d2578385 unchecked
 together-youre-close fa6f35ac59fc4b98 3
-told-the-duck c1db4d6c4302f1fe 3
+told-the-duck 389a485f99ea9d67 3
 totality 3f5d71a572535e6b 0
 true-as-you-read 5bb7aad66779429d 3
 tuned-to-lena 6fb4147ab5203b81 3
@@ -213,7 +213,7 @@ what-year-is-it 25eb47eb583a82ec 3
 what-you-point-at 1ddfd34a0a33b8a6 3
 when-you-have-said-it fea577d7124a7803 unchecked
 where-they-cross d40fc4a62ea404b8 unchecked
-while-you-slept cd2f14e8d76baccd 3
+while-you-slept 06c3954576c0b9c4 3
 who-approved-the-chair e2b0b0ba8d4e8631 3
 who-ate-my-yogurt acdbc69a848ccfd4 3
 why-did-it-stop 0424382b3f17ba7e 3

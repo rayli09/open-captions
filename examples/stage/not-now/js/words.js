@@ -5,6 +5,8 @@
 // not one of them matters now. The work goes on. Then one comes that looks like all the others and does matter, and he lets it through at once.
 // Before filling it in, decide the story: what is this user busy with, what is the noise of this trade, and which one message is worth breaking in for? Show what the
 // product really does with the noise (hold it, group it, answer it, block it) and say that in the pill, not only that it is quiet.
+const LOGO = ""; // a file in `assets` that stands in the place of the name at the end, on `paper`; the keeper lands behind it
+const TALL = innerHeight > innerWidth, pick = (wide, tall) => (TALL ? tall : wide), SW = pick(1920, 1080), SH = pick(1080, 1920); // on a tall page the letter has one line more and the heap is twice as high
 const FILM = {
   name: "Unless", // he becomes the full stop behind it, or lands where a • stands: "incident•io"
   lines: ["Keeps your phone quiet.", "Knows when not to."], // what it does, and what makes it worth having. The second is in colour

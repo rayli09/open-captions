@@ -1,11 +1,14 @@
 // ---------------------------------------------------------------- everything the film says and shows. For another product, change this file and no other.
 
 // Times, jumps, light, music and the size of the type are the film: they stay. If a line is too long, the film stops and says which.
+const LOGO = ""; // a file in `assets` that stands in the place of the name near the end, on the colour of `yes`
+const TALL = innerHeight > innerWidth, pick = (wide, tall) => (TALL ? tall : wide), SW = pick(1920, 1080), SH = pick(1080, 1920); // on a tall page long lines stand on two rows and the app has four tiles in a row
 const DARK = "dark", LIGHT = "light"; // the ink on a ground: dark on pale ones, light on deep ones
 const FILM = {
   name: "Forthwith",
   tagline: "Say it once. It gets on with it.",
   first: "We launch on Friday.", // what the user types or is asked: the one thing that sets everything off
+  colours: { ink: "#17152a", cream: "#fff6e6", done: "#17946f", doneSoft: "#d5efe3", doneInk: "#0d6b4d", grey: "#7b7689" }, // the type on pale and on deep grounds, the ticks, the small lines in the app
   typing: { ground: "#2f59e8", ink: LIGHT },
   // Ten landings, each caused by the line above, in the order they really happen: nothing the customer decided or set up earlier. `thing` is a name in `shelf.js`. `say` is what has just been done, two to four words.
   // `more` is the dry aside, true for these users. `yaw`: how it is turned, -.6 to .6.
@@ -31,8 +34,9 @@ const FILM = {
   alsoDone: { thing: "globe", ground: "#f7906f", tile: ["Domain", "Moved", .2, "#fddccf"] },
   // The app: what stands at the side, with its count, who said the first line, and the one thing it asks back.
   app: {
+    done: "done", // after "4 of 10"
     title: "Launch on Friday", said: "You, on Tuesday", side: [["Launch", "10"], ["Onboarding", "3"], ["Hiring", "1"], ["Taxes", ""]],
-    ask: "Nora is your first customer.", more: "Shall I send her something?", button: "Yes, please",
+    ask: "Nora is your first customer.", more: "Shall I send her something?", button: "Yes, please", pressed: "#b02c53", // the button has the colour of `yes`, and this one while it is pressed
   },
   // The first tile, opened: what was wrong, the one line that changed (any small text, not only code), and three things that prove it.
   opened: {

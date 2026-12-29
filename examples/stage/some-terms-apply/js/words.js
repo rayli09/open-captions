@@ -4,6 +4,8 @@
 // Before filling it in, decide the story: what small sign stands for the trouble this product takes away, and what does it find that the user would have missed?
 // Then: we made it (and there is the mark), it finds three things in one press, how much there was to look through, the one find that is funny, the mark falls on somebody, the name.
 // It is one story: the pile is the rest of what lies on the card, its find belongs to the same matter, and the saying sums it up. Three separate jokes are weaker than one.
+const LOGO = ""; // a file in `assets` that stands in the place of the name at the end, on `night`
+const TALL = innerHeight > innerWidth, pick = (wide, tall) => (TALL ? tall : wide), SW = pick(1920, 1080), SH = pick(1080, 1920); // on a tall page the sentences stand on more lines and the small print lies under the numbers
 const FILM = {
   name: "Supposedly",
   tagline: "Reads the fine print, so you don’t have to.", // under the name the first time: what it does, in plain words

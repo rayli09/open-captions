@@ -1,4 +1,6 @@
 // ---------------------------------------------------------------- everything you would change for another product
+const LOGO = ""; // a file in `assets` that stands in the place of the sign and the name at the end, on HOME
+const TALL = innerHeight > innerWidth, pick = (wide, tall) => (TALL ? tall : wide), SW = pick(1920, 1080), SH = pick(1080, 1920); // on a tall page the question stands on top of the page and the thing below it
 const BEAT = .5; // 120 beats a minute; every time below is in beats, four to a bar
 const NAME = "Variously", ASK = "How was Tuesday?", ANSWER = "Depends who’s asking.", WALL = ["One Tuesday.", "Six versions."], LINE = ["Same numbers.", "A page for whoever’s looking."];
 const INK = "#231512", HOME = "#ff5722";
