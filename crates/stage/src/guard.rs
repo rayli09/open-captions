@@ -115,9 +115,21 @@ impl Drop for Guard {
     }
 }
 
+/// What is read from a connection that another thread writes to.
+struct Half(Arc<TcpStream>);
+
+impl Read for Half {
+    fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+        (&*self.0).read(into)
+    }
+}
+
 impl Shared {
-    fn talk(&self, mut stream: TcpStream) -> Option<()> {
-        let mut from = BufReader::new(stream.try_clone().ok()?);
+    /// Both directions share the two connections. A copy of each would be two more open files, and a page
+    /// with hundreds of pictures used up the 1,024 that many computers allow.
+    fn talk(&self, stream: TcpStream) -> Option<()> {
+        let stream = Arc::new(stream);
+        let mut from = BufReader::new(Half(stream.clone()));
         let mut head = Vec::new();
         let mut limited = from.by_ref().take(HEAD);
         while !head.ends_with(b"\r\n\r\n") {
@@ -137,15 +149,15 @@ impl Shared {
             rest.split_at(rest.find(['/', '?']).unwrap_or(rest.len()))
         };
         let there = match self.connect(host) {
-            Ok(there) => there,
+            Ok(there) => Arc::new(there),
             Err(code) => {
                 let answer =
                     format!("HTTP/1.1 {code}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-                return stream.write_all(answer.as_bytes()).ok();
+                return (&*stream).write_all(answer.as_bytes()).ok();
             }
         };
         if tunnel {
-            stream.write_all(b"HTTP/1.1 200 OK\r\n\r\n").ok()?;
+            (&*stream).write_all(b"HTTP/1.1 200 OK\r\n\r\n").ok()?;
         } else {
             // One request each, so that the next is looked at too.
             let kept = headers.split("\r\n").filter(|header| {
@@ -160,14 +172,14 @@ impl Shared {
                 "{method} {slash}{path} HTTP/1.1\r\n{}\r\nConnection: close\r\n\r\n",
                 kept.join("\r\n")
             );
-            (&there).write_all(head.as_bytes()).ok()?;
+            (&*there).write_all(head.as_bytes()).ok()?;
         }
-        let mut up = there.try_clone().ok()?;
+        let up = there.clone();
         std::thread::spawn(move || {
-            let _ = std::io::copy(&mut from, &mut up);
+            let _ = std::io::copy(&mut from, &mut &*up);
             let _ = up.shutdown(Shutdown::Write);
         });
-        let _ = std::io::copy(&mut &there, &mut stream);
+        let _ = std::io::copy(&mut &*there, &mut &*stream);
         let _ = stream.shutdown(Shutdown::Both);
         let _ = there.shutdown(Shutdown::Both);
         Some(())

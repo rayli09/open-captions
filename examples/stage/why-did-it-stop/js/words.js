@@ -17,5 +17,7 @@ const SAY = [ // [from beat, to beat, words]
   [26.6, 30, "One lock holds them all."], [30, 34, "Undo it, and off they go."],
 ];
 const TRIP = { name: "POST /checkout", stops: ["Gateway", "Cart", "Payments", "Receipts"], moving: "Moving", waiting: "Waiting for Payments" };
-const FAULT = { name: "Payments", what: "Waiting for a lock", facts: [["Held by", "invoice-export"], ["Since", "the 14:02 deploy"], ["Behind it", "38 requests"]], button: "Roll back", done: "Rolled back" };
+const FAULT = { name: "Payments", what: "Waiting for a lock", facts: [["Held by", "invoice-export"], ["Since", "the 14:02 deploy"], ["Behind it", "38 requests", "Nothing"]], again: "Moving again", button: "Roll back", done: "Rolled back" }; // a fact: [what, its value, another one after the click]
+const TOOK = (way, wait) => { const ms = wait > 0 ? 212 + wait * 640 : 40 + 172 * way; return ms > 999 ? (ms / 1000).toFixed(1) + " s" : Math.round(ms) + " ms"; }; // the number that runs: `way` from 0 to 1 until it stops, then `wait` in seconds
 const NAME = "Underway", TAGLINE = "Watch your software run.";
+const LOGO = ""; // a file in `assets` that goes in the place of NAME
