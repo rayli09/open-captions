@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Lot 14, your Thursday afternoon</title>
+<!--
+  For: launch, winner | Told by: series, reveal | Look: real, type | Needs: nothing
+  A 32 second launch film for an app that says no to meetings. A gallery with green silk on the wall. Lot 14 is your Thursday afternoon, hardly used. "What am I bid?" Old portraits in gold frames
+  open their mouths and hold up paddles: "Quick call", "Just 15 minutes" (on the back: "Or an hour"), "War room", "Sync before the sync". All hands go up. Going once, going twice. All eyes
+  turn to a small picture at the back, where a girl holds up "No." Sold: the meetings fly off, the app shows who got a no. Lot 15, your Friday? "No."
+  Suits calendars, focus, budgets, hiring, marketplaces, waiting lists, inboxes, and whatever everybody wants a piece of.
+  Changing the words is a matter of minutes: everything is in `js/words.js`: the lot and its picture, who bids what, name, logo, the silk and the paddles. Words shrink and break by themselves.
+  Pieces to reuse: `FACE` in `js/gl.js` makes any painted face talk, blink, look and turn in one shader, from the points in `js/cast.js`; 19 portraits that have them; three real gold frames with
+  their picture cut out; damask that takes any colour; `js/props.js` paddles and brass plates.
+  How it is made: `prep/face.py` finds mouth, eyes and chin (MediaPipe), `prep/prep.py` crops the portraits and cuts out the frames. The page draws flat things on a wall with light and shadow, 6 to 24
+  moments for each picture, so a fast pan has real motion blur. For another face: add it to both files, or keep to faces of paintings that are free to use. Never a living person's photo.
+  Craft: a new bidder every two beats, the joke in the paddle, then the only silence of the film before the smallest picture says the shortest word. Mouths move two notes a beat, as the
+  instruments do. What flashed: faces cut faster than one a beat, and a pan over many bright frames at once.
+  Sound: one finished file by `tune/make.py`: Korobeiniki, a Russian song about haggling, at 172 beats a minute; each bidder is an instrument. When a shot moves, move it there too.
+  Honest: Firmly is made up, and so are the names on the plates and what the portraits say. The paintings are real, from the Cleveland Museum of Art (CC0), listed in `assets/credits.json`.
+  Type: DM Serif Display and DM Sans, in `assets`. 1920x1080 or 1080x1920, 30 fps.
+    oc stage DIR --size 1920x1080 --length 32.09 --fps 30
+  After: Sunra's launch film, https://x.com/i/status/2132522848807956851 (2.6 million views, December 2026). An auction in a wood-panelled hall where people bid with paddles until somebody comes
+  through the door and ends it. The gallery, the portraits, the story, every word and the music are ours.
+-->
+<style>
+  @font-face { font-family: Lotto; src: url(assets/fonts/dm-serif-display-latin-400-normal.woff2); }
+  @font-face { font-family: Lotto; src: url(assets/fonts/dm-serif-display-latin-400-italic.woff2); font-style: italic; }
+  @font-face { font-family: Office; src: url(assets/fonts/dm-sans-latin-500-normal.woff2); font-weight: 500; }
+  @font-face { font-family: Office; src: url(assets/fonts/dm-sans-latin-700-normal.woff2); font-weight: 700; }
+  body { margin: 0; overflow: hidden; background: #0d1f19; }
+  canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="wall"></canvas><canvas id="over"></canvas>
+<script type="module" src="js/film.js"></script>
+<script src="js/sound.js"></script>
