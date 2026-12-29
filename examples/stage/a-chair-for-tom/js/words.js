@@ -18,7 +18,13 @@ const RUN = 54.6, OUT = 64, LIFT = [43.6, 45]; // the pages run away, there are 
 const SAYS = [[16, 17.8, "Sorry."], [22, 23.8, "It’s a very nice chair."], [46, 48.6, "Nobody wants it."]];
 const TOM = 13, CHAIR = 21, BAND = 26, TABLE = 41, PRICES = [[41, "$600"], [44, "$60"], [45, "$6"], [46, "free"]];
 const LASTS = "Your money lasts until", BANK = "In the bank", OUTGO = "Going out each month", DAYS = (n) => (n === 0 ? "today" : `in ${n.toLocaleString("en-US")} days`), NO_PAGE = ["That was", "the last page."];
+const COMING = "Coming in each month", MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], WEEK = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const CASH = (n) => `$${n.toLocaleString("en-US")}`, DATE = (month, day) => `${month} ${day}.`;
+// The head of the calendar, one colour for each question; the ground of the end; the colours of a loss and a win.
+const INKS = ["#e8452c", "#0f8f62", "#d63a7d", "#c2301a", "#1672c4", "#6a48d8", "#2b3fe6"], FINALE = "#4fd39c", LESS = "#ffd84a", MORE = "#7dffb2";
+const LOGO = ""; // a file in `assets` that stands in the place of the name at the end, on FINALE
+// Drawn and always there: Tom, who sits down in a throne; a brass band of five; a ping-pong table with a price; the calendar.
 const NAME = [67, "Indefinitely"], TAG = [68.4, "See how long your money lasts."], LAST = [71.6, "And chairs for the band?"], CHAIRS = 74;
 
 // Small helpers for all the files.
-const W = 1920, H = 1080, TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, p) => a + (b - a) * p, ramp = (t, a, b) => clamp((t - a) / (b - a)), ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, out3 = (x) => 1 - (1 - clamp(x)) ** 3, spring = (x) => (x <= 0 ? 0 : 1 - Math.exp(-7 * x) * Math.cos(13 * x));
+const TALL = innerHeight > innerWidth, pick = (wide, tall) => (TALL ? tall : wide), W = pick(1920, 1080), H = pick(1080, 1920), TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, p) => a + (b - a) * p, ramp = (t, a, b) => clamp((t - a) / (b - a)), ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, out3 = (x) => 1 - (1 - clamp(x)) ** 3, spring = (x) => (x <= 0 ? 0 : 1 - Math.exp(-7 * x) * Math.cos(13 * x));

@@ -26,8 +26,8 @@ const FURNITURE = [() => { // floor 1: desks, and the coffee corner
 const ROOF = kept(() => { block(0, 0, 0, W, .06, D, WALL, .05); for (const [x, z, w] of [[-4.6, -1.8, 1], [-1.2, -3, .9], [3.6, -1.4, .7], [5, -1.4, .5]]) block(x, .12, z, w, .24, .55, "#d5daea", .05); for (let i = 0; i < 4; i++) block(1.2 + i * 1.3, .12, 2, .5, .03, .8, "#5063d8", .02, { turn: .3, axis: [1, 0, 0] }); });
 const FRONT = kept(() => { for (let x = -W + .1; x <= W; x += .985) block(x, 0, D - .06, .028, .84, .028, "#aeb6d2", .01); });
 // how high floor f stands at beat b: closed, apart, or gone up because one looks at the floor below
-const apart = (b) => 1.75 * (swing((b - OPENS) / 1.8) - .45 * swing((b - 61) / 1.6)) , UP = [[], [], [18.8, 47.4], []]; UP[1] = [24.8, 47.7];
-const level = (f, b) => { const [go, back0] = UP[f] ?? [], y = f * (H + apart(b)); return go ? y + 17 * (swing((b - go) / 1.5) - out((b - back0) / 1.7)) : y; };
+const apart = (b) => pick(1.75, 3) * (swing((b - OPENS) / 1.8) - .45 * swing((b - 61) / 1.6)) , UP = [[], [], [18.8, 47.4], []]; UP[1] = [24.8, 47.7];
+const level = (f, b) => { const [go, back0] = UP[f] ?? [], y = f * (H + apart(b)); return go ? y + pick(17, 40) * (swing((b - go) / 1.5) - out((b - back0) / 1.7)) : y; };
 // everybody: [floor, x, z, which way they look, when they come, machine they go to, when, when they go home]
 const PEOPLE = []; const who = (f, x, z, yaw, more) => PEOPLE.push({ f, x, z, yaw, i: PEOPLE.length, come: 6.8 + 3 * hash(PEOPLE.length, 1), ...more });
 DESKS.forEach((all, f) => all.forEach(([x, z, side], i) => { if (hash(i + 40 * f, 3) < (f ? .85 : .72)) who(f, x, z + side * .42, side > 0 ? Math.PI : 0); }));
@@ -49,7 +49,7 @@ function people(b, floors) {
   }
 }
 function machine([f, x, z, t], b, floors) { // it falls from above and lands with a bounce
-  if (!floors.includes(f) || b < t - .5) return; const k = (b - t + .5) / .5, drop = k < 1 ? 9 * (1 - k * k) : .16 * Math.max(0, Math.sin((b - t) * 6)) * Math.exp(-3 * (b - t)), y = level(f, b) + .06 + drop, red = "#e8301f"; const at = (dx, dy, dz, w, h, d, c, r, m) => block(x + dx, y + dy, z + dz, w, h, d, c, r, m);
+  if (!floors.includes(f) || b < t - .5) return; const k = (b - t + .5) / .5, drop = k < 1 ? pick(9, 24) * (1 - k * k) : .16 * Math.max(0, Math.sin((b - t) * 6)) * Math.exp(-3 * (b - t)), y = level(f, b) + .06 + drop, red = "#e8301f"; const at = (dx, dy, dz, w, h, d, c, r, m) => block(x + dx, y + dy, z + dz, w, h, d, c, r, m);
   at(0, 0, 0, .5, .22, .3, "#fbfaf6", .03); at(0, .44, -.06, .27, .05, .24, NAVY, .03); at(0, .54, -.14, .27, .25, .16, red, .07); at(0, .86, 0, .27, .13, .24, red, .07); at(0, 1.12, -.02, .15, .09, .13, "#6b3a1e", .05); at(0, .78, .1, .05, .05, .05, "#c9cbd6", .02); at(0, .95, .235, .13, .055, .012, "#0c0f24", .01); at(0, .54, .1, .06, .07, .06, PAPER, .04);
   const d = (b * .5) % 1; if (b < COOL) ball([x, y + .8 - .14 * d * d, z + .1], .018, "#4a2412"); at(.36, .44, .02, .06, .1, .06, "#ffc02e", .04);
 }
@@ -59,5 +59,5 @@ function ideas(b, floors) { // small bulbs that rise from heads where people wai
 const warmth = (b) => MACHINES.map(([f, x, z, t], i) => { const grow = i ? out((b - t - .6) / 3) : swing((b - 25.6) / 5), cool = 1 - swing((b - COOL) / 2.2); return [x - .4, level(f, b), z + .3, 1.05 * grow * cool, i ? mix(1, 3.4, grow) : mix(1, 2.5, grow) + .9 * swing((b - 50) / 4)]; });
 function office(b, floors) {
   const map = clamp((b - MAP) / 1.4); for (const f of floors) { const y = level(f, b); thing([0, y, 0], [W, .06, D], .03, SLAB, { face: [map, 0, 0, -1] }); again(FURNITURE[f], y + .06); if (b < OPENS + 1.2) { const s = kept(() => again(FRONT, 0)); s.plain.forEach((v, i) => { if (i % 20 === 1) s.plain[i] = v - 1.8 * swing((b - OPENS) / 1); }); again(s, y + .06); } }
-  if (b < OPENS + 3) again(ROOF, 3 * H + apart(b) * 2 + 14 * swing((b - OPENS + .1) / 1.8)); people(b, floors); MACHINES.forEach((m) => machine(m, b, floors)); ideas(b, floors); HEAT = warmth(b);
+  if (b < OPENS + 3) again(ROOF, 3 * H + apart(b) * 2 + pick(14, 34) * swing((b - OPENS + .1) / 1.8)); people(b, floors); MACHINES.forEach((m) => machine(m, b, floors)); ideas(b, floors); HEAT = warmth(b);
 }
