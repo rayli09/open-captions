@@ -1,0 +1,18 @@
+// ---------------------------------------------------------------- the little people: gold figures with joints, about .8 high, feet on 0, looking at +z
+import { made, group, POLISH, FROST, STONE, ENAMEL, MATTE, SUN, V, TAU } from "./kit.js";
+export function figure({ skin = "#f0c890", coat = "#d99b4e", trousers = "#8f5a2c", tie = "#b3202b", boss = false }) {
+  const P = {}, g = group(), body = group();
+  body.add(made((k) => { k.pill(.088, .13, coat, FROST, 0, .17, 0, { sz: .78 }); k.rod(.115, .16, coat, FROST, 0, .07, 0, { top: .085, sz: .78 }); k.rod(.03, .08, skin, POLISH, 0, .33, 0);
+    k.cut([[-.012, .28], [.012, .28], [.024, .13], [0, .10], [-.024, .13]], .012, tie, ENAMEL, 0, 0, .066); for (const s of [-1, 1]) k.box(.05, .02, .012, "#fff3dc", POLISH, s * .022, .292, .06, { rz: s * -.5, r: .004 }); }));
+  const head = group(made((k) => { k.ball(.092, skin, FROST, 0, .06, 0, { sy: 1.08 }); k.ball(.02, skin, POLISH, 0, .05, .094); for (const s of [-1, 1]) { k.ball(.013, "#1a0f0a", ENAMEL, s * .034, .078, .083); k.ball(.02, skin, POLISH, s * .094, .055, 0); }
+    if (boss) { for (const s of [-1, 1]) { k.pill(.014, .05, "#3a2415", ENAMEL, s * .03, .022, .09, { rz: 1.57 - s * .35 }); k.box(.046, .011, .014, "#3a2415", ENAMEL, s * .034, .108, .083, { rz: s * .35, r: .003 }); } } else { k.ball(.097, "#7a4420", FROST, 0, .092, -.026, { sy: 1, sz: .95 }); k.ring(.028, .005, "#a8682f", POLISH, 0, .024, .084, { arc: Math.PI, rz: Math.PI }); } })); head.position.y = .36; body.add(head);
+  const arm = (s) => { const u = group(made((k) => { k.ball(.036, coat, FROST, 0, 0, 0); k.pill(.03, .1, coat, FROST, 0, -.065, 0); })), l = group(made((k) => { k.pill(.026, .085, coat, FROST, 0, -.05, 0); k.ball(.031, skin, POLISH, 0, -.125, 0); })); l.position.y = -.13; u.add(l); u.position.set(s * .108, .265, 0); u.rotation.z = s * .12; body.add(u); return { u, l }; };
+  const leg = (s) => { const u = group(made((k) => k.pill(.036, .12, trousers, FROST, 0, -.08, 0))), l = group(made((k) => { k.pill(.031, .11, trousers, FROST, 0, -.07, 0); k.box(.062, .04, .13, "#3a2415", ENAMEL, 0, -.155, .024, { r: .018 }); })); l.position.y = -.16; u.add(l); u.position.set(s * .044, .02, 0); body.add(u); return { u, l }; };
+  P.arms = [arm(-1), arm(1)]; if (!boss) P.legs = [leg(-1), leg(1)]; P.head = head; P.body = body; P.g = g; g.add(body); body.position.y = .335; return P;
+}
+export const hat = () => made((k) => { k.coin(.15, .014, "#c98b42", POLISH, 0, 0, 0, { rx: 0 }); }).geometry && made((k) => { k.at(0, 0, 0, (q) => { q.coin(.155, .016, "#7a4a22", FROST); q.coin(.098, .1, "#7a4a22", FROST, 0, 0, .01, { r: .03 }); q.coin(.101, .03, "#b3202b", ENAMEL, 0, 0, .018); }, { rx: -Math.PI / 2 }); });
+export const bag = () => made((k) => { k.box(.17, .12, .05, "#8c2f1f", ENAMEL, 0, -.09, 0, { r: .014 }); k.ring(.03, .008, "#e2ae66", POLISH, 0, -.03, 0, { arc: Math.PI }); k.box(.03, .024, .056, "#e2ae66", POLISH, 0, -.075, 0, { r: .004 }); });
+// sit: 1 is on a chair, 0 is standing. step: how far through a walk, in steps. type: how hard he types
+export function stand(P, { sit = 0, step = 0, stride = 0, type = 0, b = 0, nod = 0, look = 0 }) {
+  P.body.position.y = .335 - .10 * sit + Math.abs(Math.cos(step * Math.PI)) * .014 * stride; P.legs.forEach((l, i) => { const w = Math.sin((step + i) * Math.PI) * .62 * stride; l.u.rotation.x = -1.5 * sit + w; l.l.rotation.x = 1.5 * sit + Math.max(0, -Math.cos((step + i) * Math.PI)) * .75 * stride; });
+  P.arms.forEach((a, i) => { const tap = Math.max(0, Math.sin((b * 4 + i) * Math.PI)); a.u.rotation.x = -.62 * type + Math.sin((step + i + 1) * Math.PI) * .5 * stride; a.l.rotation.x = -(.92 + .16 * tap) * type - .25 * stride; }); P.head.rotation.set(nod, look, 0); P.body.rotation.x = .05 * type; }

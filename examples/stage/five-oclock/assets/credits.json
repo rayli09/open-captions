@@ -1,0 +1,16 @@
+[
+  {
+    "file": "fonts/bodoni-moda.woff2",
+    "title": "Bodoni Moda",
+    "by": "indestructible type* (Owen Earl)",
+    "from": "https://github.com/indestructible-type/Bodoni",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Caprice No. 24, theme, arranged for this film",
+    "by": "Niccolò Paganini, 1820; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen",
+    "from": "https://github.com/pianobooster/fluid-soundfont",
+    "licence": "Tune in the public domain, instruments MIT"
+  }
+]

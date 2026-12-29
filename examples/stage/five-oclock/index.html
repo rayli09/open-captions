@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Five o'clock</title>
+<!--
+  For: launch, winner | Told by: reveal, acting | Look: solid, type | Needs: nothing
+  A 37 second launch film as solemn as a film for the finest watch in the world. "Some watches show the moon. Some show their insides. This one shows you the door." The Five O'Clock comes
+  apart (Crystal, Time, Boss (removable), Evening, Good intentions). 412 parts, one purpose: in its face sits a tiny golden man at a desk. At 4:59 his boss pops up on a spring, "Quick one?".
+  He looks at us, then at the clock. The bell. Lamp off, hat on, bag, and out through a green door into the evening. "Water resistant. Boss resistant." "Too much watch? It's also an app."
+  Suits anything that gives time back or finishes a job by itself: calendars, automation, payroll, support shifts, reports. With other words it is a grand film for a very small feature.
+  Why it works: the look promises luxury, every line keeps a straight face, and the whole machine exists for one thing everybody wants.
+  Change first: `js/words.js`. It holds every word, the engraving, the sign of the boss, the names of the layers, the time, the colours of metal and sky, and a place for a logo.
+  Pieces to reuse: `js/kit.js` is a goldsmith's bench: one material that knows how a surface was finished (polished, brushed, sunburst, sand-blasted, Geneva stripes, perlage, ruby, enamel).
+  `wheel` cuts a toothed wheel with spokes. `js/man.js` has a figure with joints that sits, types, looks round, stands up and walks. `labels` in `js/film.js` puts words beside parts in space.
+  Craft: gold is only what it reflects, so the lamps are drawn on the inside of a ball and turn a little in every shot. Corners go dark because a second lamp wanders over the sky and
+  switches reflections off where it can't reach. Each picture is drawn 28 times with lens, lamp and clock moved a little.
+  Sound: one finished file by `tune/make.py`: the theme of Paganini's Caprice No. 24 at 144 beats a minute, only ticking at 4:59, and the same theme in major once he is free.
+  Honest: Promptly and the watch are made up.
+  Type: Bodoni Moda, in `assets`. three.js, in `js`. 1920x1080 or 1080x1920 (a layout of its own), 30 fps. Wants a graphics card; without one a small picture takes three seconds: look at stills.
+    oc stage DIR --size 1920x1080 --length 36.67 --fps 30
+  After: a watchmaker's film for a watch with a golden tree, https://x.com/i/status/2136572502788669723 (289,000 views): the face from near, the layers coming apart, a thing on the face that
+  moves. The watch, the office, the people, every word and the music are ours.
+-->
+<style>
+  body { margin: 0; overflow: hidden; background: #0b0807; }
+  canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>
+
