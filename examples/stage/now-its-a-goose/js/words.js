@@ -14,6 +14,8 @@ const GROUPS = [ // [beat, [animal, words, how it is], ...]; each comes a beat a
 ];
 const ALL = ["You see it,", "you know what broke."];
 const INBOX = { title: "Tonight", rows: [["goose", "Checkout is down", "checkout-api", "now"], ["elephant", "Memory leak", "cart-worker", "2 min"], ["sloth", "Slow query", "orders-db", "9 min"], ["ostrich", "404 on /pricing", "website", "14 min"], ["cat", "Timeout", "mailer", "31 min"]],
-  open: 1, name: "Memory leak", where: "cart-worker", facts: [["Grows by", "38 MB an hour"], ["Since", "Tuesday’s deploy"], ["Look at", "carts.ts, line 118"]], why: "Every cart is kept, and none is let go." };
-const MANY = ["2,316 alerts.", "One goose."], LOUD = ["It honks", "until it’s fixed."];
+  open: 1, left: "open", name: "Memory leak", where: "cart-worker", facts: [["Grows by", "38 MB an hour"], ["Since", "Tuesday’s deploy"], ["Look at", "carts.ts, line 118"]], why: "Every cart is kept, and none is let go." };
+const MANY = ["2,316 alerts.", "One goose.", "× 2,316"], LOUD = ["It honks", "until it’s fixed."];
 const NAME = "Wildly", TAGLINE = "Alerts you can tell apart.";
+const LOGO = ""; // a file in `assets` that goes in the place of NAME
+const CALL = "HONK";
