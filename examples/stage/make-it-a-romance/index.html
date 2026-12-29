@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Passionately</title>
+<!--
+  For: launch, winner | Told by: change, journey | Look: drawn, paper | Needs: nothing
+  A 35 second launch film: the dullest messages at work become a romance comic from 1949. A mail about a budget file, "Read by 2 of 48". A button: "Make it a romance". Dots open the page:
+  "Betrayed by Version 2". "There is another version, Linda." "Who is she?" Stamp: "Read by 48 of 48". Somebody types "The printer is on the third floor now.", the page turns, and Linda is
+  in a car at night: "Two flights up!" "Duplex!" Then a cancelled meeting ("He replied all, honey."), stamped "Read aloud at dinner", and she looks out of her own panel over the name.
+  Suits anything that turns plain information into something people want: writing and AI tools, newsletters, internal updates, reminders, reports, learning.
+  Why it works: every line is about something tiny and everybody in it means it with all their heart. Each round starts from a line the viewer has seen at work this week.
+  Change first: `js/words.js`. It holds every word, the five printer's inks and a place for a logo. Words between *stars* are lettered loud, and every line shrinks to fit its balloon.
+  Pieces to reuse: 16 panels with empty balloons in `assets/art` (tears, a kiss, a phone, a car, a blow, a farewell), `js/comic.js` (pages from panels, lettering word by word, tears, a title in
+  script), `turn` in `js/film.js` (a page that rolls over), `camera` (from panel to panel on a list of bars), `stamp`, `dots` (a wipe of printer's dots).
+  Craft: the paper in a balloon was painted back in the colour of the paper around it. A turning page flickers when its back is white, so the back is in shade. Fast moves are summed from up to
+  32 moments, still ones are one picture, which keeps the dots sharp.
+  Sound: one finished file by `tune/make.py`: "Libiamo ne' lieti calici" from Verdi's La Traviata at 100 bars a minute, a stop on the first beat of every bar.
+  Honest: Passionately, its people and its numbers are made up. The women and men are drawn, from 1949; new words that make fun of them make fun of the drawing's time, so keep the joke on the office.
+  Art: panels from "Flaming Love" no. 1, Quality Comics, December 1949. Its copyright was not renewed: the scan is marked public domain at archive.org, and the title is not among the
+  periodicals with renewals in the University of Pennsylvania's list. This holds for the United States. Don't use the magazine's name.
+  Type: Kalam, Lobster, Bangers, Inter, in `assets/fonts`. 1920x1080 or 1080x1920 (a layout of its own), 30 fps. Draws fast without a graphics card.
+    oc stage DIR --size 1920x1080 --length 34.8 --fps 30
+  After: Google's comics film for Gemini Notebook, https://x.com/i/status/2130352308068524537 (992,000 views): a request typed, a comic page, the camera from panel to panel, the page turned.
+  The story, every word, the art and the music are ours or free for everyone.
+-->
+<style>body { margin: 0; overflow: hidden; background: #e9eaec; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>
