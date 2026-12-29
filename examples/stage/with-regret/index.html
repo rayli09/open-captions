@@ -12,7 +12,7 @@
   Why it works: two worlds that can't stand each other share the screen, and the quiet one always wins. Everybody has pressed these
   buttons. The switches are one long, satisfying wave after a lot of noise.
   Change first: `js/words.js`, all of the words and the times of the beats; then what is drawn, `icon` in `js/tools.js`, and
-  the two colours of the paper. Keep one matter from the first picture to the last: here somebody only wants to be left alone. With a cake
+  the colours. Keep one matter from the first picture to the last: here somebody only wants to be left alone. With a cake
   that can't be bought until every traffic light is found, the same scenes told of a check for robots.
   Ask before drawing: who would say no the way your product does? A butler did it here, so there is a glove, a card and a minuet. Somebody
   else says it with other things, on another ground and to other music, and the scenes still hold.
@@ -27,8 +27,8 @@
   by three (it is a minuet). Tried: without beats 63 to 104 (what it is, the shop, the switches) it lasts 35.4 s; the beat goes on evenly
   over the join, but it was only measured, not heard. Keep the dead stop, beats 30 to 34, and the last thirty.
     ffmpeg -i band.mp3 -filter_complex "[0]atrim=0:18.81,asetpts=PTS-STARTPTS[a];[0]atrim=31.46,asetpts=PTS-STARTPTS[b];[a][b]acrossfade=d=0.04" short.mp3
-  Tall: the paper, its border and the camera follow the size of the stage. The places in `js/film.js` don't: give each a second value for tall.
-  Fonts: EB Garamond, Pinyon Script, Archivo Black, Barlow, in `assets`. 1920x1080, 30 fps, about 0.13 s a frame.
+  Tall: 1080x1920 works too. The shop, the deal and the switches are laid out anew, the rest is stacked; `pick(wide, tall)` in `js/film.js`.
+  Fonts: EB Garamond, Pinyon Script, Archivo Black, Barlow, in `assets`. 1920x1080 or 1080x1920, 30 fps, about 0.13 s a frame.
     oc stage DIR --size 1920x1080 --length 48 --fps 30
   After: the launch film of the browser Aside, https://x.com/i/status/2069497198879048131 (1.7M views, 7.4k likes by 2026-12-28). A
   typed line that icons join, the bin, the buttons that multiply, the refusals that are swept away, the icon that opens into the name,
@@ -42,7 +42,7 @@
   @font-face { font-family: Archivo; src: url(assets/fonts/ArchivoBlack-Regular.woff2); }
   @font-face { font-family: Barlow; src: url(assets/fonts/Barlow-Bold.woff2); font-weight: 700; }
   html, body { margin: 0; overflow: hidden; background: #143a2c; }
-  canvas { position: absolute; left: 0; top: 0; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
 </style>
 <canvas id="film"></canvas>
 <script src="js/words.js"></script>

@@ -1,10 +1,17 @@
 // Small tools: eases, type, boxes, the cursor, and a person made of a few shapes.
+const UPRIGHT = innerHeight > innerWidth, pick = (wide, tall) => (UPRIGHT ? tall : wide), W = pick(1920, 1080), H = pick(1080, 1920), CX = W / 2, CY = H / 2; // a tall page has its own house and places
 const clamp = (x, a = 0, z = 1) => Math.min(z, Math.max(a, x)), mix = (a, z, k) => a + (z - a) * k, out = (x) => 1 - (1 - clamp(x)) ** 4, swing = (x) => (x = clamp(x), x < .5 ? 8 * x ** 4 : 1 - 8 * (1 - x) ** 4), back = (x) => (x = clamp(x) - 1, 1 + 2.4 * x ** 3 + 1.4 * x * x);
 const hash = (i, k = 0) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, beat = (b, sharp = 5) => Math.exp(-sharp * (b - Math.floor(b))); // beat: 1 on each beat, then it dies away
 const blend = (a, z, k) => { const n = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), A = n(a), Z = n(z); return "#" + A.map((v, i) => Math.round(mix(v, Z[i], clamp(k))).toString(16).padStart(2, "0")).join(""); };
 function type(g, size, weight = 600) { g.font = `${weight} ${size}px Park`; g.letterSpacing = `${size * -.02}px`; g.fontKerning = "normal"; }
 function say(g, words, x, y, size, color, { weight = 600, align = "left" } = {}) { type(g, size, weight); g.textAlign = align; g.fillStyle = color; g.fillText(words, x, y); }
 const wide = (g, words, size, weight) => { type(g, size, weight); return g.measureText(words).width; };
+const fit = (g, words, size, room, weight) => Math.min(size, size * room / wide(g, words, size, weight)); // no wider than room
+/** Words in up to `most` lines of about the same length: [lines, size]. */
+function laid(g, words, size, room, most, weight) {
+  const set = (s, r) => { const list = [""]; words.split(" ").forEach((w) => { const next = list.at(-1) ? `${list.at(-1)} ${w}` : w; if (list.length < most && list.at(-1) && wide(g, next, s, weight) > r) list.push(w); else list[list.length - 1] = next; }); return list; }, far = (list, s) => Math.max(...list.map((l) => wide(g, l, s, weight)));
+  for (let s = size; ; s *= .97) { let list = set(s, room); if (far(list, s) > room && s > 12) continue; for (let r = room * .97; list.length > 1; r *= .97) { const next = set(s, r); if (next.length > list.length || far(next, s) > r) break; list = next; } return [list, s]; }
+}
 function box(g, x, y, w, h, r, color) { g.beginPath(); g.roundRect(x, y, Math.max(0, w), Math.max(0, h), Math.max(0, Math.min(r, w / 2, h / 2))); g.fillStyle = color; g.fill(); }
 function dot(g, x, y, r, color) { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, 7); g.fillStyle = color; g.fill(); }
 function oval(g, x, y, w, h, color, turn = 0) { g.beginPath(); g.ellipse(x, y, Math.max(0, w), Math.max(0, h), turn, 0, 7); g.fillStyle = color; g.fill(); }

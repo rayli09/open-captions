@@ -17,7 +17,7 @@
   Craft: everything is drawn four times by the same functions, as colour, as its own light, and as the shadow of
   flat and of raised things, and one shader puts it on the plaster: window light with soft bars, the oven raking
   up from below, lamps that shine on the wall. The buttons are never lit by hand.
-  Fonts: Young Serif and Instrument Sans, in `assets`. 1920x1080, 60 fps, 30 s, no motion blur. No graphics card
+  Fonts: Young Serif and Instrument Sans, in `assets`. 1920x1080 or 1080x1920, 60 fps, 30 s, no motion blur. No graphics card
   needed: about 18 s for a second of film on four cores.
   Needs no footage. The music is one finished track, a café piano, from the public domain, cut to the film's stops
   (`assets/sounds/music.mp3`). Take another one for another film. The noises are made here (`stage.score`):
@@ -30,7 +30,7 @@
   @font-face { font-family: Young; src: url(assets/fonts/young-serif-latin-400-normal.woff2); }
   @font-face { font-family: Small; src: url(assets/fonts/instrument-sans-latin-wght-normal.woff2); font-weight: 400 700; }
   body { margin: 0; overflow: hidden; background: #000; }
-  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
 </style>
 <canvas id="room" width="1920" height="1080"></canvas>
 <canvas id="hand" width="1920" height="1080"></canvas>
