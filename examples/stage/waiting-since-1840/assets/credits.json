@@ -1,0 +1,72 @@
+[
+  {
+    "file": "models/gw.glb",
+    "title": "George Washington, marble, 1840 (made lighter)",
+    "by": "Horatio Greenough; scan by the Smithsonian American Art Museum",
+    "from": "https://3d.si.edu/object/3d/george-washington:789cf90a-4387-4ac1-9e96-c7d6a7b9d26f",
+    "licence": "CC0, Smithsonian Open Access"
+  },
+  {
+    "file": "models/cup.glb",
+    "title": "Poor Cupid, marble, modeled about 1872, carved 1876 (made lighter, colour ours)",
+    "by": "Edmonia Lewis; scan by the Smithsonian American Art Museum",
+    "from": "https://3d.si.edu/object/3d/poor-cupid:638268cf-4dc1-42fc-826b-936a62fd4ff6",
+    "licence": "CC0, Smithsonian Open Access"
+  },
+  {
+    "file": "models/lin.glb",
+    "title": "Abraham Lincoln, life mask, plaster, 1860, cast 1917 (made lighter)",
+    "by": "Leonard Wells Volk; scan by the National Portrait Gallery",
+    "from": "https://3d.si.edu/object/3d/abraham-lincoln:2b4a081a-9ea1-4b0c-b1c3-6f5389da3244",
+    "licence": "CC0, Smithsonian Open Access"
+  },
+  {
+    "file": "models/mon.glb",
+    "title": "Kneeling winged monster, limestone, 550 to 577 (made lighter)",
+    "by": "unknown, Northern Qi dynasty; scan by the Freer Gallery of Art",
+    "from": "https://3d.si.edu/object/3d/kneeling-winged-monster:0dc68216-3651-44c7-99cf-18e5d4d1eb9f",
+    "licence": "CC0, Smithsonian Open Access"
+  },
+  {
+    "file": "models/ska.glb",
+    "title": "Girl Skating, bronze, modeled 1906 (made lighter, colour ours)",
+    "by": "Abastenia St. Leger Eberle; scan by the Smithsonian American Art Museum",
+    "from": "https://3d.si.edu/object/3d/girl-skating:e8d1f790-28a8-492d-84f5-cf2817f8cdcf",
+    "licence": "CC0, Smithsonian Open Access"
+  },
+  {
+    "file": "models/che.glb",
+    "title": "Cher Ami, homing pigeon of 1918 (made lighter)",
+    "by": "scan by the National Museum of American History",
+    "from": "https://3d.si.edu/object/3d/cher-ami:687b5a18-e20d-481c-bff3-698d506cd69b",
+    "licence": "CC0, Smithsonian Open Access"
+  },
+  {
+    "file": "models/tri.glb",
+    "title": "Triceratops horridus Marsh, 1889 (made lighter)",
+    "by": "scan by the National Museum of Natural History",
+    "from": "https://3d.si.edu/object/3d/triceratops-horridus-marsh-1889:d8c623be-4ebc-11ea-b77f-2e728ce88125",
+    "licence": "CC0, Smithsonian Open Access"
+  },
+  {
+    "file": "fonts/instrument-serif.woff2",
+    "title": "Instrument Serif",
+    "by": "Rodrigo Fuenzalida, Jordan Egstad",
+    "from": "https://fonts.google.com/specimen/Instrument+Serif",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/instrument-serif-italic.woff2",
+    "title": "Instrument Serif Italic",
+    "by": "Rodrigo Fuenzalida, Jordan Egstad",
+    "from": "https://fonts.google.com/specimen/Instrument+Serif",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "For He's a Jolly Good Fellow, arranged for this film",
+    "by": "18th century, author unknown; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen",
+    "from": "https://github.com/pianobooster/fluid-soundfont",
+    "licence": "Tune in the public domain, instruments MIT"
+  }
+]

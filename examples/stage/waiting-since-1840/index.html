@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Finally</title>
+<!--
+  For: launch, winner | Told by: acting, reveal | Look: solid, real | Needs: nothing
+  A 39 second launch film for approvals. A museum at night, one lamp: "Some requests wait a little longer." A marble statue has had its hand up since 1840 ("One last question."), a cupid with his hand in a
+  trap is "Stuck in procurement.", a monster on its knees "Asked very nicely.", a pigeon "Sent a reminder." The lamp finds a triceratops: "Waiting for Legal. 66 million years." Then the pigeon has had
+  enough, hops along the hall and lands on the button. "Yes." The light comes on, and all of them leave: the statue hops, the mask rolls, the bronze girl skates, the skeleton walks. "Everybody can go."
+  Suits anything that ends a wait: approvals, procurement, contracts, permits, expenses, reviews, support tickets, hiring.
+  Why it works: the pieces are real, and so are their dates. Standing still for a century is what they do for a living, so the joke is over before the sentence is. Silence just before the yes.
+  Change first: `js/words.js`. It holds every line and the colours of the wall, the words, the metal and the cushion, and a place for a logo.
+  Pieces to reuse: seven scans in `assets/models` that anybody may use, `js/pieces.js` (stands a scan upright at its true size, and `walk`, which bends a skeleton that has no bones to move: legs, head and
+  tail), `js/hall.js` (a museum wall, plinths with engraved labels, a brass button), `parade` in `js/film.js` (six ways of leaving), `js/world.js` (soft light from many samples).
+  Craft: every picture is drawn 28 times with the lamp, the lens and the moment moved a little, which gives soft shadows and blur. Use fewer for a draft: the number is the last one in the call of `world` in `js/film.js`.
+  Rights: the scans are Smithsonian Open Access, CC0. `assets/credits.json` names every maker. Sound: "For He's a Jolly Good Fellow", 18th century, arranged in `tune/make.py`.
+  Good to know: a scan often lies on its side and carries millions of triangles. Find its upright axis, thin it to about 100,000 triangles and its pictures to 1024 pixels first.
+-->
+<style>body { margin: 0; overflow: hidden; background: #0a0f0d; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>
