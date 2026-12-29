@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------- the film
 const film = document.getElementById("film"), TALL = innerHeight > innerWidth, W = TALL ? 1080 : 1920, H = TALL ? 1920 : 1080, pick = (wide, tall) => (TALL ? tall : wide), g = film.getContext("2d"); film.width = W; film.height = H; // `pick`: places for the tall picture
 const logo = new Image(); if (LOGO) logo.src = LOGO;
-const ready = Promise.all([LOGO && logo.decode(), 400, 600, 800].map((w) => document.fonts.load(`${w} 60px Sign`)));
+const ready = Promise.all([LOGO && logo.decode(), ...[400, 600, 800].map((w) => document.fonts.load(`${w} 60px Sign`))]);
 const BEAT = 60 / 186, at = (n) => n * BEAT; // every change is on a beat of the music
 const CUT = { goose: 1.5, now: 3, run: 6.6, count: 8, all: 52, inbox: 56, many: 64, loud: 68, name: 72, pull: 73, sit: 76, end: 80.6 }, HONKS = [4, 5.6], LAST = 77;
 const back = (p) => (p = clamp(p) - 1, 1 + p * p * (2.6 * p + 1.6)), hash = (i) => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
