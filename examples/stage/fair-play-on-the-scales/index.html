@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, explainer | Told by: voice | Look: paper, type | Needs: video, cutout
+  "No, gentlemen, there can be no justice until there is fair play for all parties concerned." A cut-paper poster: the speaker is printed in dots and cut out, and behind him
+  stands a pair of scales on which his own words are weighed. NO is heavy, JUSTICE is too light and slides off, FAIR and PLAY bring the beam level, and at ALL the wall changes colour.
+  Why it works: the sentence is an argument, and one sees who wins it. Everything is moved by hand, eight times a second, except the beam, which swings freely.
+  For another clip: a sentence with "no ... until", "either ... or", "more than". Put the two sides on the pans at the moment they are said. `tilt` is the beam, one push for each
+  weight; `block` sets a word in paper letters; `strips` lays the small words over his chest. Let the wall change once, at the word that includes the viewer.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then put this page and its folders in NEW. The clip is a
+  small copy, so set width 1920 and height 1080 in stage.json. The cut-out is the grey film `assets/cutout.mp4`: `mkdir F; ffmpeg -i assets/cutout.mp4 -vf
+  "scale=1280:720,format=gray,split[a][b];[a]lut=y=255[w];[w][b]alphamerge" F/%05d.png`, then `oc layer NEW subject F`. White
+  under a mask is enough, because the shader takes the man himself from the plate. Voice, music and effects are mixed in the clip.
+  The clip: "Speech: The Function of Gestures", Centron 1950, public domain, from the Internet Archive.
+-->
+<style>
+  @font-face { font-family: Anton; src: url(assets/fonts/anton.woff2); }
+  body { margin: 0; background: #e9b22e; overflow: hidden; } #scene { position: absolute; left: 0; top: 0; }
+</style>
+<canvas id="scene"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>

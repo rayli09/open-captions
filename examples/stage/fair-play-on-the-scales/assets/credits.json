@@ -1,0 +1,30 @@
+[
+ {
+  "file": "fonts/anton.woff2",
+  "title": "Anton",
+  "by": "Vernon Adams",
+  "from": "https://fonts.google.com/specimen/Anton",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "Speech: The Function of Gestures, a part of it, small, with our sound",
+  "by": "Centron Corporation, 1950",
+  "from": "https://archive.org/details/SpeechFu1950",
+  "licence": "Public domain"
+ },
+ {
+  "file": "cutout.mp4",
+  "title": "The speaker cut out of that part, as a grey mask",
+  "by": "Open Captions",
+  "from": "made with `oc matte`",
+  "licence": "MIT"
+ }
+]

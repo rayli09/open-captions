@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story | Told by: voice | Look: drawn, type | Needs: video, cutout
+  A speaker tells how he got seasick. He is printed in four inks and put in a travel poster: he gets the large wooden wheel he holds with empty fists, his words float on the waves behind him,
+  "up, and over, and down" is painted on the wave his boat crosses, and as his stomach goes up his face goes green. In the end the sea is higher than he is.
+  Why it works: he acts it out already, so the page hands him what his hands are holding. Each word moves the way the sea does, and the text gets seasick with him.
+  For another clip: a story told with gestures. Look at the hands first and draw what they hold: `wheel` lies between the man and his own fists (`fists` in the shader). `float` stands letters
+  on any line y(x) and leans them with it; `sick` makes them queasy. Keep the wave of the middle part still and move the boat: a passing wave flickers.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then put this page and its folders in NEW. The clip is a
+  small copy, so set width 1920 and height 1080 in stage.json. The cut-out is the grey film `assets/cutout.mp4`: `mkdir F; ffmpeg -i assets/cutout.mp4 -vf
+  "scale=1280:720,format=gray,split[a][b];[a]lut=y=255[w];[w][b]alphamerge" F/%05d.png`, then `oc layer NEW subject F`. White
+  under a mask is enough, because the shader takes the man himself from the plate. Voice, music and effects are mixed in the clip.
+  The clip: "Speech: The Function of Gestures", Centron 1950, public domain, from the Internet Archive.
+-->
+<style>
+  @font-face { font-family: Bowlby; src: url(assets/fonts/bowlby.ttf); }
+  body { margin: 0; background: #f3dcb4; overflow: hidden; } #scene { position: absolute; left: 0; top: 0; }
+</style>
+<canvas id="scene"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>

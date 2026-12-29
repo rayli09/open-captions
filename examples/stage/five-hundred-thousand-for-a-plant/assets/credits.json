@@ -1,0 +1,58 @@
+[
+ {
+  "file": "fonts/anton.woff2",
+  "title": "Anton",
+  "by": "Vernon Adams",
+  "from": "https://fonts.google.com/specimen/Anton",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "fonts/courier-prime.woff2",
+  "title": "Courier Prime Bold",
+  "by": "The Courier Prime Project Authors",
+  "from": "https://fonts.google.com/specimen/Courier+Prime",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "pictures/old-paper.webp",
+  "title": "Old blank warm paper",
+  "by": "NeverSkipped",
+  "from": "made with AI (Kie), for its asset library",
+  "licence": "MIT"
+ },
+ {
+  "file": "pictures/potted-plant-other.webp",
+  "title": "A leafy green plant in a clay pot",
+  "by": "NeverSkipped",
+  "from": "made with AI (Kie), for its asset library",
+  "licence": "MIT"
+ },
+ {
+  "file": "fonts/rozha.ttf",
+  "title": "Rozha One",
+  "by": "Indian Type Foundry",
+  "from": "https://fonts.google.com/specimen/Rozha+One",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "Speech: The Function of Gestures, a part of it, small, with our sound",
+  "by": "Centron Corporation, 1950",
+  "from": "https://archive.org/details/SpeechFu1950",
+  "licence": "Public domain"
+ },
+ {
+  "file": "cutout.mp4",
+  "title": "The speaker cut out of that part, as a grey mask",
+  "by": "Open Captions",
+  "from": "made with `oc matte`",
+  "licence": "MIT"
+ }
+]

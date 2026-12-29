@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, title | Told by: voice | Look: type, light | Needs: video, cutout
+  A host takes twelve seconds to introduce a man who needs no introduction. His speech is printed on his own suit and rolls up as he goes on; the tie and the lapels cover the letters.
+  Then a side drum, the curtain opens, and GEORGE JOHNSON stands there in lamps, with a band and confetti. George does not move.
+  Why it works: words on cloth belong to the person who says them. The joke is in the clip already, a deadpan face; the page only makes the welcome as large as it can be.
+  For another clip: somebody in dark, plain clothes, and a name to announce. `speech` is word|time by line, never more than two lines at a time, and the cloth is wiped before the camera
+  moves, or the letters flicker. js/track.js says where the shoulders are in each picture; measure it from the cut-out. `rows` is the sign and when each row is switched on.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then put this page and its folders in NEW. The clip is a
+  small copy, so set width 1920 and height 1080 in stage.json. The cut-out is the grey film `assets/cutout.mp4`: `mkdir F; ffmpeg -i assets/cutout.mp4 -vf
+  "scale=1280:720,format=gray,split[a][b];[a]lut=y=255[w];[w][b]alphamerge" F/%05d.png`, then `oc layer NEW subject F`. White
+  under a mask is enough, because the shader takes the man himself from the plate. Voice, music and effects are mixed in the clip.
+  The clip: "Speech: The Function of Gestures", Centron 1950, public domain, from the Internet Archive.
+-->
+<style>
+  @font-face { font-family: Anton; src: url(assets/fonts/anton.woff2); }
+  body { margin: 0; background: #200508; overflow: hidden; } #scene { position: absolute; left: 0; top: 0; }
+</style>
+<canvas id="scene"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/track.js"></script>
+<script src="js/film.js"></script>

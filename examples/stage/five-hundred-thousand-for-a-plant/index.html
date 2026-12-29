@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story | Told by: voice, counting | Look: solid, type | Needs: video, cutout
+  A speaker rages about a price, and he stands in front of an old cash register as big as a room. The sum jumps up on its flags as he says it, a receipt prints his words
+  line by line, CHEATED lands as a rubber stamp. He means a factory; the picture takes "plant" at its word, and at "practically bankrupt" it wilts: NO SALE.
+  Why it works: the numbers are the news, so they are the biggest thing there is. The receipt lets one read what was missed. The pun is kept for the last three seconds.
+  For another clip: a number that somebody is angry or proud about. `flags` says which card stands where and when it jumps up and drops; `slips` is the receipt, word|time, with
+  a sum at the end of a line. Look for the word in the last sentence that can be misunderstood, and show that.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then put this page and its folders in NEW. The clip is a
+  small copy, so set width 1920 and height 1080 in stage.json. The cut-out is the grey film `assets/cutout.mp4`: `mkdir F; ffmpeg -i assets/cutout.mp4 -vf
+  "scale=1280:720,format=gray,split[a][b];[a]lut=y=255[w];[w][b]alphamerge" F/%05d.png`, then `oc layer NEW subject F`. White
+  under a mask is enough, because the shader takes the man himself from the plate. Voice, music and effects are mixed in the clip.
+  The clip: "Speech: The Function of Gestures", Centron 1950, public domain, from the Internet Archive.
+-->
+<style>
+  @font-face { font-family: Rozha; src: url(assets/fonts/rozha.ttf); }
+  @font-face { font-family: Anton; src: url(assets/fonts/anton.woff2); }
+  @font-face { font-family: Prime; font-weight: 700; src: url(assets/fonts/courier-prime.woff2); }
+  body { margin: 0; background: #000; overflow: hidden; } #scene { position: absolute; left: 0; top: 0; }
+</style>
+<canvas id="scene"></canvas>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>

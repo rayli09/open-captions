@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, title | Told by: voice | Look: type, solid | Needs: video, cutout
+  A speaker of 1950 says "and above us loomed the majestic Rockies". The hall behind him goes dark and the word ROCKIES comes up out of the ground as a mountain range,
+  hewn from rock with snow on its peaks. At "the warm, gentle fingers of morning sun" the light finds it, letter by letter. At "the two of us" his friend rises beside him.
+  Why it works: the loudest noun of the sentence becomes the place he talks about, and it stays for the whole clip, so the sun has something to rise on.
+  For another clip: find the one thing that is described and let its word be that thing, then let the next sentence happen to it. `lines` is the rest of what is said,
+  small and still, so that it never fights the big word. The rock is a relief in js/shaders.js: `letters` is a drawn mask, cut into peaks, lit by `sun`.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then put this page and its folders in NEW. The clip is a
+  small copy, so set width 1920 and height 1080 in stage.json. The cut-out is the grey film `assets/cutout.mp4`: `mkdir F; ffmpeg -i assets/cutout.mp4 -vf
+  "scale=1280:720,format=gray,split[a][b];[a]lut=y=255[w];[w][b]alphamerge" F/%05d.png`, then `oc layer NEW subject F`. White
+  under a mask is enough, because the shader takes the man himself from the plate. Voice, music and effects are mixed in the clip.
+  A second layer, `george`, is the man who sits beside the speaker in the film's next scene, cut out with his picture: `assets/george.mp4` is him, `assets/george-cutout.mp4` his mask.
+  The clip: "Speech: The Function of Gestures", Centron 1950, public domain, from the Internet Archive.
+-->
+<style>
+  @font-face { font-family: Anton; src: url(assets/fonts/anton.woff2); }
+  @font-face { font-family: Fraunces; font-weight: 100 900; src: url(assets/fonts/fraunces.woff2); }
+  @font-face { font-family: Fraunces; font-style: italic; font-weight: 100 900; src: url(assets/fonts/fraunces-italic.woff2); }
+  body { margin: 0; background: #000; overflow: hidden; }
+  #scene { position: absolute; left: 0; top: 0; }
+  .line { position: absolute; white-space: nowrap; font: 500 96px/1 Fraunces; letter-spacing: -.025em; color: #fff6ea;
+    text-shadow: 0 2px 3px rgb(8 10 24 / .5), 0 6px 34px rgb(8 10 24 / .65); }
+  .line i { display: inline-block; font-style: normal; margin-right: .23em; }
+  .line .slant { font-style: italic; font-weight: 400; }
+</style>
+<canvas id="scene"></canvas>
+<div id="type"></div>
+<script src="js/shaders.js"></script>
+<script src="js/film.js"></script>

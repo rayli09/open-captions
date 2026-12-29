@@ -41,6 +41,11 @@ comment alone.
 | [the-one-im-wearing](the-one-im-wearing) | A bride has sold the dress she wears: paint on the car's roof and window, felt pen on the dress, and she is in front of all of it; upright |
 | [open-to-sit](open-to-sit) | An armchair has to go on LinkedIn, told in cut paper with a new sheet at every thought, until the real garden is there; upright |
 | [never-in-your-drafts](never-in-your-drafts) | A man quit his job by accident: small calm words, and where the story turns a staircase of them out of a blur, the last one large and gold |
+| [rockies-at-dawn](rockies-at-dawn) | A speaker says "the majestic Rockies" and the word rises behind him as mountains; the sun of his next sentence comes up on it |
+| [five-hundred-thousand-for-a-plant](five-hundred-thousand-for-a-plant) | A man is angry about a price: it jumps up on a giant cash register, a receipt prints what he says, and the "plant" is a potted one that wilts |
+| [fair-play-on-the-scales](fair-play-on-the-scales) | A cut-paper poster: the words of an argument are weighed on a pair of scales, and JUSTICE is too light to stay |
+| [needs-no-introduction](needs-no-introduction) | A host's speech is printed on his own suit; then the curtain opens on a name in lamps, and the man it belongs to does not blink |
+| [a-bad-day-at-sea](a-bad-day-at-sea) | A man tells how he got seasick: he gets the wheel his fists are holding, the words float on the waves, and he goes green |
 | [can-it-actually-post-it](can-it-actually-post-it) | A woman says what an app does: each thing she names is set as a small poster at her chest, and the rest runs in a white box |
 | [hand-in-ice](hand-in-ice) | A woman posts a launch with one hand in ice: blocks of very wide capitals slide in from both sides, over a clock that counts her seconds |
 | [that-was-hrs](that-was-hrs) | A founder talks to the camera and what she names is drawn beside her as a cast: a wiki page with a face, robots that believe it |
