@@ -1,0 +1,37 @@
+[
+  {
+    "file": "fonts/anybody.woff2",
+    "title": "Anybody",
+    "by": "The Anybody project authors",
+    "from": "https://github.com/etceteratype/anybody",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/martian-mono.woff2",
+    "title": "Martian Mono",
+    "by": "Evil Martians",
+    "from": "https://github.com/evilmartians/mono",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "things",
+    "title": "Boombox, television, grandfather clock, pay phone, football, film camera, gnome, oil lamp, armchair, suitcase, vase, painting, mantel clock, ship, porcelain horse",
+    "by": "Poly Haven",
+    "from": "https://polyhaven.com/models",
+    "licence": "CC0 1.0"
+  },
+  {
+    "file": "things/cables.webp",
+    "title": "The box of cables",
+    "by": "Open Captions",
+    "from": "https://github.com/rayli09/open-captions",
+    "licence": "Made for this page"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Toreador's song from Carmen, written out by tune/make.py",
+    "by": "Georges Bizet; the band is FluidR3 GM",
+    "from": "https://imslp.org/wiki/Carmen_(Bizet,_Georges)",
+    "licence": "Public domain; FluidR3 GM: MIT"
+  }
+]

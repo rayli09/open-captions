@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: launch, winner | Told by: series, reveal | Look: real, type | Needs: blender
+  A 39 second launch film for an app that says what your things are worth today. "1602. People buy shares in a ship." Then you, who have a garage: the door goes up, and a boombox, a dead
+  TV and an ugly lamp turn one after the other in a ring of ticker tape. "Everything has a price. And it moves." The bell rings, and the porcelain horse from Aunt Carol is up 9%, 90%,
+  900%. "Bull market. (It's a horse.)" Everybody writes "Is this still available?" Sell, sell, sell. Then the box of cables, and silence: "Never sell. You'll need one the day after."
+  Last picture: "Sold. Buyer: Aunt Carol."
+  Suits prices, marketplaces, finance, resale, inventory, insurance, anything that puts a number on things people already have.
+  Why it works: a grand thing (the stock exchange) is applied to a small one (the garage) without ever smiling, everybody owns something in it, and the end pays back a line from the middle.
+  Change first: `js/words.js`. It holds every word, name, number and colour, and a place for a logo.
+  Without Blender: every word, name, price and colour, and any other thing as one cut-out picture: a sheet with a single small picture six times in a row and four times down turns
+  nowhere, but it still lands, stands in its ring and gets its price. With Blender: `blender/spin.py` turns any model from Poly Haven, `blender/pack.py` puts the pictures on a sheet.
+  Pieces to reuse: `ring` (a tape with words round a thing, near half in front, far half behind), `thing` (a real object that turns, from a sheet of pictures), `board`, `line` (a price over
+  a day), `phone`, `bubble`, `say` (wide words that come up out of their lower edge).
+  Craft: a thing turns about 40 degrees while it is seen, so it feels filmed. The five colours are about equally light, so that a cut on every second beat doesn't flash. The running years
+  are dark grey until they stop, and the messages stay where they land.
+  Sound: one finished file by `tune/make.py`: the Toreador's song from Carmen at 174 beats a minute, for the bull market.
+  Honest: Nominally is made up, and so are its prices. The exchange in Amsterdam did begin with shares in ships, in 1602.
+  Type: Anybody and Martian Mono, in `assets`. 1920x1080 or 1080x1920 (a layout of its own), 30 fps, a plain canvas, no graphics card needed: a draft takes half a minute.
+    oc stage DIR --size 1920x1080 --length 38.96 --fps 30
+  After: Moe's launch film, https://x.com/i/status/2097736036172681330 (281,000 views, 2026-12-28). The old exchange at the start, the wheel of years and things in a ring of prices
+  come from there. The story, every word, the things, the colours and the music are ours.
+-->
+<style>
+  @font-face { font-family: Wide; src: url(assets/fonts/anybody.woff2); font-weight: 100 900; font-stretch: 50% 150%; }
+  @font-face { font-family: Mono; src: url(assets/fonts/martian-mono.woff2); font-weight: 100 800; }
+  body { margin: 0; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
+</style>
+<canvas id="film"></canvas>
+<script src="js/words.js"></script>
+<script src="js/lens.js"></script>
+<script src="js/film.js"></script>
+<script src="js/sound.js"></script>
