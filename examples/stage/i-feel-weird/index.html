@@ -18,7 +18,7 @@
   Sound (`js/sound.js`): "Impromptu for Pianoforte and Beatbox", played by hand, from its 23rd second to its real end, so the last
   chords fall on the name. It has no fixed tempo: `BEATS` lists every beat as it was played, and the film follows them. The drops,
   taps, the fever and Kevin's mumble are made by the page. Take other music for yours, and write its beats there.
-  Font: Baloo 2, in `assets`. 1920x1080, 30 fps, about a tenth of a second a frame without a graphics card.
+  Font: Baloo 2, in `assets`. 1920x1080, 30 fps, tall works too, about a tenth of a second a frame without a graphics card.
     oc stage DIR --size 1920x1080 --length 44.5 --fps 30
   After: Poke's film for its approval on Apple Messages, https://x.com/interaction/status/2062575428213285352 (5.0M views, 5.5k likes
   by 2026-12-28). One camera that travels through a chat, the order of its scenes and most of their times come from there. The app, the
@@ -27,9 +27,9 @@
 <style>
   @font-face { font-family: Baloo; src: url(assets/fonts/baloo.woff2); font-weight: 400 800; }
   html, body { margin: 0; overflow: hidden; background: #ffe3a3; }
-  canvas { position: absolute; left: 0; top: 0; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
 </style>
-<canvas id="film" width="1920" height="1080"></canvas>
+<canvas id="film"></canvas>
 <script src="js/words.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/film.js"></script>

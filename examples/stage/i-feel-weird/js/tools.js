@@ -1,6 +1,8 @@
-const C = document.getElementById("film").getContext("2d"), TAU = Math.PI * 2;
+// Everything stands round (960, 540). A tall picture sees x 420 to 1500 and y -420 to 1500 of that, and `pick(wide, tall)` says what differs.
+const film = document.getElementById("film"), UP = innerHeight > innerWidth, pick = (wide, tall) => (UP ? tall : wide), C = film.getContext("2d"), TAU = Math.PI * 2; film.width = pick(1920, 1080); film.height = pick(1080, 1920);
 const INK = "#2b1233", SOFT = "#2b123399", WHITE = "#fffdf9", BLUE = "#4650ff", RED = "#ff3f55", ROSE = "#ff9db0";
-const ready = document.fonts.load("700 40px Baloo");
+const logo = new Image(); if (LOGO) logo.src = LOGO;
+const ready = Promise.all([document.fonts.load("700 40px Baloo"), LOGO && logo.decode()]);
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
 const out = (x) => 1 - (1 - clamp(x)) ** 4, both = (x) => { x = clamp(x); return x < .5 ? 8 * x ** 4 : 1 - (2 - 2 * x) ** 4 / 2; }, soft = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 const back = (x) => { x = clamp(x) - 1; return Math.max(0, 1 + 2.9 * x * x * x + 1.9 * x * x); };
@@ -11,7 +13,7 @@ const timeAt = (b) => { const i = clamp(Math.floor(b), 0, BEATS.length - 2); ret
 const box = (x, y, w, h, r = 0) => { C.beginPath(); C.roundRect(x, y, w, h, r); };
 const fill = (c) => { C.fillStyle = c; C.fill(); }, line = (c, w) => { C.strokeStyle = c; C.lineWidth = w; C.stroke(); };
 const inside = (f) => { C.save(); f(); C.restore(); };
-const camera = (x, y, z) => { C.translate(960, 540); C.scale(z, z); C.translate(-x, -y); };
+const camera = (x, y, z, tall = .68) => { z *= pick(1, tall); C.translate(960, 540); C.scale(z, z); C.translate(-x, -y); };
 const font = (size, weight = 700) => `${weight} ${size}px Baloo`, mono = (size) => `700 ${size}px Baloo`;
 function words(s, x, y, size, colour, weight = 700, align = "left") { C.font = font(size, weight); C.textAlign = align; C.textBaseline = "alphabetic"; C.fillStyle = colour; C.fillText(s, x, y); }
 const wide = (s, size, weight = 700) => { C.font = font(size, weight); return C.measureText(s).width; };
@@ -19,7 +21,7 @@ const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), blend 
 const ramp = (list, k) => { k = clamp(k) * (list.length - 1); const i = Math.min(list.length - 2, Math.floor(k)); return blend(list[i], list[i + 1], k - i); };
 // the colour of the room is the website's temperature: 0 is well, 1 is a high fever
 const room = (k) => ramp(["#a9ecd0", "#ffe3a3", "#ffb27a", "#ff7f5c"], k), skin = (k) => ramp(["#3f8cff", "#8f86ff", "#ff7d9a", "#ff4a55"], k);
-function wall(k) { C.fillStyle = room(k); C.fillRect(0, 0, 1920, 1080); }
+function wall(k) { C.fillStyle = room(k); C.fillRect(0, -420, 1920, 1920); }
 function lift(blur = 40, y = 16, a = "2e") { C.shadowColor = "#4a1030" + a; C.shadowBlur = blur; C.shadowOffsetY = y; }
 // ---------------------------------------------------------------- the website: a small browser window with a face
 // { hot: temperature 0..1, square: 0 circle, 1 window, look: [x, y], blink, mouth: -1 sad .. 1 happy, open: 0..1, stick: thermometer 0..1, drop: sweat 0..1, tint: own colour }
