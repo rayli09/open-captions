@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Visibly</title>
+<!--
+  For: launch, winner | Told by: reveal, series | Look: screen, solid | Needs: nothing
+  A 39 second launch film about seeing what numbers say. "This is a whale." "This is a cat." "This is a duck." Then faster: a rocket, a cake, a cactus, a cow under a UFO ("A normal Tuesday."), an owl. A cell on the owl's eye is clicked,
+  the camera falls into it, and everything is numbers. "Every picture you just saw is a spreadsheet." Nine of them hang side by side, and one is empty: "So what does yours look like?" Your costs are an iceberg, support on a Monday is a
+  volcano, Legal is a snail, your sign-ups are a bucket with a hole. The product looks from back here, finds row 4,112, and the bucket fills.
+  Suits analytics, finance, reporting, spreadsheets, dashboards, operations, and anything that finds the one thing in a lot of data.
+  Why it works: the viewer guesses pictures for ten seconds and only then learns what they were made of. After that every number has a shape, and jokes about departments need one word each.
+  Change first: `js/words.js`. It holds every line, which pictures come when (thirteen to choose from), the names on the tabs, the last line, the name, a place for a logo, and the colours.
+  Pieces to reuse: `js/pictures.js` (thirteen moving pictures drawn with paths, for any size), `js/sheet.js` (13,824 cells that stand as high as their picture is bright, with numbers on top that stay sharp; a wave that turns one picture into another).
+  Craft: a picture is painted once for each frame and averaged into cells, then photographed 28 times with the light, the lens and the moment moved a little.
+  Rights: everything here is drawn by code. Sound: the prelude from Bach's first cello suite (about 1720), arranged in `tune/make.py`. Schibsted Grotesk by Bakken & Bæck (OFL).
+  Good to know: a new picture needs one large shape and strong colours; 128 by 108 cells show no fine lines. The first pictures should have nothing to do with the product.
+-->
+<style>body { margin: 0; overflow: hidden; background: #f3efe6; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>
