@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story | Told by: voice, journey, reveal | Look: type, drawn | Needs: sound
+  A man leads people into a maze and can't get them out. The story he tells IS the maze: every word is a clipped hedge that grows as it is said, people in straw hats walk along under it, and at each corner the camera turns right with them.
+  In the end it rises, and the whole story is there from above, with a keeper lost in it.
+  Why it works: the words are the place, so reading is walking. One slow idea, one large surprise at the end.
+  For another story: sixteen squares, four by four, in js/words.js, about eight words each, and a few lines for `OUTSIDE`. Words in [brackets] are in flower. The way in always turns right and ends in the middle, so a story that goes in circles,
+  gets lost or comes back to where it began is the one to look for. The people walk by the times of the words. No picture of the speakers is needed.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --size 1080x1920 --words assets/words.json`, then put this page and its folders in NEW. The clip is black: it only brings the voice. The sound is made in js/sound.js. `oc calm` took the flicker out of the finished film.
+  Heard and seen: Three Men in a Boat, a part of chapter 6, LibriVox volunteers, public domain. Fonts under the SIL Open Font License 1.1.
+-->
+<style>
+  @font-face { font-family: Hedge; src: url(assets/fonts/chango.ttf); }
+  body { margin: 0; background: #ead9b4; overflow: hidden; } canvas { position: absolute; left: 0; top: 0; }
+</style>
+<canvas id="maze" width="1080" height="1920"></canvas>
+<script src="js/words.js"></script>
+<script type="module" src="js/film.js"></script>
+<script src="js/sound.js"></script>

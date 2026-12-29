@@ -1,0 +1,30 @@
+[
+ {
+  "file": "fonts/barlow-condensed-800-normal.woff2",
+  "title": "Barlow Condensed",
+  "by": "Jeremy Tribby",
+  "from": "https://fonts.google.com/specimen/Barlow+Condensed",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "fonts/libre-caslon-text-400-normal.woff2",
+  "title": "Libre Caslon Text",
+  "by": "Impallari Type",
+  "from": "https://fonts.google.com/specimen/Libre+Caslon+Text",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "A Case of Spring Fever, parts of it, cut",
+  "by": "Jam Handy, 1940",
+  "from": "https://archive.org/details/CaseofSp1940",
+  "licence": "Public domain"
+ }
+]

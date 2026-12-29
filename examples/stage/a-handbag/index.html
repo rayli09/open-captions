@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story | Told by: voice, acting | Look: paper, light | Needs: sound
+  A talk between two people as a shadow play: puppets of black card on rods behind a lit sheet, and what they say hangs above them as holes cut in black card, so the same lamp shines through the words.
+  Two parents fall off the wall as they are lost, a bag comes down on a string and grows with each thing said about it, and one word fills the stage.
+  Why it works: a silhouette needs no face, so any two voices can be anybody. The scene changes with each new subject, and the largest thing on the stage is always what is being said.
+  For another talk: `CARDS` in js/words.js holds the words, in order; one card hangs until the next. js/puppets.js has two people with a jaw and an arm that move, six more to walk past, and a bag. `SCENES` in js/film.js says when the set changes.
+  Look for things in the talk that can be cut from card: a train, a hat, a bird. No picture of the speakers is needed.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --size 1080x1920 --words assets/words.json`, then put this page and its folders in NEW. The clip is black: it only brings the voice. The sound is made in js/sound.js.
+  Heard and seen: The Importance of Being Earnest, a part of act 1, LibriVox volunteers, public domain. Fonts under the SIL Open Font License 1.1.
+-->
+<style>
+  @font-face { font-family: Bill; src: url(assets/fonts/alfa.ttf); } @font-face { font-family: Fell; src: url(assets/fonts/imfell.ttf); }
+  body { margin: 0; background: #120604; overflow: hidden; } canvas { position: absolute; left: 0; top: 0; }
+</style>
+<canvas id="theatre" width="1080" height="1920"></canvas>
+<script src="js/words.js"></script>
+<script src="js/puppets.js"></script>
+<script type="module" src="js/film.js"></script>
+<script src="js/sound.js"></script>

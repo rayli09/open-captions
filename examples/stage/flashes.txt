@@ -1,8 +1,10 @@
 a-bad-day-at-sea 7b6e904052adc180 3
 a-bug-called-dave 92e48580bab30341 3
 a-chair-for-tom 3a352425b4f7b94a 3
+a-handbag aa58630a0c677668 3
 a-house-please 7305a84ab36202c3 3
 a-mosquito-writes-it 655bb0bbb68d6c71 2
+a-maze-of-words ec75b2d272b83f63 3
 a-postcard-to-your-doctor 17f0cf33a8a485db 3
 a-receipt-for-the-meeting 3a850896e6bd3dc0 3
 a-room-at-3 899a5303fc2b86a0 3
@@ -75,6 +77,7 @@ how-hard-to-hold 57f3a0493f35cc16 3
 how-to-buy-socks 426f37e0c43db524 3
 how-was-tuesday 7bc87dd46cbb3378 3
 i-feel-weird 4a36043cba00b2f9 3
+i-like-work 47a30f27e49923fd 3
 in-the-tunnel f3559101832466bf unchecked
 in-there-somewhere 675efa39b2f1612b 2
 insert-coffee b3c206286bb146e5 3
@@ -204,6 +207,7 @@ the-one-im-wearing b9627105be6694df 2
 the-other-sock 9d51ac36bdea0776 3
 the-rest-is-a-drawing b2b1b4947313e848 unchecked
 the-sentence-does-it d2c47440c71cef89 3
+the-spring-open d37ea4d784435c0b 3
 the-undo-key 7257a7dfc1189de8 3
 the-way-out 03b5a824489bbe16 3
 to-do bfaaa0b2d2578385 unchecked
@@ -231,6 +235,7 @@ what-you-point-at 1ddfd34a0a33b8a6 3
 when-you-have-said-it fea577d7124a7803 unchecked
 where-they-cross d40fc4a62ea404b8 unchecked
 where-tuesday-goes 3900ed334632d8a2 3
+which-way-from-here f298c4732514054e 3
 while-you-slept 06c3954576c0b9c4 3
 who-approved-the-chair e2b0b0ba8d4e8631 3
 who-ate-my-yogurt acdbc69a848ccfd4 3

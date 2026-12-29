@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions | Told by: voice, series | Look: paper, type | Needs: video
+  A man explains how fond he is of work. Office films of the 1910s and 1940s show each phrase as if it were meant word for word, printed in black and one bright ink, and the phrase is punched on a label maker and stuck on the thing it is about.
+  Why it works: the picture is always a little too literal, and never explains the joke. Two inks and large dots make small, scratched films from many places look like one printed book.
+  For another talk: cut one shot for each phrase from films in the public domain, tall, and cut on the phrase. `SHOTS` gives each its ink, `LABELS` says what is punched, where it sticks and how large.
+  Put labels on things, a bin, a box, a chest, and not over a face that is acting.
+  To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --size 1080x1920 --words assets/words.json`, then put this page and its folders in NEW. The clip is a small copy. The sound is made in js/sound.js. `oc calm` took the flicker out of the finished film.
+  Heard and seen: Safety in Offices, parts of it, US Navy, 1944, public domain; Original Films of Frank B. Gilbreth, a part of it, Frank B. Gilbreth, public domain; Three Men in a Boat, a part of chapter 15, LibriVox volunteers, public domain. Fonts under the SIL Open Font License 1.1.
+-->
+<style>
+  @font-face { font-family: Tape; src: url(assets/fonts/rubik.woff2); }
+  body { margin: 0; background: #f3e9d6; overflow: hidden; } canvas { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; } canvas[data-layer] { visibility: hidden; }
+  .tape { position: absolute; white-space: nowrap; transform-origin: 0 50%; filter: drop-shadow(0 7px 5px #0007) drop-shadow(0 2px 1px #0008); }
+  .tape > div { overflow: hidden; height: 1em; clip-path: polygon(0 0, 100% 0, calc(100% - .05em) 12%, 100% 25%, calc(100% - .05em) 37%, 100% 50%, calc(100% - .05em) 62%, 100% 75%, calc(100% - .05em) 87%, 100% 100%, 0 100%); }
+  .tape p { margin: 0; display: inline-block; height: 1em; line-height: 1.02em; padding: 0 .28em 0 .3em; background: linear-gradient(#fff8 0, #fff2 7%, #fff0 20%, #0000 72%, #0003 94%, #0006), var(--c); }
+  .tape b { display: inline-block; width: .56em; text-align: center; font: 700 .6em Tape; line-height: 1.66em; vertical-align: top; color: #fbfbf4; text-shadow: 0 -.035em .02em #0007, 0 .03em 0 #fff, .03em .05em .06em #0006, 0 0 .1em #fffb; }
+  .tape b.i { width: .4em; } .tape b.w { width: .68em; } .tape b._ { width: .34em; }
+</style>
+<canvas data-layer="plate"></canvas>
+<canvas id="print" width="1080" height="1920"></canvas>
+<canvas id="marks" width="1080" height="1920"></canvas>
+<script src="js/words.js"></script>
+<script type="module" src="js/film.js"></script>
+<script src="js/sound.js"></script>

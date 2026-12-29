@@ -53,6 +53,11 @@ comment alone.
 | [edited-while-you-watch](edited-while-you-watch) | A mouse pointer edits the captions while a man speaks: types, stretches, drags, and at "history" the list of all it did opens |
 | [fair-play-on-the-scales](fair-play-on-the-scales) | A cut-paper poster: the words of an argument are weighed on a pair of scales, and JUSTICE is too light to stay |
 | [needs-no-introduction](needs-no-introduction) | A host's speech is printed on his own suit; then the curtain opens on a name in lamps, and the man it belongs to does not blink |
+| [which-way-from-here](which-way-from-here) | A podcast clip without a picture: two voices are a scene in an old pixel game, with a box that types, menus, a quest and a step counter that all take the talk at its word |
+| [a-maze-of-words](a-maze-of-words) | A story about a maze is the maze: every word is a hedge that grows as it is said, people walk along under it, and at the end the whole story is seen from above |
+| [a-handbag](a-handbag) | Two voices as a shadow play: puppets of black card behind a lit sheet, and the words are holes in the same card |
+| [i-like-work](i-like-work) | Old office films printed in two inks take every phrase literally, and the phrase is punched on a label maker and stuck on what it is about |
+| [the-spring-open](the-spring-open) | A golf club's scoreboard counts how often a man says one word, and how many of his friends still listen |
 | [a-bad-day-at-sea](a-bad-day-at-sea) | A man tells how he got seasick: he gets the wheel his fists are holding, the words float on the waves, and he goes green |
 | [can-it-actually-post-it](can-it-actually-post-it) | A woman says what an app does: each thing she names is set as a small poster at her chest, and the rest runs in a white box |
 | [hand-in-ice](hand-in-ice) | A woman posts a launch with one hand in ice: blocks of very wide capitals slide in from both sides, over a clock that counts her seconds |
