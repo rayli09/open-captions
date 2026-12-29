@@ -2,6 +2,8 @@
 use std::{env, process::Command};
 
 fn main() {
+    println!("cargo:rerun-if-changed=build.rs");
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("macos") { return; }
     let out = env::var("OUT_DIR").unwrap();
     let run = |c: &mut Command| assert!(c.status().expect("clang and ar come with Xcode's command line tools").success());
     let parts = ["mac", "gl", "footage"].map(|p| {

@@ -8,7 +8,7 @@ outside the workspace, with its own lock file and target folder: run its command
 - `src/*.js` the page's side, in the order main.rs loads them; pages and `stage.js` run unchanged. What is drawn becomes one list of numbers a frame.
   What is not there yet is refused by name (`missing`, `refuse` in checks.js). `dom.js` the document, `css.js` styles and their movement in time, `layout.js`
   where boxes and lines lie, `paint.js` and `cover.js` drawing them through `canvas.js`, `svg.js`, `gl.js` WebGL on the Mac's ANGLE, `sound.js` the score,
-  `maths.js` and `sort.js` V8's last digits
+  `modules.js` turns a page's modules into functions (what is imported is read once, so an export that changes later is refused), `maths.js` and `sort.js` V8's last digits
 - `src/skia.rs` reads that list and draws it with Skia's Graphite on Metal, call for call as Blink does
 - `build.rs`, `skia/` Skia itself comes ready made with the crates `skia-safe` and `skia-bindings`, the only two; the few files of it that
   Chrome builds with other settings are compiled again from `skia/`, each with its reason in `build.rs`
@@ -17,6 +17,10 @@ outside the workspace, with its own lock file and target folder: run its command
 - `src/sound.rs` Web Audio by Blink's steps; `src/footage.m` decodes the clip; `src/planes.metal` the video's planes
 - `.cargo/config.toml`, `tools/signing-clang` sign the program at link time: without that right the Mac runs page scripts up to thirty times slower
 - `src/mac.m` the thin piece that needs Objective-C, and no drawing decisions: JavaScriptCore, Core Text, Metal set-up, the video writer. `src/mac.rs` wraps it
+- `src/linux/` the same on Linux, for machines with a graphics card: V8 for the page's script, Skia's Ganesh on ANGLE's Vulkan without a screen, FontConfig and
+  HarfBuzz's port for letters, ffmpeg for the video. `src/chip.rs` and `src/linux/chip.rs` are the two sides under `skia.rs`. ANGLE is not built here: `KINORA_ANGLE` names a folder with
+  `libEGL.so` and `libGLESv2.so`. Newer Chromes have it inside themselves; Electron up to 42 carries the files. `KINORA_CHIP=swiftshader` draws without a graphics card, slowly.
+  Not there yet: footage, upright letters. What lies outside `proven.json` is told on Linux and not refused, since those ranges were measured on Macs
 - `tests/proof.py` the one command that says whether the renderer can be trusted. `features.html` drawings made by hand,
   `values.html` every range's values, `random.html` drawings by chance, `kept.json` drawings that once failed, `sheets/` whole pages of HTML, CSS and SVG
 - `tools/pages.py` every example page, twelve frames each, against Chrome's. Its stage folders lie in `work/stages`
@@ -55,6 +59,9 @@ What Blink does before Skia, learned by comparing, not to be undone:
 
 - A video is made in pieces of 60 frames, each complete in itself, shared among `--hands` processes (`film` in main.rs): the script of a page runs on one core only. The encoder may not look ahead,
   else the same pictures come out otherwise each time.
+- A page whose pictures' numbers hang on earlier frames (it never clears its canvas, or sorts only now and then) is not drawn anew: with several hands each piece begins in the middle in any case, so the
+  pieces are kept as `shared` under the number that the run from the beginning gives. `--hands 1` draws from the beginning, never takes those, and says "depends on what was drawn before it".
+- `KINORA_PRINTS=1` draws nothing and tells for each frame what it is made of. Compare a run from the beginning with one from the middle (`--from`) to see what a page remembers.
 - Whatever goes into a picture must also go into its number (`made.rs`), or a second render keeps an old piece. Something new that is drawn, read or set needs a change in `tests/proof.py again`
   that shows it and a line in `LEFT_OUT` that leaves it out. When it is not sure, `doubts` draws everything.
 - A number in a transform is kept in single precision; whether turned words in a filter come out crisp or soft hangs on it.

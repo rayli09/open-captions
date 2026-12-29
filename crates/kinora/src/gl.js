@@ -114,7 +114,7 @@
         case "b": if (n === N.UNPACK_FLIP_Y_WEBGL) return this.flip; if (n === N.UNPACK_PREMULTIPLY_ALPHA_WEBGL) return this.multiply; return this.int(n) !== 0;
       }
       if (n === N.UNPACK_COLORSPACE_CONVERSION_WEBGL) return N.BROWSER_DEFAULT_WEBGL; if (n === N.MAX_CLIENT_WAIT_TIMEOUT_WEBGL) return 0;
-      if (n === 37445) return "Google Inc. (Apple)"; if (n === 37446) return "ANGLE (Apple, ANGLE Metal Renderer, Unspecified Version)";
+      if (n === 37445) return native.named?.(7936) ?? "Google Inc. (Apple)"; if (n === 37446) return native.named?.(7937) ?? "ANGLE (Apple, ANGLE Metal Renderer, Unspecified Version)";
       if (n === 34047) return this.fraction(n);
       if (n >= N.DRAW_BUFFER0 && n <= N.DRAW_BUFFER0 + 15 || n === N.READ_BUFFER) { const v = this.int(n); return v === N.COLOR_ATTACHMENT0 && !(n === N.READ_BUFFER ? this.read : this.draw) ? N.BACK : v; }
       if (n === N.MAX_ELEMENT_INDEX) { C("glGetInteger64v", "ip")(n, wide); return Number(wide[0]); }

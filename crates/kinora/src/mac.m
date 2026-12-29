@@ -65,7 +65,7 @@ static int face(NSString *family, int weight, int italic, int caps, int width) {
     if (best && even) better = nearer(weight, heavy, w);
     if (better) { best = (__bridge CTFontDescriptorRef)one; has = signs; heavy = w; }
   }
-  CTFontRef made = best ? CTFontCreateWithFontDescriptor(best, 1000, NULL) : CTFontCreateWithName((CFStringRef)family, 1000, NULL); NSString *own_name = CFBridgingRelease(CTFontCopyPostScriptName(made));
+  CTFontRef made = best ? CTFontCreateWithFontDescriptor(best, 1000, NULL) : CTFontCreateWithNameAndOptions((CFStringRef)family, 1000, NULL, kCTFontOptionsPreventAutoDownload); NSString *own_name = CFBridgingRelease(CTFontCopyPostScriptName(made));
   // One font by its own name, or by the family that its name table has for old programs ("Avenir Next Heavy"). Never by its full name.
   // A font asked for by its own name that is not as bold or as slanted as asked gives way to its family.
   uint32_t must = (italic ? kCTFontTraitItalic : 0) | (weight >= 600 ? kCTFontTraitBold : 0);
@@ -348,7 +348,7 @@ int mac_page(const uint8_t *dir, size_t dn, const uint8_t *stage_js, size_t sn, 
   NSString *folder = stage = text(dir, dn), *(^read)(NSString *) = ^(NSString *p) { return [NSString stringWithContentsOfFile:p encoding:NSUTF8StringEncoding error:nil]; };
   NSData *raw = [NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:@"stage.json"]]; if (!raw) return wrong(@"no stage.json in this folder");
   NSDictionary *s = [NSJSONSerialization JSONObjectWithData:raw options:0 error:nil]; NSArray *rate = [s[@"rate"] componentsSeparatedByString:@"/"];
-  double fps = [rate[0] doubleValue] / [rate[1] doubleValue], frames = [s[@"frames"] doubleValue];
+  double fps = [rate[0] doubleValue] / (rate.count > 1 ? [rate[1] doubleValue] : 1), frames = [s[@"frames"] doubleValue];
   id (^data)(NSString *, id) = ^(NSString *name, id none) { NSData *d = [NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:name]]; return (d ? [NSJSONSerialization JSONObjectWithData:d options:NSJSONReadingFragmentsAllowed error:nil] : nil) ?: none; };
   // The layers with a picture for every frame.
   NSMutableArray *layers = [NSMutableArray new]; if (s[@"source"] && s[@"source"] != NSNull.null) [layers addObject:@"plate"];

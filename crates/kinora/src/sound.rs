@@ -246,6 +246,9 @@ fn evened(sides: &[Rc<Vec<f32>>], rate: f32) -> f32 {
     1. / if power.is_finite() { power.max(0.000_125) } else { 0.000_125 } * 0.001_258_925_4 * (44100. / rate)
 }
 
+#[cfg(not(target_os = "macos"))]
+use crate::mac::vdsp::{vDSP_create_fftsetup, vDSP_fft_zrip, vDSP_svesq, vDSP_zvma};
+#[cfg(target_os = "macos")]
 unsafe extern "C" {
     fn vDSP_svesq(a: *const f32, ia: isize, c: *mut f32, n: usize);
     fn vDSP_create_fftsetup(log2n: usize, radix: i32) -> *const std::ffi::c_void;
@@ -253,7 +256,7 @@ unsafe extern "C" {
     fn vDSP_zvma(a: *const Split, ia: isize, b: *const Split, ib: isize, c: *const Split, ic: isize, d: *mut Split, id: isize, n: usize);
 }
 #[repr(C)]
-struct Split { real: *mut f32, imag: *mut f32 }
+pub struct Split { pub real: *mut f32, pub imag: *mut f32 }
 /// Half a transform of real numbers, as Accelerate packs it: the first imaginary part is the highest real one.
 #[derive(Clone)]
 struct Half { re: Vec<f32>, im: Vec<f32> }

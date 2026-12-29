@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#246}</style><canvas id="c" width="1920" height="1080"></canvas>
+<script type="importmap">{ "imports": { "said": "data:text/javascript,export%20const%20A%20%3D%201%2C%20B%20%3D%20(x%2C%20y)%20%3D%3E%20(%7B%20q%3A%20x%2C%20r%3A%20y%20%7D)%2C%20C%20%3D%20%5B1%2C%202%5D%3B%20export%20function*%20count()%20%7B%20yield%201%3B%20yield%202%3B%20%7D%20export%20class%20K%20extends%20Array%20%7B%7D%20export%20default%20function%20()%20%7B%20return%20%60%24%7B%22export%20const%20z%22%7D%60%3B%20%7D%20const%20s%20%3D%20%2F%5B%22'%60%5D%2F.source%3Bexport%7Bs%20as%20quotes%2CA%20as%20%22a%20word%22%7D%3B" } }</script>
+<script>const order = ["before"];</script>
+<script type="module">
+  import odd, * as all from "said"; import { A, B, C as list, count, quotes, "a word" as word } from "said";
+  import "data:text/javascript,order.push('asked%20for')";
+  import * as late from "data:text/javascript,await%20null%3B%20export%20const%20when%20%3D%20order.length%3B%20order.push('waited')";
+  const g = document.getElementById("c").getContext("2d"); order.push(String(this), typeof late.when);
+  /* import { nothing } from "nowhere" */ const lines = [odd(), Object.keys(all).join(" "), A + word, JSON.stringify(B(3, list)), [...count()].join(), quotes, new all.K(3).length, "import x from 'y'", `export ${{ import: 5 }.import}`];
+  let failed = "nothing"; try { all.A = 2; } catch (e) { failed = e.name; } lines.push(failed, Object.prototype.toString.call(all));
+  stage.draw(() => { g.fillStyle = "#fff"; g.font = "30px Helvetica"; [...lines, order.join(", ")].forEach((l, i) => g.fillText(l, 40, 60 + i * 50)); });
+</script>
+<script>order.push("read first");</script>

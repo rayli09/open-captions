@@ -173,7 +173,8 @@
 
   class OfflineAudioContext extends BaseAudioContext {
     constructor(sides, length, rate) { if (typeof sides === "object") ({ numberOfChannels: sides = 1, length, sampleRate: rate } = sides); length = Math.trunc(length); if (!(sides > 0 && sides <= 32 && length > 0 && rate >= 3000 && rate <= 768000)) throw wrongly("NotSupportedError", `Failed to construct 'OfflineAudioContext': ${sides} channels, ${length} frames, ${rate} Hz`); super(sides, rate); this.length = length; }
-    suspend() { missing("sound", "suspend"); } resume() { missing("sound", "resume"); }
+    // stage.js stops it once a second as a sign of life. Here the sound is made in one go, so that never comes.
+    suspend() { return new Promise(() => {}); } resume() { missing("sound", "resume"); }
     async startRendering() {
       // stage.js itself waits for this one, and no script of the page: the video's frames may be drawn meanwhile.
       const alone = /stage\.js/.test(new Error().stack.split("\n")[1] ?? "");
