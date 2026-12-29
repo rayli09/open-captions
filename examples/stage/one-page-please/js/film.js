@@ -36,7 +36,7 @@ function tries(t) { const a = at(2), b = at(5), rest = [.12, TALL / 2 + .03, 1.4
   const s = t - b, p = clamp(s / .45), f = fall(s, .45); f.q = then(turn([0, 0, 1], Math.PI / 2 * (1 - ease(p))), turn([1, 0, 0], -.3 * Math.sin(Math.PI * p))); f.x += .2 * ease(p); const sad = ease((s - .7) / .4); f.q = then(turn([0, 1, 0], -.5 * sad), f.q); return f; }
 
 // Where sheet n is after it has been thrown out: up, round, down like a leaf, and at last flat on the floor.
-const leaves = (n) => at(CUT.run) + (PAGES - 1 - n) / (PAGES - 1) * at(6.6);
+const leaves = (n) => at(CUT.run + .5) + (PAGES - 1 - n) / (PAGES - 1) * at(6.1); // the whole number stands for half a beat, or the counter is first seen at one less
 function thrown(n, t) { const s = t - leaves(n), y0 = .9 + n * THICK, a = hash(n * 1.3) * Math.PI * 2, far = 1.1 + 2.6 * hash(n * 2.1), up = 3.4 + 2.2 * hash(n * 3.3), slow = 1 - Math.exp(-1.5 * s), x = .95 + Math.cos(a) * far * slow + .22 * Math.sin(s * 3 + n), z = Math.sin(a) * far * .75 * slow + .3 * hash(n) * slow + .15 * Math.cos(s * 2.6 + n), y = y0 + up * (1 - Math.exp(-2.4 * s)) / 2.4 * 1.5 - 1.15 * s - .35 * s * s, low = .008 + .0012 * (n % 9), k = clamp((y - low) / .6), axis = unit([hash(n + .1) - .5, .25, hash(n + .7) - .5]);
   return { at: [x, Math.max(low, y), z], turn: then(turn([0, 1, 0], a), turn(axis, (1.5 + 2.2 * hash(n * 5.7)) * s * k * clamp(s * 5))), size: [SHEETW, THICK * .6, SHEETL], paint: P.paper, a: hash(n * 1.7), kind: SHEET, bend: 1.5 * Math.sin(s * 5 + n) * k * clamp(s * 6) }; }
 const left = (t) => { let c = 0; for (let n = 0; n < PAGES; n++) if (leaves(n) > t) c++; return Math.max(1, c); };
