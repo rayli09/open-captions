@@ -167,9 +167,15 @@ impl Skia {
     /// full: with something, and not with a hole.
     fn covers(&mut self, id: u32, now: &Matrix, there: Rect, full: bool) {
         let (Some(size), Some(levels)) = (self.sheets.get(&id).map(|s| s.size), self.levels.get(&id)) else { return };
-        if levels.iter().any(|l| l.cut || l.layer) || !now.rect_stays_rect() || now.has_perspective() { return; }
-        let (seen, _) = now.map_rect(there);
-        if !(seen.left <= 0. && seen.top <= 0. && seen.right >= size[0] && seen.bottom >= size[1]) { return; }
+        if levels.iter().any(|l| l.cut || l.layer) || now.has_perspective() { return; }
+        if now.rect_stays_rect() {
+            let (seen, _) = now.map_rect(there);
+            if !(seen.left <= 0. && seen.top <= 0. && seen.right >= size[0] && seen.bottom >= size[1]) { return; }
+        } else {
+            // One that lies askew: all four corners of the canvas have to lie in it, well inside its soft edge.
+            let Some(back) = now.invert() else { return };
+            if [(-2., -2.), (size[0] + 2., -2.), (-2., size[1] + 2.), (size[0] + 2., size[1] + 2.)].iter().any(|p| { let q = back.map_point(*p); !(q.x >= there.left && q.x <= there.right && q.y >= there.top && q.y <= there.bottom) }) { return; }
+        }
         let state: Vec<f32> = levels.iter().skip(1).map(|l| l.matrix).chain([*now]).flat_map(|m| (0..9).map(move |i| m[i])).collect();
         made(|m| { m.fresh(id, &[size[0], size[1], self.near.contains_key(&id).into(), self.alone.contains(&id).into(), self.solid.contains(&id).into()]); m.tell(id, &state); m.full(id, full); });
     }
@@ -285,7 +291,7 @@ impl Skia {
     pub fn take(&mut self, id: u32, from: From) -> Option<(i32, i32, bool)> {
         // Only its head is read now: many a layer's picture is never drawn.
         #[cfg(not(target_os = "macos"))]
-        if let Some(mut w) = webp(&from) {
+        if let Some(w) = webp(&from) {
             let ((width, height), whole) = (w.dimensions(), !w.has_alpha());
             self.pictures.from.insert(id, from);
             self.pictures.sizes.insert(id, (width as i32, height as i32, whole));

@@ -213,6 +213,9 @@ fn run(ask: &Ask) -> Result<bool, mac::Failed> {
     let own = place(stage)?;
     // Drawn before: then the page's script says first what has changed since.
     let crew = film_name.filter(|_| ask.look && store.as_ref().is_some_and(|s| s.knows(own))).map(|n| Crew::new(ask, &format!("{n}.part"))).transpose()?.map(|c| Rc::new(RefCell::new(c)));
+    // KINORA_PRINTS: nothing is drawn, only what each frame is made of is told, to compare two ways to it.
+    let prints = std::env::var_os("KINORA_PRINTS").is_some();
+    if prints { made(|m| m.looks = true); }
     if let Some(store) = &store {
         made(|m| m.looks = crew.is_some());
         kept::answers(store.clone(), ground()?, crew.clone().map(|c| Box::new(move |at: &std::path::Path| c.borrow_mut().draws_it(at)) as kept::Need));
@@ -228,6 +231,12 @@ fn run(ask: &Ask) -> Result<bool, mac::Failed> {
     let first = ((ask.from * about.fps).round() as u32).min(about.frames);
     let part = first..first.saturating_add((ask.length * about.fps).round() as u32).min(about.frames);
     if part.is_empty() { eprintln!("there are no frames in this part"); return Err(mac::Failed); }
+    if prints {
+        if part.start > 0 { draw(f64::from(part.start - 1) / about.fps)?; }
+        for f in part { println!("{f} {:x}", frame(ask, &about, f, 0, &mut Spent::default())?); }
+        if let Some(why) = made(|m| m.doubt.take()) { println!("{why}"); }
+        return Ok(true);
+    }
     if out.ends_with(".wav") {
         let t = Instant::now();
         let mac::Score::Made(made) = mac::score(false)? else { eprintln!("this page makes no sound"); return Err(mac::Failed) };
@@ -375,12 +384,14 @@ fn film(ask: &Ask, about: &mac::About, part: &Range<u32>, name: &str, store: Opt
     let (folder, count) = (format!("{name}.part"), (part.len() as u32).div_ceil(PIECE));
     let ground = Hasher::new("video").print(store.map_or(Ok(0), |_| ground())?).numbers(&[about.width.into(), about.height.into(), about.fps.to_bits() as i64, ask.shutter.to_bits() as i64, ask.samples.into()]).done();
     let key = |p: Print| Hasher::new("key").print(ground).print(p).done();
+    // Several who share a video each begin in its middle, also when all of it is drawn. So what one of them drew is as good for a page that remembers as drawing it all would be, but not for one hand, which draws from the beginning.
+    let shared = |p: Print| Hasher::new("shared").print(ground).print(p).done();
     let made = (|| {
         let t = Instant::now();
         let mut track = Some(Track::new(format!("{folder}/sound.m4a"), (f64::from(part.start) / about.fps, part.len() as f64 / about.fps))?);
         spent.sound = t.elapsed();
         if let (Some(crew), Some((store, own))) = (&crew, store) {
-            let mut prints = vec![];
+            let (mut prints, many) = (vec![], ask.hands > 1);
             for n in 0..count {
                 crew.borrow_mut().now = Some(n);
                 let mut print = Hasher::new("piece");
@@ -388,13 +399,15 @@ fn film(ask: &Ask, about: &mac::About, part: &Range<u32>, name: &str, store: Opt
                 if let Some(why) = made(|m| m.doubt.take()) { store.in_vain(*own, &why); eprintln!("all is drawn anew: {why}"); return Ok(false); }
                 let print = print.done();
                 prints.push(print);
-                if crew.borrow().given.contains(&n) || !store.take(key(print), &piece(&folder, n)) { crew.borrow_mut().draw(n)?; } else { spent.spared += frames_of(part, n).len() as u32; }
+                if crew.borrow().given.contains(&n) || !(store.take(key(print), &piece(&folder, n)) || many && store.take(shared(print), &piece(&folder, n))) { crew.borrow_mut().draw(n)?; } else { spent.spared += frames_of(part, n).len() as u32; }
             }
             let t = Instant::now();
             crew.borrow_mut().done()?;
             spent.others = t.elapsed();
             // A piece that came out otherwise than the page's script said when it ran from the beginning depends on more than its time.
-            if let Some(n) = crew.borrow().given.iter().find(|n| made_of(&folder, **n) != Some(prints[**n as usize])) { let why = format!("piece {n} depends on what was drawn before it"); store.in_vain(*own, &why); eprintln!("all is drawn anew: {why}"); return Ok(false); }
+            let others: Vec<u32> = crew.borrow().given.iter().copied().filter(|n| made_of(&folder, *n) != Some(prints[*n as usize])).collect();
+            if let Some(n) = others.first() && !many { let why = format!("piece {n} depends on what was drawn before it"); store.in_vain(*own, &why); eprintln!("all is drawn anew: {why}"); return Ok(false); }
+            for n in others.iter().filter(|n| made_of(&folder, **n).is_some()) { store.keep(shared(prints[*n as usize]), &piece(&folder, *n)); }
         } else {
             let mut crew = Crew::new(ask, &folder)?;
             let mut give = crew.give.take().unwrap();
@@ -468,7 +481,7 @@ fn main() {
     let made = run(&ask);
     kept::done();
     if !ask.hand && let Some(name) = ask.out.strip_suffix(".mp4") { clear(name); }
-    let done = match made { Ok(true) => true, made => looks() && anew(&ask, made.is_err()).is_ok() };
+    let done = match made { Ok(true) => true, made => looks() && std::env::var_os("KINORA_PRINTS").is_none() && anew(&ask, made.is_err()).is_ok() };
     // At once: threads that still read footage or hold Skia's things need not be taken down one by one.
     unsafe { mac::_exit(i32::from(!done)) }
 }

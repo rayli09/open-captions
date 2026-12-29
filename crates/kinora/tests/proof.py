@@ -280,6 +280,12 @@ def again(kinora, only=None):
     change("one that grows, early", 0, *one, old=dict(html=grows), before=one, **new('"word"', '"other"', grows))
     change("one that grows, late", 0, *one, old=dict(html=grows), before=one, says="depends on what was drawn before it", **new("* .5 + .5", "* .6 + .4", grows))
     change("one that grows in WebGL", 0, *one, old=dict(html=TRAIL), before=one, **new("[1, .5, 0]", "[0, .5, 0]", TRAIL))
+    # Among several hands each piece begins in the middle anyway, so what they drew is taken again, but one hand never takes it.
+    if not only or "one that grows, shared" in only:
+        tried.append("one that grows, shared"); shutil.rmtree(store, ignore_errors=True); put(html=grows); drawn("before", "--kept", store); (second, _, a), (third, many, b) = drawn("second", "--kept", store), drawn("third", "--kept", store)
+        if many != 150 or "anew" in a + b or pictures(second) != pictures(third): wrong.append(f"again one that grows, shared: {many} pictures from the store, not 150")
+        (mine, _, _), (whole, _, _) = drawn("alone", "--kept", store, *one), drawn("whole", "--kept", "", *one)
+        if pictures(mine) != pictures(whole): wrong.append("again one that grows, shared: one hand takes what several drew")
     # A page that stumbles over a picture that is not drawn, and says so.
     change("one that fails while looking", 0, says="nobody knows what the page reads there", system=dict(KINORA_ROOM="100"), html=page.replace("await picture.decode();", "await picture.decode(); own.fillStyle = '#123456'; own.fillRect(0, 0, 9, 9); if (own.getImageData(1, 1, 1, 1).data[0] !== 18) throw new Error('black');"))
     # Something broken in the store, and one with too little room.
@@ -332,7 +338,7 @@ LEFT_OUT = {
     "which frame of the footage, which is told twice": ("another part of the footage", [("src/made.rs", 'Hasher::new("frame").print(clip).numbers(&[frame.into()])', 'Hasher::new("frame").print(clip)'), ("src/skia.rs", "let print = self.source(id as u32, how as u32 & 15);\n                    self.names.push((r.at - 4, print));", "let print = self.source(id as u32, how as u32 & 15); self.names.push((r.at - 4, print)); self.names.push((r.at - 3, 0));")]),
     "shaders": ("a number in a shader", [("src/made.rs", 'texts.iter().fold(Hasher::new("linked"), |h, t| h.print(*t))', 'Hasher::new("linked")')]),
     "uniforms": ("a uniform", [("src/made.rs", " all.extend_from_slice(bytes_of(v));", " let _ = v;")]),
-    "WebGL's buffers": ("a shape", [("src/made.rs", "h.numbers(&one.how).numbers(&[one.step]).print(gl.of_buffer(one.buffer))", "h.numbers(&one.how).numbers(&[one.step])")]),
+    "WebGL's buffers": ("a shape", [("src/made.rs", "Some((from, to)) => gl.of_part(one.buffer, from, to), None => gl.of_buffer(one.buffer) }),", "_ => 0 }),")]),
     "WebGL's textures": ("a colour in WebGL", [("src/made.rs", "if let Some(c) = t.canvas { h = h.print(canvases(c)); }", "let _ = canvases;"), ("src/made.rs", "h = h.numbers(&[k.0, k.1, l.size.0, l.size.1, l.form]).print(l.print()); }\n", "h = h.numbers(&[k.0, k.1, l.size.0, l.size.1, l.form]); }\n")]),
     "how WebGL reads a texture": ("how a texture is read", [("src/made.rs", "for (k, v) in &t.set { h = h.numbers(&[*k, *v]); }", "")]),
     "what the page reads back": ("a colour", [("src/made.rs", 'Hasher::new("pixels").print(m.of(id))', 'Hasher::new("pixels")')]),
@@ -342,12 +348,12 @@ LEFT_OUT = {
     "this program": ("another build", [("src/main.rs", '.add(&own).add(system', '.add(&own[..9]).add(system')]),
     "the system and the chip": ("another system", [("src/main.rs", ".add(system.as_bytes())", "")]),
     "the sound's numbers": ("the sound", [("src/main.rs", 'Hasher::new("sound").add(made::bytes_of(&list))', 'Hasher::new("sound")')]),
-    "that a page goes on with its last picture": ("one that grows, late", [("src/main.rs", "made_of(&folder, **n) != Some(prints[**n as usize])", "false")]),
+    "that a page goes on with its last picture": ("one that grows, late", [("src/main.rs", "filter(|n| made_of(&folder, *n) != Some(prints[*n as usize]))", "filter(|_| false)")]),
     "that something seen through leaves what is under it": ("one that grows, late", [("src/skia.rs", "pen.paint.shader().is_none() && pen.paint.alpha_f() >= 1. { self.covers(", "pen.paint.shader().is_none() { self.covers(")]),
     "that a small shape leaves the rest": ("one that grows in WebGL", [("src/made.rs", "self.reaches.get(&key).copied().ok_or(key)", "Ok(key != 0)")]),
     "which sound was packed": ("the sound", [("src/main.rs", 'Hasher::new("packed").print(print)', 'Hasher::new("packed")')]),
     "whether a piece is whole": ("broken pieces", [("src/kept.rs", "fs::read(&at).is_ok_and(|b| at == self.piece(key, &b))", "at.exists()")]),
-    "what nobody knows": ("one that fails while looking", [("src/main.rs", "Ok(true) => true, made => looks() && anew", "Ok(true) => true, made => false && anew")]),
+    "what nobody knows": ("one that fails while looking", [("src/main.rs", "Ok(true) => true, made => looks() &&", "Ok(true) => true, made => false &&")]),
 }
 def faulty(name, edits):
     """This program with something changed in a copy of its source. Gives it, or what went wrong."""

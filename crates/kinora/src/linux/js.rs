@@ -16,7 +16,7 @@ unsafe extern "C" {
     fn kinora_clip(clip: *const u8, n: usize, from: f64, length: f64, soon: i32); fn kinora_voice(out: *mut *const u8) -> usize;
     fn once_get(name: *const u8, n: usize, out: *mut *const u8) -> i64; fn once_give(name: *const u8, n: usize, from: *const u8, many: usize);
     fn made_name(name: *const c_char) -> i32; fn made_call(context: i32, id: i32, a: *const Told, n: usize) -> i32; fn made_error(what: u32); fn made_program(context: i32, samplers: *const i32, n: usize, attributes: *const i32, k: usize, blocks: i32);
-    fn made_reaches(context: i32, all: i32); fn made_canvas(context: i32, texture: u32, canvas: u32); fn made_look(context: i32, target: u32, from: f64, n: usize); fn made_looks() -> i32;
+    fn made_vertex(context: i32, size: *mut i32, n: *mut usize) -> *const u8; fn made_reaches(context: i32, all: i32); fn made_canvas(context: i32, texture: u32, canvas: u32); fn made_look(context: i32, target: u32, from: f64, n: usize); fn made_looks() -> i32;
     fn made_read(id: u32, x: i32, y: i32, w: i32, h: i32, plain: i32); fn made_write(id: u32, x: i32, y: i32, w: i32, h: i32, from: *const u8, row: i32, plain: i32); fn made_sized(id: u32, w: i32, h: i32);
     fn kept_answer(out: *mut u8, n: usize, old: i32) -> i32; fn kept_new(from: *const u8, n: usize);
 }
@@ -195,8 +195,15 @@ fn call_gl(s: &mut PinScope, a: Args, mut r: ReturnValue) {
     let ask = || unsafe { made_call(now, k.id, told.as_ptr(), many) };
     let mut how = ask();
     if how == 3 { tell_program(now); how = ask(); }
-    // Whether it reaches every pixel is not tried out here: then what was there before counts too, which is never wrong, only slower.
-    if how == 5 { unsafe { made_reaches(now, 0) }; how = ask(); }
+    if how == 5 {
+        let (mut size, mut long) = ([0; 7], 0);
+        let text = unsafe { std::slice::from_raw_parts(made_vertex(now, size.as_mut_ptr(), &mut long), long) };
+        gl::theirs(now);
+        let (to, x, f) = (k.to, x, f);
+        let all = gl::reaches(now, text, size, || { unsafe { std::mem::transmute::<usize, Any>(to)(x[0], x[1], x[2], x[3], x[4], x[5], f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], x[6], x[7], x[8], x[9], x[10], x[11]) }; });
+        unsafe { made_reaches(now, all.into()) };
+        how = ask();
+    }
     if how == 2 { x[last] = 0; }
     let to = &told[many.saturating_sub(1)];
     if how == 4 && unsafe { kept_answer(to.at.cast_mut(), to.n, 1) } != 0 { how = 1; }

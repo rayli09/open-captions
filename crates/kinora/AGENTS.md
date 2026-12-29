@@ -59,6 +59,9 @@ What Blink does before Skia, learned by comparing, not to be undone:
 
 - A video is made in pieces of 60 frames, each complete in itself, shared among `--hands` processes (`film` in main.rs): the script of a page runs on one core only. The encoder may not look ahead,
   else the same pictures come out otherwise each time.
+- A page whose pictures' numbers hang on earlier frames (it never clears its canvas, or sorts only now and then) is not drawn anew: with several hands each piece begins in the middle in any case, so the
+  pieces are kept as `shared` under the number that the run from the beginning gives. `--hands 1` draws from the beginning, never takes those, and says "depends on what was drawn before it".
+- `KINORA_PRINTS=1` draws nothing and tells for each frame what it is made of. Compare a run from the beginning with one from the middle (`--from`) to see what a page remembers.
 - Whatever goes into a picture must also go into its number (`made.rs`), or a second render keeps an old piece. Something new that is drawn, read or set needs a change in `tests/proof.py again`
   that shows it and a line in `LEFT_OUT` that leaves it out. When it is not sure, `doubts` draws everything.
 - A number in a transform is kept in single precision; whether turned words in a filter come out crisp or soft hangs on it.

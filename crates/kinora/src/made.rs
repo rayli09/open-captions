@@ -243,6 +243,16 @@ struct Frame { on: BTreeMap<i64, On>, draw: Vec<i64>, read: i64 }
 impl Default for Frame { fn default() -> Self { Self { on: BTreeMap::new(), draw: vec![COLOR], read: COLOR } } }
 #[derive(Default, Clone)]
 struct Attribute { on: bool, how: [i64; 5], buffer: i64, step: i64 }
+impl Attribute {
+    /// From where to where it reads its buffer, for these corners (the first, how many) and so many copies.
+    fn reads(&self, corners: Option<(i64, i64)>, copies: Option<i64>) -> Option<(i64, i64)> {
+        let [many, kind, _, step, from] = self.how;
+        let one = match kind { 0x1400 | 0x1401 => many, 0x1402 | 0x1403 | 0x140B => many * 2, 0x1404..=0x1406 => many * 4, 0x8368 | 0x8D9F => 4, _ => return None };
+        let step = if step == 0 { one } else { step };
+        let (first, n) = if self.step == 0 { corners? } else { (0, (copies? + self.step - 1) / self.step) };
+        (first >= 0 && n > 0).then(|| (from + first * step, from + (first + n - 1) * step + one))
+    }
+}
 #[derive(Default)]
 struct Vao { all: BTreeMap<i64, Attribute>, elements: i64 }
 #[derive(Default)]
@@ -252,11 +262,42 @@ struct Shader { text: String, compiled: String }
 struct Program { shaders: Vec<i64>, before: BTreeMap<String, i64>, print: Print, uniforms: BTreeMap<i64, ([u32; 16], u8)>, blocks: BTreeMap<i64, i64>, about: Option<About>, set: Option<Print>, texts: [String; 2] }
 struct About { samplers: Vec<(i64, i64)>, attributes: Vec<i64>, blocks: bool }
 
+/// A buffer. bytes: what is in it, as long as only the page writes there and it is one that changes; else print says how it came to be.
+#[derive(Default)]
+struct Buffer { print: Print, size: i64, bytes: Option<Vec<u8>>, known: RefCell<HashMap<(i64, i64), Print>> }
+impl Buffer {
+    /// So large may one be that is not said to change and is written on in parts all the same.
+    const SMALL: i64 = 4 << 20;
+    fn new(size: i64, bytes: &[u8], still: bool) -> Self {
+        let print = Hasher::new("bytes").numbers(&[size]).add(bytes).done();
+        let mut own = None;
+        if size <= if still { Self::SMALL } else { 64 << 20 } && bytes.len() as i64 <= size { let mut all = bytes.to_vec(); all.resize(size as usize, 0); own = Some(all); }
+        Self { print, size, bytes: own, known: RefCell::default() }
+    }
+    fn print(&self) -> Print { self.part(0, self.size) }
+    fn part(&self, from: i64, to: i64) -> Print {
+        let Some(b) = &self.bytes else { return self.print };
+        let (from, to) = (from.clamp(0, self.size), to.clamp(0, self.size)); if from >= to { return 0; }
+        *self.known.borrow_mut().entry((from, to)).or_insert_with(|| Hasher::new("bytes").numbers(&[to - from]).add(&b[from as usize..to as usize]).done())
+    }
+    fn write(&mut self, at: i64, what: &[u8]) {
+        let end = at + what.len() as i64;
+        // What does not fit is not written at all.
+        if at < 0 || end > self.size { return; }
+        self.known.borrow_mut().clear();
+        if let Some(b) = &mut self.bytes { b[at as usize..end as usize].copy_from_slice(what); return; }
+        let whole = at == 0 && end == self.size;
+        self.print = if whole { Hasher::new("bytes").numbers(&[self.size]) } else { Hasher::new("part").print(self.print).numbers(&[at, what.len() as i64]) }.add(what).done();
+    }
+    /// The chip wrote there.
+    fn chip(&mut self, how: Print) { self.print = Hasher::new("chip").print(self.print()).print(how).done(); self.bytes = None; self.known.borrow_mut().clear(); }
+}
+
 #[derive(Default)]
 struct Gl {
     set: BTreeMap<(u8, u8, i64), [i64; 4]>, state: Option<Print>, mask: [bool; 4], unit: i64,
     textures: HashMap<i64, Tex>, bound: HashMap<(i64, i64), i64>, samplers: HashMap<i64, BTreeMap<i64, i64>>, sampling: HashMap<i64, i64>,
-    buffers: HashMap<i64, (Print, i64)>, holding: HashMap<i64, i64>, ranges: BTreeMap<(i64, i64, i64), (i64, i64, i64)>,
+    buffers: HashMap<i64, Buffer>, holding: HashMap<i64, i64>, ranges: BTreeMap<(i64, i64, i64), (i64, i64, i64)>,
     stores: HashMap<i64, Level>, store: i64, frames: HashMap<i64, Frame>, draw: i64, read: i64,
     vaos: HashMap<i64, Vao>, vao: i64, shaders: HashMap<i64, Shader>, programs: HashMap<i64, Program>, program: i64, constants: BTreeMap<i64, Print>,
     feedback: i64, feeding: bool,
@@ -300,7 +341,9 @@ impl Gl {
     fn texture(&mut self, target: i64) -> &mut Tex { let id = self.bound.get(&(self.unit, kind_of(target))).copied().unwrap_or(0); self.textures.entry(id).or_default() }
     fn buffer(&self, target: i64) -> i64 { if target == 0x8893 { self.vaos.get(&self.vao).map_or(0, |v| v.elements) } else { self.holding.get(&target).copied().unwrap_or(0) } }
     fn frame(&self, target: i64) -> i64 { if target == READ { self.read } else { self.draw } }
-    fn of_buffer(&self, id: i64) -> Print { self.buffers.get(&id).map_or(0, |b| b.0) }
+    fn of_buffer(&self, id: i64) -> Print { self.buffers.get(&id).map_or(0, Buffer::print) }
+    /// Only so much of a buffer: what lies behind that may be left from any frame before.
+    fn of_part(&self, id: i64, from: i64, to: i64) -> Print { self.buffers.get(&id).map_or(0, |b| b.part(from, to)) }
     /// A texture as a shader sees it.
     fn of_texture(&self, id: i64, canvases: &dyn Fn(u32) -> Print) -> Print {
         let Some(t) = self.textures.get(&id) else { return 0 };
@@ -401,14 +444,9 @@ impl Made {
                 let whose = if v(0) == 0x8C8E { gl.feedback } else { 0 };
                 gl.ranges.insert((v(0), whose, v(1)), (v(2), v(3), v(4)));
             }
-            D::Fill => { let b = gl.buffer(v(0)); gl.buffers.insert(b, (Hasher::new("bytes").numbers(&[v(1)]).add(a[2].bytes()).done(), v(1))); }
-            D::FillPart => {
-                let b = gl.buffer(v(0)); let (old, size) = gl.buffers.get(&b).copied().unwrap_or_default();
-                let whole = v(1) == 0 && v(2) == size;
-                let h = if whole { Hasher::new("bytes").numbers(&[size]) } else { Hasher::new("part").print(old).numbers(&[v(1), v(2)]) };
-                gl.buffers.insert(b, (h.add(a[3].bytes()).done(), size));
-            }
-            D::CopyBuffer => { let (from, to) = (gl.of_buffer(gl.buffer(v(0))), gl.buffer(v(1))); let (old, size) = gl.buffers.get(&to).copied().unwrap_or_default(); gl.buffers.insert(to, (Hasher::new("copied").print(old).print(from).numbers(&[v(2), v(3), v(4)]).done(), size)); }
+            D::Fill => { let b = gl.buffer(v(0)); gl.buffers.insert(b, Buffer::new(v(1), a[2].bytes(), v(3) == 0x88E4)); }
+            D::FillPart => { let b = gl.buffer(v(0)); gl.buffers.entry(b).or_default().write(v(1), a[3].bytes()); }
+            D::CopyBuffer => { let (from, to) = (gl.of_buffer(gl.buffer(v(0))), gl.buffer(v(1))); gl.buffers.entry(to).or_default().chip(Hasher::new("copied").print(from).numbers(&[v(2), v(3), v(4)]).done()); }
             D::DeleteBuffers => for b in a[1].names(v(0)) { gl.buffers.remove(&b); gl.holding.retain(|_, h| *h != b); },
             D::Vao => { gl.vaos.entry(v(0)).or_default(); gl.vao = v(0); }
             D::DeleteVaos => for n in a[1].names(v(0)) { gl.vaos.remove(&n); if gl.vao == n { gl.vao = 0; } },
@@ -531,12 +569,14 @@ impl Made {
                     if let Some(s) = gl.sampling.get(&unit).filter(|s| **s != 0) { for (k, v) in gl.samplers.get(s).into_iter().flatten() { h = h.numbers(&[*k, *v]); } }
                 }
                 let none = Vao::default(); let vao = gl.vaos.get(&gl.vao).unwrap_or(&none);
+                // Which corners are drawn, unless a list of them says it, and how many copies; none: that is told in arrays.
+                let (corners, copies) = match (elements, a.len()) { (false, 3) => (Some((v(1), v(2))), Some(1)), (false, 4) => (Some((v(1), v(2))), Some(v(3))), (true, 4) => (None, Some(1)), (true, 5) => (None, Some(v(4))), _ => (None, None) };
                 for at in &about.attributes {
                     h = h.numbers(&[*at]);
-                    h = match vao.all.get(at) { Some(one) if one.on => h.numbers(&one.how).numbers(&[one.step]).print(gl.of_buffer(one.buffer)), _ => h.print(gl.constants.get(at).copied().unwrap_or(0)) };
+                    h = match vao.all.get(at) { Some(one) if one.on => h.numbers(&one.how).numbers(&[one.step]).print(match one.reads(corners, copies) { Some((from, to)) => gl.of_part(one.buffer, from, to), None => gl.of_buffer(one.buffer) }), _ => h.print(gl.constants.get(at).copied().unwrap_or(0)) };
                 }
                 if elements { h = h.print(gl.of_buffer(vao.elements)); }
-                if about.blocks { for (k, r) in gl.ranges.iter().filter(|(k, _)| k.0 == 0x8A11) { h = h.numbers(&[k.2, r.1, r.2]).print(gl.of_buffer(r.0)); } }
+                if about.blocks { for (k, r) in gl.ranges.iter().filter(|(k, _)| k.0 == 0x8A11) { h = h.numbers(&[k.2, r.1, r.2]).print(if r.2 > 0 { gl.of_part(r.0, r.1, r.1 + r.2) } else { gl.of_buffer(r.0) }); } }
                 let points = self.points(gl);
                 h = h.print(gl.state()).print(gl.uniforms()).numbers(gl.frames.get(&gl.draw).map_or(&[], |f| &f.draw));
                 let sizes: Vec<i64> = points.iter().chain([&DEPTH]).map(|p| Self::large(gl, gl.draw, *p)).flat_map(|(w, h)| [w, h]).collect();
@@ -547,7 +587,7 @@ impl Made {
                 if low { h = h.print(self.there(gl, gl.draw, STENCIL)); }
                 // What fills an area is told by the area; all else by where it is cut off.
                 let what = if left.is_none() && gl.on(0x0C11) { h.numbers(&gl.cut()) } else { h }.done();
-                if gl.feeding { let fed: Vec<i64> = gl.ranges.iter().filter(|(k, _)| k.0 == 0x8C8E && k.1 == gl.feedback).map(|(_, r)| r.0).collect(); for b in fed { let (old, size) = gl.buffers.get(&b).copied().unwrap_or_default(); gl.buffers.insert(b, (Hasher::new("fed").print(old).print(what).done(), size)); } }
+                if gl.feeding { let fed: Vec<i64> = gl.ranges.iter().filter(|(k, _)| k.0 == 0x8C8E && k.1 == gl.feedback).map(|(_, r)| r.0).collect(); for b in fed { gl.buffers.entry(b).or_default().chip(Hasher::new("fed").print(what).done()); } }
                 if gl.mask.contains(&true) { for p in points { self.drawn_on(gl, gl.draw, p, what, left, gl.mask[3]); } }
                 if deep && gl.value(DEEP, 1, 0)[0] != 0 { self.drawn_on(gl, gl.draw, DEPTH, what, None, true); }
                 if low { self.drawn_on(gl, gl.draw, STENCIL, what, None, true); }
@@ -569,7 +609,7 @@ impl Made {
             }
             D::ReadPixels => {
                 let to = gl.buffer(0x88EB);
-                if to != 0 { let from = self.read_key(gl, a); let (old, size) = gl.buffers.get(&to).copied().unwrap_or_default(); gl.buffers.insert(to, (Hasher::new("read").print(old).print(from).done(), size)); return drawn; }
+                if to != 0 { let from = self.read_key(gl, a); gl.buffers.entry(to).or_default().chip(Hasher::new("read").print(from).done()); return drawn; }
                 self.asked = self.read_key(gl, a); return READS;
             }
         }
