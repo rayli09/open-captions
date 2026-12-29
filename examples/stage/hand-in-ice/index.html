@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<!--
+  For: captions, story, winner | Told by: voice, counting | Look: type | Needs: video
+  A woman keeps one hand in a tub of ice until her launch is on five apps. What matters is set in very wide capitals, two lines that make one block, which slide in from
+  both sides with a smear and brake for a long time; then the block goes up in a blur. What lies between is one small line of typewriter capitals. A clock in the
+  corner counts her seconds in the ice, and five small apps light up as she says tick.
+  Why it works: two sizes and nothing between them, so it reads at a glance and never stops moving. The clock is ours: it gives a reason to stay to the end.
+  After: a clip of @rpn about an update of ChatGPT: 15.7 million views by 2026-12-29, the usual there is 91,000 (some views may be paid). We took the wide type, the slide and
+  the small line. Clip, words, ice blue, clock and timing are ours.
+  For another clip: SAY has each block, when it leaves, how it comes ("slide" for two lines, "stand" for one, "tick" for a list that is counted) and its lines with a
+  width, so lines of any length make one block. SAID is the small line. One word in three may have the colour, which comes from something in the picture. Without something to
+  count, leave out the clock and the apps. Blocks that change quickly come near three flashes a second, so count them.
+  Fonts: Archivo, as wide as it goes; Martian Mono. To see the page as it was, copy the folder and run `oc stage assets/clip.mp4 NEW --words assets/words.json`, then
+  put this page and its folders in NEW: the clip is a small copy, so set width 1080 and height 1920 in stage.json. The person and the story are made with AI.
+-->
+<style>
+  @font-face { font-family: Archivo; src: url(assets/fonts/archivo.woff2); font-weight: 100 900; font-stretch: 62% 125%; }
+  @font-face { font-family: Martian; src: url(assets/fonts/martian.woff2); font-weight: 100 800; font-stretch: 75% 112.5%; }
+  body { margin: 0; width: 1080px; height: 1920px; background: #000; overflow: hidden; position: relative; }
+  #clip { position: absolute; width: 1080px; height: 1920px; transform-origin: 56% 30%; filter: brightness(.88) contrast(1.08) saturate(1.02); }
+  #shade { position: absolute; inset: 0; background: radial-gradient(ellipse 760px 330px at 50% 53%, #0b0d1299, #0b0d1200), linear-gradient(#0b0d1266, #0b0d1200 22%, #0b0d1200 66%, #0b0d12b0); }
+  #type > * { position: absolute; white-space: pre; line-height: 1; }
+  #type .wide { font: 900 100px/1 Archivo; font-stretch: 125%; letter-spacing: -.022em; color: #fbfcff; text-shadow: 0 0 46px #ffffff40, 0 4px 26px #0007; }
+  #type .ice { color: #a9ecff; text-shadow: 0 0 46px #6fdcff66, 0 4px 26px #0007; }
+  #type .said { left: 50%; top: 984px; translate: -50% 0; font: 600 45px/1 Martian; letter-spacing: .02em; color: #fff; text-shadow: 0 2px 5px #0009, 0 0 22px #000b; }
+  /* The clock, and the five apps. */
+  #type .clock { left: 60px; top: 74px; font: 600 34px/1.5 Martian; color: #fff; text-shadow: 0 2px 12px #0009; }
+  .clock b { font-weight: 600; color: #a9ecff; }
+  #type .apps { right: 60px; top: 78px; display: flex; gap: 12px; }
+  .apps i { width: 34px; height: 34px; border-radius: 9px; box-shadow: inset 0 0 0 3px #fffc, 0 2px 12px #0006; }
+  .apps i.on { background: #a9ecff; box-shadow: 0 0 26px #6fdcffaa; }
+  #note { position: absolute; left: 34px; bottom: 26px; font: 500 21px Martian; color: #fffd; }
+</style>
+<canvas data-layer="plate" id="clip"></canvas>
+<div id="shade"></div>
+<div id="type"></div>
+<div id="note">AI-generated person</div>
+<script src="js/type.js"></script>
+<script src="js/film.js"></script>

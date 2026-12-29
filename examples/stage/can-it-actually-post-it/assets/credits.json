@@ -1,0 +1,44 @@
+[
+ {
+  "file": "fonts/fraunces.woff2",
+  "title": "Fraunces",
+  "by": "The Fraunces Project Authors",
+  "from": "https://fonts.google.com/specimen/Fraunces",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "fonts/fraunces-italic.woff2",
+  "title": "Fraunces Italic",
+  "by": "The Fraunces Project Authors",
+  "from": "https://fonts.google.com/specimen/Fraunces",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "fonts/poppins600.woff2",
+  "title": "Poppins",
+  "by": "The Poppins Project Authors",
+  "from": "https://fonts.google.com/specimen/Poppins",
+  "licence": "SIL Open Font License 1.1"
+ },
+ {
+  "file": "words.json",
+  "title": "What is said in the clip, with times",
+  "by": "Open Captions",
+  "from": "made for this page",
+  "licence": "MIT"
+ },
+ {
+  "file": "clip.mp4",
+  "title": "A woman in the street and at home talks about posting a launch, small",
+  "by": "NeverSkipped",
+  "from": "made with AI (Kie). The person is not a real one",
+  "licence": "MIT"
+ },
+ {
+  "file": "logo-inverse.svg",
+  "title": "PubNio's mark",
+  "by": "PubNio",
+  "from": "its own site",
+  "licence": "PubNio’s trademark: put your own product’s mark here"
+ }
+]
