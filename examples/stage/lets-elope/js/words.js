@@ -1,3 +1,5 @@
+const LOGO = ""; // a file in `assets` that stands in the place of the name at the end, on a warm red sky
+const TALL = innerHeight > innerWidth, pick = (wide, tall) => (TALL ? tall : wide), SW = pick(1920, 1080), SH = pick(1080, 1920); // a tall page has its own cameras, and the balloons hang over each other
 // Every word and time of the film. b is a beat: BEAT seconds. The tune in tune/make.py uses the same beats.
 const BEAT = .42, END = 72, INK = "#2a1233", RED = "#ff2f4f", PINK = "#ff7fb8", HOT = "#f2358c", BLUE = "#2f6bff", ORANGE = "#ff8a1f", YELLOW = "#ffc91f", MINT = "#19c79a", VIOLET = "#8b4dff", WHITE = "#fffaf4";
 // What you ask: [typing starts, typing ends, sent (0 is never: the next one takes its place), words, colour]. What is sent becomes a balloon.

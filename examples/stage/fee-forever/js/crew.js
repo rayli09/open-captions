@@ -1,5 +1,4 @@
 // The crew: people in helmets, seen from above. What one mostly sees of them is the shadow, so that one walks properly.
-const VESTS = ["#ffd21f", "#2de0c0", "#ff5fa8", "#ffd21f", "#38b6ff", "#ff5fa8", "#2de0c0", "#ffd21f"];
 /** x, y: the feet. face: the direction in radians. step: a phase, null while standing. up: arms up, 0 to 1. base: on what height. */
 function person(x, y, { face = 0, step = null, up = 0, base = 0, i = 0, size = 2.3, hop = 0 } = {}) {
   const s = size, l = Math.hypot(sun.x, sun.y), way = Math.atan2(sun.y, sun.x), stride = step === null ? .18 : Math.sin(step), lift = base + hop;

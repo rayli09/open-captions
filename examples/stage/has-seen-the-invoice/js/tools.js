@@ -1,5 +1,4 @@
-const C = document.getElementById("film").getContext("2d"), TAU = Math.PI * 2;
-const DARK = "#0d2b22", NIGHT = "#050f0b", PAPER = "#f7f4ec", INK = "#12241d", HOT = "#ff6a3d", LILAC = "#cbbcff", MINT = "#8fdcb4", GREY = "#8b9690";
+const film = document.getElementById("film"), C = (film.width = SW, film.height = SH, film.getContext("2d")), logo = new Image(), TAU = Math.PI * 2;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
 const out = (x) => 1 - (1 - clamp(x)) ** 4, both = (x) => { x = clamp(x); return x < .5 ? 8 * x ** 4 : 1 - (2 - 2 * x) ** 4 / 2; };
 const back = (x) => { x = clamp(x) - 1; return Math.max(0, 1 + 2.7 * x * x * x + 1.7 * x * x); };
@@ -8,10 +7,13 @@ const path = (b, stops, ease = both) => { let i = 0; while (i < stops.length - 2
 const box = (x, y, w, h, r = 0) => { C.beginPath(); C.roundRect(x, y, w, h, r); };
 const fill = (c) => { C.fillStyle = c; C.fill(); }, line = (c, w) => { C.strokeStyle = c; C.lineWidth = w; C.stroke(); };
 const inside = (f) => { C.save(); f(); C.restore(); };
-const camera = (x, y, z) => { C.translate(960, 540); C.scale(z, z); C.translate(-x, -y); };
+const camera = (x, y, z) => { C.translate(SW / 2, SH / 2); C.scale(z, z); C.translate(-x, -y); };
 const ui = (size, weight = 600) => `${weight} ${size}px Schib`, tall = (size) => `${size}px League`;
 function words(s, x, y, font, colour, align = "left") { C.font = font; C.textAlign = align; C.textBaseline = "alphabetic"; C.fillStyle = colour; C.fillText(s, x, y); }
 const wide = (s, font) => { C.font = font; return C.measureText(s).width; };
+const fits = (s, size, room, font = (z) => ui(z, 700)) => { const w = wide(s, font(size)); return w > room ? size * room / w : size; }; // the largest size at which these words keep inside their room
+const stacked = (s, font, room) => s.split(" ").reduce((rows, w) => { const l = rows.length ? `${rows.at(-1)} ${w}` : w; if (rows.length && wide(l, font) > room) rows.push(w); else rows.splice(-1, 1, l); return rows; }, []); // the words in rows
+const evenly = (s, font, room) => { const rows = stacked(s, font, room); let best = rows; for (let r = room; r > room * .4; r -= 20) { const t = stacked(s, font, r); if (t.length > rows.length || t.some((l) => wide(l, font) > room)) break; best = t; } return best; }; // as few rows, of about the same length
 // letters rise into place one after another; k counts letters
 function rise(s, x, y, font, colour, k, lift = 30, align = "left") { C.font = font; if (align === "center") x -= C.measureText(s).width / 2; C.textAlign = "left"; C.fillStyle = colour; const a = C.globalAlpha; for (let i = 0; i < s.length; i++) { const q = out((k - i) / 4); if (q <= 0) break; C.globalAlpha = a * q; C.fillText(s[i], x + C.measureText(s.slice(0, i)).width, y + (1 - q) * lift); } C.globalAlpha = a; }
 function cursor(x, y, size = 1, turn = 0, press = 0) { inside(() => { C.translate(x, y); C.rotate(turn); C.scale(size * (1 - .16 * press), size * (1 - .16 * press)); C.shadowColor = "#0004"; C.shadowBlur = 14 * size; C.shadowOffsetY = 5 * size; C.beginPath(); C.moveTo(0, 0); C.lineTo(92, 36); C.lineTo(50, 52); C.lineTo(33, 94); C.closePath(); C.lineJoin = "round"; line("#fff", 26); C.shadowColor = "transparent"; line(HOT, 12); fill(HOT); }); }

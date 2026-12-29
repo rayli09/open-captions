@@ -42,7 +42,7 @@ let SUN = V.unit([-.5, 1, .62]), LIGHT = { sun: [.74, .7, .6], sky: [.62, .62, .
 let cam = null, eye = [0, 0, 0], list = { fine: [], plain: [] };
 /** The camera: where it stands, what it looks at, how wide it sees. */
 function look(from, to, open) { eye = from; const f = 1 / Math.tan(open / 2), far = Math.hypot(...V.sub(from, to)), n = Math.max(.2, far * .1), z = far + 90; cam = times(new Float32Array([f / (innerWidth / innerHeight), 0, 0, 0, 0, f, 0, 0, 0, 0, (z + n) / (n - z), -1, 0, 0, 2 * z * n / (n - z), 0]), seen(from, to)); }
-const spot = ([x, y, z]) => { const w = cam[3] * x + cam[7] * y + cam[11] * z + cam[15]; return [(cam[0] * x + cam[4] * y + cam[8] * z + cam[12]) / w * .5 * 1920 + 960, 540 - (cam[1] * x + cam[5] * y + cam[9] * z + cam[13]) / w * 540, w]; }; // where a place is in the picture
+const spot = ([x, y, z]) => { const w = cam[3] * x + cam[7] * y + cam[11] * z + cam[15]; return [(cam[0] * x + cam[4] * y + cam[8] * z + cam[12]) / w * .5 * SW + SW / 2, SH / 2 - (cam[1] * x + cam[5] * y + cam[9] * z + cam[13]) / w * SH / 2, w]; }; // where a place is in the picture
 /** A thing: middle, half its size, how round, colour, face, and a turn about an axis. glow 1 takes no light. */
 function thing(at, half, round, color, { face = [0, 0, 1, 0], turn = 0, axis = [0, 0, 1], glow = 0 } = {}) { const s = Math.sin(turn / 2); (round > .9 * Math.min(...half) ? list.fine : list.plain).push(...at, round, ...half, 0, ...(typeof color === "string" ? rgb(color) : color), glow, ...face, axis[0] * s, axis[1] * s, axis[2] * s, Math.cos(turn / 2)); }
 const ball = (at, r, color, face, squash = 1) => thing(at, [r, r, r], r, color, { face });

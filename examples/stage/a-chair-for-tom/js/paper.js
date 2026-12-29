@@ -1,5 +1,5 @@
 // A paper calendar whose pages really turn. A page is a strip bent in space: `bend` gives its angle at every height, from hanging down in front (0) to hanging down behind (a whole turn).
-const PW = 820, PH = 700, FINE = 1.5, FAR = 2300, SLICES = 44, MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], WEEK = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const PW = 820, PH = 700, FINE = 1.5, FAR = 2300, SLICES = 44;
 const kept = new Map();
 function pageOf(day, ink) {
   const key = day + ink; if (kept.has(key)) return kept.get(key);
@@ -11,7 +11,7 @@ function pageOf(day, ink) {
 let board = null;
 function backBoard() { // what is left when there are no pages
   if (board) return board; const c = new OffscreenCanvas(PW * FINE, PH * FINE), q = c.getContext("2d"); q.scale(FINE, FINE); q.fillStyle = "#c99b62"; q.fillRect(0, 0, PW, PH); let s = 7; const any = () => (s = s * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < 1500; i++) { q.fillStyle = any() > .5 ? "rgba(255,235,200,.16)" : "rgba(90,50,15,.14)"; q.fillRect(any() * PW, any() * PH, 4 + 26 * any(), 1.5); } q.fillStyle = "#3b2a1a"; q.textAlign = "center"; q.save(); q.translate(PW / 2, 360); q.rotate(-.05); q.font = "128px Pencil"; NO_PAGE.forEach((w, i) => q.fillText(w, 0, i * 122 - 20)); q.restore(); return (board = c);
+  for (let i = 0; i < 1500; i++) { q.fillStyle = any() > .5 ? "rgba(255,235,200,.16)" : "rgba(90,50,15,.14)"; q.fillRect(any() * PW, any() * PH, 4 + 26 * any(), 1.5); } q.fillStyle = "#3b2a1a"; q.textAlign = "center"; q.save(); q.translate(PW / 2, 360); q.rotate(-.05); q.font = "128px Pencil"; NO_PAGE.forEach((w, i) => q.fillText(w, 0, i * 122 - 20, 740)); q.restore(); return (board = c);
 }
 const bend = (p, u) => { const x = clamp(p * 1.75 - .75 * (1 - u)); return Math.PI * 2 * x * x * (3 - 2 * x); };
 // One page at p, 0 lying in front, 1 gone behind. `behind` draws only what is behind the calendar, or only what is in front.
