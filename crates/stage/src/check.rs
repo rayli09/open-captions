@@ -164,15 +164,22 @@ fn run(film: &Path) -> Result<Frames, String> {
     Ok(frames)
 }
 
+/// What a check does with each frame: first it reads what is said there, then it draws and measures.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Work {
+    Read,
+    Draw,
+}
+
 /// Runs a page through and measures its text every `every` seconds. What needs every frame is
 /// told from `film`, the page rendered, if there is one: then only the frames that are measured
-/// are drawn. Tells `progress` how many are, and of how many.
+/// are drawn. Tells `progress` how far it is in each part of the work, and of how many frames.
 pub fn check(
     stage: &Stage,
     name: &str,
     every: f64,
     film: Option<&Path>,
-    mut progress: impl FnMut(u32, u32),
+    mut progress: impl FnMut(Work, u32, u32),
 ) -> Result<Check, String> {
     let mut notes = Vec::new();
     if let Some(film) = film {
@@ -397,6 +404,7 @@ pub fn check(
         running = drew;
         alive = living;
         asked.push(due);
+        progress(Work::Read, frame + 1, stage.frames);
     }
     notes.extend(page.faults());
     let spoken = spoken(stage, &lives);
@@ -448,7 +456,7 @@ pub fn check(
             }
             notes.extend(blind.filter(|e| !notes.contains(e)));
             done += 1;
-            progress(done, all);
+            progress(Work::Draw, done, all);
             Ok(())
         },
     )?;

@@ -18,7 +18,7 @@ use open_captions_stage::live::Live;
 use open_captions_stage::look::{Area, Look, Stretch};
 use open_captions_stage::notes::{self, Act, Note, State, Who};
 use open_captions_stage::speech::{self, Listen};
-use open_captions_stage::video::Quality;
+use open_captions_stage::video::{self, Quality};
 use open_captions_stage::viewer::{self, Missed};
 use open_captions_stage::{
     blind, captions, cut, fonts, grab, guard, layer, letters, matte, page, probe, room, site, track, Blur, Shutter, Stage,
@@ -599,6 +599,12 @@ impl Size {
     }
 }
 
+/// Those moments that are not before the end.
+fn after(at: &[f64], end: f64) -> Option<String> {
+    let late: Vec<String> = at.iter().filter(|t| **t >= end).map(|t| format!("{t}s")).collect();
+    (!late.is_empty()).then(|| late.join(", "))
+}
+
 impl Moments {
     fn stage(&self) -> Result<Option<Stage>, String> {
         let is_stage = self.source.is_dir();
@@ -631,6 +637,15 @@ impl Moments {
         let stage = self.stage()?;
         let fps = self.side(stage.as_ref()).fps()?;
         Ok(self.frames(fps).len() as u32)
+    }
+
+    /// The moments asked for at which there is no picture any more, and when the film ends.
+    fn late(&self) -> Result<Option<(String, f64)>, String> {
+        let end = match self.stage()? {
+            Some(stage) => stage.duration(),
+            None => video::probe(&self.source)?.duration,
+        };
+        Ok(after(&self.at, end).map(|late| (late, end)))
     }
 
     /// Gives each picture with its time.
@@ -885,6 +900,9 @@ pub fn run(tool: Tools) -> Result<(), String> {
         } => {
             let (mut shots, mut times) = (Vec::new(), Vec::new());
             let count = moments.count()?;
+            if let Some((late, end)) = moments.late()? {
+                eprintln!("not drawn, the film ends at {end:.2}s: {late}");
+            }
             let mut draw = || meanwhile("still drawing", || moments.read(drawn, |time, part| {
                 let across = count.min(columns).max(1);
                 let down = count.div_ceil(across);
@@ -1666,28 +1684,47 @@ fn follow(
     Ok(())
 }
 
+/// Tells how far a long work is.
+#[derive(Default)]
+struct Pace {
+    start: Option<Instant>,
+    long: bool,
+}
+
+impl Pace {
+    /// Whether it just told that this takes more than a minute.
+    fn tell(&mut self, what: &str, done: u32, all: u32) -> bool {
+        let took = self.start.get_or_insert_with(Instant::now).elapsed();
+        let left = took.as_secs_f64() / f64::from(done) * f64::from(all - done);
+        let now = !self.long && took > Duration::from_secs(10) && left > 60.0;
+        if now {
+            self.long = true;
+            eprintln!("about {left:.0}s to go until all is {what}");
+        }
+        let tenths = |done: u32| done * 10 / all;
+        if tenths(done) > tenths(done - 1) && (self.long || what == "checked") {
+            eprintln!("{}% {what}", tenths(done) * 10);
+        }
+        now
+    }
+}
+
 fn measure(dir: &Path, page: &str, every: f64, film: Option<&Path>) -> Result<(), String> {
     if dir.is_file() {
         flashes(&check::flashes(dir)?, &[]);
         return Ok(());
     }
     let stage = Stage::open(dir)?;
-    let mut start = None;
-    let mut long = false;
+    let (mut read, mut drawn) = (Pace::default(), Pace::default());
     let found = meanwhile("still checking", || {
-        check::check(&stage, page, every, film, |done, all| {
-            let took = start.get_or_insert_with(Instant::now).elapsed();
-            let left = took.as_secs_f64() / f64::from(done) * f64::from(all - done);
-            if !long && took > Duration::from_secs(10) && left > 60.0 {
-                long = true;
-                eprintln!("about {left:.0}s to go");
-                if film.is_none() {
+        check::check(&stage, page, every, film, |work, done, all| match work {
+            check::Work::Read => {
+                read.tell("read", done, all);
+            }
+            check::Work::Draw => {
+                if drawn.tell("checked", done, all) && film.is_none() {
                     eprintln!("--film, with the page rendered, needs only a part of the {all} frames drawn");
                 }
-            }
-            let tenths = |done: u32| done * 10 / all;
-            if tenths(done) > tenths(done - 1) {
-                eprintln!("{}% checked", tenths(done) * 10);
             }
         })
     })?;
@@ -2004,6 +2041,12 @@ mod tests {
         let slower = about(blank(&dir, None, None, Some("24".to_string()), None).unwrap());
         assert_eq!(slower, ((1080, 1080), 120, "24".to_string(), 1));
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_moment_after_the_end_is_named() {
+        assert_eq!(after(&[0.0, 9.9], 10.0), None);
+        assert_eq!(after(&[1.0, 10.0, 12.5], 10.0).as_deref(), Some("10s, 12.5s"));
     }
 
     #[test]

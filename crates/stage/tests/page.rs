@@ -5,7 +5,7 @@ use std::process::Command;
 
 use open_captions::words::Word;
 use open_captions_stage::calm::{calm, Open};
-use open_captions_stage::check::{self, check};
+use open_captions_stage::check::{self, check, Work};
 use open_captions_stage::clip::DRAFT;
 use open_captions_stage::layer::{bring, Brought};
 use open_captions_stage::page::{frames, render};
@@ -131,7 +131,7 @@ fn check_knows_split_and_drawn_words() {
     );
     let mut stage = stage;
     stage.words.push(Word::new("drawn", 0.2, 0.3).unwrap());
-    let found = check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap();
+    let found = check(&stage, "index.html", 0.2, None, |_, _, _| {}).unwrap();
     assert_eq!(found.text.len(), 1);
     assert_eq!(found.words[0].seen.unwrap().0, 0.0);
     assert!((found.words[1].seen.unwrap().0 - 7.0 / 30.0).abs() < 0.001);
@@ -145,7 +145,7 @@ fn a_font_of_the_mac_has_a_stand_in() {
         .flat_map(|(_, macs)| macs.iter())
         .map(|name| format!("<p style=\"margin:0;font:6px '{name}'\">{name}</p>"));
     let (stage, _folder) = blank("fonts", &rows.collect::<String>());
-    let found = check(&stage, "index.html", 0.1, None, |_, _| {}).unwrap();
+    let found = check(&stage, "index.html", 0.1, None, |_, _, _| {}).unwrap();
     assert!(!found.text.is_empty());
     for text in &found.text {
         assert!(text.missing.is_empty(), "{:?} for {}", text.fonts, text.text);
@@ -177,7 +177,7 @@ fn check_measures_drawn_words() {
     stage.words = [("2", 0.0), ("2", 0.42), ("dim", 0.1)]
         .map(|(w, at)| Word::new(w, at, at + 0.05).unwrap())
         .into();
-    let found = check(&stage, "index.html", 0.1, None, |_, _| {}).unwrap();
+    let found = check(&stage, "index.html", 0.1, None, |_, _, _| {}).unwrap();
     let texts: Vec<&str> = found.text.iter().map(|t| t.text.as_str()).collect();
     assert_eq!(texts, ["two", "dim", "two"]);
     let two = &found.text[0];
@@ -220,7 +220,7 @@ fn check_tells_many_drawn_words_apart() {
         )
     };
     let (stage, _folder) = stage("many", &page(""));
-    let all = check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap().text;
+    let all = check(&stage, "index.html", 0.2, None, |_, _, _| {}).unwrap().text;
     let texts: Vec<&str> = all.iter().map(|t| t.text.as_str()).collect();
     let words = ["one", "two", "three", "four", "five", "six", "under", "on"];
     assert_eq!(texts[..8], words);
@@ -230,7 +230,7 @@ fn check_tells_many_drawn_words_apart() {
     assert_eq!(clock[0].samples.len(), all[0].samples.len());
     for text in &all[2..8] {
         std::fs::write(stage.dir.join("index.html"), page(&text.text)).unwrap();
-        let alone = &check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap().text[0];
+        let alone = &check(&stage, "index.html", 0.2, None, |_, _, _| {}).unwrap().text[0];
         assert_eq!(alone.area, text.area, "{}", text.text);
         let contrast = |t: &open_captions_stage::check::Text| t.samples[0].contrast;
         assert_eq!(contrast(alone), contrast(text), "{}", text.text);
@@ -263,7 +263,7 @@ fn check_knows_what_waits_to_be_said() {
             end: start + 0.05,
         })
         .into();
-    let found = check(&stage, "index.html", 0.05, None, |_, _| {}).unwrap();
+    let found = check(&stage, "index.html", 0.05, None, |_, _, _| {}).unwrap();
     let of = |says: &str| found.text.iter().find(|t| t.text == says).unwrap();
     for (says, said) in [
         ("one more", 0.1),
@@ -293,7 +293,7 @@ fn check_takes_a_typed_line_for_one() {
            say(`undefined ${n() + 10}`, 120);
          })</script>",
     );
-    let found = check(&stage, "index.html", 0.1, None, |_, _| {}).unwrap();
+    let found = check(&stage, "index.html", 0.1, None, |_, _, _| {}).unwrap();
     let texts: Vec<(&str, u32)> = found.text.iter().map(|t| (t.text.as_str(), t.numbers)).collect();
     let [ada, missing, now] = texts[..] else {
         panic!("{texts:?}");
@@ -319,7 +319,7 @@ fn check_measures_text_built_anew_in_every_frame() {
     let drawn = "g.fillStyle = '#fff'; g.font = '30px sans-serif'; stage.says('ink', () => g.fillText('ink', 20, 50));";
     for draw in ["", drawn] {
         std::fs::write(stage.dir.join("index.html"), page(draw)).unwrap();
-        let found = check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap();
+        let found = check(&stage, "index.html", 0.2, None, |_, _, _| {}).unwrap();
         let fresh = &found.text[0];
         assert_eq!(fresh.text, "fresh");
         for sample in &fresh.samples {
@@ -338,11 +338,11 @@ fn check_counts_flashes() {
         )
     };
     let (stage, folder) = stage("flash", &page(100));
-    let large = check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap().flashes;
+    let large = check(&stage, "index.html", 0.2, None, |_, _, _| {}).unwrap().flashes;
     assert_eq!((large.most, large.over.len()), (7, 1));
     assert!(large.over[0].to < stage.duration());
     std::fs::write(stage.dir.join("index.html"), page(20)).unwrap();
-    let little = check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap().flashes;
+    let little = check(&stage, "index.html", 0.2, None, |_, _, _| {}).unwrap().flashes;
     assert_eq!((little.most, little.over.len()), (0, 0));
 
     // A finished film has them as they came out.
@@ -356,13 +356,15 @@ fn check_counts_flashes() {
     // So a check that has the film draws only what it measures.
     std::fs::write(stage.dir.join("index.html"), page(20) + "<p>Hi").unwrap();
     let mut drawn = Vec::new();
-    let found = check(&stage, "index.html", 0.2, Some(&out), |n, all| drawn.push((n, all))).unwrap();
+    let found = check(&stage, "index.html", 0.2, Some(&out), |work, n, all| drawn.push((work, n, all))).unwrap();
     assert_eq!((found.flashes.most, found.text[0].samples.len()), (7, 3));
-    assert_eq!(drawn, [(1, 3), (2, 3), (3, 3)]);
+    let read = (1..=stage.frames).map(|n| (Work::Read, n, stage.frames));
+    let all: Vec<_> = read.chain((1..=3).map(|n| (Work::Draw, n, 3))).collect();
+    assert_eq!(drawn, all, "nobody is left waiting in either part");
     assert!(found.notes.iter().any(|n| n.contains("older than the page")), "{:?}", found.notes);
     let part = 0..stage.frames / 2;
     render(&stage, "index.html", part, &out, Shutter::OFF, quality, |_| ()).unwrap();
-    let told = check(&stage, "index.html", 0.2, Some(&out), |_, _| {}).err().unwrap();
+    let told = check(&stage, "index.html", 0.2, Some(&out), |_, _, _| {}).err().unwrap();
     assert!(told.contains("no film of all of it"), "{told}");
 }
 
@@ -383,7 +385,7 @@ fn check_reads_pages_that_look_at_their_own_pictures() {
     let (stage, _folder) = blank("own", &page("r > 9"));
     for fine in ["r > 9", "r > 9 && green < 9"] {
         std::fs::write(stage.dir.join("index.html"), page(fine)).unwrap();
-        let found = check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap();
+        let found = check(&stage, "index.html", 0.2, None, |_, _, _| {}).unwrap();
         assert_eq!((found.text.len(), found.text[0].numbers), (1, 15), "{fine}");
         assert!(found.text[0].samples[1].contrast.is_some());
     }
@@ -392,7 +394,7 @@ fn check_reads_pages_that_look_at_their_own_pictures() {
 #[test]
 fn check_stops_at_a_broken_page() {
     let (stage, _folder) = blank("broken", "<p>Hello</p><script>stage.draw(t => { )</script>");
-    let told = check(&stage, "index.html", 0.2, None, |_, _| {}).err().unwrap();
+    let told = check(&stage, "index.html", 0.2, None, |_, _, _| {}).err().unwrap();
     assert!(told.contains("broken") && told.contains("SyntaxError"), "{told}");
 }
 
@@ -406,7 +408,7 @@ fn check_lists_what_the_page_only_tells() {
            stage.says('Four times now'.slice(0, stage.frame));
          })</script>",
     );
-    let found = check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap();
+    let found = check(&stage, "index.html", 0.2, None, |_, _, _| {}).unwrap();
     // What is spoken is with the words.
     let told = |text: &str, from: f64| (text.to_string(), from, 0.5);
     assert_eq!(found.told, [told("Four times now", 1.0 / 30.0), told("Four logos", 0.2)]);
@@ -418,7 +420,7 @@ fn check_knows_the_fonts_after_the_graphics_card_went() {
     let page = greedy("++drawn === 8") + "<p id=late style='position:absolute;top:9px;font:30px Arial'>Late</p>
         <script>stage.draw(t => { late.hidden = t < .32; })</script>";
     let (stage, _folder) = blank("lost-fonts", &page);
-    let found = check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap();
+    let found = check(&stage, "index.html", 0.2, None, |_, _, _| {}).unwrap();
     assert_eq!(found.text[0].fonts, ["Arial"]);
 }
 
@@ -809,7 +811,7 @@ fn a_stage_needs_no_clip() {
     assert_eq!(shot.dimensions(), (320, 180));
     assert_eq!((0..320).find(|x| shot.get_pixel(*x, 90).0[0] > 200), Some(80));
     assert_eq!(page.faults(), Vec::<String>::new());
-    assert_eq!(check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap().text.len(), 0);
+    assert_eq!(check(&stage, "index.html", 0.2, None, |_, _, _| {}).unwrap().text.len(), 0);
 
     let out = folder.0.join("out.mp4");
     let sounds = |stage: &Stage, quality| {
@@ -878,7 +880,7 @@ fn check_measures_what_can_be_seen() {
          <div style='left:200px;top:60px;width:200px;height:60px;background:#000'></div>
          <div style='left:150px;top:10px;font-family:Nowhere,sans-serif;color:#222'>dim</div>",
     );
-    let found = check(&stage, "index.html", 0.1, None, |_, _| {}).unwrap();
+    let found = check(&stage, "index.html", 0.1, None, |_, _, _| {}).unwrap();
     let text = |name: &str| found.text.iter().find(|t| t.text == name).unwrap();
     let last = |name: &str| text(name).samples.last().unwrap();
     let letters = |name: &str| last(name).letters.as_ref().unwrap();
@@ -929,7 +931,7 @@ fn check_tells_what_someone_may_miss() {
     );
     let stage = Stage::blank(&folder.0, (320, 180), 7.0, "10", &[]).unwrap();
     std::fs::write(stage.dir.join("index.html"), page("")).unwrap();
-    let missed = check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap().missed;
+    let missed = check(&stage, "index.html", 0.2, None, |_, _, _| {}).unwrap().missed;
     let texts = |lines: &[open_captions_stage::viewer::Line]| -> Vec<String> {
         lines.iter().map(|l| l.text.clone()).collect()
     };
@@ -949,7 +951,7 @@ fn check_tells_what_someone_may_miss() {
         .map(|(n, w)| Word::new(w, 0.4 + n as f64 * 0.05, 0.45 + n as f64 * 0.05).unwrap())
         .collect();
     let stage = Stage::blank(&folder.0, (320, 180), 2.5, "10", &words).unwrap();
-    let missed = check(&stage, "index.html", 0.2, None, |_, _| {}).unwrap().missed;
+    let missed = check(&stage, "index.html", 0.2, None, |_, _, _| {}).unwrap().missed;
     assert!(missed.brief.is_empty() && missed.still.is_empty() && !missed.silent);
 }
 
