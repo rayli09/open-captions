@@ -9,11 +9,11 @@
   Suits anything where one small click has a big fall behind it, and a product that catches it.
   Why it works: a silly disproportion, played with a straight face. The words ask what everybody was afraid to ask, always in one place, so
   they can be read while the pictures race. One colour says how bad it is: green, amber, pink, and back.
-  Change first: `WORDS`, `COUNT`, the log's lines (`GOOD`, `BAD`) and the names on the divers, all in `js/film.js`.
+  Change first: `js/words.js`: what is said, the count, the log's lines, the names on the divers, the colours, a place for a logo.
   Craft: a shot opens as a flat shape in the colour of the moment, then a print in it, then the picture; earlier places stay as ghosts. The
   ground is always night and big shapes are printed darker (`FLAT`, `dim`), so that it passes `oc check` in spite of its cuts.
   Sound (`js/sound.js`): a horror orchestra at 143 beats a minute that loses its floor at 9.55 s, one hit, and the record backwards.
-  1920x1080, 24 fps, 18.6 s, plain canvas, without a graphics card:
+  1920x1080 or 1080x1920 (`FOCUS` in `js/film.js` says what a tall picture looks at), 24 fps, 18.6 s, plain canvas, without a graphics card:
     oc stage DIR --size 1920x1080 --length 18.5833 --fps 24
   After: an edit of cliff divers by oasiszn, https://x.com/oasiszn/status/2136854556084478020 (90k views, 2,000 likes, 1,700 bookmarks by
   2026-12-28). It stays in the head for its speed and for opening every shot in the wrong colours. The times of the cuts and the kinds of
@@ -23,8 +23,9 @@
   @font-face { font-family: Grotesk; src: url(assets/fonts/schibsted-grotesk-latin-wght-normal.woff2); font-weight: 400 900; }
   @font-face { font-family: Mono; src: url(assets/fonts/martian-mono.woff2); font-weight: 100 800; }
   html, body { margin: 0; background: #07080e; }
-  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; }
 </style>
 <canvas id="film" width="1920" height="1080"></canvas>
+<script src="js/words.js"></script>
 <script src="js/film.js"></script>
 <script src="js/sound.js"></script>

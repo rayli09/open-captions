@@ -21,7 +21,7 @@
   Craft: the distance to the line is worked out once and kept in a texture, so rind, wool, foam and fur are as thick
   down the cliff as on the flat. Grain and a little flicker in the pictures, almost none on the chart. The line is
   heard too: while it is drawn, every note is as high as it stands.
-  Fonts: Gabarito, in `assets`. 1920x1080, 60 fps, 21.2 s, no motion blur. No graphics card needed: about 20 s for a
+  Fonts: Gabarito, in `assets`. 1920x1080 or 1080x1920, 60 fps, 21.2 s, no motion blur. No graphics card needed: about 20 s for a
   second of film on four cores.
   Needs no footage. The music is one finished track, a cumbia, from the public domain, cut to the film: it stops
   only for the gull (`assets/sounds/music.mp3`), and every cut falls on its beat, .4 s. Take another one for another film. The noises are made here (`stage.score`):
@@ -34,7 +34,7 @@
 <style>
   @font-face { font-family: Say; src: url(assets/fonts/gabarito-latin-wght-normal.woff2); font-weight: 400 900; }
   body { margin: 0; overflow: hidden; background: #000; }
-  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
 </style>
 <canvas id="pictures" width="1920" height="1080"></canvas>
 <canvas id="over" width="1920" height="1080"></canvas>

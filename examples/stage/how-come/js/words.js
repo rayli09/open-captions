@@ -6,6 +6,8 @@
 // saw, where it broke, why), and then what it does about it. Three things that merely happened to the customer make a nice day in which the product is not seen.
 const FILM = {
   name: "How come?",
+  logo: "", // a file in `assets` that goes in the place of the name, on `ground`
+  look: { ground: "#f6c945", ink: "#1b1508", accent: "#d8311f", paper: "#fff7e0", good: "#1d7a3e" }, // the chart's colours. The pictures keep their own
   tagline: "Charts that can answer.", // what it does, in plain words: whoever has understood nothing so far understands it here
   // One number people of this trade watch, over ten marks. The line rises a little, rises a lot, and falls off a cliff at the end: say what does that.
   chart: {

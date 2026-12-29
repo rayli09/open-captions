@@ -8,6 +8,8 @@ const path = (list, b) => { // [beat, value or values, how long the way there ta
 };
 function type(g, size, weight = 700, family = "Funnel", tight = -.03) { g.font = `${weight} ${size}px ${family}`; g.letterSpacing = `${size * tight}px`; g.fontKerning = "normal"; }
 function say(g, words, x, y, size, color, { weight = 700, family = "Funnel", align = "left", tight = -.03 } = {}) { type(g, size, weight, family, tight); g.textAlign = align; g.fillStyle = color; g.fillText(words, x, y); }
+/** The size at which the words are no wider than `room`: `size`, or less. */
+function fit(g, words, size, room, weight = 700) { type(g, size, weight); return Math.min(size, size * room / g.measureText(words).width); }
 function box(g, x, y, w, h, r, color) { g.beginPath(); g.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); g.fillStyle = color; g.fill(); }
 function dot(g, x, y, r, color) { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, 7); g.fillStyle = color; g.fill(); }
 function lift(g, x, y, w, h, r, color, deep = 1) { box(g, x + 4 * deep, y + 26 * deep, w - 8 * deep, h, r, "#17122e14"); box(g, x + 1 * deep, y + 10 * deep, w - 2 * deep, h, r, "#17122e1c"); box(g, x, y, w, h, r, color); } // a soft shadow without a blur, which would be slow
@@ -20,8 +22,9 @@ function cursor(g, x, y, s = 1, { turn = 0, name = "", color = INK, press = 0, t
 function handles(g, w, h, thick = 5) { g.lineWidth = thick; g.strokeStyle = COBALT; g.strokeRect(-w / 2, -h / 2, w, h); for (const x of [-1, 1]) for (const y of [-1, 1]) { g.fillStyle = PAPER; g.beginPath(); g.rect(x * w / 2 - thick * 2.6, y * h / 2 - thick * 2.6, thick * 5.2, thick * 5.2); g.fill(); g.stroke(); } }
 /** A switch as wide as you like. k goes from 0, off, to 1, on. knob(g, r) draws what sits on it. */
 function toggle(g, x, y, w, h, k, { off = "#d9d5e8", on = COBALT, word = "", knob = null, ink = PAPER } = {}) {
+  const size = word ? fit(g, word, h * .37, w - h * 1.25) : 0;
   box(g, x - w / 2, y - h / 2, w, h, h / 2, blend(off, on, k)); const r = h / 2 - h * .09, at = mix(x - w / 2 + h / 2, x + w / 2 - h / 2, k);
-  if (word && k > .3) { g.save(); g.beginPath(); g.rect(x - w / 2, y - h / 2, at - r - (x - w / 2), h); g.clip(); say(g, word, x - w / 2 + h * .36, y + h * .125, h * .37, ink); g.restore(); }
+  if (word && k > .3) { g.save(); g.beginPath(); g.rect(x - w / 2, y - h / 2, at - r - (x - w / 2), h); g.clip(); say(g, word, x - w / 2 + h * .36, y + size * .338, size, ink); g.restore(); }
   g.save(); g.translate(at, y); if (knob) knob(g, r); else dot(g, 0, 0, r, PAPER); g.restore();
 }
 const SKINS = ["#ffd9bd", "#f3bd93", "#d9976a", "#a9683f", "#74452c", "#ffe3d0"], HAIRS = ["#2a1c1a", "#5b3420", "#b5652c", "#f0c25a", "#d9d4d6", "#17122e", "#c9402f"], COATS = [TOMATO, COBALT, "#12a472", "#ff9a3d", "#8a4bff", INK, PAPER, "#ff7fb4"], BACKS = [PINK, MINT, BUTTER, "#a9d4ff", "#ffc49b", "#d8c7ff"];

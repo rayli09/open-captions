@@ -1,3 +1,13 @@
+const PRODUCT = "Evidently", TAGLINE = "Better us than them.", LOGO = ""; // LOGO: a file in `assets` that goes in the place of the name at the end. It stands on yellow
+const INK = "#17131f", HOT = "#ff4b33", SAFE = "#12a866", HOTLIT = "#ff8a70", SAFELIT = "#4be39a", CARD = "#ece7df"; // words and dark plates, what was found out, what is safe, both again for dark grounds, the ground of the product's scene. Each desk has its own colours below
+const SAY = {
+  open: ["We showed it five desks.", "Can it guess the passwords?"], real: "The real password", found: (n) => `Found on guess ${n}.`, never: "Not in ten billion.",
+  score: (n) => `${n} of 5`, under: "guessed in ten tries or less", guess: (n) => `guess ${n}`, none: "no idea",
+  pitch: ["It guesses your", "team’s passwords.", "Before somebody", "else does."], when: "Monday, 9:00", // four short lines beside the product, and the time in its window
+  told: "Told", changed: "Changed", keep: "Keep it", again: "new one: ", caught: "Keith.", last: "I do hate Mondays.", // the second of the five is caught again; `last` says the thing nobody could guess
+};
+const TYPED = "Biscuit2020!"; // the second one's new password
+// The names, jobs and things below can be read in the pictures of the desks, so they stay unless new pictures are made. What is said about them can change.
 // The five desks: what is seen there, what it guesses, what the password really is. A beat is a beat of the tune.
 const BEAT = 60 / 172, FPS = 30, INTRO = 4, ROUND = 16;
 // look: [picture, box x, y, w, h in the picture (1920 wide), what it is, what goes into the password, 1 = crossed out, zoom, zoom towards x, y]
