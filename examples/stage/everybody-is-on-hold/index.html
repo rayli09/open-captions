@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Patiently</title>
+<!--
+  For: launch, winner | Told by: change, series | Look: solid | Needs: nothing
+  A 38 second launch film: everybody who was ever put on hold sits in one lounge in space, in a station as large as a town and shaped like the dial of a telephone (PLEASE HOLD round the rim).
+  "Your call is important to us." "You are number 4,812 in line." A man with a beard down to the carpet ("On hold since 1974."), a man grown over by a plant ("Was told five minutes."). Then a
+  red sleeve hands out cards with answers: "Your refund is done." "Yes, we ship to Norway." "You can hang up now." The hold music stops in the middle of a tune, all look at the thing in their
+  hand, and then receivers, pillows and confetti fly. The announcer doesn't mind: "Nobody is holding." They leave in a receiver with two engines. "They only wanted an answer."
+  Suits anything that ends a wait: support, bookings, deliveries, approvals, claims, health, public services.
+  Why it works: a big place built with care for a tiny misery that everyone knows. Each card is a plain answer, and the faces do the rest. The stop in the music is the turn of the story.
+  Change first: `js/words.js`. It holds every word, the colours and a place for a logo. Cards and captions make room for longer words.
+  Pieces to reuse: `js/people.js` (round people with ten hair styles, faces that change, arms that reach a point, sit, stand; a receiver with its cord), `js/lounge.js` (seats, plants, ribs, a
+  planet, the station, the ship), `js/world.js` (soft light, depth and movement from many samples), `give` and `holdCard` in `js/film.js`, `SHOTS` (a film as a list of beats; `shutter` is how long a picture is open, longer calms a wild scene).
+  Craft: no models and no pictures, all of it is round shapes in three.js. Every picture is drawn 28 times or more with the light, the lens and the time moved a little.
+  Sound: one finished file by `tune/make.py`: Vivaldi's "Spring" as a hymn, as a small bossa in a small loudspeaker, and at 160 when they are free. The announcer is a tune without words.
+  Honest: Patiently, its answers and its numbers are made up. Put only answers on the cards that the product really gives.
+  Type: Jost, in `assets/fonts`. 1920x1080 or 1080x1920 (a layout of its own), 30 fps. Wants a graphics card; without one it takes 6 samples, which is fine for looking, not for the end.
+    oc stage DIR --size 1920x1080 --length 37.9 --fps 30
+  After: Sunra's film "Sunra Enterprise", https://x.com/i/status/2120200688152248666 (8.1 million views): a station, an announcer, a lounge of people asleep, cards, a party, a ship that leaves.
+  The story, the people, every word and the music's arrangement are ours.
+-->
+<style>body { margin: 0; overflow: hidden; background: #02030a; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>

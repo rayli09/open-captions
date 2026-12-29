@@ -1,0 +1,16 @@
+[
+  {
+    "file": "fonts/jost.woff2",
+    "title": "Jost*",
+    "by": "Owen Earl, indestructible type*",
+    "from": "https://github.com/indestructible-type/Jost",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Spring, first movement, from The Four Seasons, arranged for this film",
+    "by": "Antonio Vivaldi, 1725; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen",
+    "from": "https://github.com/pianobooster/fluid-soundfont",
+    "licence": "Tune in the public domain, instruments MIT"
+  }
+]
