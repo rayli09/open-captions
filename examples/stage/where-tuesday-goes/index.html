@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Leisurely</title>
+<!--
+  For: launch, winner | Told by: series, counting | Look: solid, type | Needs: nothing
+  A 38 second launch film about where a day goes. "This is a minute." One marble. "This is Tuesday." 480 of them fall into a ball, then line up. Each chapter takes its share and builds a shape from it: a talking mouth for "Meetings."
+  (168 minutes), a smaller mouth inside it for "Meetings about the meetings.", a magnifier, an hourglass for "Waiting for Greg.", a typing bubble, a padlock. What is used goes back into the bar at the bottom, which becomes the day in
+  colours. "Work." gets eleven marbles, and one of them "was a notification." Then the product finds the others: the whole bar turns gold and becomes its name.
+  Suits time tracking, meetings, admin, support, finance, budgets, energy, and anything where a total is lost in small pieces: minutes, dollars, clicks, calls, kilometres.
+  Why it works: one number is on screen the whole time as real things, so nobody has to believe a chart. The small print of the day is where people laugh.
+  Change first: `js/words.js`. It holds the day (words, number, background, colour, shape), the unit, the last lines, the name and a place for a logo, which the marbles build too. The numbers must add up to less than 480; the rest is "Work."
+  Pieces to reuse: `js/shapes.js` (a talking mouth, a magnifier, an hourglass that runs, a question mark, a typing bubble, a padlock, a microphone, a sandwich, a box, each for any number of marbles), `plate` in `js/film.js` (any name or logo as marbles).
+  Craft: every marble has one place at every moment and flies there on a curve, so any picture can be drawn alone. Each is drawn 28 times with the light, the lens and the moment moved a little.
+  Rights: everything here is drawn by code. Sound: Chopin's "Minute Waltz" (1847), arranged in `tune/make.py`. Gloock by Duarte Pinto (OFL).
+  Good to know: a chapter holds up to about six words, on up to three lines. A chapter needs at least 14 marbles for its shape to be read.
+-->
+<style>body { margin: 0; overflow: hidden; background: #1f4a52; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>

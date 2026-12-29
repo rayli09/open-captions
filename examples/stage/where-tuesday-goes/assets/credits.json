@@ -1,0 +1,16 @@
+[
+  {
+    "file": "fonts/gloock.woff2",
+    "title": "Gloock",
+    "by": "Duarte Pinto, The Gloock Project Authors",
+    "from": "https://fonts.google.com/specimen/Gloock",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Waltz in D flat, Op. 64 No. 1 (the Minute Waltz), arranged for this film",
+    "by": "Frédéric Chopin, 1847; notes from the Mutopia Project's edition; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen",
+    "from": "https://www.mutopiaproject.org",
+    "licence": "Music and edition in the public domain, instruments MIT"
+  }
+]
