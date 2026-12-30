@@ -25,6 +25,7 @@ struct Page { isolate: *mut v8::OwnedIsolate, context: v8::Global<v8::Context>, 
 thread_local! {
     static PAGE: RefCell<Option<Page>> = const { RefCell::new(None) };
     static GL_TIME: Cell<Duration> = const { Cell::new(Duration::ZERO) };
+    static GL_DRIVER: Cell<Duration> = const { Cell::new(Duration::ZERO) };
     static GL_CALLS: Cell<u64> = const { Cell::new(0) };
     static FAULT: RefCell<Option<String>> = const { RefCell::new(None) };
     /// Which WebGL context the page has in use; frames can be drawn while the score's sound is made.
@@ -212,7 +213,12 @@ fn call_gl(s: &mut PinScope, a: Args, mut r: ReturnValue) {
     if how == 2 { x[last] = 0; }
     let to = &told[many.saturating_sub(1)];
     if how == 4 && unsafe { kept_answer(to.at.cast_mut(), to.n, 1) } != 0 { how = 1; }
-    let out = if how == 1 { 0 } else { unsafe { std::mem::transmute::<usize, Any>(k.to)(x[0], x[1], x[2], x[3], x[4], x[5], f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], x[6], x[7], x[8], x[9], x[10], x[11], x[12], x[13], x[14], x[15]) } };
+    let out = if how == 1 { 0 } else {
+        let started = began.map(|_| Instant::now());
+        let out = unsafe { std::mem::transmute::<usize, Any>(k.to)(x[0], x[1], x[2], x[3], x[4], x[5], f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], x[6], x[7], x[8], x[9], x[10], x[11], x[12], x[13], x[14], x[15]) };
+        if let Some(started) = started { GL_DRIVER.with(|d| d.set(d.get() + started.elapsed())); }
+        out
+    };
     if how == 4 { unsafe { kept_new(to.at, to.n) }; }
     if k.error { unsafe { made_error(out as u32) }; }
     match k.back { 0 => {} b'b' => r.set_bool(out & 0xff != 0), b'u' => r.set_uint32(out as u32), b'p' => r.set_double(out as f64), _ => r.set_int32(out as i32) }
@@ -346,7 +352,7 @@ pub fn open(dir: &str, stage_js: &str, canvas_js: &str) -> Result<About, Failed>
         lap("scripts");
         if log {
             let (ok, read, many) = crate::DRAWING.with_borrow(|d| (d.skia.is_some(), d.reading.as_millis(), d.submits));
-            eprintln!("open scripts work skia={ok} reading={read} ms submits={many} gl={} ms calls={}", GL_TIME.with(|t| t.get().as_millis()), GL_CALLS.with(|c| c.get()));
+            eprintln!("open scripts work skia={ok} reading={read} ms submits={many} gl={} ms driver={} ms calls={}", GL_TIME.with(|t| t.get().as_millis()), GL_DRIVER.with(|t| t.get().as_millis()), GL_CALLS.with(|c| c.get()));
         }
         if !broken() { call(s, "__ready", &[]); }
         lap("ready");
