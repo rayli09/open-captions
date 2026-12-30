@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Soundly</title>
+<!--
+  For: launch, winner | Told by: voice, acting | Look: solid, type | Needs: sound
+  A 41 second launch film as breaking news about nothing. A walrus reads it: "Good evening. Last night, nothing happened." A duck in a raincoat reports from a server that is on. An eyewitness saw nothing, the night guard is asleep,
+  an expert shows a flat line. "But somebody did try." Kevin, face hidden, tried 41,000 passwords and is so tired. "So who stopped him?" The product, on the server's screen: 41,902 tries, 0 got in. Then the outlook (nothing, with more
+  nothing from the west), "In other news... there isn't any", the light goes out, and all six sleep soundly under the name.
+  Suits security, backups, monitoring, insurance, compliance, payroll, and anything whose best day is a day when nothing happens.
+  Why it works: everybody knows how the news looks and sounds, so the emptier the story, the funnier the drums. Nobody in it winks.
+  Change first: `js/words.js`. It holds the name, a place for a logo, the colours, every headline, the ticker, the places, the screen, the map, the chart, and every spoken line with its time.
+  Changing what is said: put a new recording in `assets/sounds/voice`, run `tune/voice.py` (how far each mouth opens) and `tune/make.py` (the sound). Only the name is spoken once; `score-no-name.mp3` leaves it out, words.js says how.
+  Pieces to reuse: `js/puppet.js` (six felt hand puppets with fur, ping-pong eyes, lids, arms that reach for a place, and a jaw that follows a voice), `js/sets.js` (studio, weather map, server room, office, front door, study, secret place),
+  and in `js/film.js` the banner, ticker, corner sign, split screen, circle wipe and the blocks over a face.
+  Craft: every frame is photographed 28 times with the light, the lens and the moment moved a little. A puppet's head tips back a little when its mouth opens, as a hand would do it.
+  Rights: everything seen is drawn by code. Music: La Rejouissance from Handel's Royal Fireworks (1749), arranged in `tune/make.py`. Voices made with Kokoro. Barlow by Jeremy Tribby (OFL).
+  Good to know: a mouth in felt needs a dark or red inside, or nobody sees it move. Keep the spoken lines under three seconds and cut on them.
+-->
+<style>body { margin: 0; overflow: hidden; background: #0f5a66; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>
