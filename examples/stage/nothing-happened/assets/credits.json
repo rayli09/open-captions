@@ -1,0 +1,142 @@
+[
+  {
+    "file": "fonts/barlow-condensed-latin-700-normal.woff2",
+    "title": "Barlow Condensed Bold",
+    "by": "Jeremy Tribby, The Barlow Project Authors",
+    "from": "https://github.com/jpt/barlow",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/barlow-condensed-latin-800-normal.woff2",
+    "title": "Barlow Condensed ExtraBold",
+    "by": "Jeremy Tribby, The Barlow Project Authors",
+    "from": "https://github.com/jpt/barlow",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/barlow-latin-700-normal.woff2",
+    "title": "Barlow Bold",
+    "by": "Jeremy Tribby, The Barlow Project Authors",
+    "from": "https://github.com/jpt/barlow",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "La Rejouissance from the Music for the Royal Fireworks, HWV 351, arranged for this film, with the voices",
+    "by": "George Frideric Handel, 1749; notes typeset by Cyprien Lecourt for the Mutopia Project; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen; voices Kokoro 82M by hexgrad",
+    "from": "https://www.mutopiaproject.org/cgibin/make-table.cgi?searchingfor=fireworks",
+    "licence": "Music and edition in the public domain, instruments MIT, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/score-no-name.mp3",
+    "title": "La Rejouissance from the Music for the Royal Fireworks, HWV 351, arranged for this film, with the voices",
+    "by": "George Frideric Handel, 1749; notes typeset by Cyprien Lecourt for the Mutopia Project; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen; voices Kokoro 82M by hexgrad",
+    "from": "https://www.mutopiaproject.org/cgibin/make-table.cgi?searchingfor=fireworks",
+    "licence": "Music and edition in the public domain, instruments MIT, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/a1.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/a2.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/a3.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/a4.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/a5.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/a6.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/a7.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/a8.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/d1.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/d2.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/d3.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/d4.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/f1.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/r1.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/s1.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  }
+]
