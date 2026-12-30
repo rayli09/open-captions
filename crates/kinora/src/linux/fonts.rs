@@ -173,14 +173,15 @@ impl FontFuncs for Widths {
     fn glyph_h_advance(&self, _: &ShaperFont, glyph: GlyphId) -> i32 { let mut w = [0f32]; self.0.get_widths(&[glyph.to_u32() as u16], &mut w); (w[0] * 65536.) as i32 }
 }
 /// The face that has a letter: the first of the list, or whichever the system has.
-fn for_letters(faces: &[i32], cluster: &str) -> i32 {
+/// found: the fonts found so far for this piece of text; Blink tries each on all that is still missing before it looks for another (harfbuzz_shaper.cc).
+fn for_letters(faces: &[i32], found: &mut Vec<i32>, cluster: &str) -> i32 {
     let first = cluster.chars().next().unwrap();
     let has = |f: i32| with(f, |f| f.skia.unichar_to_glyph(first as i32) != 0);
     let pictures = cluster.contains('\u{fe0f}') || matches!(first as u32, 0x1f000..=0x1faff);
-    if !pictures && let Some(f) = faces.iter().find(|f| has(**f)) { return *f; }
+    if !pictures && let Some(f) = faces.iter().chain(found.iter()).find(|f| has(**f)) { return *f; }
     let (weight, italic, family) = with(faces[0], |f| { let s = f.skia.font_style(); (if f.feigned & 1 != 0 { 700 } else { *s.weight() }, f.skia.is_italic() || f.feigned & 2 != 0, f.skia.family_name()) });
     let key = (first, weight, italic, family.clone());
-    FONTS.with_borrow_mut(|all| {
+    let n = FONTS.with_borrow_mut(|all| {
         if let Some(n) = all.instead.get(&key) { return *n; }
         // Any other font is looked for upright and in its plain weight, and is made bold and slanted (font_cache_linux.cc).
         let style = FontStyle::normal();
@@ -192,7 +193,9 @@ fn for_letters(faces: &[i32], cluster: &str) -> i32 {
         };
         all.instead.insert(key, n);
         n
-    })
+    });
+    if !pictures { found.push(n); }
+    n
 }
 fn leftward(c: char) -> bool { matches!(c as u32, 0x590..=0x8ff | 0xfb1d..=0xfdff | 0xfe70..=0xfeff) }
 
@@ -215,8 +218,9 @@ pub fn shape(faces: &[i32], size: f64, text: &str, gap: f64, word: f64, how: i32
     for w in words.into_iter().filter(|w| !w.is_empty()) {
         // Runs of one face, then of one direction.
         let mut runs: Vec<(i32, bool, String)> = vec![];
+        let mut found = vec![];
         for cluster in w.graphemes(true) {
-            let (by, back) = (for_letters(faces, cluster), if cluster.chars().any(leftward) { true } else if cluster.chars().any(char::is_alphanumeric) { false } else { runs.last().map_or(left, |r| r.1) });
+            let (by, back) = (for_letters(faces, &mut found, cluster), if cluster.chars().any(leftward) { true } else if cluster.chars().any(char::is_alphanumeric) { false } else { runs.last().map_or(left, |r| r.1) });
             match runs.last_mut() { Some((f, b, t)) if *f == by && *b == back => t.push_str(cluster), _ => runs.push((by, back, cluster.into())) }
         }
         if left { runs.reverse(); }

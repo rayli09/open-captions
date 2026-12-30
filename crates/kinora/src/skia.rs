@@ -616,7 +616,8 @@ impl Skia {
                     let ([x, y], ink) = (r.all(), r.rect());
                     let mut faces = vec![];
                     let blobs = text(&mut r, &mut self.faces, c.local_to_device_as_3x3().has_perspective(), &mut faces);
-                    for (at, face) in faces { let p = self.print(What::Face, face); self.names.push((at, p)); }
+                    let y = on_a_row(c, faces.first().map_or(0., |f| f.2), x, y);
+                    for (at, face, _) in faces { let p = self.print(What::Face, face); self.names.push((at, p)); }
                     if !blobs.is_empty() { self.through += self.wide * put(c, pen, ink, |c, p| { for b in &blobs { c.draw_text_blob(b, (x, y), p); } }); }
                 }
                 11 => {
@@ -872,11 +873,11 @@ pub fn ink(face: i32, size: f32, glyph: u16) -> [f32; 4] {
     WIDE.with_borrow_mut(|faces| { let mut b = [Rect::default()]; lettered(faces.entry(face).or_insert_with(|| typeface(face)), size).get_bounds(&[glyph], &mut b, None); [b[0].left, b[0].top, b[0].right, b[0].bottom] })
 }
 /// Seen in perspective every letter is drawn alone: in one draw the depth of a letter's box comes out a little otherwise than its neighbour's, and one cuts the other.
-fn text(r: &mut Read, faces: &mut HashMap<i32, Typeface>, alone: bool, used: &mut Vec<(usize, u32)>) -> Vec<skia_safe::TextBlob> {
+fn text(r: &mut Read, faces: &mut HashMap<i32, Typeface>, alone: bool, used: &mut Vec<(usize, u32, f32)>) -> Vec<skia_safe::TextBlob> {
     let (mut blob, mut out) = (TextBlobBuilder::new(), vec![]);
     for _ in 0..r.id() {
         let (face, size, n) = (r.n() as i32, r.n(), r.n() as usize);
-        used.push((r.at - 3, face as u32));
+        used.push((r.at - 3, face as u32, size));
         let [bold, slanted, thin, grey] = mac::feigned(face);
         let face = faces.entry(face).or_insert_with(|| typeface(face));
         let mut font = lettered(face, size);
@@ -1170,6 +1171,15 @@ fn blended_the_old_way(c: &Canvas, image: &Image, from: Rect, to: Rect, paint: &
     p.set_shader(made.to_shader((TileMode::Clamp, TileMode::Clamp), smooth(0), &Matrix::concat(&home, &Matrix::translate((room.left, room.top)))));
     c.draw_rect(to, &p);
     true
+}
+/// Where letters stand, as Chrome's processor sets them: up to 256 pixels tall on a whole row. Only with KINORA_PATHS, see chip.rs; smaller letters stand so by themselves.
+fn on_a_row(c: &Canvas, size: f32, x: f32, y: f32) -> f32 {
+    static FROM: std::sync::LazyLock<Option<f32>> = std::sync::LazyLock::new(|| std::env::var("KINORA_PATHS").ok()?.parse().ok());
+    let (Some(from), m) = (*FROM, c.local_to_device_as_3x3()) else { return y };
+    let tall = size * m.scale_y().abs();
+    if m.has_perspective() || m.skew_x() != 0. || m.skew_y() != 0. || !(from..256.).contains(&tall) { return y; }
+    let row = m.map_point((x, y)).y;
+    y + ((row + 0.5).floor() - row) / m.scale_y()
 }
 fn put(c: &Canvas, pen: Pen, bounds: Rect, draw: impl Fn(&Canvas, &Paint)) -> f32 {
     let used = std::cell::Cell::new(0f32);
