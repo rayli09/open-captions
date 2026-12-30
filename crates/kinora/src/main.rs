@@ -527,11 +527,15 @@ fn film(ask: &Ask, about: &mac::About, part: &Range<u32>, name: &str, store: Opt
             store.tidy();
         }
         let sound = track.take().unwrap().packed()?;
-        let list: String = (0..count).map(|n| format!("file '{n:05}.mp4'\nduration {:.6}\n", f64::from(ask.piece.min(part.len() as u32 - n * ask.piece)) / about.fps)).collect();
-        let (listed, whole) = (format!("{folder}/list.txt"), format!("{folder}/whole.mp4"));
-        std::fs::write(&listed, list).map_err(told(&listed))?;
-        if !sound::join(&listed, sound.as_deref(), &whole) { eprintln!("ffmpeg could not join the pieces"); return Err(mac::Failed); }
-        std::fs::rename(&whole, &ask.out).map_err(told(&ask.out))?;
+        if count == 1 && sound.is_none() {
+            std::fs::rename(piece(&folder, 0), &ask.out).map_err(told(&ask.out))?;
+        } else {
+            let list: String = (0..count).map(|n| format!("file '{n:05}.mp4'\nduration {:.6}\n", f64::from(ask.piece.min(part.len() as u32 - n * ask.piece)) / about.fps)).collect();
+            let (listed, whole) = (format!("{folder}/list.txt"), format!("{folder}/whole.mp4"));
+            std::fs::write(&listed, list).map_err(told(&listed))?;
+            if !sound::join(&listed, sound.as_deref(), &whole) { eprintln!("ffmpeg could not join the pieces"); return Err(mac::Failed); }
+            std::fs::rename(&whole, &ask.out).map_err(told(&ask.out))?;
+        }
         spent.joining = t.elapsed();
         Ok(true)
     })();
