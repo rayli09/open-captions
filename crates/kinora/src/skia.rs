@@ -391,13 +391,13 @@ impl Skia {
 
     fn pen(&mut self, r: &mut Read) -> Pen {
         let at = r.at;
-        let ([kind, dither], alpha, blend) = ({ let k = r.id(); [k & 3, k >> 2] }, r.n(), MODES[r.id() as usize]);
+        let ([kind, dither, hard], alpha, blend) = ({ let k = r.id(); [k & 3, k >> 2 & 1, k >> 3] }, r.n(), MODES[r.id() as usize]);
         self.holes |= !KEEPS.contains(&blend);
         let cast = r.n();
         let shadow = (cast != 0.).then(|| { let [sigma, x, y] = r.all(); Shadow { sigma, by: Point::new(x, y), color: r.color(), alone: cast == 2. } });
         let filter = self.filter(r, None);
         let mut paint = Paint::default();
-        paint.set_anti_alias(true).set_blend_mode(blend).set_dither(dither != 0);
+        paint.set_anti_alias(hard == 0).set_blend_mode(blend).set_dither(dither != 0);
         if kind == 1 { stroke(&mut paint, r); }
         let mut image = kind == 2;
         // Pictures are laid on in one of 255 strengths.

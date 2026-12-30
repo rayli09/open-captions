@@ -150,10 +150,10 @@
     while (deep > (masked ? 1 : 0)) { g.restore(); deep--; } if (masked) { inside.mask(g, null, S, box, V); g.restore(); } if (m || effects) g.restore();
   }
   function shape_(g, n, S, V) {
-    if (S.visibility !== "visible") return; if (!/^(auto|geometricprecision)$/i.test(S.shapeRendering ?? "auto")) missing("SVG", `shape-rendering: ${S.shapeRendering}`); const s = outline(n, S, V); if (!s) return; let box; const lies = () => box ??= shape_box(s);
+    if (S.visibility !== "visible") return; const hard = /^(crispedges|optimizespeed)$/i.test(S.shapeRendering ?? "auto"); const s = outline(n, S, V); if (!s) return; let box; const lies = () => box ??= shape_box(s);
     for (const k of order(S)) {
       if (k === "markers") { if (!/^(rect|circle|ellipse)$/.test(n.localName) && ["Start", "Mid", "End"].some((k) => S[`marker${k}`] !== "none")) markers(g, n, S, V, s); continue; }
-      const v = k === "fill" && s.line ? null : ink(S[k], S, V, /^url/i.test(S[k]) ? lies() : null, undefined, g); if (v === null) continue; const how = { alpha: Math.min(1, Math.max(0, S[`${k}Opacity`])) }; if (k === "stroke") { how.stroke = pen_of(n, S, V, s); if (!how.stroke) continue; }
+      const v = k === "fill" && s.line ? null : ink(S[k], S, V, /^url/i.test(S[k]) ? lies() : null, undefined, g); if (v === null) continue; const how = { alpha: Math.min(1, Math.max(0, S[`${k}Opacity`])), hard }; if (k === "stroke") { how.stroke = pen_of(n, S, V, s); if (!how.stroke) continue; }
       if (s.box) g.fill(s.box, null, v, how); else if (s.round && !how.stroke?.dashes.length) g.fill(s.extent, [s.round, s.round, s.round, s.round], v, how); else g.draw(s.way, k === "fill" ? S.fillRule : "nonzero", v, how);
     }
   }

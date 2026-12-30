@@ -37,7 +37,8 @@
   const gather = () => { all.splice(0, all.length, ...styled, ...own); inside.fonts_changed(); };
   // The faces the page's style sheets name.
   const made = new Map(); inside.page_faces = (faces) => {
-    const next = faces.map((d) => { const key = JSON.stringify(d); let f = made.get(key); if (!f) { const { "font-family": family = "", src = "", "font-weight": weight = "normal", "font-style": style = "normal", "unicode-range": range, "font-stretch": stretch = "normal", "size-adjust": size = "100%", "font-display": display = "auto", ...more } = d; for (const k in more) missing("@font-face", k); made.set(key, f = new FontFace(plain(family), src, { weight, style, stretch, display, sizeAdjust: size, ...range ? { unicodeRange: range } : {} })); } return f; });
+    // A family called `serif` without quotes is no name, and Chrome drops the rule.
+    const next = faces.filter((d) => !/^\s*(serif|sans-serif|cursive|fantasy|monospace|system-ui|math)\s*$/i.test(d["font-family"] ?? "")).map((d) => { const key = JSON.stringify(d); let f = made.get(key); if (!f) { const { "font-family": family = "", src = "", "font-weight": weight = "normal", "font-style": style = "normal", "unicode-range": range, "font-stretch": stretch = "normal", "size-adjust": size = "100%", "font-display": display = "auto", ...more } = d; for (const k in more) missing("@font-face", k); made.set(key, f = new FontFace(plain(family), src, { weight, style, stretch, display, sizeAdjust: size, ...range ? { unicodeRange: range } : {} })); } return f; });
     if (next.length !== styled.length || next.some((f, i) => f !== styled[i])) { styled = next; gather(); }
   };
   // The face of a family nearest to a weight, by the CSS rules; of equals the last. null: the page brings no such family.

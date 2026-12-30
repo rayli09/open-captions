@@ -67,20 +67,21 @@
     const m = /^\s*((?:(?:normal|italic|oblique|small-caps|bold|bolder|lighter|[\d.]+%?|[a-z]+-?(?:condensed|expanded)|condensed|expanded)\s+)*)([\d.]+(?:e-?\d+)?)([a-z%]+)(?:\s*\/\s*[\w.%]+)?\s+(.+)$/i.exec(text); if (!m) return null; let weight = 400, italic = 0, width = 100, caps = "normal";
     for (const word of m[1].toLowerCase().split(/\s+/)) { if (/^[\d.]+$/.test(word)) weight = +word; else if (/^[\d.]+%$/.test(word)) width = parseFloat(word); else if (word in WIDTHS) width = WIDTHS[word]; else if (word !== "normal" && word in WEIGHTS) weight = WEIGHTS[word]; else if (word === "italic" || word === "oblique") italic = 1; else if (word === "small-caps") caps = word; }
     const u = m[3].toLowerCase(), size = +m[2] * (INCHES[u] ?? { em, "%": em / 100, rem: 16, ex: em / 2, vw: innerWidth / 100, vh: innerHeight / 100 }[u] ?? NaN); if (Number.isNaN(size)) return null; const names = [];
-    for (const one of m[4].matchAll(/\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^,"']+))\s*(?:,|$)/g)) { const quoted = one[1] ?? one[2]; if (quoted !== undefined) names.push([quoted.replace(/\\(.)/g, "$1"), false]); else { const n = one[3].trim().replace(/\s+/g, " "); if (!n.split(" ").every((w) => /^-?[a-z_\u0080-\uffff][\w\u0080-\uffff-]*$/i.test(w))) return null; names.push([n, n in GENERIC]); } } if (!names.length) return null;
+    for (const one of m[4].matchAll(/\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^,"']+))\s*(?:,|$)/g)) { const quoted = one[1] ?? one[2]; if (quoted !== undefined) names.push([quoted.replace(/\\(.)/g, "$1"), false]); else { const n = one[3].trim().replace(/\s+/g, " "); if (!n.split(" ").every((w) => /^-?[a-z_\u0080-\uffff][\w\u0080-\uffff-]*$/i.test(w))) return null; const kind = n.toLowerCase(); names.push(kind in GENERIC ? [kind, true] : [n, n in GENERIC]); } } if (!names.length) return null;
     const told = (caps) => [italic && "italic", weight === 700 ? "bold" : weight !== 400 && weight, caps === "small-caps" && caps, `${+size.toPrecision(6)}px`, names.map(told_name).join(", ")].filter(Boolean).join(" ");
-    return { weight, italic, caps, width, size: cut_size(size), names: names.map(([n]) => n), told };   // in single precision, then cut to hundredths, as Blink has it (font_description.cc)
+    return { weight, italic, caps, width, size: cut_size(size), names: names.map(([n]) => n), plain: names.filter(([, p]) => p).map(([n]) => n), told };   // in single precision, then cut to hundredths, as Blink has it (font_description.cc)
   }
   inside.font_parts = parts; let fonts_turn = 0; inside.fonts_changed = () => { fonts.clear(); fonts_turn++; inside.places++; }; inside.fonts_turn = () => fonts_turn;
   // caps: what fontVariantCaps says, if not what the text does. more: features and axes, "tnum=1 opsz:32". wide: what fontStretch says, if not what the text does.
   function font(text, caps = null, more = "", wide = null, em = 10) {
     const key = caps === null && !more && wide === null && em === 10 ? text : `${caps}/${more}/${wide}/${em}/${text}`; let f = fonts.get(key);
-    if (f) return f; const asked = parts(text, em); if (!asked) return null; const { weight, italic, size, names, told } = asked, width = wide ?? asked.width; caps ??= asked.caps;
+    if (f) return f; const asked = parts(text, em); if (!asked) return null; const { weight, italic, size, names, plain, told } = asked, width = wide ?? asked.width; caps ??= asked.caps;
     // Every font of the list may give letters that those before it lack, at last the one Chrome is set to.
     let face = -1, family, small; const faces = [], wants = [];
     for (const name of [...names, "Times New Roman"]) {
-      const own = inside.web_face?.(name, weight, italic, size, more, width) ?? null; if (typeof own === "object" && own) { wants.push(own); continue; } if (own !== null) { if (caps !== "normal") missing("fontVariantCaps", `${caps} of a font from a file`); if (!faces.length) { family = "of the page"; face = own; } if (!faces.includes(own)) faces.push(own); continue; }
-      const real = GENERIC[name] ?? name; let n = native.face(real, weight, italic, CAPITALS.indexOf(caps), width); if (n === -1) continue;
+      const own = plain.includes(name) ? null : inside.web_face?.(name, weight, italic, size, more, width) ?? null;   // `serif` without quotes is never a font of the page's
+      if (typeof own === "object" && own) { wants.push(own); continue; } if (own !== null) { if (caps !== "normal") missing("fontVariantCaps", `${caps} of a font from a file`); if (!faces.length) { family = "of the page"; face = own; } if (!faces.includes(own)) faces.push(own); continue; }
+      const real = plain.includes(name) ? GENERIC[name] : name; let n = native.face(real, weight, italic, CAPITALS.indexOf(caps), width); if (n === -1) continue;
       if (n === -2) { if (CAPITALS.indexOf(caps) > 2) missing("fontVariantCaps", `${caps} that ${name} does not have`); n = native.face(real, weight, italic, 0, width); if (!faces.length) small = CAPITALS.indexOf(caps) - 1; }
       n = native.vary(n, /opsz~/.test(more) ? more : `${more} opsz~${size}`.trim()); if (!faces.length) { family = real; face = n; } if (!faces.includes(n)) faces.push(n);
     }

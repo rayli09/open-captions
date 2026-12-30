@@ -108,10 +108,10 @@
     reach(b) { const s = this.sheets.at(-1); if (!s || s.box === EVERYWHERE) return; if (s.m !== this.m) { s.m = this.m; s.rest = s.from.multiply(this.m); } const to = through(s.rest, b); s.box = to === EVERYWHERE ? to : both(s.box, to); }
     #how_far(b, { stroke = 0, shadow = null } = {}) { if (!this.sheets.length) return; const wide = typeof stroke === "object" ? stroke.width * (stroke.join ? 1 : Math.max(1, stroke.miter)) : stroke * 4; if (wide) b = grown(b, wide / 2 + 1); if (shadow) b = both(b, grown([b[0] + shadow.x, b[1] + shadow.y, b[2] + shadow.x, b[3] + shadow.y], 1.5 * shadow.blur + 1)); this.reach(b); }
     set(m) { this.#more(); this.m = m; put(SPACE, ...m.n); } turn(m) { this.set(this.m.multiply(m)); } translate(x, y) { if (x || y) this.turn(new DOMMatrix([1, 0, 0, 1, x, y])); }
-    // How to put something down (skia.rs, pen). stroke: a line's width, or all of { width, cap, join, miter, phase, dashes }; shadow: only that of it, { x, y, blur, colour }.
-    #pen(style, { alpha = 1, op = "normal", stroke = 0, shadow = null, image = false } = {}) {
+    // How to put something down (skia.rs, pen). hard: without smoothed edges. stroke: a line's width, or all of { width, cap, join, miter, phase, dashes }; shadow: only that of it, { x, y, blur, colour }.
+    #pen(style, { alpha = 1, op = "normal", stroke = 0, shadow = null, image = false, hard = false } = {}) {
       const s = this.sheets.at(-1); if (s) s.lone = s.lone || shadow || op !== "normal" ? -1 : frame.n + 1;
-      put(image ? 2 : stroke ? 1 : 0, alpha, OPS.indexOf(op)); if (shadow) put(2, shadow.blur / 2, shadow.x, shadow.y, ...colour(shadow.colour)); else put(0); put(0);
+      put((image ? 2 : stroke ? 1 : 0) | (hard ? 8 : 0), alpha, OPS.indexOf(op)); if (shadow) put(2, shadow.blur / 2, shadow.x, shadow.y, ...colour(shadow.colour)); else put(0); put(0);
       if (typeof stroke === "object") put(stroke.width, stroke.cap, stroke.join, stroke.miter, stroke.phase, stroke.dashes.length, ...stroke.dashes); else if (stroke) put(stroke, 0, 0, 4, 0, 0); if (image) return; if (typeof style === "string") put(0, ...colour(style)); else frame.all(style);
     }
     fill([x, y, w, h], r, style, how) { this.#how_far([x, y, x + w, y + h], how); if (r && r.some((c) => c[0])) put(BOX, x, y, x + w, y + h, ...four(r)); else put(RECT, x, y, x + w, y + h); this.#pen(style, how); }
