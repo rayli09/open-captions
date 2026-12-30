@@ -155,6 +155,9 @@ pub fn reaches(n: i32, text: &[u8], size: [i32; 7], draw: impl Fn()) -> bool {
     let Ok(vertex) = CString::new(text) else { return false };
     let white = if text.windows(15).any(|w| w == b"#version 300 es") { c"#version 300 es\nprecision mediump float; out vec4 c; void main() { c = vec4(1.0); }" } else { c"void main() { gl_FragColor = vec4(1.0); }" };
     let [w, h, samples, x, y, vw, vh] = size;
+    let (rx, ry) = (x.max(0), y.max(0));
+    let (rw, rh) = ((x + vw).min(w) - rx, (y + vh).min(h) - ry);
+    thread_local! { static TRIES: RefCell<HashMap<(i32, Vec<u8>, Vec<(u32, Vec<u8>)>), u32>> = RefCell::default(); }
     unsafe {
         let bind = gl!("glBindFramebuffer", fn(u32, u32)); let hold = gl!("glBindTexture", fn(u32, u32)); let buffer = gl!("glBindBuffer", fn(u32, u32)); let set = gl!("glPixelStorei", fn(u32, i32));
         let (was, draws, held, cut) = (asks(0x8B8D) as u32, asks(0x8CA6) as u32, asks(0x8069) as u32, gl!("glIsEnabled", fn(u32) -> u8)(0x0C11) != 0);
@@ -164,68 +167,80 @@ pub fn reaches(n: i32, text: &[u8], size: [i32; 7], draw: impl Fn()) -> bool {
         let (mut old, mut masks) = ([0f32; 4], [0u8; 4]);
         gl!("glGetFloatv", fn(u32, *mut f32))(0x0C22, old.as_mut_ptr());
         gl!("glGetBooleanv", fn(u32, *mut u8))(0x0C23, masks.as_mut_ptr());
-        let program = gl!("glCreateProgram", fn() -> u32)();
-        for (kind, text) in [(0x8B31, vertex.as_c_str()), (0x8B30, white)] {
-            let s = gl!("glCreateShader", fn(u32) -> u32)(kind);
-            gl!("glShaderSource", fn(u32, i32, *const *const c_char, *const i32))(s, 1, &text.as_ptr(), null());
-            gl!("glCompileShader", fn(u32))(s);
-            gl!("glAttachShader", fn(u32, u32))(program, s);
-            gl!("glDeleteShader", fn(u32))(s);
-        }
         let about = gl!("glGetProgramiv", fn(u32, u32, *mut i32));
         let (mut many, mut linked) = (0, 0);
         about(was, 0x8B89, &mut many);
+        let mut bindings: Vec<(u32, Vec<u8>)> = vec![];
         for i in 0..many {
             let (mut name, mut long, mut count, mut kind) = ([0 as c_char; 1024], 0, 0, 0);
             gl!("glGetActiveAttrib", fn(u32, u32, i32, *mut i32, *mut i32, *mut u32, *mut c_char))(was, i as u32, 1024, &mut long, &mut count, &mut kind, name.as_mut_ptr());
             let at = gl!("glGetAttribLocation", fn(u32, *const c_char) -> i32)(was, name.as_ptr());
-            if at >= 0 { gl!("glBindAttribLocation", fn(u32, u32, *const c_char))(program, at as u32, name.as_ptr()); }
+            if at >= 0 { bindings.push((at as u32, CStr::from_ptr(name.as_ptr()).to_bytes_with_nul().to_vec())); }
         }
-        gl!("glLinkProgram", fn(u32))(program);
-        about(program, 0x8B82, &mut linked);
+        let key = (n, vertex.as_bytes().to_vec(), bindings.clone());
+        let cached = TRIES.with(|t| t.borrow().get(&key).copied());
+        let program = if let Some(p) = cached { linked = 1; p } else {
+            let program = gl!("glCreateProgram", fn() -> u32)();
+            for (kind, text) in [(0x8B31, vertex.as_c_str()), (0x8B30, white)] {
+                let s = gl!("glCreateShader", fn(u32) -> u32)(kind);
+                gl!("glShaderSource", fn(u32, i32, *const *const c_char, *const i32))(s, 1, &text.as_ptr(), null());
+                gl!("glCompileShader", fn(u32))(s);
+                gl!("glAttachShader", fn(u32, u32))(program, s);
+                gl!("glDeleteShader", fn(u32))(s);
+            }
+            for (at, name) in &bindings { gl!("glBindAttribLocation", fn(u32, u32, *const c_char))(program, *at, name.as_ptr().cast()); }
+            gl!("glLinkProgram", fn(u32))(program);
+            about(program, 0x8B82, &mut linked);
+            if linked != 0 { TRIES.with(|t| t.borrow_mut().insert(key, program)); }
+            program
+        };
         let mut all = false;
         if linked != 0 {
             gl!("glDisable", fn(u32))(0x0C11);
             gl!("glColorMask", fn(u8, u8, u8, u8))(1, 1, 1, 1);
             gl!("glClearColor", fn(f32, f32, f32, f32))(0., 0., 0., 0.);
-            let again = || { gl!("glClear", fn(u32))(0x4000); gl!("glUseProgram", fn(u32))(program); draw(); };
-            let one = |f: unsafe extern "C" fn(i32, *mut u32)| { let mut v = 0; f(1, &mut v); v };
-            let frame = || one(gl!("glGenFramebuffers", fn(i32, *mut u32))); let gone = gl!("glDeleteFramebuffers", fn(i32, *const u32));
-            let sheet = one(gl!("glGenTextures", fn(i32, *mut u32)));
-            hold(0x0DE1, sheet);
-            gl!("glTexImage2D", fn(u32, i32, i32, i32, i32, i32, u32, u32, Ref))(0x0DE1, 0, 0x1908, w, h, 0, 0x1908, 0x1401, null());
-            let to = frame();
-            bind(0x8D40, to);
-            gl!("glFramebufferTexture2D", fn(u32, u32, u32, u32, i32))(0x8D40, 0x8CE0, 0x0DE1, sheet, 0);
-            if samples > 0 {   // as many samples as there: their mean is white only if all of them are
-                let stored = asks(0x8CA7) as u32; let hold = gl!("glBindRenderbuffer", fn(u32, u32));
-                let (many, into) = (one(gl!("glGenRenderbuffers", fn(i32, *mut u32))), frame());
-                hold(0x8D41, many);
-                if three { gl!("glRenderbufferStorageMultisample", fn(u32, i32, u32, i32, i32))(0x8D41, samples, 0x8058, w, h) } else { gl!("glRenderbufferStorageMultisampleANGLE", fn(u32, i32, u32, i32, i32))(0x8D41, samples, 0x8058, w, h) }
-                bind(0x8D40, into);
-                gl!("glFramebufferRenderbuffer", fn(u32, u32, u32, u32))(0x8D40, 0x8CE0, 0x8D41, many);
-                hold(0x8D41, stored);
-                again();
-                bind(0x8CA9, to);
-                if three { gl!("glBlitFramebuffer", fn(i32, i32, i32, i32, i32, i32, i32, i32, u32, u32))(0, 0, w, h, 0, 0, w, h, 0x4000, 0x2600) } else { gl!("glBlitFramebufferANGLE", fn(i32, i32, i32, i32, i32, i32, i32, i32, u32, u32))(0, 0, w, h, 0, 0, w, h, 0x4000, 0x2600) }
+            let view = gl!("glViewport", fn(i32, i32, i32, i32));
+            if rw > 0 && rh > 0 {
+                let again = || { gl!("glClear", fn(u32))(0x4000); gl!("glUseProgram", fn(u32))(program); draw(); };
+                let one = |f: unsafe extern "C" fn(i32, *mut u32)| { let mut v = 0; f(1, &mut v); v };
+                let frame = || one(gl!("glGenFramebuffers", fn(i32, *mut u32))); let gone = gl!("glDeleteFramebuffers", fn(i32, *const u32));
+                let sheet = one(gl!("glGenTextures", fn(i32, *mut u32)));
+                hold(0x0DE1, sheet);
+                gl!("glTexImage2D", fn(u32, i32, i32, i32, i32, i32, u32, u32, Ref))(0x0DE1, 0, 0x1908, rw, rh, 0, 0x1908, 0x1401, null());
+                let to = frame();
                 bind(0x8D40, to);
-                gone(1, &into);
-                gl!("glDeleteRenderbuffers", fn(i32, *const u32))(1, &many);
-            } else { again(); }
-            let mut seen = vec![0u32; w as usize * h as usize];
-            gl!("glReadPixels", fn(i32, i32, i32, i32, u32, u32, *mut u32))(0, 0, w, h, 0x1908, 0x1401, seen.as_mut_ptr());
-            all = (y.max(0)..(y + vh).min(h)).all(|j| (x.max(0)..(x + vw).min(w)).all(|i| seen[j as usize * w as usize + i as usize] == u32::MAX));
+                gl!("glFramebufferTexture2D", fn(u32, u32, u32, u32, i32))(0x8D40, 0x8CE0, 0x0DE1, sheet, 0);
+                view(x - rx, y - ry, vw, vh);
+                if samples > 0 {   // as many samples as there: their mean is white only if all of them are
+                    let stored = asks(0x8CA7) as u32; let hold = gl!("glBindRenderbuffer", fn(u32, u32));
+                    let (many, into) = (one(gl!("glGenRenderbuffers", fn(i32, *mut u32))), frame());
+                    hold(0x8D41, many);
+                    if three { gl!("glRenderbufferStorageMultisample", fn(u32, i32, u32, i32, i32))(0x8D41, samples, 0x8058, rw, rh) } else { gl!("glRenderbufferStorageMultisampleANGLE", fn(u32, i32, u32, i32, i32))(0x8D41, samples, 0x8058, rw, rh) }
+                    bind(0x8D40, into);
+                    gl!("glFramebufferRenderbuffer", fn(u32, u32, u32, u32))(0x8D40, 0x8CE0, 0x8D41, many);
+                    hold(0x8D41, stored);
+                    again();
+                    bind(0x8CA9, to);
+                    if three { gl!("glBlitFramebuffer", fn(i32, i32, i32, i32, i32, i32, i32, i32, u32, u32))(0, 0, rw, rh, 0, 0, rw, rh, 0x4000, 0x2600) } else { gl!("glBlitFramebufferANGLE", fn(i32, i32, i32, i32, i32, i32, i32, i32, u32, u32))(0, 0, rw, rh, 0, 0, rw, rh, 0x4000, 0x2600) }
+                    bind(0x8D40, to);
+                    gone(1, &into);
+                    gl!("glDeleteRenderbuffers", fn(i32, *const u32))(1, &many);
+                } else { again(); }
+                view(x, y, vw, vh);
+                let mut seen = vec![0u32; rw as usize * rh as usize];
+                gl!("glReadPixels", fn(i32, i32, i32, i32, u32, u32, *mut u32))(0, 0, rw, rh, 0x1908, 0x1401, seen.as_mut_ptr());
+                all = seen.iter().all(|&v| v == u32::MAX);
+                bind(if three { 0x8CA9 } else { 0x8D40 }, draws);
+                if three { bind(0x8CA8, reads); }
+                gone(1, &to);
+                hold(0x0DE1, held);
+                gl!("glDeleteTextures", fn(i32, *const u32))(1, &sheet);
+            } else { all = true; bind(if three { 0x8CA9 } else { 0x8D40 }, draws); if three { bind(0x8CA8, reads); } }
             gl!("glUseProgram", fn(u32))(was);
-            bind(if three { 0x8CA9 } else { 0x8D40 }, draws);
-            if three { bind(0x8CA8, reads); }
-            gone(1, &to);
-            hold(0x0DE1, held);
-            gl!("glDeleteTextures", fn(i32, *const u32))(1, &sheet);
             gl!("glClearColor", fn(f32, f32, f32, f32))(old[0], old[1], old[2], old[3]);
             gl!("glColorMask", fn(u8, u8, u8, u8))(masks[0], masks[1], masks[2], masks[3]);
             if cut { gl!("glEnable", fn(u32))(0x0C11); }
-        }
-        gl!("glDeleteProgram", fn(u32))(program);
+        } else { gl!("glDeleteProgram", fn(u32))(program); }
         for (k, v) in [0x0D05, 0x0D02, 0x0D03, 0x0D04].into_iter().zip(packing) { if three || k == 0x0D05 { set(k, v); } }
         if three { buffer(0x88EB, packs); buffer(0x88EC, unpacks); }
         all
