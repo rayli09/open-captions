@@ -48,4 +48,5 @@ fn main() {
     for f in ["Accelerate", "AVFoundation", "CoreGraphics", "CoreMedia", "CoreText", "CoreVideo", "Foundation", "ImageIO", "JavaScriptCore", "Metal", "VideoToolbox"] {
         println!("cargo:rustc-link-lib=framework={f}");
     }
+    println!("cargo:rustc-link-lib=icucore");
 }

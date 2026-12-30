@@ -43,7 +43,7 @@
   };
   // The face of a family nearest to a weight, by the CSS rules; of equals the last. null: the page brings no such family.
   function pick(name, weight, italic) {
-    const key = plain(name); let best = null, least = Infinity;
+    const key = plain(name); if (new Set(all.filter((f) => plain(f.family) === key).map((f) => String(f.stretch))).size > 1) missing("@font-face", "font-stretch: faces of several widths"); let best = null, least = Infinity;
     for (const f of all) {
       if (plain(f.family) !== key) continue; const [a, b = a] = f.$weights, slanted = !/^normal/.test(f.style); let off = weight >= a && weight <= b ? 0 : weight < a ? a - weight : weight - b;
       if (off) { const under = weight > b; if (weight < 400 ? !under : weight > 500 ? under : under ? true : a > 500) off += 1000; if (weight >= 400 && weight <= 500 && !under && a > 500) off += 1000; } if (slanted !== !!italic) off += 1e5; if (off <= least) { least = off; best = f; }
@@ -53,7 +53,7 @@
   inside.web_face = (name, weight, italic, size, more = "", width = 100) => {
     inside.current_sheets(); const f = pick(name, weight, italic); if (!f) return null; if (!f.$tried) return f; if (!f.$font) return null; const { face, axes } = f.$font, [a, b = a] = f.$weights, to = {};
     const lacks = (weight >= 600 && b < 600 ? 1 : 0) | (italic && /^normal/.test(f.style) ? 2 : 0);
-    if (axes.wght) to.wght = Math.max(axes.wght[0], Math.min(axes.wght[2], Math.max(a, Math.min(b, weight)))); if (axes.wdth) { const [c, d = c] = f.$widths; to.wdth = Math.max(axes.wdth[0], Math.min(axes.wdth[2], Math.max(c, Math.min(d, width)))); } if (axes.opsz) to.opsz = Math.max(axes.opsz[0], Math.min(axes.opsz[2], size));
+    if (italic && (axes.ital || axes.slnt)) missing("@font-face", "a slant that can be varied"); if (axes.wght && lacks & 1 && String(f.weight) === "normal") missing("@font-face", "a weight that can be varied without a font-weight"); if (axes.wght) to.wght = Math.max(axes.wght[0], Math.min(axes.wght[2], Math.max(a, Math.min(b, weight)))); if (axes.wdth) { const [c, d = c] = f.$widths; to.wdth = Math.max(axes.wdth[0], Math.min(axes.wdth[2], Math.max(c, Math.min(d, width)))); } if (axes.opsz) to.opsz = Math.max(axes.opsz[0], Math.min(axes.opsz[2], size));
     const rest = []; for (const w of more.split(" ").filter(Boolean)) { if (w.startsWith("opsz~")) { if (axes.opsz && !/opsz:/.test(more)) to.opsz = Math.max(axes.opsz[0], Math.min(axes.opsz[2], +w.slice(5))); continue; } const m = /^(....):(.+)$/.exec(w); if (m) { if (axes[m[1]]) to[m[1]] = Math.max(axes[m[1]][0], Math.min(axes[m[1]][2], +m[2])); } else rest.push(w); }
     return native.feign(native.vary(face, [...Object.entries(to).map(([k, v]) => `${k}:${v}`), ...rest].join(" ")), lacks);
   };

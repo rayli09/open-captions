@@ -299,7 +299,7 @@ pub fn open(dir: &str, stage_js: &str, canvas_js: &str) -> Result<About, Failed>
         let k = text(s, "gl"); native.set(s, k, own.into());
         set(s, "native", native.into());
         // What Chrome is set to on Linux.
-        run(s, r#"native.generic = { serif: "Times New Roman", "sans-serif": "Arial", monospace: "Monospace", cursive: "Comic Sans MS", fantasy: "Impact", "system-ui": "sans", BlinkMacSystemFont: "BlinkMacSystemFont" };"#, "linux");
+        run(s, r#"native.generic = { serif: "Times New Roman", "sans-serif": "Arial", monospace: "Courier New", cursive: "Comic Sans MS", fantasy: "Impact", "system-ui": "sans", BlinkMacSystemFont: "BlinkMacSystemFont" };"#, "linux");
         let names: Vec<_> = layers.iter().map(|l| text(s, l)).collect();
         let names = Array::new_with_elements(s, &names);
         let read = Function::new(s, |s: &mut PinScope, a: Args, mut r: ReturnValue| { let n = said(s, a.get(0)); if let Some(t) = in_stage(&n).and_then(|p| std::fs::read(p).ok()) { r.set(text(s, &String::from_utf8_lossy(&t))); } }).unwrap();
@@ -377,10 +377,11 @@ pub fn draw(time: f64) -> Result<u32, Failed> {
         let mut shown = if broken() { None } else { call(s, "__picture", &[]) };
         let words = run(s, "__console()", "console").map_or(String::new(), |t| said(s, t));
         if !words.is_empty() { eprintln!("{words}"); }
-        // What lies outside the proven ranges (src/proven.json), which were measured on Macs: on Linux it is told.
+        // What lies outside the proven ranges (src/proven.json), is told, and no video is made of it: Chrome draws that one.
         let no = run(s, "__refused()", "refused").map_or(String::new(), |t| said(s, t));
         static TOLD: std::sync::Mutex<Option<HashSet<String>>> = std::sync::Mutex::new(None);
         for l in no.lines().filter(|l| TOLD.lock().unwrap().get_or_insert_default().insert(l.to_string())) { eprintln!("refused {:05} {l}", (time * fps).round()); }
+        if !stills && !no.is_empty() { return Err(Failed); }
         if let Some(why) = FAULT.take() {
             eprintln!("at {time:.3} s: {why}");
             if !stills { return Err(Failed); }

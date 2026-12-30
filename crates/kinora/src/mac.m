@@ -313,6 +313,14 @@ static JSValueRef encode(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t
 static JSValueRef decode(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) {
   size_t many; uint8_t *b = bytes_of(c, v[0], &many); NSString *t = text(b, many) ?: [[NSString alloc] initWithBytes:b length:many encoding:NSISOLatin1StringEncoding]; return [JSValue valueWithObject:t inContext:page].JSValueRef;
 }
+// Where ICU would let a line end, by the language of the text (lines.js). The Mac brings ICU as a library, but not its headers.
+void *ubrk_open(int type, const char *locale, const uint16_t *text, int32_t length, int *status); int32_t ubrk_first(void *b); int32_t ubrk_next(void *b); void ubrk_close(void *b);
+static NSArray *line_ends(NSString *t, NSString *language) {
+  NSUInteger n = t.length; NSMutableArray *all = [NSMutableArray array]; NSMutableData *d = [NSMutableData dataWithLength:n * 2 + 2]; [t getCharacters:d.mutableBytes range:NSMakeRange(0, n)];
+  int status = 0; void *b = ubrk_open(2, language.UTF8String ?: "en", d.bytes, (int32_t)n, &status); if (!b || status > 0) return all;
+  for (int32_t i = ubrk_first(b); i != -1; i = ubrk_next(b)) [all addObject:@(i)];
+  ubrk_close(b); return all;
+}
 static JSValueRef list_for(JSContextRef c, size_t n, const double *all) { JSValueRef v[n]; for (size_t i = 0; i < n; i++) v[i] = JSValueMakeNumber(c, all[i]); return JSObjectMakeArray(c, n, v, NULL); }
 int kinora_picture(uint32_t id, const uint8_t *from, size_t n, int file, int32_t *size); int kinora_pixels(uint32_t id, uint8_t *out, size_t n, int plain);
 size_t kinora_crossings(const float *list, size_t n, float *out, size_t most); size_t kinora_measure(const float *list, size_t n, float *out, size_t most);
@@ -363,6 +371,7 @@ int mac_page(const uint8_t *dir, size_t dn, const uint8_t *stage_js, size_t sn, 
   native[@"face"] = ^(NSString *family, int weight, int italic, int caps, int width) { return face(family, weight, italic, caps, width); };
   native[@"shape"] = ^(NSArray *f, double size, NSString *t, double gap, double word, int how) { return shape(f, size, t, gap, word, how); };
   NSString *source = s[@"source"], *why = nil; NSData *clip_ = [([source isKindOfClass:NSString.class] ? source : @"") dataUsingEncoding:NSUTF8StringEncoding]; kinora_clip(clip_.bytes ?: (const void *)"", clip_.length, [s[@"from"] doubleValue], frames / fps, [read([folder stringByAppendingPathComponent:@"index.html"]) containsString:@"score("]); if (clip_.length) footage_open(source, [s[@"from"] doubleValue], fps, [s[@"footage"][1] intValue], &why);
+  native[@"line_ends"] = ^(NSString *t, NSString *language) { return line_ends(t, language); };
   native[@"power"] = ^(double x, double n) { return pow(x, n); };
   native[@"plate"] = ^(int frame) { uint32_t n = footage_frame(frame); if (!n && !fault) fault = [@"not in this renderer yet: " stringByAppendingString:why ?: @"this frame of the footage"]; return n; };
   native[@"axes"] = ^(int f) { return axes(f); }; native[@"vary"] = ^(int f, NSString *how) { return vary(f, how); };

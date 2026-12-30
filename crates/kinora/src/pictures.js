@@ -6,9 +6,9 @@
   // { id, width, height, opaque }, or null for what cannot be read. from: an address or bytes.
   function read(from) {
     if (typeof from === "string" && named.has(from)) return named.get(from);
-    const plate = typeof from === "string" && /(?:^|\/)layers\/plate\/(\d+)\.png$/.exec(from); if (plate) { const { width, height } = window.stage.footage; return { plate: +plate[1], width, height, opaque: true }; }
+    if (typeof from === "string" && /(\.svg|svg\+xml[^#]*)#/i.test(from)) missing("SVG", "a view of a file"); const plate = typeof from === "string" && /(?:^|\/)layers\/plate\/(\d+)\.png$/.exec(from); if (plate) { const { width, height } = window.stage.footage; return { plate: +plate[1], width, height, opaque: true }; }
     let given = from; if (typeof from === "string") { const p = inside.place_of_file(from); given = typeof p === "string" ? p : p.$bytes; if (p.type === "image/svg+xml" || typeof p === "string" && /\.svg$/i.test(p) || typeof given !== "string" && /^\s*<(\?xml|svg)/.test(new TextDecoder().decode(given.subarray(0, 200)))) return drawn(from, given); }
-    const size = native.picture(++last, given), made = size ? { id: last, width: size[0], height: size[1], opaque: !!size[2] } : null;
+    const size = native.picture(++last, given); if (size?.[0] < 0) missing("HTML", "a picture that was taken turned"); const made = size ? { id: last, width: size[0], height: size[1], opaque: !!size[2] } : null;
     if (typeof from === "string" && !/^\/?layers\//.test(from.replace(/^https?:\/\/[^/]*/, ""))) named.set(from, made); return made;
   }
   // An SVG file is a document of its own.

@@ -133,7 +133,7 @@
     get classList() { return new DOMTokenList(this); }
     get dataset() { return this.$data ??= new Proxy({}, { get: (_, k) => typeof k === "string" ? this.getAttribute(`data-${kebab(k)}`) ?? undefined : undefined, set: (_, k, v) => { this.setAttribute(`data-${kebab(k)}`, v); return true; }, has: (_, k) => this.hasAttribute(`data-${kebab(String(k))}`), deleteProperty: (_, k) => { this.removeAttribute(`data-${kebab(k)}`); return true; }, ownKeys: () => this.getAttributeNames().filter((k) => k.startsWith("data-")).map((k) => camel(k.slice(5))), getOwnPropertyDescriptor: (_, k) => ({ enumerable: true, configurable: true, value: this.getAttribute(`data-${kebab(k)}`) }) }); }
     getAttribute(k) { k = this.$name(k); if (k === "style" && this.$styled) return this.style.cssText; return this.$attrs?.get(k) ?? null; }
-    setAttribute(k, v) { k = this.$name(k); v = String(v); const old = this.$attrs?.get(k); if (k === "style") { this.style.cssText = v; (this.$attrs ??= new Map()).set(k, v); return; } if (old === v) return; (this.$attrs ??= new Map()).set(k, v); if (k === "id") this.$named(); this.$attribute?.(k, v, old); changed("attribute", this); }
+    setAttribute(k, v) { k = this.$name(k); v = String(v); const old = this.$attrs?.get(k); if (k === "style") { this.style.cssText = v; (this.$attrs ??= new Map()).set(k, v); return; } if (old === v) return; (this.$attrs ??= new Map()).set(k, v); if (k === "id") this.$named(); if (k === "onload" || k === "onerror") missing("HTML", `${k}="…"`); this.$attribute?.(k, v, old); changed("attribute", this); }
     removeAttribute(k) { k = this.$name(k); if (k === "style") this.style.cssText = ""; if (this.$attrs?.delete(k)) { this.$attribute?.(k, null); changed("attribute", this); } }
     hasAttribute(k) { k = this.$name(k); return !!this.$attrs?.has(k) || k === "style" && this.$styled; } toggleAttribute(k, on = !this.hasAttribute(k)) { on ? this.hasAttribute(k) || this.setAttribute(k, "") : this.removeAttribute(k); return !!on; }
     getAttributeNames() { const all = [...this.$attrs?.keys() ?? []]; return this.$styled && !all.includes("style") ? [...all, "style"] : all; } get attributes() { return this.getAttributeNames().map((name) => ({ name, localName: name, value: this.getAttribute(name) })); }
@@ -238,7 +238,7 @@
       default: for (let p = n.parentNode; p?.nodeType === 1; p = p.parentNode) if (fit(p, next, scope) && follows(p, parts, i + 1, scope)) return true; return false;
     }
   }
-  const matching = (n, s, scope) => fit(n, s.parts[0], scope) && follows(n, s.parts, 0, scope), matches = (n, all, scope) => { for (const s of all) if (!s.pseudo && matching(n, s, scope)) return true; return false; };
+  const matching = (n, s, scope) => (n = n.$like ?? n, fit(n, s.parts[0], scope) && follows(n, s.parts, 0, scope)), matches = (n, all, scope) => { for (const s of all) if (!s.pseudo && matching(n, s, scope)) return true; return false; };
   // :has(> a b): the first compound of each is the element itself.
   function has(n, list) { return list.some((s) => { const whole = { ...s, parts: [...s.parts.slice(0, -1), { ...s.parts.at(-1), tests: s.parts.at(-1).tests.length ? s.parts.at(-1).tests : [(m, scope) => m === scope] }] }, beside = s.parts.at(-2)?.how; for (const k of beside === "+" || beside === "~" ? near(n).flatMap((m) => [m, ...below(m)]) : below(n)) if (matching(k, whole, n)) return true; return false; }); }
   Object.assign(inside, { selectors, matching, matches });
@@ -460,7 +460,7 @@
   };
   const same_still = () => { for (const [own, name, v] of taken) if (!Object.is(own[name], v)) no_module(`an export that changes, ${name}`); };
   // Gives the next script as [its text, its name], or null when the page is whole.
-  window.__open = (html) => { document.$put([made("html")]); late = []; modules = new Map(); names = {}; left = reading(html, document.documentElement); };
+  window.__open = (html) => { if (!/^\s*(<!--[^]*?-->\s*)*<!doctype\s+html\s*>/i.test(html)) missing("HTML", "a page without <!doctype html>"); document.$put([made("html")]); late = []; modules = new Map(); names = {}; left = reading(html, document.documentElement); };
   window.__next = () => {
     for (;;) {
       const { value: s, done } = left.next(); if (done) { document.currentScript = null; return late.shift() ?? null; }

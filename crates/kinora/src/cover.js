@@ -9,7 +9,7 @@
   const kept = new Map();   // a gradient's text, taken apart
   function parts(text) {
     let g = kept.get(text); if (g) return g; const m = /^(?:-webkit-)?(repeating-)?(linear|radial|conic)-gradient\(([^]*)\)$/i.exec(text.trim()); if (!m || /^-webkit-/i.test(text)) return missing("CSS", text.slice(0, 60));
-    const all = commas(m[3]), kind = m[2].toLowerCase(), first = words(all[0]), about = first.some((w) => /^(to|at|from|in|circle|ellipse|closest-side|closest-corner|farthest-side|farthest-corner)$/i.test(w)) || kind === "linear" && first.length === 1 && /^([+-]?[\d.]+(deg|rad|grad|turn)|calc\([^]*(deg|rad|grad|turn)[^]*\)|0)$/i.test(first[0]) || kind === "radial" && first.every(is_length);
+    if (/\bnone\b|infinity|\bnan\b/i.test(m[3])) missing("CSS", text); const all = commas(m[3]), kind = m[2].toLowerCase(), first = words(all[0]), about = first.some((w) => /^(to|at|from|in|circle|ellipse|closest-side|closest-corner|farthest-side|farthest-corner)$/i.test(w)) || kind === "linear" && first.length === 1 && /^([+-]?[\d.]+(deg|rad|grad|turn)|calc\([^]*(deg|rad|grad|turn)[^]*\)|0)$/i.test(first[0]) || kind === "radial" && first.every(is_length);
     let how = about ? words(all.shift()) : [], space = 12, hue = 0; const i = how.findIndex((w) => /^in$/i.test(w));
     if (i >= 0) { space = SPACES.indexOf(how[i + 1].toLowerCase()); if (space < 1) missing("CSS", `a gradient in ${how[i + 1]}`); const turn = HUES.indexOf(how[i + 2]?.toLowerCase()); if (turn >= 0 && /^hue$/i.test(how[i + 3] ?? "")) hue = turn; how.splice(i, hue || turn === 0 && /^hue$/i.test(how[i + 3] ?? "") ? 4 : 2); }
     const stops = []; for (const one of all) { const w = words(one), lengths = w.filter((t) => is_length(t)), colour = w.find((t) => !is_length(t)); if (colour === undefined) stops.push({ hint: lengths[0] }); else { stops.push({ colour, at: lengths[0] }); if (lengths[1]) stops.push({ colour, at: lengths[1] }); } }
@@ -49,7 +49,7 @@
     let s = placed(g, S, whole); const space = g.said ? g.space : s.every((p) => p.c.old) ? 12 : 3; first = s[0].at; const last = s.at(-1).at;
     // Stops that lie beyond the line, or come again: the line is made to fit them (gradient_generated_image).
     if (g.again || first < 0 || last > 1) {
-      const span = last - first; if (Math.abs(span) < 1.1920929e-7) { const a = Math.max(0, Math.min(1, first)); s = g.again ? [{ at: a, c: s.at(-1).c }] : [{ at: a, c: s[0].c }, { at: a, c: s.at(-1).c }]; }
+      const span = last - first; if (Math.abs(span) < 1.1920929e-7) { if (g.kind === "radial" && !g.again && first > 1) v = [v[0], v[1], 0, v[3] * first]; const a = Math.max(0, Math.min(1, first)); s = g.again ? [{ at: a, c: s.at(-1).c }] : [{ at: a, c: s[0].c }, { at: a, c: s.at(-1).c }]; }
       else {
         s = s.map((p) => ({ at: Math.min(1, (p.at - first) / span), c: p.c }));
         if (g.kind === "linear") { const [a, b, c, d] = v; v = [a + first * (c - a), b + first * (d - b), a + last * (c - a), b + last * (d - b)]; }
@@ -73,7 +73,7 @@
   // A shape in a box as { box, r } or { way, rule }. null: it lets everything through; false: nothing.
   inside.basic_shape = (text, [x, y, w, h], S) => {
     const [, name, all] = /^([\w-]+)\(([^]*)\)$/.exec(text) ?? missing("CSS", `clip-path: ${text.slice(0, 40)}`), L = (t, of) => len(t, S, of);
-    const cut = (rest, l, t, W, H) => { const r = rest.length ? round(rest.join(" "), W, H, S) : null; return { box: [l, t, Math.max(0, W), Math.max(0, H)], r }; }, rounds = (a) => { const i = a.findIndex((t) => /^round$/i.test(t)); return i < 0 ? [a, []] : [a.slice(0, i), a.slice(i + 1)]; };
+    const cut = (rest, l, t, W, H) => { const r = rest.length ? round(rest.join(" "), W, H, S, w, h) : null; return { box: [l, t, Math.max(0, W), Math.max(0, H)], r }; }, rounds = (a) => { const i = a.findIndex((t) => /^round$/i.test(t)); return i < 0 ? [a, []] : [a.slice(0, i), a.slice(i + 1)]; };
     switch (name.toLowerCase()) {
       case "inset": { const [a, r] = rounds(words(all)), [t, e = t, b = t, l = e] = a; let T = L(t, h), R = L(e, w), B = L(b, h), E = L(l, w); if (E + R > w) { const k = w / (E + R); E *= k; R *= k; } if (T + B > h) { const k = h / (T + B); T *= k; B *= k; } return cut(r, x + E, y + T, w - E - R, h - T - B); }
       case "xywh": { const [a, r] = rounds(words(all)); return cut(r, x + L(a[0], w), y + L(a[1], h), L(a[2], w), L(a[3], h)); }
@@ -85,14 +85,14 @@
     }
   };
   // Corner radii as after "round", made to fit.
-  const round = (text, w, h, S) => { const four = (t) => { const [a, b = a, c = a, d = b] = words(t); return [a, b, c, d]; }, [p, q = p] = split_css(text, /\//), X = four(p).map((t) => Math.max(0, len(t, S, w))), Y = four(q).map((t) => Math.max(0, len(t, S, h))), all = X.map((v, i) => v > 0 && Y[i] > 0 ? [v, Y[i]] : [0, 0]), [a, b, c, d] = all, k = Math.min(1, w / (a[0] + b[0]), w / (d[0] + c[0]), h / (a[1] + d[1]), h / (b[1] + c[1])); return all.some((r) => r[0]) ? k < 1 ? all.map((r) => [r[0] * k, r[1] * k]) : all : null; };
+  const round = (text, w, h, S, of_w = w, of_h = h) => { const four = (t) => { const [a, b = a, c = a, d = b] = words(t); return [a, b, c, d]; }, [p, q = p] = split_css(text, /\//), X = four(p).map((t) => Math.max(0, len(t, S, of_w))), Y = four(q).map((t) => Math.max(0, len(t, S, of_h))), all = X.map((v, i) => v > 0 && Y[i] > 0 ? [v, Y[i]] : [0, 0]), [a, b, c, d] = all, k = Math.min(1, w / (a[0] + b[0]), w / (d[0] + c[0]), h / (a[1] + d[1]), h / (b[1] + c[1])); return all.some((r) => r[0]) ? k < 1 ? all.map((r) => [r[0] * k, r[1] * k]) : all : null; };
   // A canvas is a layer of its own to Chrome's compositor, which cuts a layer by a rectangle on whole pixels, those it touches kept.
   const layered = (b) => b?.inner === "replaced" && b.node.localName === "canvas";
   function wide(g, [x, y, w, h]) { const m = g.m; if (!m.is2D || m.b || m.c || !(m.a > 0 && m.d > 0)) return [x, y, w, h]; const low = (v, k, o) => (Math.floor(v * k + o + 1e-3) - o) / k, up = (v, k, o) => (Math.ceil(v * k + o - 1e-3) - o) / k, X = low(x, m.a, m.e), Y = low(y, m.d, m.f); return [X, Y, up(x + w, m.a, m.e) - X, up(y + h, m.d, m.f) - Y]; }
   // Only then do Chrome's compositor and not its painter mix, and cut otherwise.
   const canvas_mixes = () => [...document.getElementsByTagName("canvas")].some((c) => { for (let k = c.$box; k; k = k.up) if (inside.now_of(k.S).mixBlendMode !== "normal") return true; return false; });
   inside.clip_path = (g, S, box, b) => {
-    const w = words(S.clipPath), shape = w.find((t) => /\(/.test(t)), which = w.find((t) => /-box$/i.test(t)) ?? "border-box"; let [x, y, W, H] = box;
+    const w = words(S.clipPath), shape = w.find((t) => /\(/.test(t)), which = w.find((t) => /-box$/i.test(t)) ?? "border-box"; let [x, y, W, H] = box; if (!b && (w.some((t) => /-box$/i.test(t)) || shape && !/^url\(/i.test(shape) && /%|\bcalc/i.test(shape) && !w)) missing("SVG", `clip-path: ${S.clipPath}`); if (shape && /^url\(/i.test(shape) && S.magnified !== 1 && S.magnified !== undefined) missing("CSS", "clip-path of another element and zoom");
     if (b && b.b && !/^(border|stroke|view)-box$/i.test(which)) { const add = /^margin-box$/i.test(which) ? b.m.map((v) => -(v ?? 0)) : /^(content|fill)-box$/i.test(which) ? b.b.map((v, i) => v + b.p[i]) : b.b; x += add[3]; y += add[0]; W -= add[1] + add[3]; H -= add[0] + add[2]; }
     if (!shape) { g.clip([x, y, W, H], inside.corners(S, W, H)); return true; } const a = address(shape); if (a !== null) return inside.clip_by(g, a, [x, y, W, H], S);
     const s = inside.basic_shape(shape, [x, y, W, H], S); if (s.way) { if (s.way.empty) return false; g.clip_way(s.way, s.rule); } else { if (!(s.box[2] > 0 && s.box[3] > 0)) return false; const own = layered(b); if (S.mixBlendMode !== "normal" && (s.r || !own && s.box.some((v) => Math.abs(v - Math.round(v)) > 1e-3)) && canvas_mixes()) missing("CSS", "mix-blend-mode on what clip-path cuts by an inset or a circle, where a canvas mixes too"); g.clip(own && !s.r ? wide(g, s.box) : s.box, s.r); } return true;
@@ -108,5 +108,5 @@
 
   // ---- Glass ----
   // What is under an element already, through its filter, within its box.
-  inside.behind = (g, b, S, box) => { const f = inside.css_filter(S.backdropFilter, S, b, box, g); if (!f[0]) return; const [x, y, w, h] = snap(box), r = inside.corners(S, box[2], box[3]); put(19, x, y, x + w, y + h, ...(r ? r.flat() : [0, 0, 0, 0, 0, 0, 0, 0]), Math.min(1, S.opacity)); frame.all(f); };
+  inside.behind = (g, b, S, box) => { if (S.filter !== "none" || S.maskImage !== "none" || /url\(/i.test(S.clipPath) || !b.up || inside.sizes_blurred?.(S)) missing("CSS", "backdrop-filter together with another effect"); if (/url\(/i.test(S.backdropFilter) || Math.max(box[2], box[3]) > 8192) missing("CSS", "backdrop-filter by a drawing, or of a very large box"); for (const m of S.backdropFilter.matchAll(/blur\(\s*([\d.]+)px/gi)) if (+m[1] > 200) missing("CSS", `backdrop-filter: ${S.backdropFilter}`); const f = inside.css_filter(S.backdropFilter, S, b, box, g); if (!f[0]) return; const [x, y, w, h] = snap(box), r = inside.corners(S, box[2], box[3]); put(19, x, y, x + w, y + h, ...(r ? r.flat() : [0, 0, 0, 0, 0, 0, 0, 0]), Math.min(1, S.opacity)); frame.all(f); };
 })();

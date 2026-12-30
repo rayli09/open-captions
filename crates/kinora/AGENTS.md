@@ -20,7 +20,7 @@ outside the workspace, with its own lock file and target folder: run its command
 - `src/linux/` the same on Linux, for machines with a graphics card: V8 for the page's script, Skia's Ganesh on ANGLE's Vulkan without a screen, FontConfig and
   HarfBuzz's port for letters, ffmpeg for the video. `src/chip.rs` and `src/linux/chip.rs` are the two sides under `skia.rs`. ANGLE is not built here: `KINORA_ANGLE` names a folder with
   `libEGL.so` and `libGLESv2.so`. Newer Chromes have it inside themselves; Electron up to 42 carries the files. `KINORA_CHIP=swiftshader` draws without a graphics card, slowly.
-  Footage and AVIF come through ffmpeg. Not there yet: upright letters. `KINORA_PATHS=162` draws letters from that size on as outlines, as Chrome does without a graphics card: for comparing on such a machine only. What lies outside `proven.json` is told on Linux and not refused, since those ranges were measured on Macs
+  Footage and AVIF come through ffmpeg. Not there yet: upright letters. `KINORA_PATHS=162` draws letters from that size on as outlines, as Chrome does without a graphics card: for comparing on such a machine only. What lies outside `proven.json` is refused on Linux too, though those ranges were measured on Macs
 - `tests/proof.py` the one command that says whether the renderer can be trusted. `features.html` drawings made by hand,
   `values.html` every range's values, `random.html` drawings by chance, `kept.json` drawings that once failed, `sheets/` whole pages of HTML, CSS and SVG
 - `tools/pages.py` every example page, twelve frames each, against Chrome's. Its stage folders lie in `work/stages`

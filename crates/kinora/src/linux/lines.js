@@ -1,0 +1,2 @@
+// Where ICU would let a line end, by the language of the text. The Mac's own ICU answers there (mac.m).
+native.line_ends = (text, language) => { let all; try { all = new Intl.v8BreakIterator([language], { type: "line" }); } catch { all = new Intl.v8BreakIterator(["en-US"], { type: "line" }); } all.adoptText(text); const out = []; for (let i = all.first(); i !== -1; i = all.next()) out.push(i); return out; };

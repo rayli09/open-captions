@@ -329,9 +329,9 @@ impl Skia {
         }
         let about = opened(&from)?;
         let (size, whole) = (about.dimensions(), about.info().alpha_type() == AlphaType::Opaque);
-        let turned = about.origin().swaps_width_height();
+        if about.origin() != skia_safe::codec::EncodedOrigin::TopLeft || turned_png(&from) { return Some((-1, 0, false)); }
         self.pictures.from.insert(id, from);
-        let about = if turned { (size.height, size.width, whole) } else { (size.width, size.height, whole) };
+        let about = (size.width, size.height, whole);
         self.pictures.sizes.insert(id, about);
         Some(about)
     }
@@ -395,7 +395,7 @@ impl Skia {
         self.holes |= !KEEPS.contains(&blend);
         let cast = r.n();
         let shadow = (cast != 0.).then(|| { let [sigma, x, y] = r.all(); Shadow { sigma, by: Point::new(x, y), color: r.color(), alone: cast == 2. } });
-        let filter = self.filter(r, None);
+        let filter = self.filter(r, None, None);
         let mut paint = Paint::default();
         paint.set_anti_alias(hard == 0).set_blend_mode(blend).set_dither(dither != 0);
         if kind == 1 { stroke(&mut paint, r); }
@@ -423,7 +423,8 @@ impl Skia {
     }
 
     /// Filters on `of`, or on what they are drawn with, one after another: how many, then for each its kind, how many numbers, and those.
-    fn filter(&self, r: &mut Read, of: Option<ImageFilter>) -> Option<ImageFilter> {
+    /// behind: where a box lies whose ground is blurred: nothing beside it comes in, its own edge is mirrored.
+    fn filter(&self, r: &mut Read, of: Option<ImageFilter>, behind: Option<Rect>) -> Option<ImageFilter> {
         let mut filter = of;
         // In CSS what follows an SVG filter goes on in its light; on a canvas each begins anew. (FilterEffectBuilder)
         let mut linear = false;
@@ -436,7 +437,7 @@ impl Skia {
             let colours = |f: Option<ColorFilter>, input: Option<ImageFilter>| image_filters::color_filter(f.unwrap(), input, None);
             let none = image_filters::CropRect::NO_CROP_RECT;
             filter = match what {
-                1 => image_filters::blur((v[0], v[0]), TileMode::Decal, filter, none),
+                1 => match behind { Some(b) => image_filters::blur((v[0], v[0]), TileMode::Mirror, filter, image_filters::CropRect::from(b)), None => image_filters::blur((v[0], v[0]), TileMode::Decal, filter, none) },
                 2 => image_filters::drop_shadow((v[0], v[1]), (v[2], v[2]), Color4f::new(v[3], v[4], v[5], v[6]), self.srgb.clone(), filter, none),
                 3 => colours(Some(color_filters::matrix_row_major(v.try_into().unwrap(), None)), filter),
                 4 => colours(rgb(&table(&|i| f64::from(v[0]) * i + 255. * f64::from(v[1]))), filter),
@@ -693,7 +694,7 @@ impl Skia {
                     let turned = how as u32 & 1 != 0;
                     if turned { (from.top, from.bottom) = (tall - from.bottom, tall - from.top); (to.top, to.bottom) = (-to.bottom, -to.top); }
                     let mut p = Paint::default();
-                    p.set_image_filter(self.filter(&mut r, None));
+                    p.set_image_filter(self.filter(&mut r, None, None));
                     // Chrome's compositor filters it on a sheet of its own, that begins on a whole pixel: the filter's own rectangles are counted from there.
                     // The sheet is spared, and with it a rounding of the colours, for a picture that lies straight, and of which the filter needs all.
                     let m = c.local_to_device_as_3x3();
@@ -727,7 +728,7 @@ impl Skia {
                     let mut p = Paint::default();
                     p.set_alpha_f(r.n()).set_blend_mode(MODES[r.id() as usize]);
                     self.holes |= !KEEPS.contains(&p.blend_mode_or(BlendMode::Src));
-                    let filter = self.filter(&mut r, None);
+                    let filter = self.filter(&mut r, None, None);
                     p.set_image_filter(filter);
                     let rec = SaveLayerRec::default().paint(&p);
                     c.save_layer(&if known { rec.bounds(&room) } else { rec });
@@ -745,7 +746,7 @@ impl Skia {
                 18 => { let (a, b, pen) = (rounded(&mut r), rounded(&mut r), self.pen(&mut r)); self.through += self.wide * put(c, pen, *a.rect(), |c, p| { c.draw_drrect(a, b, p); }); }
                 // What lies there already, through a filter, in a box.
                 19 => {
-                    let (b, alpha, filter) = (rounded(&mut r), r.n(), self.filter(&mut r, None));
+                    let (b, alpha, filter) = { let b = rounded(&mut r); (b, r.n(), { let room = *b.rect(); self.filter(&mut r, None, Some(room)) }) };
                     c.save();
                     c.clip_rrect(b, ClipOp::Intersect, true);
                     if let Some(f) = filter { let mut p = Paint::default(); p.set_alpha_f(alpha); c.save_layer(&SaveLayerRec::default().paint(&p).backdrop(&f)); c.restore(); }
@@ -913,6 +914,18 @@ pub fn encoded(rgba: &[u8], size: (i32, i32), quality: i32) -> Option<Vec<u8>> {
 }
 fn opened(from: &From) -> Option<skia_safe::Codec<'static>> {
     skia_safe::Codec::from_data(match from { From::File(p) => skia_safe::Data::from_filename(p)?, From::Bytes(b) => skia_safe::Data::new_copy(b) })
+}
+/// Whether a PNG says that it was taken turned (its eXIf part, orientation).
+fn turned_png(from: &From) -> bool {
+    let mut head = vec![];
+    match from {
+        From::Bytes(b) => head.extend_from_slice(&b[..b.len().min(1 << 16)]),
+        From::File(p) => { let Ok(f) = std::fs::File::open(p) else { return false }; let _ = std::io::Read::read_to_end(&mut std::io::Read::take(f, 1 << 16), &mut head); }
+    }
+    if !head.starts_with(b"\x89PNG") { return false; }
+    let Some(at) = head.windows(4).position(|w| w == b"eXIf") else { return false };
+    let part = &head[at..];
+    part.windows(10).any(|w| (w.starts_with(&[0x12, 1, 3, 0, 1, 0, 0, 0]) && w[8] > 1) || (w.starts_with(&[1, 0x12, 0, 3, 0, 0, 0, 1, 0]) && w[9] > 1))
 }
 /// Skia as it comes ready made cannot read WebP.
 fn webp(from: &From) -> Option<image_webp::WebPDecoder<std::io::Cursor<Vec<u8>>>> {

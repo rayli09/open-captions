@@ -96,7 +96,7 @@ let ready = false;
 const late = Object.assign(document.createElement("canvas"), { width: W, height: H }).getContext("2d");
 stage.draw(async (t) => {
   if (!ready) { await Promise.all([...[400, 500, 600, 700, 800].map((w) => document.fonts.load(`${w} 60px Say`)), document.fonts.load("400 60px Hand")]); ready = true; }
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.letterSpacing = "0px";
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.letterSpacing = "0px"; g.fillStyle = "#1c2447"; g.fillRect(0, 0, W, H);   // Nothing of the frame drawn before shows where a picture ends.
   gone = SPOTS.map((_, k) => clamp((t - T.press - .65 - k * .12) / .28));
   if (t >= T.name) { const q = soft((t - T.name) / .6); if (q < 1) app(t); g = late; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; night(t); g = house; g.globalAlpha = q; g.drawImage(late.canvas, 0, 0); g.globalAlpha = 1; return; }
   if (t >= T.app) return app(t);

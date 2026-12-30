@@ -58,6 +58,7 @@ extern "C" fn kinora_hit(list: *const f32, n: usize) -> i32 { skia::hit(unsafe {
 extern "C" fn kinora_picture(id: u32, from: *const u8, n: usize, file: i32, size: *mut i32) -> i32 {
     let bytes = unsafe { std::slice::from_raw_parts(from, n) }.to_vec();
     let from = if file != 0 { skia::From::File(String::from_utf8_lossy(&bytes).into_owned().into()) } else { skia::From::Bytes(bytes) };
+    // A width of -1: the camera was held aslant. Chrome turns such a picture, we do not yet.
     let Some((w, h, whole)) = DRAWING.with_borrow_mut(|d| d.skia.as_mut().unwrap().take(id, from)) else { return 0 };
     unsafe { std::slice::from_raw_parts_mut(size, 3) }.copy_from_slice(&[w, h, whole.into()]);
     1
@@ -226,9 +227,9 @@ fn run(ask: &Ask) -> Result<bool, mac::Failed> {
     if ask.hand { once::at(out, std::os::unix::process::parent_id()); }
     let stage_js = std::fs::read_to_string(stage_js).map_err(|e| { eprintln!("{stage_js}: {e}"); mac::Failed })?;
     // Only the Mac's engine has to be made to count and sort as V8 does.
-    let like_v8 = if cfg!(target_os = "macos") { concat!(include_str!("sort.js"), include_str!("modules.js"), include_str!("maths.js")) } else { concat!(include_str!("modules.js"), "globalThis.__powers = (text) => text;\n") };
-    let script = [like_v8, concat!("globalThis.__proven = ", include_str!("proven.json"), ";\n", include_str!("checks.js"), include_str!("colour.js"), include_str!("dom.js"), include_str!("canvas.js"), include_str!("pictures.js"), include_str!("css.js"), include_str!("fonts.js"),
-        include_str!("bidi.js"), include_str!("layout.js"), include_str!("paint.js"), include_str!("cover.js"), include_str!("svg.js"), include_str!("sound.js"), "\n;globalThis.__gl = ", include_str!("gl.json"), ";\n", include_str!("gl.js"))].concat();
+    let like_v8 = if cfg!(target_os = "macos") { concat!(include_str!("sort.js"), include_str!("modules.js"), include_str!("maths.js")) } else { concat!(include_str!("modules.js"), "globalThis.__powers = (text) => text;\n", include_str!("linux/lines.js")) };
+    let script = [like_v8, concat!("globalThis.__proven = ", include_str!("proven.json"), ";\n", include_str!("checks.js"), include_str!("colour.js"), include_str!("dom.js"), include_str!("canvas.js"), include_str!("pictures.js"), include_str!("css.js"), include_str!("limits.js"), include_str!("fonts.js"),
+        include_str!("bidi.js"), include_str!("lines.js"), include_str!("layout.js"), include_str!("paint.js"), include_str!("cover.js"), include_str!("svg.js"), include_str!("sound.js"), "\n;globalThis.__gl = ", include_str!("gl.json"), ";\n", include_str!("gl.js"))].concat();
     let about = mac::page(stage, &stage_js, &script)?;
     let first = ((ask.from * about.fps).round() as u32).min(about.frames);
     let part = first..first.saturating_add((ask.length * about.fps).round() as u32).min(about.frames);

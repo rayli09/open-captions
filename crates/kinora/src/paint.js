@@ -21,7 +21,7 @@
         case "scale": m.scaleSelf(num(a[0]), num(a[1] ?? a[0])); break; case "scalex": m.scaleSelf(num(a[0]), 1); break; case "scaley": m.scaleSelf(1, num(a[0])); break; case "scalez": m.scaleSelf(1, 1, num(a[0])); break; case "scale3d": m.scaleSelf(num(a[0]), num(a[1]), num(a[2])); break;
         case "rotate": case "rotatez": m.rotateSelf(0, 0, ANGLE(a[0])); break; case "rotatex": m.rotateAxisAngleSelf(1, 0, 0, ANGLE(a[0])); break; case "rotatey": m.rotateAxisAngleSelf(0, 1, 0, ANGLE(a[0])); break; case "rotate3d": m.rotateAxisAngleSelf(num(a[0]), num(a[1]), num(a[2]), ANGLE(a[3])); break;
         case "skew": m.multiplySelf(new DOMMatrix([1, Math.tan(ANGLE(a[1] ?? "0") * Math.PI / 180), Math.tan(ANGLE(a[0]) * Math.PI / 180), 1, 0, 0])); break; case "skewx": m.skewXSelf(ANGLE(a[0])); break; case "skewy": m.skewYSelf(ANGLE(a[0])); break;
-        case "matrix": case "matrix3d": m.multiplySelf(new DOMMatrix(a.map(num))); break;
+        case "matrix": case "matrix3d": if (a.some((t) => /\d(px|%|em|rem)$/i.test(t.trim())) || a.length !== (f === "matrix" ? 6 : 16)) missing("transform", one); m.multiplySelf(new DOMMatrix(a.map(num))); break;
         case "perspective": { if (a[0] === "none") break; const d = Math.max(1, len(a[0], 0)); m.multiplySelf(new DOMMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -1 / d, 0, 0, 0, 1])); break; }
         default: missing("transform", name);
       }
@@ -30,6 +30,7 @@
   inside.matrix = (text) => matrix(text).n;
   const spot = (text, w, h, S) => { const w3 = words(text), [x, y] = inside.place(w3.slice(0, 2).join(" ")); return [px(value_of(x, S), w), px(value_of(y, S), h), w3[2] ? px(value_of(w3[2], S), 0) : 0]; };
   // All that turns or moves an element, about its own middle or wherever it says, for a box of that size; null: nothing does.
+  const volume = (n) => { let d = 0; for (const [i, j, k, l, s] of ALL_FOUR) d += s * n[i] * n[4 + j] * n[8 + k] * n[12 + l]; return d; }, ALL_FOUR = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) for (let l = 0; l < 4; l++) if (new Set([i, j, k, l]).size === 4) { const p = [i, j, k, l]; let s = 1; for (let x = 0; x < 4; x++) for (let y = x + 1; y < 4; y++) if (p[x] > p[y]) s = -s; ALL_FOUR.push([...p, s]); }
   function move_of(S, w, h) {
     if (S.transform === "none" && S.translate === "none" && S.rotate === "none" && S.scale === "none") return null;
     const [x, y, z] = spot(S.transformOrigin, w, h, S), m = new DOMMatrix().translateSelf(x, y, z);
@@ -60,8 +61,8 @@
   // ---- Shapes of boxes ----
   const CORNERS = ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"], EDGES = ["Top", "Right", "Bottom", "Left"];
   // The corners' radii, across and down, made smaller together if they do not fit. null: all of them are square.
-  function corners(S, w, h) {
-    const all = CORNERS.map((k) => { const v = S[k]; if (typeof v !== "string") return [px(v, w), px(v, h)]; const [a, b = a] = words(v); return [px(value_of(a, S), w), px(value_of(b, S), h)]; }).map(([a, b]) => a > 0 && b > 0 ? [a, b] : [0, 0]); if (!all.some((r) => r[0])) return null;
+  function corners(S, w, h, on = null) {
+    const all = CORNERS.map((k, i) => { const v = on && !on(i) ? 0 : S[k]; if (typeof v !== "string") return [px(v, w), px(v, h)]; const [a, b = a] = words(v); return [px(value_of(a, S), w), px(value_of(b, S), h)]; }).map(([a, b]) => a > 0 && b > 0 ? [a, b] : [0, 0]); if (!all.some((r) => r[0])) return null;
     const [a, b, c, d] = all, k = Math.min(1, w / (a[0] + b[0]), w / (d[0] + c[0]), h / (a[1] + d[1]), h / (b[1] + c[1])); return k < 1 ? all.map((r) => [r[0] * k, r[1] * k]) : all;
   }
   // Corners of a box that is so much smaller inside: top, right, bottom, left.
@@ -121,7 +122,7 @@
     clip_way(way, rule) { this.#more(); put(WAY); way.write(frame, rule === "evenodd" ? 1 : 0); put(CLIP); }
     draw(way, rule, style, how) { if (this.sheets.length) this.#how_far(way.box(), how); put(WAY); way.write(frame, rule === "evenodd" ? 1 : 0); put(DRAW); this.#pen(style, how); }
     poly(points, style) { const w = new Way(); points.forEach((p, i) => i ? w.lineTo(...p) : w.moveTo(...p)); w.closePath(); this.draw(w, "nonzero", style); }
-    words(s, x, y, style, how) { const all = s[8]; if (!all.length) return; if (all.length > 1) this.#more(); this.#how_far([x + Math.min(0, s[3]), y - Math.max(s[1], s[5]), x + Math.max(s[0], s[4]), y + Math.max(s[2], s[6])], how); put(TEXT); this.#pen(style, how); put(x, y, x + s[3], y - s[5], x + s[4], y + s[6], all.length); for (const [face, size, ...g] of all) { put(face, size, g.length / 3); frame.all(g); } }
+    words(s, x, y, style, how) { const all = s[8]; if (!all.length) return; this.#more(); this.#how_far([x + Math.min(0, s[3]), y - Math.max(s[1], s[5]), x + Math.max(s[0], s[4]), y + Math.max(s[2], s[6])], how); put(TEXT); this.#pen(style, how); this.#more(); put(x, y, x + s[3], y - s[5], x + s[4], y + s[6], all.length); for (const [face, size, ...g] of all) { put(face, size, g.length / 3); frame.all(g); } }
     // from: { id, how, high }; smooth: 0 not at all, 1 low, 2 medium, 3 high.
     // A canvas through filters that see it before it has become pixels of the page.
     cast(from, [x, y, w, h], smooth, filters) { this.#more(); if (this.sheets.length) this.reach(filtered([x, y, x + w, y + h], filters)); put(CAST, from.id, from.how, from.high, smooth, 0, 0, from.width, from.height, x, y, x + w, y + h); frame.all(filters); }
@@ -139,7 +140,7 @@
   const strip = (p, x, y) => { const all = p.box.pieces, w = all.map((q) => q.w), i = all.indexOf(p); return [x - w.slice(0, i).reduce((m, n) => m + n, 0), y, w.reduce((m, n) => m + n, 0), p.h]; };
   function dress(g, S, box, node, { begins = true, ends = true, tall = false, only = null, words_of = null, strip = null } = {}) {
     if (g.stencil) return; g.words_of = words_of && (() => { g.stencil = true; words_of(); g.stencil = false; });
-    const whole = snap(box), b = node?.$box?.collapsed && !S.pseudo ? [0, 0, 0, 0] : tall ? [begins ? S.borderTopWidth : 0, S.borderRightWidth, ends ? S.borderBottomWidth : 0, S.borderLeftWidth] : widths(S, begins, ends); let r = corners(S, box[2], box[3]); if (r && !(begins && ends)) { r = r.map((c, i) => ((tall ? i < 2 : i === 0 || i === 3) ? begins : ends) ? c : [0, 0]); } if (!(whole[2] && whole[3])) return;
+    const whole = snap(box), b = node?.$box?.collapsed && !S.pseudo ? [0, 0, 0, 0] : tall ? [begins ? S.borderTopWidth : 0, S.borderRightWidth, ends ? S.borderBottomWidth : 0, S.borderLeftWidth] : widths(S, begins, ends); const r = corners(S, box[2], box[3], begins && ends ? null : (i) => ((tall ? i < 2 : i === 0 || i === 3) ? begins : ends)); if (!(whole[2] && whole[3])) return;
     const shadows = S.boxShadow === "none" ? [] : commas(S.boxShadow).map((t) => shadow_of(t, S)); for (const s of [...shadows].reverse()) if (!s.inset) outer_shadow(g, whole, r, s, S);
     // What a border or a cut would let shine through at a round edge (box_decoration_data.cc): the ground ends below the border, or all is put together first and cut once.
     const layers = S.backgroundImage === "none" ? 0 : commas(S.backgroundImage).length, ground_ = only !== "no ground" && (layers || seen(S.backgroundColor)), lined = b.some((v, i) => v && seen(S[`border${EDGES[i]}Color`]));
@@ -186,7 +187,7 @@
     const [hx, hy, hw, hh] = home, own = inside.picture_size(p, S), [sw, sh = "auto"] = words(size); let w, h; if (!(area[2] > 0 && area[3] > 0 && hw > 0 && hh > 0)) return;
     if (/^(cover|contain)$/i.test(size)) { const k = own.r ? Math[size.toLowerCase() === "cover" ? "max" : "min"](hw / own.r, hh) : null; [w, h] = own.r ? [k * own.r, k] : [hw, hh]; }
     else { w = sw === "auto" ? null : px(value_of(sw, S), hw); h = sh === "auto" ? null : px(value_of(sh, S), hh); if (w === null && h === null) { w = own.w; h = own.h; if (own.r && (w === null || h === null)) { if (w !== null) h = w / own.r; else if (h !== null) w = h * own.r; else { h = Math.min(hh, hw / own.r); w = h * own.r; } } w ??= hw; h ??= hh; } else if (w === null) w = own.r ? h * own.r : own.w ?? hw; else if (h === null) h = own.r ? w / own.r : own.h ?? hh; }
-    if (!(w > 0 && h > 0)) return; const [ra, rb = /^repeat-/.test(ra) ? null : ra] = words(repeat), [mx, my] = rb === null ? ra === "repeat-x" ? ["repeat", "no-repeat"] : ["no-repeat", "repeat"] : [ra, rb]; if (mx === "round") { const n = Math.max(1, near(hw / w)), was = w; w = hw / n; if (sh === "auto" && my !== "round" && own.r) h *= w / was; } if (my === "round") { const n = Math.max(1, near(hh / h)), was = h; h = hh / n; if (sw === "auto" && mx !== "round" && own.r) w *= h / was; }
+    if (w < 1 || h < 1) if (w > 0 && h > 0) missing("CSS", "a background so small"); if (!(w > 0 && h > 0)) return; const [ra, rb = /^repeat-/.test(ra) ? null : ra] = words(repeat), [mx, my] = rb === null ? ra === "repeat-x" ? ["repeat", "no-repeat"] : ["no-repeat", "repeat"] : [ra, rb]; if (mx === "round") { const n = Math.max(1, near(hw / w)), was = w; w = hw / n; if (sh === "auto" && my !== "round" && own.r) h *= w / was; } if (my === "round") { const n = Math.max(1, near(hh / h)), was = h; h = hh / n; if (sw === "auto" && mx !== "round" && own.r) w *= h / was; }
     if (own.w === null) { const at = (v) => Math.max(1 / 64, Math.floor(v * 64) / 64); w = at(w); h = at(h); } let ox = hx + px(value_of(x, S), free[2] - w), oy = hy + px(value_of(y, S), free[3] - h), dx = w, dy = h; if (mx === "no-repeat") ox = near(ox); if (my === "no-repeat") oy = near(oy);
     if (mx === "space") { const n = Math.floor(hw / w + 1e-4); if (n > 1) { ox = hx; dx = w + (hw - n * w) / (n - 1); } } if (my === "space") { const n = Math.floor(hh / h + 1e-4); if (n > 1) { oy = hy; dy = h + (hh - n * h) / (n - 1); } } const across = /^(repeat|round)$/.test(mx) || mx === "space" && hw >= 2 * w, down = /^(repeat|round)$/.test(my) || my === "space" && hh >= 2 * h; g.save(); g.clip(area, round);
     let x0 = ox, y0 = oy, nx = 1, ny = 1; if (across) { x0 = ox - Math.ceil((ox - area[0]) / dx) * dx; nx = Math.ceil((area[0] + area[2] - x0) / dx); } if (down) { y0 = oy - Math.ceil((oy - area[1]) / dy) * dy; ny = Math.ceil((area[1] + area[3] - y0) / dy); }
@@ -254,7 +255,7 @@
     }
     if (r) g.restore();
   };
-  function outline(g, S, box) { if (S.outlineStyle === "none" || !S.outlineWidth || !seen(S.outlineColor)) return; const line = S.outlineStyle === "auto" ? "solid" : S.outlineStyle; const w = S.outlineWidth, o = near(S.outlineOffset), [x, y, W, H] = snap(box), inn = [x - o, y - o, W + 2 * o, H + 2 * o], out = [inn[0] - w, inn[1] - w, inn[2] + 2 * w, inn[3] + 2 * w], r = corners(S, box[2], box[3]), R = r && r.map(([a, b]) => a ? [a + o, b + o] : [0, 0]); const O = R && R.map(([a, b]) => a ? [a + w, b + w] : [0, 0]); if (line === "solid") g.ring(out, O, inn, R, S.outlineColor); else inside.odd_edge(g, S, out, O, [w, w, w, w], Array(4).fill(S.outlineColor), Array(4).fill(line), [0, 1, 2, 3]); }
+  function outline(g, S, box) { if (S.outlineStyle === "none" || !S.outlineWidth || !seen(S.outlineColor)) return; if (S.outlineStyle === "auto") missing("CSS", "outline: auto"); if (S.outlineOffset < -Math.min(box[2], box[3]) / 2 || S.outlineOffset < 0 && !(box[2] > 1 && box[3] > 1)) missing("CSS", "an outline further in than the middle"); const line = S.outlineStyle === "auto" ? "solid" : S.outlineStyle; const w = S.outlineWidth, o = near(S.outlineOffset), [x, y, W, H] = snap(box), inn = [x - o, y - o, W + 2 * o, H + 2 * o], out = [inn[0] - w, inn[1] - w, inn[2] + 2 * w, inn[3] + 2 * w], r = corners(S, box[2], box[3]), R = r && r.map(([a, b]) => a ? [a + o, b + o] : [0, 0]); const O = R && R.map(([a, b]) => a ? [a + w, b + w] : [0, 0]); if (line === "solid") g.ring(out, O, inn, R, S.outlineColor); else inside.odd_edge(g, S, out, O, [w, w, w, w], Array(4).fill(S.outlineColor), Array(4).fill(line), [0, 1, 2, 3]); }
 
   // ---- Words ----
   // The top of what a word lies in, within its block: the line, or a box in it. That is put on whole pixels first, and the letters keep their way to it (PhysicalBoxRect).
@@ -267,7 +268,7 @@
     // Letters that stand are turned back around the middle of their line.
     const put = f.S.upright ? (style, how) => { g.save(); g.translate(x, low - inside.sunk(f.S)); g.turn(new DOMMatrix([0, -1, 1, 0, 0, 0])); g.words(s, 0, 0, style, how); g.restore(); } : (style, how) => g.words(s, x, y, style, how);
     const shadows = S.textShadow === "none" ? [] : commas(S.textShadow).map((t) => shadow_of(t, S)), lines = g.stencil ? [] : marks_of(f);
-    shadows.reverse(); for (const h of shadows) if (seen(h.colour)) { if (seen(fill)) put(fill, { shadow: h }); if (w > 0) put(S.webkitTextStrokeColor, { stroke: w, shadow: h }); }
+    shadows.reverse(); for (const h of shadows) if (seen(h.colour)) { if (seen(fill)) put(fill, { shadow: h }); else missing("CSS", "a shadow of letters without a colour"); if (w > 0) put(S.webkitTextStrokeColor, { stroke: w, shadow: h }); }
     for (const l of lines) if (!l.over_text) { underline(g, l, f, x, y, shadows, true); underline(g, l, f, x, y, []); }
     const line = () => { if (w > 0 && seen(S.webkitTextStrokeColor)) put(S.webkitTextStrokeColor, { stroke: w }); }, first = /^stroke/.test(S.paintOrder);
     if (first) line(); if (seen(fill)) put(fill); if (!first) line();
@@ -275,13 +276,13 @@
   }
   // The lines under, over and through a piece of text: those of every element around it that asks for them.
   function marks_of(f) {
-    const out = []; for (let n = f.S.$of; n?.nodeType === 1; n = n.parentNode) { const S = styled(n); if (S.textDecorationLine !== "none") for (const k of words(S.textDecorationLine)) if (k !== "none") out.push({ kind: k, S, over_text: k === "line-through" }); const d = S.display; if (/^inline-|^table$/.test(d) || S.position === "absolute" || S.position === "fixed") break; } return out.reverse();
+    const out = [], own = now(f.S); for (let n = f.S.$of; n?.nodeType === 1; n = n.parentNode) { const S = styled(n); if (S.textDecorationLine !== "none") { if (S.fontSize !== own.fontSize || own.verticalAlign !== "baseline" && n !== f.S.$of || own.textShadow !== "none") missing("CSS", "a line under letters of several sizes, or with a shadow"); for (const k of words(S.textDecorationLine)) if (k !== "none") out.push({ kind: k, S, over_text: k === "line-through" }); } const d = S.display; if (/^inline-/.test(d) || S.position === "absolute" || S.position === "fixed") break; } return out.reverse();
   }
   // cast: only the shadows. They fall from the line as it is parted, onto the letters' own shadows.
   function underline(g, { kind, S }, f, x, y, shadows, cast = false) {
     if (cast && !shadows.some((h) => seen(h.colour))) return;
     const style = S.textDecorationStyle, F = font_of(S), up = F.at[0], t = S.textDecorationThickness, thick = typeof t === "number" ? Math.max(1, near(t)) : t === "from-font" ? Math.max(1, F.at[7]) : Math.max(1, S.fontSize / 10), o = S.textUnderlineOffset;
-    const top = kind === "underline" ? typeof o === "number" ? near(o) : S.writingMode !== "horizontal-tb" && S.textOrientation !== "sideways" ? Math.floor(S.fontSize / 2 - (F.at[0] - F.at[1]) / 2) + 1 : Math.max(1, Math.ceil(thick / 2)) : kind === "overline" ? -up - Math.floor(thick) : -up + 2 * up / 3 - Math.floor(thick / 2), Y = near(y + top), H = style === "double" ? Math.floor(thick) : near(thick), ink = S.textDecorationColor === "currentcolor" ? S.color : S.textDecorationColor; if (!seen(ink)) return;
+    const top = kind === "underline" ? typeof o === "number" ? near(o) : S.writingMode !== "horizontal-tb" && S.textOrientation !== "sideways" ? Math.floor(S.fontSize / 2 - (F.at[0] - F.at[1]) / 2) + 1 : Math.max(1, Math.ceil(thick / 2)) : kind === "overline" ? -up - Math.floor(thick) : -up + 2 * up / 3 - Math.floor(thick / 2), Y = near(y + top), H = style === "double" || typeof t !== "number" ? Math.max(1, Math.floor(thick)) : near(thick), ink = S.textDecorationColor === "currentcolor" ? S.color : S.textDecorationColor; if (!seen(ink)) return;
     // Where letters reach down through the line it is parted: through any of the two, both are.
     const wavy = style === "wavy", twin = style === "double" ? kind === "overline" ? -(thick + 1) : thick + 1 : 0, wave = wavy ? { long: 1 + 2 * near(2 * thick + .5), high: .5 + near(3 * thick + .5), y: near(y + top + (kind === "line-through" ? 0 : (kind === "overline" ? -1 : 1) * (thick + 1))) + .5 } : null, reach = wavy ? Math.ceil(wave.high * Math.sqrt(3) / 6 + thick / 2) : 0;
     const high = wavy ? wave.y - y - reach : top + Math.min(0, twin), tall = wavy ? 2 * reach : thick + Math.abs(twin), cuts = kind === "line-through" || f.S.upright || S.textDecorationSkipInk === "none" ? [] : inside.crossings(inside.shaped(f.S, f.text), high, high + tall), more = Math.min(thick, 13), parts = []; if (cast) { let at = x; for (let i = 0; i < cuts.length; i += 2) { parts.push([at, x + cuts[i] - more]); at = x + cuts[i + 1] + more; } parts.push([at, x + f.w]); } else if (cuts.length) { g.save(); for (let i = 0; i < cuts.length; i += 2) g.clip([x + cuts[i] - more, y + high - 1, cuts[i + 1] - cuts[i] + 2 * more, tall + 2], null, 2); }
@@ -303,9 +304,10 @@
   const own_stack = (b, S) => !b.up || effects(S) || turning(S) && b.inner !== "inline" || S.position === "fixed" || S.zIndex !== "auto" && (S.position !== "static" || item(b)) || /\b(opacity|transform|filter|perspective)\b/.test(S.willChange) || /\b(strict|content|paint|layout)\b/.test(S.contain), apart = (b, S) => S.position !== "static" || own_stack(b, S);
   // What the body says of its overflow holds for the window instead, unless the root says something itself.
   const windows = (S) => { const b = document.body?.$box, r = document.documentElement.$box?.S; return !!b && b.S === S && (!r || r.overflowX === "visible" && r.overflowY === "visible"); };
+  inside.is_group = (b) => own_stack(b, now(b.S));
   const level = (S) => S.zIndex === "auto" ? 0 : +S.zIndex || 0, clips = (S) => (S.overflowX !== "visible" || S.overflowY !== "visible") && !windows(S) || /\b(strict|content|paint)\b/.test(S.contain);
   const kids = (b) => b.inner === "flex" || b.inner === "grid" ? [...b.kids].sort((p, q) => (p.S?.order || 0) - (q.S?.order || 0)) : b.kids;
-  function gathered(b) { const out = [], go = (p) => { for (const k of kids(p)) { if (!(k instanceof Box)) continue; const S = now(k.S); if (apart(k, S)) { const own = own_stack(k, S); out.push({ b: k, S, own, z: own ? level(S) : 0 }); if (own) continue; } go(k); } }; go(b); return out.map((k, i) => [k, i]).sort(([p, i], [q, j]) => p.z - q.z || i - j).map(([k]) => k); }
+  function gathered(b) { const out = [], go = (p) => { for (const k of kids(p)) { if (!(k instanceof Box)) continue; const S = now(k.S); if (apart(k, S)) { const own = own_stack(k, S); out.push({ b: k, S, own, z: own && (S.position !== "static" || item(k)) ? level(S) : 0 }); if (own) continue; } go(k); } }; go(b); return out.map((k, i) => [k, i]).sort(([p, i], [q, j]) => p.z - q.z || i - j).map(([k]) => k); }
   const clip = (g, box, r) => g.clip(box, r);
   const padding_box = (b, S, [x, y]) => { const e = widths(S), box = shrunk(snap([x, y, b.w, b.h]), e), r = inner(corners(S, b.w, b.h), e); return [box, r]; };
   // The clips between a box and the one whose things are being painted, outermost first.
@@ -323,7 +325,7 @@
   // A box that is one thing by itself. o: what lies at the zero point of g, in the page's units.
   function stack(g, b, S, o) {
     const [X, Y] = place(b), at_ = [X - o[0], Y - o[1]], up = b.out ? b.held ?? above(b) : above(b); let home = o; if (b.up && S.backfaceVisibility === "hidden" && b.inner !== "inline" && behind(g, b, S, at_)) return; g.save();
-    const m = b.inner === "inline" ? null : move_of(S, b.w, b.h);
+    const m = b.inner === "inline" ? null : move_of(S, b.w, b.h); if (m && !m.is2D && S.transformStyle !== "preserve-3d" && !(Math.abs(volume(m.n)) > 1e-12)) { g.restore(); return; }
     if (m || turning(S)) {
       const view = up && b.inner !== "inline" ? sight(up) : null, [x, y] = [near(at_[0]), near(at_[1])];
       // What stands in the page of its parent is pressed flat there, unless both are in one space.
@@ -338,8 +340,9 @@
   // What makes a group of it: how clear it is, its filter, how it mixes, what it is cut out by.
   function grouped(g, b, S, o) {
     const [X, Y] = place(b), box = b.inner === "inline" ? (([x, y, w, h]) => [x - o[0], y - o[1], w, h])(inside.flat(b)) : [X - o[0], Y - o[1], b.w, b.h]; let deep = 0, inner_o = o;
-    if (S.opacity <= 0) return; if (S.backdropFilter !== "none") inside.behind(g, b, S, box);
+    if (S.opacity <= 0) return;
     if (S.clipPath !== "none") { if (aslant(g.m) && (deep_(g.m) || !/^(inset|xywh|rect)\((?![^]*\bround\b)/i.test(S.clipPath)) && b.kids.some(canvas_in) && straight(g)) deep += 2; g.save(); deep++; if (inside.clip_path(g, S, box, b) === false) { while (deep--) g.restore(); return; } }
+    if (S.backdropFilter !== "none") inside.behind(g, b, S, box);
     const masked = S.maskImage !== "none", away = !masked && surface(g, b, S, box); if (away) deep += 2; else if (masked || S.opacity < 1 || S.mixBlendMode !== "normal" || S.filter === "none" && mixes(b)) { g.layer({ alpha: Math.min(1, S.opacity), op: S.mixBlendMode }); deep++; }
     if (S.filter !== "none" && !away) { const f = inside.css_filter(S.filter, S, b, box, g); if (f[0]) { const own = /url\(/i.test(S.filter), [hx, hy] = b.inner === "inline" ? place(b.home) : [X, Y], x = near(hx - o[0]), y = near(hy - o[1]); if (own) { g.save(); g.translate(x, y); deep++; inner_o = [o[0] + x, o[1] + y]; } const lone = one_texture(b, S, o, g); if (lone) { const [from, [c, d, w, h], fine] = lone; g.cast(from, own ? [c - x, d - y, w, h] : [c, d, w, h], fine, f); } else g.layer({ filters: f }); if (lone) { while (deep > (masked ? 1 : 0)) { g.restore(); deep--; } if (masked) { inside.mask(g, b, S, box); g.restore(); } return; } deep++; } }
     painted(g, b, S, inner_o, true); while (deep > (masked ? 1 : 0)) { g.restore(); deep--; } if (masked) { inside.mask(g, b, S, box); g.restore(); }
@@ -409,15 +412,17 @@
   function painted(g, b, S, o, own) {
     const all = own ? gathered(b) : [], low = all.filter((k) => k.z < 0), high = all.filter((k) => k.z >= 0);
     if (b.inner === "inline") { several(g, low, b, o); runs(g, b, o); several(g, high, b, o); return; }
-    if (b.up) backs(g, b, S, o); several(g, low, b, o); const inner = () => { below(g, b, o); fronts(g, b, o); };
+    if (b.up) backs(g, b, S, o); several(g, low, b, o); const inner = () => { below(g, b, o); fronts(g, b, o); rims(g, b, o); };
     if (b.up && b.inner !== "replaced" && clips(S)) within(g, b, S, o, inner); else inner();
     if (S.visibility === "visible" && b.up) { const [X, Y] = place(b); outline(g, S, [X - o[0], Y - o[1], b.w, b.h]); }
     several(g, high, b, o);
   }
-  const backs = (g, b, S, o) => { if (b.node && S.visibility === "visible" && b.inner !== "svg" && !(b === root_ground)) { const [X, Y] = place(b); dress(g, S, [X - o[0], Y - o[1], b.w, b.h], b.node, { words_of: /text/.test(S.backgroundClip) ? () => { below(g, b, o); fronts(g, b, o); } : null }); } };
+  const backs = (g, b, S, o) => { if (b.node && S.visibility === "visible" && b.inner !== "svg" && !(b === root_ground && b.b.every((v) => !v) && S.boxShadow === "none")) { if (b === root_ground) S = new Proxy(S, { get: (o, k) => k === "backgroundColor" ? "transparent" : k === "backgroundImage" ? "none" : o[k] }); const [X, Y] = place(b); dress(g, S, [X - o[0], Y - o[1], b.w, b.h], b.node, { words_of: /text/.test(S.backgroundClip) ? () => { below(g, b, o); fronts(g, b, o); } : null }); } };
   const alone = (b) => b.outer === "inline" || item(b);
   // The grounds of all blocks in it, then their words and pictures.
   function below(g, b, o) { if (b.words) return; for (const k of kids(b)) { const S = now(k.S); if (apart(k, S) || alone(k)) continue; backs(g, k, S, o); if (/^(replaced|svg)$/.test(k.inner)) continue; g.save(); if (clips(S)) fence(g, k, S, o); below(g, k, o); g.restore(); } if (b.plan?.joined && b.inner === "table") joined(g, b, o); }
+  // The outlines of the blocks in it, over all of their letters.
+  function rims(g, b, o) { if (b.words || /^(replaced|svg)$/.test(b.inner)) return; for (const k of kids(b)) { const S = now(k.S); if (apart(k, S) || alone(k)) continue; if (S.visibility === "visible" && S.outlineStyle !== "none") { const [X, Y] = place(k); outline(g, S, [X - o[0], Y - o[1], k.w, k.h]); } g.save(); if (clips(S)) fence(g, k, S, o); rims(g, k, o); g.restore(); } }
   // The borders of a table whose cells share them: each line once, the widest last, so that it goes through where lines meet.
   function joined(g, b, o) {
     const all = new Map(), wide = new Map(), meet = (x, y, w, across) => { const k = `${across}/${x}/${y}`; wide.set(k, Math.max(wide.get(k) ?? 0, w)); };
@@ -449,11 +454,11 @@
     const within = (e) => { for (let k = e; k && k !== b; k = k.up) { if (k === only) return true; if (apart(k, now(k.S))) return false; } return !only; };
     const shift = (e) => { let x = 0, y = 0; for (let k = e; k && k !== b && k.inner === "inline"; k = k.up) { x += k.dx ?? 0; y += k.dy ?? 0; } return [x, y]; };
     for (const l of all) {
-      for (const p of [...l.pieces].reverse()) { if (!within(p.box)) continue; const S = now(p.box.S); if (S.visibility !== "visible") continue; const [dx, dy] = shift(p.box); dress(g, S, [X + p.x + dx, Y + p.y + dy, p.w, p.h], p.box.node, { ...p, ...S.boxDecorationBreak === "clone" ? { begins: true, ends: true } : null, strip: S.backgroundImage !== "none" && S.boxDecorationBreak !== "clone" && p.box.pieces.length > 1 ? strip(p, X + p.x + dx, Y + p.y + dy) : null, words_of: /text/.test(S.backgroundClip) ? () => lines(g, b, all, o, p.box) : null }); }
+      for (const p of [...l.pieces].reverse()) { if (!within(p.box)) continue; const S = now(p.box.S); if (S.visibility !== "visible") continue; const [dx, dy] = shift(p.box); if (S.boxShadow !== "none" && p.box.pieces.length > 1 && S.boxDecorationBreak !== "clone") missing("CSS", "a shadow of a box in several lines"); dress(g, S, [X + p.x + dx, Y + p.y + dy, p.w, p.h], p.box.node, { ...p, ...S.boxDecorationBreak === "clone" ? { begins: true, ends: true } : null, strip: S.backgroundImage !== "none" && S.boxDecorationBreak !== "clone" && p.box.pieces.length > 1 ? strip(p, X + p.x + dx, Y + p.y + dy) : null, words_of: /text/.test(S.backgroundClip) ? () => lines(g, b, all, o, p.box) : null }); }
       for (const f of l.frags) { const up = f.st.box ?? null; if (f.br || !within(f.box ?? up) || f.box && apart(f.box, now(f.box.S))) continue; if (f.box && !within(up)) continue; const [dx, dy] = shift(up); if (f.box) { g.save(); painted(g, f.box, now(f.box.S), o, false); g.restore(); } else if (b.turned) {
         const e = X + dx + (b.turned.back ? b.w : 2 * l.y + l.h); g.save(); g.turn(new DOMMatrix([0, 1, -1, 0, e, near(Y + dy)])); letters(g, f, f.x, f.y + inside.sunk(f.S), true); g.restore();
       } else { const from = home_of(l, up); letters(g, f, X + f.x + dx, near(Y + from + dy) + f.y - from); } }
-      for (const p of l.pieces) { if (!within(p.box)) continue; const S = now(p.box.S), [dx, dy] = shift(p.box); if (S.visibility === "visible") outline(g, S, [X + p.x + dx, Y + p.y + dy, p.w, p.h]); }
+      for (const p of l.pieces) { if (!within(p.box)) continue; const S = now(p.box.S), [dx, dy] = shift(p.box); if (S.outlineStyle !== "none" && S.outlineWidth && p.box.pieces.length > 1) missing("CSS", "an outline around several lines"); if (S.visibility === "visible") outline(g, S, [X + p.x + dx, Y + p.y + dy, p.w, p.h]); }
     }
   }
 
@@ -475,6 +480,7 @@
     const r = inner(corners(S, b.w, b.h), e), to = fitted(S, room, ...from.drawing ? drawing_size(from, room) : [from.width, from.height]), over = to[0] < room[0] || to[1] < room[1] || to[2] > room[2] || to[3] > room[3], cut = r || over && S.overflowX !== "visible"; if (cut) { g.save(); g.clip(snap(room), r); }
     if (from.drawing) { const at = snap(to); g.image({ ...from, width: to[2], height: to[3] }, [0, 0, to[2], to[3]], at, 1); if (cut) g.restore(); return; }
     const [part, at] = n.localName === "canvas" && !cut ? whole_pixels(g, [0, 0, from.width, from.height], snap(to)) : [[0, 0, from.width, from.height], snap(to)];
+    if (S.imageRendering !== "auto" && from.how === 8 && (at[2] < from.width || at[3] < from.height)) missing("CSS", `image-rendering: ${S.imageRendering} of a picture made smaller`);
     g.image(from, part, at, /^(pixelated|crisp-edges)$/.test(S.imageRendering) ? 0 : from.smooth ?? 1, { hard: n.localName === "canvas" }); if (cut) g.restore();
   };
 
@@ -493,7 +499,7 @@
   window.__picture = () => { inside.moment++;
     const page = inside.tree(), W = window.innerWidth, H = window.innerHeight; const one = page && only_one(page); if (one) return inside.shown(one);
     if (!sheet) sheet = new Painter(plain_canvas(W, H)); const g = sheet; if (page) webgl_first(page); g.m = new DOMMatrix(); g.kept = []; g.sheets = []; g.begin(); g.fill([0, 0, W, H], null, "#fff");
-    if (page) { const S = now(page.S), body = document.body?.$box, B = body && now(body.S), bare = (T) => !seen(T.backgroundColor) && T.backgroundImage === "none", T = bare(S) && B ? B : S; root_ground = T === B ? body : null; if (!bare(T)) { const [x, y] = T === B ? place(body) : [0, 0]; void x; void y; const b = widths(T); void b; if (seen(T.backgroundColor)) { g.fill([0, 0, W, H], null, T.backgroundColor); } if (T.backgroundImage !== "none") { const home = snap([page.x, page.y, page.w, page.h]), k = page.h ? home : [home[0], home[1], home[2], H], pick = (n, i) => { const l = commas(T[n]); return l[i % l.length]; }; commas(T.backgroundImage).map((p, i) => [p, i]).reverse().forEach(([p, i]) => { if (p !== "none") inside.tiles(g, p, { S: T, area: [0, 0, W, H], loose: [0, 0, W, H], round: null, home: pick("backgroundAttachment", i) === "fixed" ? [0, 0, W, H] : k, x: pick("backgroundPositionX", i), y: pick("backgroundPositionY", i), size: pick("backgroundSize", i), repeat: pick("backgroundRepeat", i) }); }); } } stack(g, page, S, [0, 0]); }
+    if (page) { const S = now(page.S); if (S.opacity < 1 || S.filter !== "none" || S.mixBlendMode !== "normal" || S.maskImage !== "none" || S.clipPath !== "none") missing("CSS", "an effect on the whole page"); if (document.body && now(inside.styled(document.body)).zIndex < 0) missing("CSS", "a page behind itself"); const body = document.body?.$box, B = body && now(body.S), bare = (T) => !seen(T.backgroundColor) && T.backgroundImage === "none", T = bare(S) && B ? B : S; root_ground = T === B ? body : null; if (!(seen(T.backgroundColor) && colour(T.backgroundColor)[3] === 1) && T.backgroundImage === "none" && mixes(page)) missing("CSS", "mix-blend-mode on a page without a ground"); if (!bare(T)) { const [x, y] = T === B ? place(body) : [0, 0]; void x; void y; const b = widths(T); void b; if (seen(T.backgroundColor)) { g.fill([0, 0, W, H], null, T.backgroundColor); } if (T.backgroundImage !== "none") { const home = snap([page.x, page.y, page.w, page.h]), k = page.h ? home : [home[0], home[1], home[2], H], pick = (n, i) => { const l = commas(T[n]); return l[i % l.length]; }; commas(T.backgroundImage).map((p, i) => [p, i]).reverse().forEach(([p, i]) => { if (p !== "none") inside.tiles(g, p, { S: T, area: [0, 0, W, H], loose: [0, 0, W, H], round: null, home: pick("backgroundAttachment", i) === "fixed" ? [0, 0, W, H] : k, x: pick("backgroundPositionX", i), y: pick("backgroundPositionY", i), size: pick("backgroundSize", i), repeat: pick("backgroundRepeat", i) }); }); } } stack(g, page, S, [0, 0]); }
     frames.send(); return g.id;
   };
   Object.assign(inside, { dress, now_of: now, stack, painted, letters, lines, corners, snap, near, move_of, sight, spot, grouped, now, place_of: place, seen });
