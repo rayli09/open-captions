@@ -301,7 +301,9 @@
   const item = (b) => b.up && /^(flex|grid)$/.test(b.up.inner) && !b.out;
   // Whether what is in it is one thing for all around it.
   const own_stack = (b, S) => !b.up || effects(S) || turning(S) && b.inner !== "inline" || S.position === "fixed" || S.zIndex !== "auto" && (S.position !== "static" || item(b)) || /\b(opacity|transform|filter|perspective)\b/.test(S.willChange) || /\b(strict|content|paint|layout)\b/.test(S.contain), apart = (b, S) => S.position !== "static" || own_stack(b, S);
-  const level = (S) => S.zIndex === "auto" ? 0 : +S.zIndex || 0, clips = (S) => S.overflowX !== "visible" || S.overflowY !== "visible" || /\b(strict|content|paint)\b/.test(S.contain);
+  // What the body says of its overflow holds for the window instead, unless the root says something itself.
+  const windows = (S) => { const b = document.body?.$box, r = document.documentElement.$box?.S; return !!b && b.S === S && (!r || r.overflowX === "visible" && r.overflowY === "visible"); };
+  const level = (S) => S.zIndex === "auto" ? 0 : +S.zIndex || 0, clips = (S) => (S.overflowX !== "visible" || S.overflowY !== "visible") && !windows(S) || /\b(strict|content|paint)\b/.test(S.contain);
   const kids = (b) => b.inner === "flex" || b.inner === "grid" ? [...b.kids].sort((p, q) => (p.S?.order || 0) - (q.S?.order || 0)) : b.kids;
   function gathered(b) { const out = [], go = (p) => { for (const k of kids(p)) { if (!(k instanceof Box)) continue; const S = now(k.S); if (apart(k, S)) { const own = own_stack(k, S); out.push({ b: k, S, own, z: own ? level(S) : 0 }); if (own) continue; } go(k); } }; go(b); return out.map((k, i) => [k, i]).sort(([p, i], [q, j]) => p.z - q.z || i - j).map(([k]) => k); }
   const clip = (g, box, r) => g.clip(box, r);

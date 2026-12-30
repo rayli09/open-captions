@@ -135,11 +135,11 @@ pub fn lettered(face: &Typeface, size: f32, feigned: u8) -> Font {
     font.set_embolden(feigned & 1 != 0).set_skew_x(if feigned & 2 != 0 { -0.25 } else { 0. });
     font
 }
-/// Ascent and descent in whole pixels (font_metrics.cc).
-fn up_and_down(font: &Font) -> (f64, f64) {
+/// Ascent and descent in whole pixels (font_metrics.cc). precise: `text-rendering: geometricPrecision`, with which letters may lie between pixels.
+fn up_and_down(font: &Font, precise: bool) -> (f64, f64) {
     let (_, m) = font.metrics();
     let (mut up, mut down) = ((-m.ascent).round(), m.descent.round());
-    if down < m.descent && up >= 1. { down += 1.; up -= 1.; }
+    if precise && down < m.descent && up >= 1. { down += 1.; up -= 1.; }
     (up.into(), down.into())
 }
 /// How far the top of the em lies above the baseline (simple_font_data.cc).
@@ -153,11 +153,11 @@ fn em_ascent(face: &Typeface, font: &Font, size: f64) -> f64 {
     (up * size / (up + down) * 64.).round() / 64.
 }
 /// Ascent, descent and gap in whole pixels, height of an x and of a capital, width of a 0, and the underline, down from the letters, and how thick.
-pub fn metrics(f: i32, size: f64) -> [f64; 8] {
+pub fn metrics(f: i32, size: f64, precise: bool) -> [f64; 8] {
     with(f, |f| {
         let font = lettered(&f.skia, size as f32, f.feigned);
         let (_, m) = font.metrics();
-        let (up, down) = up_and_down(&font);
+        let (up, down) = up_and_down(&font, precise);
         let mut wide = [0f32];
         let zero = f.skia.unichar_to_glyph('0' as i32);
         if zero == 0 { wide[0] = size as f32 / 2.; } else { font.get_widths(&[zero], &mut wide); }
@@ -201,7 +201,7 @@ pub fn shape(faces: &[i32], size: f64, text: &str, gap: f64, word: f64, how: i32
     let first = with(faces[0], Face::clone);
     if whole && how & 16 != 0 && !left && first.skia.copy_table_data(u32::from_be_bytes(*b"GPOS")).is_none() && !text.chars().any(leftward) { whole = false; }
     let font = lettered(&first.skia, size as f32, first.feigned);
-    let (up, down) = up_and_down(&font);
+    let (up, down) = up_and_down(&font, false);
     let mut x = 0i64;
     let mut ink: Option<Rect> = None;
     let mut pieces: Vec<(i32, Vec<f64>)> = vec![];

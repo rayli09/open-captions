@@ -56,8 +56,6 @@ fn beyond(stage: &Stage, name: &str, quality: Quality) -> Option<&'static str> {
         Some("a draft")
     } else if !stage.blur.is_empty() && cfg!(target_os = "macos") {
         Some("some seconds are blurred")
-    } else if stage.source.is_some() && cfg!(not(target_os = "macos")) {
-        Some("there is footage")
     } else if quality == Quality::Source {
         Some("it is to be read again")
     } else if quality == Quality::Best && cfg!(target_os = "macos") {

@@ -1,6 +1,6 @@
 //! The page's script runs in V8, Chrome's own engine; here is what it can call. src/mac.m and src/gl.m do the same with the Mac's JavaScriptCore.
 
-use super::{ALL, About, Failed, Score, fonts, gl::{self, find, gl}};
+use super::{ALL, About, Failed, Score, fonts, footage, gl::{self, find, gl}};
 use std::{cell::RefCell, collections::HashSet, ffi::{CString, c_char, c_void}, path::PathBuf, ptr::null};
 use v8::{Array, ArrayBufferView, Function, FunctionCallbackArguments as Args, Local, PinScope, ReturnValue, Value};
 
@@ -140,13 +140,13 @@ fn voice(s: &mut PinScope, _: Args, mut r: ReturnValue) { let mut out = null(); 
 fn once(s: &mut PinScope, a: Args, mut r: ReturnValue) { let (n, mut out) = (said(s, a.get(0)), null()); let m = unsafe { once_get(n.as_ptr(), n.len(), &mut out) }; if m == -1 { r.set_null(); } else if m < 0 { r.set(number(s, m as f64)); } else { r.set(bytes_for(s, unsafe { copy(out, m as usize) })); } }
 fn give(s: &mut PinScope, a: Args, _: ReturnValue) { let (n, (p, m)) = (said(s, a.get(0)), bytes(a.get(1))); unsafe { once_give(n.as_ptr(), n.len(), p, m) }; }
 fn power(s: &mut PinScope, a: Args, mut r: ReturnValue) { r.set_double(num(s, a.get(0)).powf(num(s, a.get(1)))); }
-fn plate(_: &mut PinScope, _: Args, mut r: ReturnValue) { fault("not in this renderer yet: footage on Linux"); r.set_uint32(0); }
+fn plate(s: &mut PinScope, a: Args, mut r: ReturnValue) { r.set_uint32(footage::frame(int(s, a.get(0))).unwrap_or_else(|why| { fault(why); 0 })); }
 
 fn font(_: &mut PinScope, a: Args, mut r: ReturnValue) { r.set_int32(fonts::font(slice(a.get(0)))); }
 fn feign(s: &mut PinScope, a: Args, mut r: ReturnValue) { r.set_int32(fonts::feign(int(s, a.get(0)), int(s, a.get(1)))); }
 fn face(s: &mut PinScope, a: Args, mut r: ReturnValue) { let n = said(s, a.get(0)); r.set_int32(fonts::face(&n, int(s, a.get(1)), a.get(2).boolean_value(s), int(s, a.get(3)), num(s, a.get(4)))); }
 fn vary(s: &mut PinScope, a: Args, mut r: ReturnValue) { let how = said(s, a.get(1)); r.set_int32(fonts::vary(int(s, a.get(0)), &how)); }
-fn metrics(s: &mut PinScope, a: Args, mut r: ReturnValue) { r.set(list(s, fonts::metrics(int(s, a.get(0)), num(s, a.get(1))))); }
+fn metrics(s: &mut PinScope, a: Args, mut r: ReturnValue) { r.set(list(s, fonts::metrics(int(s, a.get(0)), num(s, a.get(1)), a.get(2).boolean_value(s)))); }
 fn axes(s: &mut PinScope, a: Args, mut r: ReturnValue) { let o = v8::Object::new(s); for (name, v) in fonts::axes(int(s, a.get(0))) { let (k, v) = (text(s, &name), list(s, v.map(f64::from))); o.set(s, k, v); } r.set(o.into()); }
 fn shape(s: &mut PinScope, a: Args, mut r: ReturnValue) {
     let faces = Local::<Array>::try_from(a.get(0)).unwrap();
@@ -308,7 +308,8 @@ pub fn open(dir: &str, stage_js: &str, canvas_js: &str) -> Result<About, Failed>
         let Some(all) = all else { return Err(over()) };
         let of = |s: &PinScope, i: u32| num(s, all.get_index(s, i).unwrap());
         let (about, from) = (About { width: of(s, 1) as u32, height: of(s, 2) as u32, fps: of(s, 3), frames: of(s, 4) as u32 }, of(s, 6));
-        let [json, source, html] = [0, 5, 7].map(|i| said(s, all.get_index(s, i).unwrap()));
+        let [json, source, html, rate] = [0, 5, 7, 8].map(|i| said(s, all.get_index(s, i).unwrap()));
+        if !source.is_empty() { footage::open(footage::Clip { path: source.clone(), from, rate, fps: about.fps, size: (of(s, 9) as u32, of(s, 10) as u32) }); }
         unsafe { kinora_clip(source.as_ptr(), source.len(), from, f64::from(about.frames) / about.fps, html.contains("score(").into()) };
         run(s, canvas_js, "canvas.js");
         if unsafe { kinora_chip() } != 0 { return Err(Failed); }
@@ -364,6 +365,7 @@ pub fn sounded(all: &[f32]) -> Result<Score, Failed> {
 pub fn draw(time: f64) -> Result<u32, Failed> {
     let (seek, fps) = PAGE.with_borrow(|p| { let p = p.as_ref().unwrap(); (p.seek.clone().unwrap(), p.fps) });
     let stills = ALL.with_borrow(|a| a.stills.is_some());
+    footage::turn();
     page!(s => {
         let (seek, u, at) = (Local::new(s, &seek), v8::undefined(s).into(), number(s, time));
         caught(s, |s| seek.call(s, u, &[at]));

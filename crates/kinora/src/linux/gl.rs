@@ -104,6 +104,13 @@ pub fn size(id: u32, w: u32, h: u32) -> bool {
     }
     true
 }
+/// A canvas of this size with these pixels.
+pub fn write(id: u32, w: u32, h: u32, from: &[u8]) {
+    ours();
+    size(id, w, h);
+    let Some(name) = ALL.with_borrow_mut(|a| a.own.get_mut(&id).map(|o| { o.turn = turn(); o.name })) else { return };
+    super::footage::fill(name, w, h, from);
+}
 /// A texture of Skia's context, for other contexts to take.
 unsafe fn image_of(name: u32) -> Ref {
     let (display, context) = ALL.with_borrow(|a| (a.display as Ref, a.ours as Ref));

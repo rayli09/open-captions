@@ -41,7 +41,7 @@ def page(name, count, kinora):
 
 if __name__ == "__main__":
     ask = argparse.ArgumentParser(); ask.add_argument("pages", nargs="*"); ask.add_argument("--frames", type=int, default=12); ask.add_argument("--kinora", default=ROOT / "target/release/kinora"); a = ask.parse_args()
-    all = sorted(p.parent.name for p in EXAMPLES.glob("*/index.html")); kept = ROOT / "work/pages.json"; known = json.loads(kept.read_text()) if kept.exists() else {}
+    all = sorted(p.parent.name for p in EXAMPLES.glob("*/index.html")); kept = ROOT / os.environ.get("PAGES", "work/pages.json"); known = json.loads(kept.read_text()) if kept.exists() else {}
     for name in a.pages or all:
         if not (STAGES / name / "stage.json").exists(): known[name] = dict(mark="no stage", why=""); continue
         known[name] = page(name, a.frames, a.kinora); print(f"{known[name]['mark']:8} {name:24} {known[name]['why']}", flush=True); kept.write_text(json.dumps(known, indent=1))

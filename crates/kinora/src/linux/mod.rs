@@ -1,6 +1,7 @@
 //! What the system brings, on Linux: V8, FontConfig, ANGLE on Vulkan and ffmpeg. src/mac.rs offers the same on a Mac, and the rest of the program does not know which of the two it has.
 
 pub mod fonts;
+mod footage;
 pub mod gl;
 mod js;
 pub mod vdsp;

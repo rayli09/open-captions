@@ -37,6 +37,7 @@ MANY = "faint: more than one in a hundred"
 
 def chrome():
     """The Chrome that `oc render` would pick (chrome.rs), and its version."""
+    if own := os.environ.get("OPEN_CAPTIONS_CHROME"): return Path(own), subprocess.run([own, "--version"], capture_output=True, text=True).stdout.strip()
     builds = [p for p in (Path.home() / "Library/Caches/ms-playwright").glob("chromium_headless_shell-*/*/chrome-headless-shell")]
     best = max(builds, key=lambda p: int(p.parent.parent.name.rsplit("-", 1)[1]), default=Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"))
     return best, subprocess.run([best, "--version"], capture_output=True, text=True).stdout.strip()
