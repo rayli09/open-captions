@@ -34,8 +34,7 @@ get() { # name sum url
 }
 get bloodshot.tgz 92ad778054ebc1314b24294a1ba6864938740cee7fd2e1834ce174160f5f2798 "https://codeload.github.com/anomalyco/bloodshot/tar.gz/$COMMIT"
 get wgpu.zip 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
-# This link always names the newest build of FFmpeg 8.1, so the sum fails once there is a newer one: use CACHE then.
-get ffmpeg.tar.xz f29f2727edf7ee76c624a88ab63e4406120f6f92c648d02c02710738d471db60 https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-shared-8.1.tar.xz
+get ffmpeg.tar.xz 5f7588b1031db32f98703dfe3dadbcbe274f9e793eac88408ecaeb7dddc80a55 https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-30-12-43/ffmpeg-n8.1.4-54-gc9f829d653-linux64-gpl-shared-8.1.tar.xz
 
 rm -rf "$DIR/bloodshot"; mkdir "$DIR/bloodshot"
 tar xzf "$DIR/archives/bloodshot.tgz" -C "$DIR/bloodshot" --strip-components=1 --no-same-owner
