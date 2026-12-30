@@ -183,6 +183,8 @@
   // Letters that are written in ways we do not know.
   const PLAIN = /[^\0-\u024f\u0370-\u045f\u2000-\u206f\u20a0-\u20cf\u2100-\u214f]/u, JOINED = /[\u0600-\u08ff\u0700-\u074f\u07c0-\u07ff\u0840-\u085f\u1800-\u18af\ua840-\ua87f]|\ud83a[\udd00-\udd5f]/;
   function odd(t, S) {
+    if (/[\uff10-\uff19\uff21-\uff3a\uff41-\uff5a\uff61-\uffdc]/.test(t)) missing("CSS", "letters of full or half width"); if (/\u3000/.test(t)) missing("CSS", "a space as wide as a letter");
+    if (/[\ue000-\uf8ff]/.test(t)) for (const c of t.match(/[\ue000-\uf8ff]/g)) { const F = font_of(S), at = inside.shape(F, c, 0, 0, F.how)[8]; if (at.length !== 1 || at[0][2] === 0 || at[0][0] !== F.face) missing("CSS", "signs for private use that the font doesn't have"); }
     if (/\ud83a|[\ud802\ud803]/.test(t)) missing("CSS", "letters of such a script"); if (S.whiteSpaceCollapse !== "collapse" && S.textWrapMode === "wrap" && / [ \n]|\n |^ | $/.test(t) && / /.test(t)) missing("CSS", "white-space: pre-wrap with spaces at an edge"); if (/\s[\u200c\u200d\u2060]|[\u200c\u200d\u2060]\s/.test(t)) missing("CSS", "signs without a width beside a space");
     if (S.textTransform !== "none") {
       if (/^(el|lt|tr|az|nl|hy)\b/i.test(language(S) ?? "")) missing("CSS", `text-transform in ${language(S)}`); for (const c of t) if (c > "\u007e" && (PLAIN.test(c) || S.textTransform.includes("capitalize") && /[\u00df\u0149\u01c4-\u01cc\u01f0-\u01f3\u0390\u03b0]/.test(c)) && (c.toUpperCase() !== c || c.toLowerCase() !== c)) missing("CSS", `text-transform of ${c}`);
@@ -226,7 +228,7 @@
   const wide = (S, text, more = 0) => text ? Math.max(0, UP(shaped(S, text)[0] + more)) : 0, side = (k, i) => k.b[i] + k.p[i] + (k.m[i] ?? 0);
   // Letters that become one sign, such as f and i, are the first element's, in its colour, even if the next element writes the second (ShapeResult::SubRange).
   const signs = (F, t) => sum(inside.shape(F, t, F.gap, F.word, F.how)[8].map((g) => (g.length - 2) / 3));
-  const neighbour = (items, i) => { for (let n = items.indexOf(i) + 1; n < items.length; n++) { const j = items[n]; if (j.kind === "text") { if (j.from === j.to) continue; const F = font_of(i.S), G = font_of(j.S); return F === G || ["face", "size", "gap", "word", "how"].every((k) => F[k] === G[k]) ? j : null; } if (j.kind !== "open" && j.kind !== "close" || side(j.box, j.kind === "open" ? 3 : 1) || j.box.S.verticalAlign !== "baseline") return null; } return null; };
+  const neighbour = (items, i) => { for (let n = items.indexOf(i) + 1; n < items.length; n++) { const j = items[n]; if (j.kind === "text") { if (j.from === j.to) continue; if (language(i.S) !== language(j.S)) return null; const F = font_of(i.S), G = font_of(j.S); return F === G || ["face", "size", "gap", "word", "how"].every((k) => F[k] === G[k]) ? j : null; } if (j.kind !== "open" && j.kind !== "close" || side(j.box, j.kind === "open" ? 3 : 1) || j.box.S.verticalAlign !== "baseline") return null; } return null; };
   function bind(all, items) {
     for (const i of items) while (i.kind === "text" && i.to > i.from && !/\s/.test(all[i.to - 1])) {
       const j = neighbour(items, i); if (!j || /\s/.test(all[j.from])) break; const F = font_of(i.S), a = /\S*$/.exec(all.slice(Math.max(i.from, i.to - 16), i.to))[0], b = /^\S*/.exec(all.slice(j.from, Math.min(j.to, j.from + 16)))[0];
@@ -238,9 +240,9 @@
   function joint(text, i) {
     if (i.joint !== undefined) return i.joint; i.joint = 0; if (text.levels) return 0; const { items, all } = text, F = font_of(i.S); let n = items.indexOf(i) + 1;
     for (; n < items.length && items[n].kind !== "text"; n++) { const { kind, box: k } = items[n]; if (kind !== "open" && kind !== "close" || side(k, kind === "open" ? 3 : 1) || k.S.verticalAlign !== "baseline") return 0; }
-    const j = items[n]; if (!j) return 0; const G = font_of(j.S); if (F !== G && !["face", "size", "gap", "word", "how"].every((k) => F[k] === G[k])) return 0;
+    const j = items[n]; if (!j) return 0; const G = font_of(j.S); if (F !== G && !["face", "size", "gap", "word", "how"].every((k) => F[k] === G[k]) || language(i.S) !== language(j.S)) return 0;
     const a = /\S*\s?$/.exec(all.slice(Math.max(i.from, i.to - 16), i.to))[0], b = /^\s?\S*/.exec(all.slice(j.from, Math.min(j.to, j.from + 16)))[0]; if (!a || !b || /[\t\n]/.test(a + b)) return 0;
-    const w = (t) => inside.shape(F, t, F.gap, F.word, F.how | 4)[0]; if (signs(F, a + b) !== signs(F, a) + signs(F, b)) missing("CSS", "letters that become one across elements"); return i.joint = w(a + b) - w(a) - w(b);
+    const w = (t) => inside.shape(F, t, F.gap, F.word, F.how)[0]; if (signs(F, a + b) !== signs(F, a) + signs(F, b)) missing("CSS", "letters that become one across elements"); return i.joint = w(a + b) - w(a) - w(b);
   }
   // Boxes that have their edges on every line they stand in, and where they begin and end.
   const clones = (text) => text.items.filter((i) => i.kind === "open" && i.S.boxDecorationBreak === "clone").map((i) => [i.box, i.from, text.items.find((k) => k.kind === "close" && k.box === i.box).from]);

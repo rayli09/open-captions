@@ -2,7 +2,7 @@
 // text_painter.cc, paint_chunks_to_cc_layer.cc), with Blink's rounding to whole pixels.
 (() => {
   const window = globalThis, inside = window.__inside, { missing, styled, beside, at, words, commas, HTML, SVG, value_of, read_colour, told_colour, split_css, Box, font_of, shape, frames, plain_canvas, put, frame, Way, colour } = inside;
-  const near = (v) => Math.floor(v + .5), seen = (t) => (read_colour(t) ?? missing("CSS", `the colour ${t}`)).c[3] > 0;
+  const solid = (t) => read_colour(t)?.c[3] === 1, near = (v) => Math.floor(v + .5), seen = (t) => (read_colour(t) ?? missing("CSS", `the colour ${t}`)).c[3] > 0;
   // The style as it is now: a box keeps the one it was laid out with.
   const now = (S) => { const n = S.$of; return n ? S.pseudo === "marker" ? inside.marker_of(n) : S.pseudo ? beside(n, S.pseudo) ?? S : n.$css?.S ?? S : S; };
   // A rectangle on whole pixels; what is not nothing is at least one pixel wide.
@@ -268,10 +268,10 @@
     // Letters that stand are turned back around the middle of their line.
     const put = f.S.upright ? (style, how) => { g.save(); g.translate(x, low - inside.sunk(f.S)); g.turn(new DOMMatrix([0, -1, 1, 0, 0, 0])); g.words(s, 0, 0, style, how); g.restore(); } : (style, how) => g.words(s, x, y, style, how);
     const shadows = S.textShadow === "none" ? [] : commas(S.textShadow).map((t) => shadow_of(t, S)), lines = g.stencil ? [] : marks_of(f);
-    shadows.reverse(); for (const h of shadows) if (seen(h.colour)) { if (seen(fill)) put(fill, { shadow: h }); else missing("CSS", "a shadow of letters without a colour"); if (w > 0) put(S.webkitTextStrokeColor, { stroke: w, shadow: h }); }
+    shadows.reverse(); const cast = () => { for (const h of shadows) if (seen(h.colour)) put(solid(fill) ? fill : "#000", { shadow: h }); };   // the letters cast it whole, however clear they are; their outline casts none, and lies under it if it comes first
     for (const l of lines) if (!l.over_text) { underline(g, l, f, x, y, shadows, true); underline(g, l, f, x, y, []); }
     const line = () => { if (w > 0 && seen(S.webkitTextStrokeColor)) put(S.webkitTextStrokeColor, { stroke: w }); }, first = /^stroke/.test(S.paintOrder);
-    if (first) line(); if (seen(fill)) put(fill); if (!first) line();
+    if (first) line(); cast(); if (seen(fill)) put(fill); if (!first) line();
     for (const l of lines) if (l.over_text) { underline(g, l, f, x, y, shadows, true); underline(g, l, f, x, y, []); }
   }
   // The lines under, over and through a piece of text: those of every element around it that asks for them.
@@ -341,7 +341,7 @@
   function grouped(g, b, S, o) {
     const [X, Y] = place(b), box = b.inner === "inline" ? (([x, y, w, h]) => [x - o[0], y - o[1], w, h])(inside.flat(b)) : [X - o[0], Y - o[1], b.w, b.h]; let deep = 0, inner_o = o;
     if (S.opacity <= 0) return;
-    if (S.clipPath !== "none") { if (aslant(g.m) && (deep_(g.m) || !/^(inset|xywh|rect)\((?![^]*\bround\b)/i.test(S.clipPath)) && b.kids.some(canvas_in) && straight(g)) deep += 2; g.save(); deep++; if (inside.clip_path(g, S, box, b) === false) { while (deep--) g.restore(); return; } }
+    if (S.clipPath !== "none") { if (b.inner === "inline") missing("CSS", "clip-path of a part of a line"); if (aslant(g.m) && (deep_(g.m) || !/^(inset|xywh|rect)\((?![^]*\bround\b)/i.test(S.clipPath)) && b.kids.some(canvas_in) && straight(g)) deep += 2; g.save(); deep++; if (inside.clip_path(g, S, box, b) === false) { while (deep--) g.restore(); return; } }
     if (S.backdropFilter !== "none") inside.behind(g, b, S, box);
     const masked = S.maskImage !== "none", away = !masked && surface(g, b, S, box); if (away) deep += 2; else if (masked || S.opacity < 1 || S.mixBlendMode !== "normal" || S.filter === "none" && mixes(b)) { g.layer({ alpha: Math.min(1, S.opacity), op: S.mixBlendMode }); deep++; }
     if (S.filter !== "none" && !away) { const f = inside.css_filter(S.filter, S, b, box, g); if (f[0]) { const own = /url\(/i.test(S.filter), [hx, hy] = b.inner === "inline" ? place(b.home) : [X, Y], x = near(hx - o[0]), y = near(hy - o[1]); if (own) { g.save(); g.translate(x, y); deep++; inner_o = [o[0] + x, o[1] + y]; } const lone = one_texture(b, S, o, g); if (lone) { const [from, [c, d, w, h], fine] = lone; g.cast(from, own ? [c - x, d - y, w, h] : [c, d, w, h], fine, f); } else g.layer({ filters: f }); if (lone) { while (deep > (masked ? 1 : 0)) { g.restore(); deep--; } if (masked) { inside.mask(g, b, S, box); g.restore(); } return; } deep++; } }
@@ -454,10 +454,13 @@
     const within = (e) => { for (let k = e; k && k !== b; k = k.up) { if (k === only) return true; if (apart(k, now(k.S))) return false; } return !only; };
     const shift = (e) => { let x = 0, y = 0; for (let k = e; k && k !== b && k.inner === "inline"; k = k.up) { x += k.dx ?? 0; y += k.dy ?? 0; } return [x, y]; };
     for (const l of all) {
-      for (const p of [...l.pieces].reverse()) { if (!within(p.box)) continue; const S = now(p.box.S); if (S.visibility !== "visible") continue; const [dx, dy] = shift(p.box); if (S.boxShadow !== "none" && p.box.pieces.length > 1 && S.boxDecorationBreak !== "clone") missing("CSS", "a shadow of a box in several lines"); dress(g, S, [X + p.x + dx, Y + p.y + dy, p.w, p.h], p.box.node, { ...p, ...S.boxDecorationBreak === "clone" ? { begins: true, ends: true } : null, strip: S.backgroundImage !== "none" && S.boxDecorationBreak !== "clone" && p.box.pieces.length > 1 ? strip(p, X + p.x + dx, Y + p.y + dy) : null, words_of: /text/.test(S.backgroundClip) ? () => lines(g, b, all, o, p.box) : null }); }
-      for (const f of l.frags) { const up = f.st.box ?? null; if (f.br || !within(f.box ?? up) || f.box && apart(f.box, now(f.box.S))) continue; if (f.box && !within(up)) continue; const [dx, dy] = shift(up); if (f.box) { g.save(); painted(g, f.box, now(f.box.S), o, false); g.restore(); } else if (b.turned) {
+      // The ground of an element comes after the words before it, so it can cover what of them hangs over (the order of the line's fragment items).
+      const holds = (e, k) => { for (; k && k !== b; k = k.up) if (k === e) return true; return false; };
+      const due = [...l.pieces].reverse().map((p) => { let i = l.frags.findIndex((f) => holds(p.box, f.box ?? f.st?.box)); if (i < 0) i = l.frags.findIndex((f) => f.x >= p.x); return [i < 0 ? l.frags.length : i, p]; });
+      const ground = (p) => { if (!within(p.box)) return; const S = now(p.box.S); if (S.visibility !== "visible") return; const [dx, dy] = shift(p.box); if (S.boxShadow !== "none" && p.box.pieces.length > 1 && S.boxDecorationBreak !== "clone") missing("CSS", "a shadow of a box in several lines"); dress(g, S, [X + p.x + dx, Y + p.y + dy, p.w, p.h], p.box.node, { ...p, ...S.boxDecorationBreak === "clone" ? { begins: true, ends: true } : null, strip: S.backgroundImage !== "none" && S.boxDecorationBreak !== "clone" && p.box.pieces.length > 1 ? strip(p, X + p.x + dx, Y + p.y + dy) : null, words_of: /text/.test(S.backgroundClip) ? () => lines(g, b, all, o, p.box) : null }); };
+      for (const [n, f] of l.frags.entries()) { for (const [i, p] of due) if (i === n) ground(p); const up = f.st.box ?? null; if (f.br || !within(f.box ?? up) || f.box && apart(f.box, now(f.box.S))) continue; if (f.box && !within(up)) continue; const [dx, dy] = shift(up); if (f.box) { g.save(); painted(g, f.box, now(f.box.S), o, false); g.restore(); } else if (b.turned) {
         const e = X + dx + (b.turned.back ? b.w : 2 * l.y + l.h); g.save(); g.turn(new DOMMatrix([0, 1, -1, 0, e, near(Y + dy)])); letters(g, f, f.x, f.y + inside.sunk(f.S), true); g.restore();
-      } else { const from = home_of(l, up); letters(g, f, X + f.x + dx, near(Y + from + dy) + f.y - from); } }
+      } else { const from = home_of(l, up); letters(g, f, X + f.x + dx, near(Y + from + dy) + f.y - from); } } for (const [i, p] of due) if (i === l.frags.length) ground(p);
       for (const p of l.pieces) { if (!within(p.box)) continue; const S = now(p.box.S), [dx, dy] = shift(p.box); if (S.outlineStyle !== "none" && S.outlineWidth && p.box.pieces.length > 1) missing("CSS", "an outline around several lines"); if (S.visibility === "visible") outline(g, S, [X + p.x + dx, Y + p.y + dy, p.w, p.h]); }
     }
   }

@@ -214,6 +214,10 @@
     else ok = value !== ""; if (right.size > 20000) right.clear(); right.set(key, ok); return ok;
   }
   inside.is_valid = (name, value) => name.startsWith("--") || (() => { const all = lined(name, value, false); return all.length > 0 || !(P[ALSO[name] ?? name] || SHORT[ALSO[name] ?? name]); })();
+  // What a property says when it is written out: "margin" says four things. Which ones is known from its first value on.
+  const said_by = new Map();
+  inside.parts = (name, value = "") => { let all = said_by.get(name); if (all) return all; const own = ALSO[name] ?? name; if (!SHORT[own]) all = new Set([own]); else if (LONG[own]) all = new Set([...LONG[own], ...own === "border" ? ["border-image-source"] : []]); else if (!value || /\bvar\(/i.test(value) || WIDE.test(value)) return new Set([own]); else all = new Set(SHORT[own](value).map(([k]) => k)); said_by.set(name, all); return all; };
+  inside.written_out = (name, value) => lined(name, value, false).filter(([k]) => k[0] !== "!").map(([k, v]) => [k, v]);
   // el.style.margin, put together from its parts.
   inside.joined = (all, name) => { const k = LONG[name]; if (!k) return ""; const v = k.map((n) => all.get(n)?.value); return v.every((x) => x !== undefined) ? v.every((x) => x === v[0]) ? v[0] : v.join(" ") : ""; };
   window.CSS.supports = (a, b) => { if (/\bvar\([^)]*\)|!|;|--\s*:/i.test(`${a}${b ?? ""}`)) missing("@supports", `${a}${b === undefined ? "" : `: ${b}`}`); if (b !== undefined) return a.startsWith("--") || !!(P[ALSO[a] ?? a] || SHORT[ALSO[a] ?? a] || P[a.replace(/^-webkit-/, "")]) && lined(a, b, false).length > 0; a = a.trim(); const not = /^not\s+/i.exec(a); if (not) return !window.CSS.supports(a.slice(not[0].length)); for (const [word, f] of [["or", "some"], ["and", "every"]]) { const parts = split_css(a, /\s/).filter(Boolean), out = [[]]; for (const p of parts) if (p.toLowerCase() === word) out.push([]); else out.at(-1).push(p); if (out.length > 1) return out[f]((p) => window.CSS.supports(p.join(" "))); } const sel = /^selector\(([^]*)\)$/i.exec(a); if (sel) { try { selectors(sel[1]); return true; } catch { return false; } } const m = /^\(([^]*)\)$/.exec(a); if (!m) return missing("@supports", a); const at_ = m[1].indexOf(":"); return /^\s*[\w-]+\s*:/.test(m[1]) ? window.CSS.supports(m[1].slice(0, at_).trim(), m[1].slice(at_ + 1).trim()) : window.CSS.supports(m[1]); };
@@ -279,7 +283,7 @@
   }
   // Puts in what var() stands for. null: there is none, and the line does not count.
   function filled(text, vars, S, deep = 0) {
-    if (!/\bvar\(|\benv\(/i.test(text)) return text; if (deep > 30) missing("CSS", "var() that goes round in a circle"); if (/\bvar\([^()]*!/i.test(text)) missing("CSS", text);
+    if (!/\bvar\(|\benv\(/i.test(text)) return text; if (deep > 30) missing("CSS", "var() that goes round in a circle"); if (/\bvar\([^()]*!|\bvar\(\s*--[^\s,()]+\s+,/i.test(text)) missing("CSS", text);
     for (;;) {
       const m = /\b(var|env)\(/i.exec(text); if (!m) return text; let i = m.index + m[0].length, d = 1, q = null; for (; i < text.length && d; i++) { const c = text[i]; if (q) { if (c === q) q = null; } else if (c === '"' || c === "'") q = c; else if (c === "(") d++; else if (c === ")") d--; }
       const [name, ...rest] = split_css(text.slice(m.index + m[0].length, i - 1), /,/), k = name.trim(); if (k.includes("\\")) missing("CSS", text); let v = m[1].toLowerCase() === "env" ? undefined : vars[k]; S?.asked?.add(k);

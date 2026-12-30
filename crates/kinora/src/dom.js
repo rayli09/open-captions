@@ -94,15 +94,31 @@
   class CSSStyleDeclaration {
     $all = new Map(); $of = null;
     constructor(of) { this.$of = of; }
+    // Chrome keeps the parts of "margin", not the word: what is said later stands, whichever way it is said. Here the word is kept as it was said, and
+    // takes its place at the end, after the parts it replaces; it is written out only once a part of it changes on its own.
+    #put(name, value, how, reading) {
+      if (name.startsWith("--") || !inside.parts) { const old = this.$all.get(name); if (reading && old?.how && !how) return; if (old) old.value = value, old.how = how; else this.$all.set(name, { value, how }); return; }
+      const own = inside.parts(name, value);
+      for (const [k, had] of [...this.$all]) { if (k.startsWith("--") || reading && had.how && !how) continue; const its = inside.parts(k, had.value); let all = true, some = false; for (const p of its) if (own.has(p)) some = true; else all = false;
+        if (some && all) { if (k !== name || own.size > 1) this.$all.delete(k); } else if (some && had.how && !how) this.#apart(k); }
+      if (reading && !how && this.$all.get(name)?.how) return;
+      const old = this.$all.get(name); if (old) old.value = value, old.how = how; else this.$all.set(name, { value, how });
+    }
+    // Writes a word out into its parts, where it stands.
+    #apart(word) { const had = [...this.$all]; this.$all.clear(); for (const [k, v] of had) if (k !== word) this.$all.set(k, v); else for (const [p, value] of inside.written_out(k, v.value)) { this.$all.delete(p); this.$all.set(p, { value, how: v.how }); } }
     setProperty(name, value, how = "") {
       name = name.startsWith("--") ? name : name.toLowerCase(); value = value === null || value === undefined ? "" : String(value).trim(); if (!value) return void this.removeProperty(name);
       if (inside.is_valid && !inside.is_valid(name, value)) return;
-      const old = this.$all.get(name); if (old && old.value === value && old.how === how) return; if (old) old.value = value, old.how = how; else this.$all.set(name, { value, how }); this.$told(name);
+      const old = this.$all.get(name); if (old && old.value === value && old.how === how && !(inside.parts?.(name, value).size > 1)) return; this.#put(name, value, how, false); this.$told(name);
     }
-    removeProperty(name) { const old = this.$all.get(name); if (old) { this.$all.delete(name); this.$told(name); } return old?.value ?? ""; }
-    getPropertyValue(name) { return this.$all.get(name)?.value ?? (inside.joined ? inside.joined(this.$all, name) : ""); } getPropertyPriority(name) { return this.$all.get(name)?.how ?? ""; }
+    removeProperty(name) {
+      name = name.startsWith("--") ? name : name.toLowerCase(); const was = this.getPropertyValue(name); let gone = this.$all.delete(name);
+      if (inside.parts && !name.startsWith("--")) { const own = inside.parts(name); for (const [k, had] of [...this.$all]) { if (k.startsWith("--")) continue; const its = [...inside.parts(k, had.value)], in_it = its.filter((p) => own.has(p)); if (!in_it.length) continue; gone = true; if (in_it.length === its.length) this.$all.delete(k); else if (/\bvar\(/i.test(had.value)) missing("CSS", `taking ${name} out of ${k}: ${had.value}`); else { this.#apart(k); for (const p of in_it) this.$all.delete(p); } } }
+      if (gone) this.$told(name); return was;
+    }
+    getPropertyValue(name) { const own = this.$all.get(name); if (own) return own.value; if (!inside.parts || name.startsWith("--")) return ""; const whole = inside.joined(this.$all, name); if (whole) return whole; const n = [...inside.parts(name)][0]; let v = ""; for (const [k, had] of this.$all) if (!k.startsWith("--") && inside.parts(k, had.value).has(n) && inside.parts(name).size === 1) v = /\bvar\(/i.test(had.value) ? "" : inside.written_out(k, had.value).find(([p]) => p === n)?.[1] ?? v; return v; } getPropertyPriority(name) { return this.$all.get(name)?.how ?? ""; }
     get cssText() { return [...this.$all].map(([k, { value, how }]) => `${k}: ${value}${how ? " !important" : ""};`).join(" "); }
-    set cssText(text) { this.$all.clear(); for (const [k, value, how] of inside.declarations(String(text))) if (!inside.is_valid || inside.is_valid(k, value)) this.$all.set(k, { value, how: how ? "important" : "" }); this.$told(null); }
+    set cssText(text) { this.$all.clear(); for (const [k, value, how] of inside.declarations(String(text))) if (!inside.is_valid || inside.is_valid(k, value)) this.#put(k, value, how ? "important" : "", true); this.$told(null); }
     get length() { return this.$all.size; } item(i) { return [...this.$all.keys()][i] ?? ""; } [Symbol.iterator]() { return this.$all.keys(); }
     $told(name) { if (this.$of) { this.$of.$styled = true; changed("style", this.$of, name); } }
   }
@@ -227,7 +243,7 @@
     lang: (l) => { l = l.replace(/["']/g, "").toLowerCase(); return (n) => { for (; n?.nodeType === 1; n = n.parentNode) { const v = n.getAttribute("lang")?.toLowerCase(); if (v !== undefined && v !== null) return v === l || v.startsWith(`${l}-`); } return false; }; },
     checked: () => (n) => n.hasAttribute("checked") || n.hasAttribute("selected"), disabled: () => (n) => n.hasAttribute("disabled"), enabled: () => (n) => /^(button|input|select|textarea)$/.test(n.localName) && !n.hasAttribute("disabled"), defined: () => () => true, link: () => (n) => n.localName === "a" && n.hasAttribute("href"), "any-link": () => (n) => n.localName === "a" && n.hasAttribute("href"),
   };
-  for (const never of ["hover", "active", "focus", "focus-visible", "focus-within", "visited", "target", "fullscreen", "placeholder-shown", "autofill", "invalid", "modal", "popover-open"]) PSEUDO[never] = () => () => false;
+  for (const never of ["hover", "active", "focus", "focus-visible", "focus-within", "target", "fullscreen", "placeholder-shown", "autofill", "invalid", "modal", "popover-open"]) PSEUDO[never] = () => () => false;
   const fit = (n, { tests }, scope) => { for (const t of tests) if (!t(n, scope)) return false; return true; };
   function follows(n, parts, i, scope) {   // parts[i] fits n already
     if (i === parts.length - 1) return true; const next = parts[i + 1];
@@ -239,6 +255,7 @@
     }
   }
   const matching = (n, s, scope) => (n = n.$like ?? n, fit(n, s.parts[0], scope) && follows(n, s.parts, 0, scope)), matches = (n, all, scope) => { for (const s of all) if (!s.pseudo && matching(n, s, scope)) return true; return false; };
+  PSEUDO.visited = () => missing("CSS", ":visited");
   // :has(> a b): the first compound of each is the element itself.
   function has(n, list) { return list.some((s) => { const whole = { ...s, parts: [...s.parts.slice(0, -1), { ...s.parts.at(-1), tests: s.parts.at(-1).tests.length ? s.parts.at(-1).tests : [(m, scope) => m === scope] }] }, beside = s.parts.at(-2)?.how; for (const k of beside === "+" || beside === "~" ? near(n).flatMap((m) => [m, ...below(m)]) : below(n)) if (matching(k, whole, n)) return true; return false; }); }
   Object.assign(inside, { selectors, matching, matches });
@@ -260,11 +277,14 @@
   const CASED = Object.fromEntries("linearGradient radialGradient clipPath textPath foreignObject animateMotion animateTransform feBlend feColorMatrix feComponentTransfer feComposite feConvolveMatrix feDiffuseLighting feDisplacementMap feDistantLight feDropShadow feFlood feFuncA feFuncB feFuncG feFuncR feGaussianBlur feImage feMerge feMergeNode feMorphology feOffset fePointLight feSpecularLighting feSpotLight feTile feTurbulence viewBox preserveAspectRatio gradientUnits gradientTransform patternUnits patternContentUnits patternTransform clipPathUnits maskUnits maskContentUnits stdDeviation baseFrequency numOctaves stitchTiles xChannelSelector yChannelSelector tableValues filterUnits primitiveUnits edgeMode kernelMatrix kernelUnitLength targetX targetY preserveAlpha surfaceScale specularConstant specularExponent diffuseConstant limitingConeAngle pointsAtX pointsAtY pointsAtZ pathLength startOffset textLength lengthAdjust spreadMethod markerWidth markerHeight markerUnits refX refY attributeName repeatCount keyTimes keySplines keyPoints calcMode".split(" ").map((n) => [n.toLowerCase(), n]));
   const TAG = /<(?:!--([^]*?)(?:--!?>|$)|!([^>]*)>|\/([a-zA-Z][^\s>/]*)[^>]*>|([a-zA-Z][^\s>/]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>)/g, ATTRIBUTE = /([^\s=/"'>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
   // Reads HTML into `home`, whose scripts are given one by one: what stands behind a script is not there yet when it runs.
+  const GOES_ON = /^(a|b|big|code|em|font|i|nobr|s|small|strike|strong|tt|u)$/;
   function* reading(text, home, space = HTML) {
     const open = [home], top = () => open.at(-1), spaces = [space]; let at = 0;
     const word = (t) => { if (!t) return; const p = top(); if (/^\s*$/.test(t) && /^(html|head|table|tbody|thead|tfoot|tr)$/.test(p.localName ?? "") && p.namespaceURI === HTML) { if (p.localName !== "head") return; } else if (["html", "head"].includes(p.localName)) body(); const q = top(), last = q.$kids.at(-1); if (last?.nodeType === 3) last.data += decoded(t); else q.$put([decoded(t)]); };
     const body = () => { if (home !== document.documentElement) return; while (open.length > 1) { open.pop(); spaces.pop(); } let b = document.body; if (!b) home.$put([b = made("body")]); open.push(b); spaces.push(HTML); };
-    const close = (names, until) => { for (let i = open.length - 1; i > 0; i--) { if (names.includes(open[i].localName) && open[i].namespaceURI === HTML) { open.length = i; spaces.length = i; return close(names, until); } if (until.includes(open[i].localName) || spaces[i] !== HTML) return; } };
+    // These go on in what comes next if they were not ended with what they stand in (the list of active formatting elements).
+    const whole = (from) => { for (let i = from; i < open.length; i++) if (spaces[i] === HTML && GOES_ON.test(open[i].localName)) missing("HTML", `<${open[i].localName}> that was never ended`); };
+    const close = (names, until) => { for (let i = open.length - 1; i > 0; i--) { if (names.includes(open[i].localName) && open[i].namespaceURI === HTML) { whole(i + 1); open.length = i; spaces.length = i; return close(names, until); } if (until.includes(open[i].localName) || spaces[i] !== HTML) return; } };
     TAG.lastIndex = 0; const tag = new RegExp(TAG);
     for (;;) {
       tag.lastIndex = at; const m = tag.exec(text); word(text.slice(at, m ? m.index : undefined)); if (!m) break; at = tag.lastIndex;
@@ -272,7 +292,7 @@
       if (m[3]) {
         const name = m[3].toLowerCase(); if (name === "body" || name === "html") continue; if (name === "head") { if (top().localName === "head") { open.pop(); spaces.pop(); } continue; }
         if (name === "br") { top().$put([made("br")]); continue; } if (name === "p" && !open.some((n) => n.localName === "p")) { top().$put([made("p")]); continue; }
-        for (let i = open.length - 1; i > 0; i--) if (open[i].localName.toLowerCase() === name) { open.length = i; spaces.length = i; break; } else if (BLOCKS.has(open[i].localName) && !BLOCKS.has(name) && spaces[i] === HTML) break;
+        for (let i = open.length - 1; i > 0; i--) if (open[i].localName.toLowerCase() === name) { if (spaces[i] === HTML) { whole(i + 1); if (GOES_ON.test(name) && i < open.length - 1) missing("HTML", `<${name}> that ends within another element`); } open.length = i; spaces.length = i; break; } else if (BLOCKS.has(open[i].localName) && !BLOCKS.has(name) && spaces[i] === HTML) { if (GOES_ON.test(name) && open.some((n) => n.localName === name)) missing("HTML", `<${name}> that ends within another element`); break; }
         continue;
       }
       const foreign = spaces.at(-1) !== HTML && top().localName !== "foreignObject", low = m[4].toLowerCase(), name = foreign ? CASED[low] ?? m[4] : low, given = [...m[5].matchAll(ATTRIBUTE)].map(([, k, a, b, c]) => [k, decoded(a ?? b ?? c ?? "")]);

@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><!-- What is said later stands, whether it is said as "margin" or as one of its parts. -->
+<style>p{background:#fcc;margin:2px;font:16px Arial;border-color:#000}</style>
+<p style="font:20px/3 Arial;line-height:1;font:20px/2 Arial">one</p>
+<p id=c style="margin-left:50px;background:#cfc">three</p>
+<p id=d style="margin-left:50px !important;margin:0">four</p>
+<p id=e style="margin:0 0 0 30px;background:#cff">five</p>
+<p id=f style="border-left:9px solid red;border-width:2px;border-left:5px solid blue">six</p>
+<p id=g style="border:4px solid green">seven</p>
+<p id=h style="padding-left:40px !important">eight</p>
+<p id=i style="padding:0 0 0 40px !important">nine</p>
+<pre id=o style="margin:0;font:13px/1.2 Arial"></pre><script>const $=(k)=>document.getElementById(k).style;let s=$("c");s.font="20px/1 Arial";s.lineHeight="3";s.font="20px/2 Arial";s.margin="0 0 0 10px";
+s=$("e");s.marginLeft="";const a=s.marginTop;s=$("g");s.borderLeft="";s.borderLeftWidth="9px";s=$("f");s.borderWidth="1px 1px 1px 20px";$("h").paddingLeft="10px";$("i").paddingLeft="10px";$("i").marginLeft="7px";$("i").margin="0";
+s=$("d");s.removeProperty("margin");document.getElementById("o").textContent=[parseFloat(a),parseFloat($("i").marginLeft),parseFloat($("i").paddingTop),$("c").marginLeft,$("c").lineHeight,$("e").marginLeft,$("f").borderTopWidth,$("g").borderTopColor].join("|");stage.draw(() => {});</script>
