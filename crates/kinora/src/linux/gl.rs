@@ -1,7 +1,7 @@
 //! OpenGL ES by ANGLE, the code Chrome itself uses, straight on Vulkan and without a screen. One context is Skia's, every WebGL context of the page has its own;
 //! canvases go from one to the other as EGL images, and since ANGLE puts all contexts' work in one queue, a flush keeps them in order.
 
-use std::{cell::RefCell, collections::HashMap, ffi::{CStr, CString, c_char, c_int, c_void}, ptr::null};
+use std::{cell::RefCell, collections::HashMap, ffi::{CStr, CString, c_char, c_int, c_void}, ptr::null, sync::atomic::{AtomicU64, Ordering}};
 
 pub type Ref = *const c_void;
 unsafe extern "C" { fn dlopen(name: *const c_char, how: c_int) -> Ref; fn dlsym(library: Ref, name: *const c_char) -> Ref; fn dlerror() -> *const c_char; }
@@ -46,6 +46,50 @@ thread_local! { static ALL: RefCell<Contexts> = RefCell::default(); static TURN:
 fn turn() -> u64 { TURN.set(TURN.get() + 1); TURN.get() }
 
 pub fn error() -> i32 { unsafe { gl!("eglGetError", fn() -> i32)() } }
+
+// ANGLE's blob cache: compiled programs and Vulkan pipeline caches, kept on disk while the
+// machine lives, so that later processes (the other hands, another part) need not compile them again.
+static BLOB_HITS: AtomicU64 = AtomicU64::new(0);
+static BLOB_MISSES: AtomicU64 = AtomicU64::new(0);
+static BLOB_SETS: AtomicU64 = AtomicU64::new(0);
+static BLOB_COUNT: AtomicU64 = AtomicU64::new(0);
+pub fn blob_stats() -> (u64, u64, u64) { (BLOB_HITS.load(Ordering::Relaxed), BLOB_MISSES.load(Ordering::Relaxed), BLOB_SETS.load(Ordering::Relaxed)) }
+use sha2::{Digest, Sha256};
+fn blob_path(key: &[u8]) -> std::path::PathBuf {
+    let hash = Sha256::digest(key);
+    let hex: String = hash.iter().map(|b| format!("{b:02x}")).collect();
+    std::env::var_os("KINORA_BLOB_CACHE").map_or_else(|| std::path::PathBuf::from("/tmp/kinora-blob-cache"), Into::into).join(hex)
+}
+unsafe extern "C" fn blob_set(key: *const c_void, key_size: isize, value: *const c_void, value_size: isize) {
+    if key.is_null() || value.is_null() || key_size <= 0 || value_size < 0 || value_size > 64 * 1024 * 1024 { return; }
+    let key = unsafe { std::slice::from_raw_parts(key.cast::<u8>(), key_size as usize) };
+    let value = unsafe { std::slice::from_raw_parts(value.cast::<u8>(), value_size as usize) };
+    let path = blob_path(key);
+    if let Some(dir) = path.parent() { let _ = std::fs::create_dir_all(dir); }
+    let n = BLOB_COUNT.fetch_add(1, Ordering::Relaxed);
+    let part = path.with_extension(format!("part-{}-{n}", std::process::id()));
+    if std::fs::write(&part, value).is_ok() && std::fs::rename(&part, &path).is_ok() {
+        BLOB_SETS.fetch_add(1, Ordering::Relaxed);
+    } else {
+        let _ = std::fs::remove_file(&part);
+    }
+}
+unsafe extern "C" fn blob_get(key: *const c_void, key_size: isize, value: *mut c_void, value_size: isize) -> isize {
+    if key.is_null() || key_size <= 0 { return 0; }
+    let key = unsafe { std::slice::from_raw_parts(key.cast::<u8>(), key_size as usize) };
+    let path = blob_path(key);
+    let Ok(meta) = std::fs::metadata(&path) else { if value.is_null() { BLOB_MISSES.fetch_add(1, Ordering::Relaxed); } return 0; };
+    let length = meta.len() as isize;
+    if value.is_null() || value_size <= 0 { BLOB_HITS.fetch_add(1, Ordering::Relaxed); return length; }
+    if length > value_size { return length; }
+    match std::fs::read(&path) {
+        Ok(data) if data.len() as isize == length => {
+            unsafe { std::ptr::copy_nonoverlapping(data.as_ptr(), value.cast::<u8>(), data.len()) };
+            length
+        }
+        _ => 0,
+    }
+}
 /// Starts ANGLE and makes Skia's context.
 pub fn start() -> Result<(), String> {
     library()?;
@@ -57,6 +101,14 @@ pub fn start() -> Result<(), String> {
         a.display = gl!("eglGetPlatformDisplay", fn(u32, Ref, *const isize) -> Ref)(0x3202, null(), how.as_ptr()) as usize;
         let (mut x, mut y, mut n, mut found) = (0, 0, 0, null());
         if a.display == 0 || gl!("eglInitialize", fn(Ref, *mut i32, *mut i32) -> u32)(a.display as Ref, &mut x, &mut y) == 0 { return Err(format!("ANGLE does not start, error {:x}", error())); }
+        let set_blob = find("eglSetBlobCacheFuncsANDROID");
+        if !set_blob.is_null() {
+            type Set = unsafe extern "C" fn(*const c_void, isize, *const c_void, isize);
+            type Get = unsafe extern "C" fn(*const c_void, isize, *mut c_void, isize) -> isize;
+            let set: unsafe extern "C" fn(Ref, Set, Get) -> u32 = std::mem::transmute(set_blob);
+            set(a.display as Ref, blob_set, blob_get);
+            let _ = error();
+        }
         let want = [0x3033, 1, 0x3040, 0x40, 0x3024, 8, 0x3023, 8, 0x3022, 8, 0x3021, 8, NONE];
         if gl!("eglChooseConfig", fn(Ref, *const i32, *mut Ref, i32, *mut i32) -> u32)(a.display as Ref, want.as_ptr(), &mut found, 1, &mut n) == 0 || n == 0 { return Err(format!("ANGLE has nothing to draw on, error {:x}", error())); }
         a.config = found as usize;

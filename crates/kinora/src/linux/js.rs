@@ -352,7 +352,8 @@ pub fn open(dir: &str, stage_js: &str, canvas_js: &str) -> Result<About, Failed>
         lap("scripts");
         if log {
             let (ok, read, many) = crate::DRAWING.with_borrow(|d| (d.skia.is_some(), d.reading.as_millis(), d.submits));
-            eprintln!("open scripts work skia={ok} reading={read} ms submits={many} gl={} ms driver={} ms calls={}", GL_TIME.with(|t| t.get().as_millis()), GL_DRIVER.with(|t| t.get().as_millis()), GL_CALLS.with(|c| c.get()));
+            let (hits, misses, sets) = gl::blob_stats();
+            eprintln!("open scripts work skia={ok} reading={read} ms submits={many} gl={} ms driver={} ms calls={} blob={hits} hits/{misses} misses/{sets} sets", GL_TIME.with(|t| t.get().as_millis()), GL_DRIVER.with(|t| t.get().as_millis()), GL_CALLS.with(|c| c.get()));
         }
         if !broken() { call(s, "__ready", &[]); }
         lap("ready");
