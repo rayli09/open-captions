@@ -99,7 +99,8 @@ pub fn vary(f: i32, how: &str) -> i32 {
         if let Some(size) = w.strip_prefix("opsz~") {
             // On Linux, Blink sets the optical size of a page's own fonts, never of the installed ones.
             if !installed && !how.contains("opsz:") && let Some((_, [low, _, high])) = own.iter().find(|a| a.0 == "opsz") { words.push(format!("opsz:{}", size.parse::<f32>().unwrap_or(0.).clamp(*low, *high))); }
-        } else { words.push(w.to_string()); }
+        // Nor does it move their other axes as `font-variation-settings` asks.
+        } else if !(installed && w.contains(':')) { words.push(w.to_string()); }
     }
     if words.is_empty() { return f; }
     let name = format!("{f}+{}", words.join(" "));
