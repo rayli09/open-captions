@@ -9,7 +9,7 @@
 # three archives, and they aren't downloaded. Every archive is checked against the sums below.
 # On a Mac: get the same commit, then ./scripts/bloodshot setup --no-oidn, and build the player there.
 set -euo pipefail
-COMMIT=6a8aa685c96e94b7c7f2cdcb9c960bbdefe1e54b # 2026-12-28, some hours after 0.1.1
+COMMIT=6020ec00e1a431e1d2ced022167389ccaba88e89 # 2026-12-30
 HERE=$(cd "$(dirname "$0")" && pwd)
 DIR=${1:-/opt/bloodshot-films}
 CACHE=${CACHE:-}
@@ -21,7 +21,7 @@ apt-get update -qq || true
 apt-get install -y -qq --no-install-recommends clang-19 lld-19 glslc mesa-vulkan-drivers libvulkan-dev libwayland-dev \
   libxcb1-dev libxkbcommon-dev libfontconfig-dev libharfbuzz-dev libfreetype-dev libfribidi-dev libicu-dev libglu1-mesa-dev \
   libcairo2-dev libpng-dev libexif-dev zlib1g-dev libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libxcb-cursor-dev \
-  libxcb-xkb-dev libpango1.0-dev fonts-dejavu-core fonts-liberation fonts-noto-core jq unzip xz-utils curl >/dev/null
+  libxcb-xkb-dev libpango1.0-dev fonts-dejavu-core fonts-liberation fonts-noto-core jq unzip xz-utils curl util-linux >/dev/null
 
 id bloodshot >/dev/null 2>&1 || useradd -r -M -d "$DIR/home" -s /bin/bash bloodshot
 mkdir -p "$DIR/home/.local/opt/wgpu-29" "$DIR/ffmpeg" "$DIR/archives"
@@ -32,10 +32,10 @@ get() { # name sum url
   [ -f "$f" ] || curl -fsSL -o "$f" "$3"
   echo "$2  $f" | sha256sum -c --quiet || { echo "$1 is not the archive we tested. Put the right one into a folder and set CACHE to it."; rm -f "$f"; exit 1; }
 }
-get bloodshot.tgz e1bdc26028cbe70321a9e70182795d717bedcd7fe29f1fca44043c4e5e6c2fd5 "https://codeload.github.com/anomalyco/bloodshot/tar.gz/$COMMIT"
+get bloodshot.tgz 92ad778054ebc1314b24294a1ba6864938740cee7fd2e1834ce174160f5f2798 "https://codeload.github.com/anomalyco/bloodshot/tar.gz/$COMMIT"
 get wgpu.zip 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
 # This link always names the newest build of FFmpeg 8.1, so the sum fails once there is a newer one: use CACHE then.
-get ffmpeg.tar.xz 8fb278aea45ea3a7389fdecdc3472371a2236177fc1ea095dc67fbd2e31f6b80 https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-shared-8.1.tar.xz
+get ffmpeg.tar.xz f29f2727edf7ee76c624a88ab63e4406120f6f92c648d02c02710738d471db60 https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-shared-8.1.tar.xz
 
 rm -rf "$DIR/bloodshot"; mkdir "$DIR/bloodshot"
 tar xzf "$DIR/archives/bloodshot.tgz" -C "$DIR/bloodshot" --strip-components=1 --no-same-owner

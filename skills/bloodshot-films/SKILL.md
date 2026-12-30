@@ -130,6 +130,6 @@ picture tiles inside the model. Tried with Mesa's software Vulkan: the picture t
 
 ## For more
 
-Bloodshot brings its own skill, and it is good: `/opt/bloodshot-films/bloodshot/skills/bloodshot/SKILL.md` with 17 chapters on
-materials, light, cameras, cloth, water, breaking things and sound. Read the chapter for the job before writing Blood code; its commands
+Bloodshot brings its own skill, and it is good: `/opt/bloodshot-films/bloodshot/skills/bloodshot/SKILL.md` with its references on
+materials, light, cameras, cloth, water, breaking things and sound. Read the reference for the job before writing Blood code; its commands
 run in `/opt/bloodshot-films/bloodshot` through `/opt/bloodshot-films/as.sh`. `/opt/bloodshot-films/build FILM.blood` builds a film with code of its own.
