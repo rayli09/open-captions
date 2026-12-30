@@ -363,9 +363,9 @@ fn nvenc() -> bool {
     static OK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *OK.get_or_init(|| {
         cfg!(target_os = "linux")
-            && std::path::Path::new("/dev/nvidia0").exists()
+            && std::path::Path::new("/dev/nvidiactl").exists()
             && Command::new("ffmpeg")
-                .args(["-v", "error", "-f", "lavfi", "-i", "color=c=black:s=64x64:r=1", "-frames:v", "1", "-c:v", "h264_nvenc", "-f", "null", "-"])
+                .args(["-v", "error", "-f", "lavfi", "-i", "color=c=black:s=256x256:r=1", "-frames:v", "1", "-c:v", "h264_nvenc", "-f", "null", "-"])
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
                 .status()

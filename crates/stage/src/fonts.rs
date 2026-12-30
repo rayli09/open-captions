@@ -44,8 +44,29 @@ pub fn stand_in(asked: &str) -> Option<&'static str> {
 /// What Fontconfig has to read so that Chrome finds the free fonts under the Mac's names. Chrome
 /// refuses a font of another name, even where Fontconfig has an alias, so each gets the Mac's
 /// name as one more of its own. What is installed comes first: a real Futura stays Futura.
+/// Fontconfig rules that let Linux programs find these fonts under the Mac names too.
+pub fn stand_in_rules() -> String {
+    let mut text = String::new();
+    for (free, macs) in STAND_INS {
+        text += &format!(
+            "<match target=\"scan\"><test name=\"family\"><string>{free}</string></test>"
+        );
+        for name in macs {
+            text += &format!(
+                "<edit name=\"family\" mode=\"append\"><string>{name}</string></edit>"
+            );
+        }
+        text += "</match>\n";
+    }
+    text
+}
+
 #[cfg(not(target_os = "macos"))]
 pub fn stand_ins() -> Option<std::path::PathBuf> {
+    // An image may already have the fonts and these rules in Fontconfig's own folders.
+    if Path::new("/etc/fonts/conf.d/99-open-captions-stand-ins.conf").is_file() {
+        return None;
+    }
     static KEPT: std::sync::OnceLock<Option<std::path::PathBuf>> = std::sync::OnceLock::new();
     let keep = || {
         let home = std::env::var_os("HOME").map(|home| Path::new(&home).join(".cache"));
@@ -72,17 +93,7 @@ fn unpack(dir: &Path) -> std::io::Result<std::path::PathBuf> {
          <include ignore_missing=\"yes\">{system}</include>\n<dir>{}</dir>\n",
         fonts.display()
     );
-    for (free, macs) in STAND_INS {
-        text += &format!(
-            "<match target=\"scan\"><test name=\"family\"><string>{free}</string></test>"
-        );
-        for name in macs {
-            text += &format!(
-                "<edit name=\"family\" mode=\"append\"><string>{name}</string></edit>"
-            );
-        }
-        text += "</match>\n";
-    }
+    text += &stand_in_rules();
     // Some builds of Fontconfig read a file without this, others drop all of it.
     text += "</fontconfig>\n";
     // Others may start at the same time, so the folder appears whole or not at all.

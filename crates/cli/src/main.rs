@@ -44,6 +44,11 @@ enum Commands {
     },
     /// List the style presets
     Styles,
+    /// Print Fontconfig rules that give Linux the Mac fonts' names
+    ///
+    /// Put them in /etc/fonts/conf.d and the fonts in a folder Fontconfig scans, to skip
+    /// unpacking them at the start of every render.
+    Fonts,
     /// Search the finished pages by what they are for, how they tell it and how they look
     ///
     /// Without words it lists the labels. With a page's name it prints that page's
@@ -95,6 +100,10 @@ fn run() -> Result<(), String> {
                     style.backing.as_deref().unwrap_or("no box")
                 );
             }
+            Ok(())
+        }
+        Commands::Fonts => {
+            print!("{}", open_captions_stage::fonts::stand_in_rules());
             Ok(())
         }
         Commands::Examples { pack: Some(dir), .. } => examples::pack(&dir),
