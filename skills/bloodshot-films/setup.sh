@@ -18,7 +18,7 @@ CACHE=${CACHE:-}
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq || true
-apt-get install -y -qq --no-install-recommends clang-19 lld-19 glslc mesa-vulkan-drivers libvulkan-dev libwayland-dev \
+apt-get install -y -qq --no-install-recommends ca-certificates clang-19 lld-19 glslc mesa-vulkan-drivers libvulkan-dev libwayland-dev \
   libxcb1-dev libxkbcommon-dev libfontconfig-dev libharfbuzz-dev libfreetype-dev libfribidi-dev libicu-dev libglu1-mesa-dev \
   libcairo2-dev libpng-dev libexif-dev zlib1g-dev libx11-dev libx11-xcb-dev libxkbcommon-x11-dev libxcb-cursor-dev \
   libxcb-xkb-dev libpango1.0-dev fonts-dejavu-core fonts-liberation fonts-noto-core jq unzip xz-utils curl util-linux >/dev/null
