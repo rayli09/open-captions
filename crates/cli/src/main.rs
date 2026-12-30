@@ -103,7 +103,10 @@ fn run() -> Result<(), String> {
             Ok(())
         }
         Commands::Fonts => {
-            print!("{}", open_captions_stage::fonts::stand_in_rules());
+            print!(
+                "<?xml version=\"1.0\"?>\n<!DOCTYPE fontconfig SYSTEM \"urn:fontconfig:fonts.dtd\">\n<fontconfig>\n{}</fontconfig>\n",
+                open_captions_stage::fonts::stand_in_rules()
+            );
             Ok(())
         }
         Commands::Examples { pack: Some(dir), .. } => examples::pack(&dir),
