@@ -182,11 +182,12 @@ fn for_letters(faces: &[i32], cluster: &str) -> i32 {
     let key = (first, weight, italic, family.clone());
     FONTS.with_borrow_mut(|all| {
         if let Some(n) = all.instead.get(&key) { return *n; }
-        let style = FontStyle::new(Weight::from(weight), Width::NORMAL, if italic { Slant::Italic } else { Slant::Upright });
+        // Any other font is looked for upright and in its plain weight, and is made bold and slanted (font_cache_linux.cc).
+        let style = FontStyle::normal();
         let found = if pictures { all.store().match_family_style("Noto Color Emoji", style).filter(|t| t.unichar_to_glyph(first as i32) != 0) } else { None };
         let found = found.or_else(|| all.store().match_family_style_character("", style, &["en"], first as i32));
         let n = match found {
-            Some(skia) => { let lacks = if pictures { 0 } else { lacking(&skia, weight, italic) }; let n = all.add(known(&skia), skia, 0); if n < 0 { faces[0] } else { all.feign(n, lacks) } }
+            Some(skia) => { let lacks = if pictures { 0 } else { u8::from(weight >= 600 && !skia.is_bold()) | if italic && !skia.is_italic() { 2 } else { 0 } }; let n = all.add(known(&skia), skia, 0); if n < 0 { faces[0] } else { all.feign(n, lacks) } }
             None => faces[0],
         };
         all.instead.insert(key, n);
@@ -215,7 +216,7 @@ pub fn shape(faces: &[i32], size: f64, text: &str, gap: f64, word: f64, how: i32
         // Runs of one face, then of one direction.
         let mut runs: Vec<(i32, bool, String)> = vec![];
         for cluster in w.graphemes(true) {
-            let (by, back) = (if cluster == " " && !runs.is_empty() && with(runs.last().unwrap().0, |f| f.skia.unichar_to_glyph(32) != 0) { runs.last().unwrap().0 } else { for_letters(faces, cluster) }, if cluster.chars().any(leftward) { true } else if cluster.chars().any(char::is_alphanumeric) { false } else { runs.last().map_or(left, |r| r.1) });
+            let (by, back) = (for_letters(faces, cluster), if cluster.chars().any(leftward) { true } else if cluster.chars().any(char::is_alphanumeric) { false } else { runs.last().map_or(left, |r| r.1) });
             match runs.last_mut() { Some((f, b, t)) if *f == by && *b == back => t.push_str(cluster), _ => runs.push((by, back, cluster.into())) }
         }
         if left { runs.reverse(); }
