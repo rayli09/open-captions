@@ -355,6 +355,21 @@ pub enum Quality {
     Source,
 }
 
+/// Whether ffmpeg on this Linux machine can encode H.264 on an NVIDIA card. Checked once.
+fn nvenc() -> bool {
+    static OK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *OK.get_or_init(|| {
+        cfg!(target_os = "linux")
+            && std::path::Path::new("/dev/nvidia0").exists()
+            && Command::new("ffmpeg")
+                .args(["-v", "error", "-f", "lavfi", "-i", "color=c=black:s=64x64:r=1", "-frames:v", "1", "-c:v", "h264_nvenc", "-f", "null", "-"])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .is_ok_and(|s| s.success())
+    })
+}
+
 impl Quality {
     pub(crate) fn encoder(self) -> &'static [&'static str] {
         match self {
@@ -365,6 +380,9 @@ impl Quality {
             Self::Fast if cfg!(all(target_os = "macos", target_arch = "aarch64")) => {
                 &["-c:v", "h264_videotoolbox", "-q:v", "70", "-allow_sw", "1"]
             }
+            Self::Fast if nvenc() => &[
+                "-c:v", "h264_nvenc", "-preset", "p4", "-tune", "hq", "-rc", "vbr", "-cq", "19", "-b:v", "0",
+            ],
             Self::Fast => &["-c:v", "libx264", "-preset", "veryfast", "-crf", "16"],
         }
     }
@@ -533,9 +551,21 @@ impl Writer {
                 .arg(file)
                 .args(["-map", "1:a:0?"]);
         }
+        ffmpeg.args(["-map", "0:v"]);
+        match pixels {
+            // Planes are already YUV 4:2:0, full height, BT.709 limited range: no scale or colour conversion is needed.
+            Pixels::Planes if width % 2 == 0 && height % 2 == 0 => {}
+            Pixels::Planes => {
+                ffmpeg.args(["-vf", "crop=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p"]);
+            }
+            Pixels::Rgb => {
+                ffmpeg.args([
+                    "-vf",
+                    "crop=trunc(iw/2)*2:trunc(ih/2)*2,scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+lanczos,format=yuv420p",
+                ]);
+            }
+        }
         let child = ffmpeg
-            .args(["-map", "0:v", "-vf"])
-            .arg("crop=trunc(iw/2)*2:trunc(ih/2)*2,scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+lanczos,format=yuv420p")
             .args(quality.encoder())
             .args(["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"])
             .args(["-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"])
