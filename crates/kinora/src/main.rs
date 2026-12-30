@@ -214,17 +214,30 @@ fn run(ask: &Ask) -> Result<bool, mac::Failed> {
     let store = (!ask.kept.is_empty() && (ask.hand || film_name.is_some())).then(|| Store::new(ask.kept.as_ref()).map_err(told(&ask.kept))).transpose()?;
     if cfg!(target_os = "macos") && !ask.blur.is_empty() { eprintln!("refused: --blur on a Mac"); return Err(mac::Failed); }
     let own = place(stage)?;
-    // Drawn before: then the page's script says first what has changed since.
-    let crew = film_name.filter(|_| ask.look && store.as_ref().is_some_and(|s| s.knows(own))).map(|n| Crew::new(ask, &format!("{n}.part"))).transpose()?.map(|c| Rc::new(RefCell::new(c)));
     // KINORA_PRINTS: nothing is drawn, only what each frame is made of is told, to compare two ways to it.
     let prints = std::env::var_os("KINORA_PRINTS").is_some();
     if prints { made(|m| m.looks = true); }
-    if let Some(store) = &store {
-        made(|m| m.looks = crew.is_some());
-        kept::answers(store.clone(), ground()?, crew.clone().map(|c| Box::new(move |at: &std::path::Path| c.borrow_mut().draws_it(at)) as kept::Need));
-    }
+    // Drawn before: then the page's script says first what has changed since.
+    let looking = !prints && film_name.is_some() && ask.look && store.as_ref().is_some_and(|s| s.knows(own));
     if let Some(name) = film_name { let folder = format!("{name}.part"); std::fs::create_dir_all(&folder).map_err(told(&folder))?; once::at(&folder, std::process::id()); }
     if ask.hand { once::at(out, std::os::unix::process::parent_id()); }
+    // A video's hands start before this process loads its page: their page start-ups run side by side with this one.
+    let crew = if let Some(name) = film_name.filter(|_| !prints) {
+        let crew = Rc::new(RefCell::new(Crew::new(ask, &format!("{name}.part"))?));
+        if !looking && ask.hands > 1 && !ask.hand && let Some((frames, fps)) = stage_about(stage) {
+            let first = ((ask.from * fps).round() as u32).min(frames);
+            let end = first.saturating_add((ask.length * fps).round() as u32).min(frames);
+            let count = end.saturating_sub(first).div_ceil(PIECE);
+            let many = ask.hands.min(count).saturating_sub(1);
+            if many > 0 { crew.borrow_mut().call(many)?; }
+        }
+        Some(crew)
+    } else { None };
+    if let Some(store) = &store {
+        made(|m| m.looks = looking);
+        let need = if looking { crew.clone().map(|c| Box::new(move |at: &std::path::Path| c.borrow_mut().draws_it(at)) as kept::Need) } else { None };
+        kept::answers(store.clone(), ground()?, need);
+    }
     let stage_js = std::fs::read_to_string(stage_js).map_err(|e| { eprintln!("{stage_js}: {e}"); mac::Failed })?;
     // Only the Mac's engine has to be made to count and sort as V8 does.
     let like_v8 = if cfg!(target_os = "macos") { concat!(include_str!("sort.js"), include_str!("modules.js"), include_str!("maths.js")) } else { concat!(include_str!("modules.js"), "globalThis.__powers = (text) => text;\n", include_str!("linux/lines.js")) };
@@ -254,7 +267,7 @@ fn run(ask: &Ask) -> Result<bool, mac::Failed> {
         drop(std::fs::write(format!("{out}/ready-{}", std::process::id()), ""));
         return pieces(ask, &about, &part, &mut *numbers, &mut None, &mut spent).and_then(|()| mac::finish()).map(|_| true);
     }
-    if let Some(name) = film_name { if !film(ask, &about, &part, name, store.map(|s| (s, own)).as_ref(), crew, &mut spent)? { return Ok(false); } } else {
+    if let Some(name) = film_name { if !film(ask, &about, &part, name, store.map(|s| (s, own)).as_ref(), crew, looking, &mut spent)? { return Ok(false); } } else {
         mac::video(out, &about)?;
         for f in part.clone().step_by(ask.every as usize) { frame(ask, &about, f, f, &mut spent)?; }
         spent.last = mac::finish()?;
@@ -275,6 +288,19 @@ struct Spent { page: Duration, show: Duration, others: Duration, joining: Durati
 
 /// A stage, by where it lies.
 fn place(stage: &str) -> Result<Print, mac::Failed> { Ok(Hasher::new("stage").add(std::fs::canonicalize(stage).map_err(told(stage))?.as_os_str().as_encoded_bytes()).done()) }
+/// The frames and rate a stage's stage.json tells before its page is read.
+fn stage_about(stage: &str) -> Option<(u32, f64)> {
+    let raw = std::fs::read_to_string(format!("{stage}/stage.json")).ok()?;
+    let field = |name: &str| -> Option<String> {
+        let key = format!("\"{name}\"");
+        let rest = &raw[raw.find(&key)? + key.len()..];
+        let value = rest[rest.find(':')? + 1..].trim_start();
+        if let Some(text) = value.strip_prefix('"') { Some(text[..text.find('"')?].to_string()) } else { let end = value.find(|c: char| c == ',' || c == '}' || c.is_whitespace()).unwrap_or(value.len()); Some(value[..end].to_string()) }
+    };
+    let rate = field("rate")?;
+    let (top, bottom) = rate.split_once('/').unwrap_or((&rate, "1"));
+    Some((field("frames")?.parse().ok()?, top.parse::<f64>().ok()? / bottom.parse::<f64>().ok()?))
+}
 fn told(what: &str) -> impl Fn(std::io::Error) -> mac::Failed + use<> { let what = what.to_string(); move |e| { eprintln!("{what}: {e}"); mac::Failed } }
 
 /// The seconds of `--blur`: from, to and how long a frame is exposed there.
@@ -430,7 +456,7 @@ fn ground() -> Result<Print, mac::Failed> {
 
 /// The whole video, by several processes at once: a page's script runs on one core only. It gets its name only once all of it is drawn and nothing in it was refused;
 /// until then an older one stays as it is. false: everything has to be drawn after all. crew: this process only looks, and has drawn what it does not find in the store.
-fn film(ask: &Ask, about: &mac::About, part: &Range<u32>, name: &str, store: Option<&(Store, Print)>, crew: Option<Rc<RefCell<Crew>>>, spent: &mut Spent) -> Result<bool, mac::Failed> {
+fn film(ask: &Ask, about: &mac::About, part: &Range<u32>, name: &str, store: Option<&(Store, Print)>, crew: Option<Rc<RefCell<Crew>>>, looking: bool, spent: &mut Spent) -> Result<bool, mac::Failed> {
     let (folder, count) = (format!("{name}.part"), (part.len() as u32).div_ceil(PIECE));
     let ground = Hasher::new("video").print(store.map_or(Ok(0), |_| ground())?).numbers(&[about.width.into(), about.height.into(), about.fps.to_bits() as i64, ask.shutter.to_bits() as i64, ask.samples.into()]).add(ask.blur.as_bytes()).done();
     let key = |p: Print| Hasher::new("key").print(ground).print(p).done();
@@ -440,7 +466,7 @@ fn film(ask: &Ask, about: &mac::About, part: &Range<u32>, name: &str, store: Opt
         let t = Instant::now();
         let mut track = Some(Track::new(format!("{folder}/sound.m4a"), (f64::from(part.start) / about.fps, part.len() as f64 / about.fps), ask.silent)?);
         spent.sound = t.elapsed();
-        if let (Some(crew), Some((store, own))) = (&crew, store) {
+        if let (true, Some(crew), Some((store, own))) = (looking, &crew, store) {
             let (mut prints, many) = (vec![], ask.hands > 1);
             for n in 0..count {
                 crew.borrow_mut().now = Some(n);
@@ -459,23 +485,23 @@ fn film(ask: &Ask, about: &mac::About, part: &Range<u32>, name: &str, store: Opt
             if let Some(n) = others.first() && !many { let why = format!("piece {n} depends on what was drawn before it"); store.in_vain(*own, &why); eprintln!("all is drawn anew: {why}"); return Ok(false); }
             for n in others.iter().filter(|n| made_of(&folder, **n).is_some()) { store.keep(shared(prints[*n as usize]), &piece(&folder, *n)); }
         } else {
-            let mut crew = Crew::new(ask, &folder)?;
-            let mut give = crew.give.take().unwrap();
+            let crew = crew.as_ref().expect("a video's hands");
+            let mut give = crew.borrow_mut().give.take().unwrap();
             // More numbers than a pipe holds would never fit in before somebody reads.
             std::thread::spawn(move || { for n in 0..count { if give.write_all(&n.to_le_bytes()).is_err() { return; } } });
-            crew.call(ask.hands.min(count).saturating_sub(1))?;
-            let mut numbers = crew.numbers.as_ref().unwrap().try_clone().map_err(told("pipe"))?;
+            crew.borrow_mut().call(ask.hands.min(count).saturating_sub(1))?;
+            let mut numbers = crew.borrow().numbers.as_ref().unwrap().try_clone().map_err(told("pipe"))?;
             pieces(ask, about, part, &mut numbers, &mut track, spent)?;
             spent.last = mac::finish()?;
             let t = Instant::now();
-            crew.done()?;
+            crew.borrow_mut().done()?;
             spent.others = t.elapsed();
         }
         let t = Instant::now();
         if let Some((store, own)) = store {
             let vouched: Vec<_> = (0..count).filter_map(|n| Some((n, made_of(&folder, n)?))).collect();
             for (n, p) in &vouched { store.keep(key(*p), &piece(&folder, *n)); }
-            if vouched.len() as u32 == count { store.knows_now(*own, crew.is_some()); }
+            if vouched.len() as u32 == count { store.knows_now(*own, looking); }
             store.tidy();
         }
         let sound = track.take().unwrap().packed()?;

@@ -14,10 +14,6 @@ use crate::page::Shutter;
 use crate::video::{Quality, Scratch};
 use crate::Stage;
 
-/// How many moments of a film are looked at before it is trusted, all over it. A film is often
-/// drawn in parts, on several machines: this is the same for every part, so that they agree.
-const LOOKS: u32 = 48;
-
 /// Ends the program when nobody waits for it any more.
 struct Running(Arc<Mutex<Child>>);
 
@@ -95,14 +91,6 @@ fn attempt(
     };
 
     let (say, said) = channel();
-    // Under another name, since each clears away what it leaves beside its film.
-    let seen = Scratch::new("mp4");
-    let mut look = order(&seen.0);
-    look.env("KINORA_PRINTS", "1")
-        .args(["--hands", "1", "--kept", "", "--every"])
-        .arg((stage.frames / LOOKS).max(1).to_string());
-    let look = start(look, say.clone())?;
-
     let frame = 1.0 / stage.fps();
     let blur: Vec<String> = stage.blur.iter().map(|b| format!("{}-{}:{}", b.from, b.to, b.long)).collect();
     let mut draws = order(&film.0);
@@ -116,25 +104,20 @@ fn attempt(
         .arg("--kept")
         .arg(std::env::var_os("OPEN_CAPTIONS_KEPT").unwrap_or_default());
     let drawing = start(draws, say)?;
-    let done = both(&said);
-    drop((look, drawing));
+    let done = one(&said);
+    drop(drawing);
     // What it was in the middle of.
-    for name in [&film, &seen] {
-        let _ = std::fs::remove_dir_all(name.0.with_extension("part"));
-    }
+    let _ = std::fs::remove_dir_all(film.0.with_extension("part"));
     done.map(|()| film)
 }
 
-/// Waits for the look and the drawing, or for the first thing that rules Kinora out.
-fn both(said: &Receiver<Said>) -> Result<(), String> {
-    for _ in 0..2 {
-        match said.recv_timeout(Duration::from_secs(1200)) {
-            Ok(Said::Done) => {}
-            Ok(Said::No(why)) => return Err(why),
-            Err(_) => return Err("it takes too long".to_string()),
-        }
+/// Waits for the drawing, or for the first thing that rules Kinora out.
+fn one(said: &Receiver<Said>) -> Result<(), String> {
+    match said.recv_timeout(Duration::from_secs(1200)) {
+        Ok(Said::Done) => Ok(()),
+        Ok(Said::No(why)) => Err(why),
+        Err(_) => Err("it takes too long".to_string()),
     }
-    Ok(())
 }
 
 fn start(mut order: Command, say: Sender<Said>) -> Result<Running, String> {
