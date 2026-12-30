@@ -59,8 +59,9 @@ What Blink does before Skia, learned by comparing, not to be undone:
 - Font sizes are cut to hundredths, letter widths and gaps to 65536ths of a pixel; ink is measured on the outlines.
 - A see-through layer with one plain drawing in it is no layer: the drawing itself is made see-through (`lone` in paint.js).
 - Pictures are read by the finest way only where they grow both ways; a smaller copy sent to the chip serves until the frame ends.
+- A filtered shape on a canvas kept in memory (`willReadFrequently`) draws on a layer cut to what it draws; on the chip its layer keeps the whole canvas, as cutting it shifts the answer by a level or so.
 
-- A video is made in pieces of 60 frames, each complete in itself, shared among `--hands` processes (`film` in main.rs): the script of a page runs on one core only. The encoder may not look ahead,
+- A video is made in pieces of 60 frames, each complete in itself, shared among `--hands` processes (`film` in main.rs): the script of a page runs on one core only. Each hand runs the page's start-up again, so expensive start-up is paid in every hand. The encoder may not look ahead,
   else the same pictures come out otherwise each time.
 - A page whose pictures' numbers hang on earlier frames (it never clears its canvas, or sorts only now and then) is not drawn anew: with several hands each piece begins in the middle in any case, so the
   pieces are kept as `shared` under the number that the run from the beginning gives. `--hands 1` draws from the beginning, never takes those, and says "depends on what was drawn before it".

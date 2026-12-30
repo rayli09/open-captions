@@ -606,7 +606,7 @@ impl Skia {
                     if pen.plain() && pen.paint.shader().is_none() && pen.paint.alpha_f() >= 1. { self.covers(target, &c.local_to_device_as_3x3(), b, true); }
                     let thin = pen.paint.style() == PaintStyle::Stroke && (b.width() > 0.) != (b.height() > 0.);
                     let line = thin.then(|| { let mut p = PathBuilder::new(); p.move_to((b.left, b.top)).line_to((b.right, b.bottom)).close(); p.detach() });
-                    self.through += self.wide * put(c, pen, b, |c, p| { if let Some(line) = &line { c.draw_path(line, p); } else { c.draw_rect(b, p); } });
+                    self.through += self.wide * put(c, pen, b, self.here, |c, p| { if let Some(line) = &line { c.draw_path(line, p); } else { c.draw_rect(b, p); } });
                 }
                 9 => {
                     let pen = self.pen(&mut r);
@@ -614,7 +614,7 @@ impl Skia {
                     if let Way::Line([a, b, x, y]) = shape && a == x && b == y { continue; }
                     let b = match &shape { Way::Path(p) => p.bounds().with_outset((0., 0.)), Way::Line([a, b, x, y]) => Rect::new(a.min(*x), b.min(*y), a.max(*x), b.max(*y)), Way::Arc(oval, ..) => *oval };
                     let dots = if pen.plain() { &dots[..] } else { &[] };
-                    self.through += self.wide * put(c, pen, b, |c, p| match &shape {
+                    self.through += self.wide * put(c, pen, b, self.here, |c, p| match &shape {
                         Way::Path(_) if wide_apart(dots, c) => { for (at, radius) in dots { c.draw_circle(*at, *radius, p); } }
                         Way::Path(path) => { c.draw_path(path, p); }
                         Way::Line([a, b, x, y]) => { c.draw_line((*a, *b), (*x, *y), p); }
@@ -629,7 +629,7 @@ impl Skia {
                     let blobs = text(&mut r, &mut self.faces, now.has_perspective(), &now, &mut faces);
                     let y = on_a_row(c, faces.first().map_or(0., |f| f.2), x, y);
                     for (at, face, _) in faces { let p = self.print(What::Face, face); self.names.push((at, p)); }
-                    if !blobs.is_empty() { self.through += self.wide * put(c, pen, ink, |c, p| { for b in &blobs { c.draw_text_blob(b, (x, y), p); } }); }
+                    if !blobs.is_empty() { self.through += self.wide * put(c, pen, ink, self.here, |c, p| { for b in &blobs { c.draw_text_blob(b, (x, y), p); } }); }
                 }
                 11 => {
                     let [id, how, tall, mut fine] = r.all();
@@ -685,7 +685,7 @@ impl Skia {
                     // WebGL's pictures stand on their heads.
                     let turned = how as u32 & 1 != 0;
                     if turned { (from.top, from.bottom) = (tall - from.bottom, tall - from.top); (to.top, to.bottom) = (-to.bottom, -to.top); }
-                    self.through += self.wide * put(c, pen, seen, |c, p| {
+                    self.through += self.wide * put(c, pen, seen, self.here, |c, p| {
                         if turned { c.save(); c.scale((1., -1.)); }
                         // Beyond its edges a picture goes on as it is there; Skia would leave that out.
                         if from.left < 0. || from.top < 0. || from.right > image.width() as f32 || from.bottom > image.height() as f32 {
@@ -753,14 +753,14 @@ impl Skia {
                     let b = rounded(&mut r);
                     if b.is_rect() { c.clip_rect(b.rect(), how, kind != 2.); } else { c.clip_rrect(b, how, true); }
                 }
-                17 => { let (b, pen) = (rounded(&mut r), self.pen(&mut r)); self.through += self.wide * put(c, pen, *b.rect(), |c, p| { c.draw_rrect(b, p); }); }
+                17 => { let (b, pen) = (rounded(&mut r), self.pen(&mut r)); self.through += self.wide * put(c, pen, *b.rect(), self.here, |c, p| { c.draw_rrect(b, p); }); }
                 18 => {
                     let (a, b, mut pen) = (rounded(&mut r), rounded(&mut r), self.pen(&mut r));
                     let room = *a.rect();
                     if let Some((mid, wide)) = even(&a, &b) {
                         pen.paint.set_style(PaintStyle::Stroke).set_stroke_width(wide);
-                        self.through += self.wide * put(c, pen, room, |c, p| { c.draw_rrect(mid, p); });
-                    } else { self.through += self.wide * put(c, pen, room, |c, p| { c.draw_drrect(a, b, p); }); }
+                        self.through += self.wide * put(c, pen, room, self.here, |c, p| { c.draw_rrect(mid, p); });
+                    } else { self.through += self.wide * put(c, pen, room, self.here, |c, p| { c.draw_drrect(a, b, p); }); }
                 }
                 // What lies there already, through a filter, in a box.
                 19 => {
@@ -1251,7 +1251,7 @@ fn on_a_row(c: &Canvas, size: f32, x: f32, y: f32) -> f32 {
     let row = m.map_point((x, y)).y;
     y + ((row + 0.5).floor() - row) / m.scale_y()
 }
-fn put(c: &Canvas, pen: Pen, bounds: Rect, draw: impl Fn(&Canvas, &Paint)) -> f32 {
+fn put(c: &Canvas, pen: Pen, bounds: Rect, near: bool, draw: impl Fn(&Canvas, &Paint)) -> f32 {
     let used = std::cell::Cell::new(0f32);
     let device = c.local_to_device_as_3x3();
     let Pen { mut paint, image, blend, shadow, filter } = pen;
@@ -1281,15 +1281,18 @@ fn put(c: &Canvas, pen: Pen, bounds: Rect, draw: impl Fn(&Canvas, &Paint)) -> f3
     let count = |around: Option<Rect>, soft: f32| { let all = c.device_clip_bounds().map_or(Rect::default(), Rect::from); let mut r = around.map_or(all, |r| r.with_outset((3. * soft, 3. * soft))); if !r.intersect(all) { r = Rect::default(); } used.set(used.get() + r.width() * r.height()); };
     // Through a layer in the canvas's own pixels.
     // Around a picture it is no larger than the picture: a shadow on a card costs what the card is, not the whole canvas.
-    let room = (picture && !whole && blend != BlendMode::Src && !device.has_perspective()).then(|| device.map_rect(bounds).0.with_outset((2., 2.)));
+    // On a canvas kept in memory a filtered shape can be cut to what it draws as well; on the chip the filter answers
+    // differently by a level or so when its layer is cut, so there it gets the whole canvas as Chrome gives it.
+    let grow = if paint.style() == PaintStyle::Stroke {
+        paint.stroke_width() / 2. * (if paint.stroke_join() == PaintJoin::Miter { paint.stroke_miter() } else { 1. }).max(if paint.stroke_cap() == PaintCap::Square { std::f32::consts::SQRT_2 } else { 1. })
+    } else { 0. };
+    let room = ((picture || near && filter.is_some()) && !whole && blend != BlendMode::Src && !device.has_perspective())
+        .then(|| device.map_rect(bounds.with_outset((grow, grow))).0.with_outset((2., 2.)));
     let soft = if filter.is_some() { 1e6 } else { shadow.as_ref().map_or(0., |s| s.sigma) };
     let through = |layer: &Paint, inside: &dyn Fn()| { count(room, soft); let m = c.local_to_device(); c.save(); c.reset_matrix(); let rec = SaveLayerRec::default().paint(layer); c.save_layer(&match &room { Some(room) => rec.bounds(room), None => rec }); c.set_matrix(&m); inside(); c.restore(); c.restore(); };
     let layered = whole || filter.is_some() || shadow.is_some() && (!mixes || image && !picture);
     if !layered {
         // Blink leaves out what lies outside the clip by its own reckoning, though a soft edge of it might still show.
-        let grow = if paint.style() == PaintStyle::Stroke {
-            paint.stroke_width() / 2. * (if paint.stroke_join() == PaintJoin::Miter { paint.stroke_miter() } else { 1. }).max(if paint.stroke_cap() == PaintCap::Square { std::f32::consts::SQRT_2 } else { 1. })
-        } else { 0. };
         let mut seen = c.local_to_device_as_3x3().map_rect(bounds.with_outset((grow, grow))).0;
         if let Some(s) = &shadow { let b = seen.with_offset(s.by).with_outset((2. * s.sigma, 2. * s.sigma)); seen = Rect::new(seen.left.min(b.left), seen.top.min(b.top), seen.right.max(b.right), seen.bottom.max(b.bottom)); }
         if c.device_clip_bounds().is_none_or(|clip| seen.right.ceil() <= clip.left as f32 || seen.left.floor() >= clip.right as f32 || seen.bottom.ceil() <= clip.top as f32 || seen.top.floor() >= clip.bottom as f32 || seen.left.floor() >= seen.right.ceil() || seen.top.floor() >= seen.bottom.ceil()) { return 0.; }
