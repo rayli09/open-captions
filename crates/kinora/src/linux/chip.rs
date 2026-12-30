@@ -41,6 +41,9 @@ impl Chip {
         options.allow_path_mask_caching = false;
         options.internal_multisample_count = 0;
         options.support_bilerp_from_glyph_atlas = true;
+        // From 162 pixels on Skia draws letters from distances, after bending them to the grid, and Chrome on a graphics card looks the same. Without a card Chrome
+        // draws them with the processor, by their true outlines: KINORA_PATHS=162 does so too, to compare the two there. Not for films.
+        if let Some(v) = std::env::var("KINORA_PATHS").ok().and_then(|v| v.parse().ok()) { options.min_distance_field_font_size = v; options.glyphs_as_paths_font_size = v; }
         let mut context = direct_contexts::make_gl(interface, &options)?;
         context.set_resource_cache_limit(1 << 30);
         let way = |text| RuntimeEffect::make_for_shader(text, None).map_err(|e| eprintln!("{e}")).ok();
