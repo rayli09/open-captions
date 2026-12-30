@@ -357,6 +357,9 @@ pub enum Quality {
 
 /// Whether ffmpeg on this Linux machine can encode H.264 on an NVIDIA card. Checked once.
 fn nvenc() -> bool {
+    if let Some(known) = std::env::var_os("OPEN_CAPTIONS_NVENC") {
+        return known == "1";
+    }
     static OK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *OK.get_or_init(|| {
         cfg!(target_os = "linux")

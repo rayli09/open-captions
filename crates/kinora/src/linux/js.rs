@@ -1,7 +1,7 @@
 //! The page's script runs in V8, Chrome's own engine; here is what it can call. src/mac.m and src/gl.m do the same with the Mac's JavaScriptCore.
 
 use super::{ALL, About, Failed, Score, fonts, footage, gl::{self, find, gl}};
-use std::{cell::RefCell, collections::HashSet, ffi::{CString, c_char, c_void}, path::PathBuf, ptr::null};
+use std::{cell::RefCell, collections::HashSet, ffi::{CString, c_char, c_void}, path::PathBuf, ptr::null, time::Instant};
 use v8::{Array, ArrayBufferView, Function, FunctionCallbackArguments as Args, Local, PinScope, ReturnValue, Value};
 
 #[repr(C)]
@@ -278,6 +278,9 @@ fn gl_look(s: &mut PinScope, a: Args, _: ReturnValue) {
 
 /// Loads a stage: its folder, then the text of stage.js and canvas.js.
 pub fn open(dir: &str, stage_js: &str, canvas_js: &str) -> Result<About, Failed> {
+    let log = std::env::var_os("OPEN_CAPTIONS_KINORA_LOG").is_some();
+    let mut mark = Instant::now();
+    let mut lap = |what: &str| { if log { eprintln!("open {what} {} ms", mark.elapsed().as_millis()); mark = Instant::now(); } };
     v8::icu::set_common_data_78(deno_core_icudata::ICU_DATA).map_err(|e| { eprintln!("V8's language data: {e}"); Failed })?;
     v8::icu::set_default_locale("en-US");
     v8::V8::set_flags_from_string("--max-old-space-size=8192");
@@ -285,6 +288,7 @@ pub fn open(dir: &str, stage_js: &str, canvas_js: &str) -> Result<About, Failed>
     v8::V8::initialize();
     let isolate: *mut v8::OwnedIsolate = Box::leak(Box::new(v8::Isolate::new(v8::CreateParams::default())));
     let context = { v8::scope!(let all, unsafe { &mut **isolate }); let c = v8::Context::new(all, Default::default()); v8::Global::new(all, c) };
+    lap("v8");
     let stage = std::fs::canonicalize(dir).map_err(|e| { eprintln!("{dir}: {e}"); Failed })?;
     if !stage.join("stage.json").exists() { eprintln!("no stage.json in this folder"); return Err(Failed); }
     PAGE.set(Some(Page { isolate, context, stage: stage.clone(), seek: None, fps: 30. }));
@@ -307,6 +311,7 @@ pub fn open(dir: &str, stage_js: &str, canvas_js: &str) -> Result<About, Failed>
         let f = run(s, include_str!("page.js"), "page.js").and_then(|f| Local::<Function>::try_from(f).ok());
         let u = v8::undefined(s).into();
         let all = f.and_then(|f| caught(s, |s| f.call(s, u, &[read.into(), names.into()]))).and_then(|v| Local::<Array>::try_from(v).ok());
+        lap("page");
         let Some(all) = all else { return Err(over()) };
         let of = |s: &PinScope, i: u32| num(s, all.get_index(s, i).unwrap());
         let (about, from) = (About { width: of(s, 1) as u32, height: of(s, 2) as u32, fps: of(s, 3), frames: of(s, 4) as u32 }, of(s, 6));
@@ -314,21 +319,28 @@ pub fn open(dir: &str, stage_js: &str, canvas_js: &str) -> Result<About, Failed>
         if !source.is_empty() { footage::open(footage::Clip { path: source.clone(), from, rate, fps: about.fps, size: (of(s, 9) as u32, of(s, 10) as u32) }); }
         unsafe { kinora_clip(source.as_ptr(), source.len(), from, f64::from(about.frames) / about.fps, html.contains("score(").into()) };
         run(s, canvas_js, "canvas.js");
+        lap("canvas");
         if unsafe { kinora_chip() } != 0 { return Err(Failed); }
+        lap("chip");
         if broken() { return Err(over()); }
         let size = [number(s, about.width.into()), number(s, about.height.into())];
         call(s, "__size", &size);
         run(s, &stage_js.replace("__CLIP__", &json), "stage.js");
+        lap("stage");
         if !broken() { let html = text(s, &html); call(s, "__open", &[html]); }
+        lap("open");
         // Script after script, as they stand in the page. One that fails does not stop the others in a browser; here it stops all.
         while !broken() {
             let Some(next) = call(s, "__next", &[]).and_then(|n| Local::<Array>::try_from(n).ok()) else { break };
             let (code, name) = (said(s, next.get_index(s, 0).unwrap()), said(s, next.get_index(s, 1).unwrap()));
             run(s, &code, &name);
         }
+        lap("scripts");
         if !broken() { call(s, "__ready", &[]); }
+        lap("ready");
         let zero = number(s, 0.);
         while !broken() && { let more = call(s, "__tick", &[zero]); truly(s, more) } {}
+        lap("ticks");
         if broken() { return Err(over()); }
         let seek = run(s, r#"((t) => { globalThis.__fault = "waits"; __seek(t).then(() => { __fault = null; }, (e) => { __fault = `${e.message}\n${e.stack}`; }); })"#, "seek").and_then(|f| Local::<Function>::try_from(f).ok()).ok_or(Failed)?;
         let seek = v8::Global::new(s, seek);

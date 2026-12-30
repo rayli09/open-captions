@@ -91,6 +91,9 @@ fn attempt(
     };
 
     let (say, said) = channel();
+    if std::env::var_os("OPEN_CAPTIONS_KINORA_LOG").is_some() {
+        eprintln!("oc: hands {} encoder {}", std::env::var("OPEN_CAPTIONS_HANDS").unwrap_or_else(|_| "default".into()), quality.encoder().join(" "));
+    }
     let frame = 1.0 / stage.fps();
     let blur: Vec<String> = stage.blur.iter().map(|b| format!("{}-{}:{}", b.from, b.to, b.long)).collect();
     let mut draws = order(&film.0);
