@@ -358,7 +358,8 @@ int mac_page(const uint8_t *dir, size_t dn, const uint8_t *stage_js, size_t sn, 
   about[0] = [s[@"width"] floatValue]; about[1] = [s[@"height"] floatValue]; about[2] = fps; about[3] = frames; fps_ = fps;
   page = [JSContext new]; page.exceptionHandler = ^(JSContext *c, JSValue *e) { fault = [NSString stringWithFormat:@"%@ (line %@:%@, %@)", e, e[@"line"], e[@"column"], e[@"stack"]]; };
   JSValue *native = [JSValue valueWithNewObjectInContext:page]; page[@"native"] = native;
-  native[@"feign"] = ^(int f, int how) { return feign(f, how); };
+  // A font whose file says that it is bold or slanted is not made so again, whatever the page calls it (font_custom_platform_data.cc).
+  native[@"feign"] = ^(int f, int how) { return feign(f, how & lacking(faces[f], YES, YES)); };
   native[@"face"] = ^(NSString *family, int weight, int italic, int caps, int width) { return face(family, weight, italic, caps, width); };
   native[@"shape"] = ^(NSArray *f, double size, NSString *t, double gap, double word, int how) { return shape(f, size, t, gap, word, how); };
   NSString *source = s[@"source"], *why = nil; NSData *clip_ = [([source isKindOfClass:NSString.class] ? source : @"") dataUsingEncoding:NSUTF8StringEncoding]; kinora_clip(clip_.bytes ?: (const void *)"", clip_.length, [s[@"from"] doubleValue], frames / fps, [read([folder stringByAppendingPathComponent:@"index.html"]) containsString:@"score("]); if (clip_.length) footage_open(source, [s[@"from"] doubleValue], fps, [s[@"footage"][1] intValue], &why);

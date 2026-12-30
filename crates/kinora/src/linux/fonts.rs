@@ -79,7 +79,8 @@ pub fn face(family: &str, weight: i32, italic: bool, caps: i32, width: f64) -> i
         n
     })
 }
-pub fn feign(f: i32, how: i32) -> i32 { FONTS.with_borrow_mut(|all| all.feign(f, how as u8 & 3)) }
+/// A font whose file says that it is bold or slanted is not made so again, whatever the page calls it (font_custom_platform_data.cc).
+pub fn feign(f: i32, how: i32) -> i32 { FONTS.with_borrow_mut(|all| { let own = &all.faces[f as usize].skia; let has = u8::from(own.is_bold()) | if own.is_italic() { 2 } else { 0 }; all.feign(f, how as u8 & 3 & !has) }) }
 /// A font from a file, at its plain setting; -1: it is none.
 pub fn font(bytes: &[u8]) -> i32 {
     let open = match bytes.get(..4) { Some(b"wOF2") => wuff::decompress_woff2(bytes).ok(), Some(b"wOFF") => wuff::decompress_woff1(bytes).ok(), _ => None };
