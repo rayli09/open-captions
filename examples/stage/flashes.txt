@@ -27,7 +27,7 @@ can-it-be-wider 2d836220ee565ac3 3
 candle-clock 9c5e9f8657eb295b unchecked
 cat-on-the-keyboard b23f5fefd4c28be9 3
 corrected-in-red d05e4781fdb0ac5b 3
-count-the-croissants 1ef28d5c6e83c620 3
+count-the-croissants 21748b18fc11cd2f 3
 cursors-at-work 2aa8ba46e9238731 unchecked
 cut-open 783597fef646d7af 2
 dead-straight 25d6d03c9bd4337b 2
