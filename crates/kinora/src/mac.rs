@@ -5,7 +5,7 @@ use std::{ffi::c_void, ptr::from_mut};
 unsafe extern "C" {
     pub fn _exit(code: i32) -> !;
     fn mac_gpu(code: *const u8, n: usize, device: *mut *const c_void, queue: *mut *const c_void) -> i32;
-    fn mac_page(dir: *const u8, dn: usize, stage: *const u8, sn: usize, canvas: *const u8, cn: usize, about: *mut f32, an: usize) -> i32;
+    fn mac_page(dir: *const u8, dn: usize, stage: *const u8, sn: usize, canvas: *const u8, cn: usize, about: *mut f64, an: usize) -> i32;
     fn mac_score(later: i32, out: *mut *const u8, n: *mut usize) -> i32;
     fn mac_sounded(all: *mut f32, m: usize, out: *mut *const u8, n: *mut usize) -> i32;
     fn mac_draw(time: f64, canvas: *mut u32) -> i32;
@@ -74,9 +74,9 @@ pub fn system() -> String { let mut at = std::ptr::null(); let n = unsafe { mac_
 
 /// Loads a stage: its folder, then the text of stage.js and canvas.js.
 pub fn page(dir: &str, stage_js: &str, canvas_js: &str) -> Result<About, Failed> {
-    let mut a = [0f32; 4];
+    let mut a = [0f64; 4];
     check(unsafe { mac_page(dir.as_ptr(), dir.len(), stage_js.as_ptr(), stage_js.len(), canvas_js.as_ptr(), canvas_js.len(), a.as_mut_ptr(), a.len()) })?;
-    Ok(About { width: a[0] as u32, height: a[1] as u32, fps: f64::from(a[2]), frames: a[3] as u32 })
+    Ok(About { width: a[0] as u32, height: a[1] as u32, fps: a[2], frames: a[3] as u32 })
 }
 
 /// What a page's score has come to.

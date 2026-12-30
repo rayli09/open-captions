@@ -344,7 +344,7 @@ static JSValueRef give(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n
 static JSValueRef voice(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) { const uint8_t *out; size_t m = kinora_voice(&out); return bytes_for(c, [NSData dataWithBytesNoCopy:(void *)out length:m freeWhenDone:NO]); }
 static JSValueRef font_(JSContextRef c, JSObjectRef f, JSObjectRef this, size_t n, const JSValueRef *v, JSValueRef *e) { size_t many; uint8_t *b = bytes_of(c, v[0], &many); return JSValueMakeNumber(c, font_from([NSData dataWithBytes:b length:many])); }
 int kinora_chip(void);
-int mac_page(const uint8_t *dir, size_t dn, const uint8_t *stage_js, size_t sn, const uint8_t *canvas_js, size_t cn, float *about, size_t about_n) { @autoreleasepool {
+int mac_page(const uint8_t *dir, size_t dn, const uint8_t *stage_js, size_t sn, const uint8_t *canvas_js, size_t cn, double *about, size_t about_n) { @autoreleasepool {
   NSString *folder = stage = text(dir, dn), *(^read)(NSString *) = ^(NSString *p) { return [NSString stringWithContentsOfFile:p encoding:NSUTF8StringEncoding error:nil]; };
   NSData *raw = [NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:@"stage.json"]]; if (!raw) return wrong(@"no stage.json in this folder");
   NSDictionary *s = [NSJSONSerialization JSONObjectWithData:raw options:0 error:nil]; NSArray *rate = [s[@"rate"] componentsSeparatedByString:@"/"];
@@ -355,7 +355,7 @@ int mac_page(const uint8_t *dir, size_t dn, const uint8_t *stage_js, size_t sn, 
   for (NSString *l in [NSFileManager.defaultManager contentsOfDirectoryAtPath:[folder stringByAppendingPathComponent:@"layers"] error:nil]) if ([NSFileManager.defaultManager fileExistsAtPath:[NSString stringWithFormat:@"%@/layers/%@/00000.png", folder, l]]) [layers addObject:l];
   [layers sortUsingSelector:@selector(compare:)];
   NSDictionary *clip = @{@"words": s[@"words"], @"width": s[@"width"], @"height": s[@"height"], @"footage": @{@"width": s[@"footage"][0], @"height": s[@"footage"][1]}, @"fps": @(fps), @"frames": s[@"frames"], @"duration": @(frames / fps), @"layers": layers, @"look": data(@"look.json", NSNull.null), @"tracks": data(@"track.json", @{}), @"sound": data(@"sound.json", NSNull.null)};
-  about[0] = [s[@"width"] floatValue]; about[1] = [s[@"height"] floatValue]; about[2] = fps; about[3] = frames; fps_ = fps;
+  about[0] = [s[@"width"] doubleValue]; about[1] = [s[@"height"] doubleValue]; about[2] = fps; about[3] = frames; fps_ = fps;
   page = [JSContext new]; page.exceptionHandler = ^(JSContext *c, JSValue *e) { fault = [NSString stringWithFormat:@"%@ (line %@:%@, %@)", e, e[@"line"], e[@"column"], e[@"stack"]]; };
   JSValue *native = [JSValue valueWithNewObjectInContext:page]; page[@"native"] = native;
   // A font whose file says that it is bold or slanted is not made so again, whatever the page calls it (font_custom_platform_data.cc).

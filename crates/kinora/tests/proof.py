@@ -22,7 +22,7 @@ Parts: features  the drawings made by hand in tests/features.html
        pages     three whole pages, every frame
 The rule in all of them: what kinora does not refuse must pass tools/compare.py, and what should be refused is.
 Chrome's own pictures are kept in work/keys under a name made of the page, stage.js and Chrome's version: a new one makes a new key."""
-import argparse, contextlib, hashlib, io, json, os, re, shutil, struct, subprocess, sys, time
+import argparse, contextlib, functools, hashlib, io, json, os, re, shutil, struct, subprocess, sys, time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,12 +35,17 @@ WORK = ROOT / "work/proof"
 PARTS = 3   # pictures for one random drawing
 MANY = "faint: more than one in a hundred"
 
+@functools.cache
 def chrome():
-    """The Chrome that `oc render` would pick (chrome.rs), and its version."""
-    if own := os.environ.get("OPEN_CAPTIONS_CHROME"): return Path(own), subprocess.run([own, "--version"], capture_output=True, text=True).stdout.strip()
-    builds = [p for p in (Path.home() / "Library/Caches/ms-playwright").glob("chromium_headless_shell-*/*/chrome-headless-shell")]
-    best = max(builds, key=lambda p: int(p.parent.parent.name.rsplit("-", 1)[1]), default=Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"))
-    return best, subprocess.run([best, "--version"], capture_output=True, text=True).stdout.strip()
+    """The Chrome that `oc render` draws with, chrome-headless-shell, and its version. The Chrome with windows draws some letters otherwise, so it is only taken if OPEN_CAPTIONS_CHROME names it."""
+    if own := os.environ.get("OPEN_CAPTIONS_CHROME"): best = Path(own)
+    else:
+        builds = [p for d in ("Library/Caches", ".cache") for p in (Path.home() / d / "ms-playwright").glob("chromium_headless_shell-*/*/chrome-headless-shell")]
+        if not builds: raise SystemExit("no chrome-headless-shell in Playwright's folder: `npx playwright install chromium-headless-shell`, or name a Chrome in OPEN_CAPTIONS_CHROME")
+        best = max(builds, key=lambda p: int(p.parent.parent.name.rsplit("-", 1)[1]))
+    version = subprocess.run([best, "--version"], capture_output=True, text=True).stdout.strip()
+    print(f"compared with {version}, {best}", file=sys.stderr, flush=True)
+    return best, version
 
 def run(*command, **more):
     return subprocess.run([str(c) for c in command], capture_output=True, text=True, **more)
