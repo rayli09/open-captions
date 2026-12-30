@@ -106,6 +106,9 @@ pub fn face(family: &str, weight: i32, italic: bool, caps: i32, width: f64) -> i
         let n = match own {
             None => -1,
             Some(skia) => {
+                // FontConfig says to thicken or slant a font that lacks it, and Skia's reader would. Chrome takes the file as it is and does it by its own measure.
+                let plain = if skia.variation_design_position().unwrap_or_default().is_empty() { skia.to_font_bytes().and_then(|(b, i)| all.store().new_from_data(skia_safe::Data::new_copy(&b), Some(i))) } else { None };
+                let skia = match plain { Some(p) if (p.font_style().weight(), p.is_italic()) != (skia.font_style().weight(), skia.is_italic()) => p, _ => skia };
                 let feigned = lacking(&skia, weight, italic);
                 let mut n = all.add(known(&skia), skia, 0);
                 if n >= 0 { n = all.feign(n, feigned); }
@@ -197,29 +200,37 @@ fn read<T>(face: &Typeface, f: impl FnOnce(&skrifa::FontRef, LocationRef) -> T) 
 }
 /// The same letters as shapes alone, which Skia then fills itself. Chrome reads fonts with Fontations and has Skia draw them so; FreeType, which this Skia has, fills them a little
 /// differently, and moves large ones to the grid otherwise. None for fonts of pictures. A typeface holds a part of the font's letters: all are read when it is made.
-/// large: for letters of 162 to 324 pixels, which Skia draws from distances: those it bends to the grid of 162 pixels (SubRunControl.cpp), as SkTypeface_fontations.cpp does.
-pub fn shapes(face: &Typeface, glyph: u16, large: bool) -> Option<Typeface> {
+/// size: how many pixels tall they are read, as SkTypeface_fontations.cpp does it: every point lies on a 64th of a pixel. bent: moved to the grid of pixels.
+pub fn shapes(face: &Typeface, glyph: u16, size: f32, bent: bool) -> Option<Typeface> {
     use skrifa::outline::{DrawSettings, Engine, HintingInstance, HintingOptions, SmoothMode, Target};
-    thread_local! { static PARTS: RefCell<HashMap<(u32, u16, bool), Option<Typeface>>> = RefCell::default(); }
-    let part = if face.count_glyphs() > 4096 { 64 } else { 256 };
+    thread_local! { static PARTS: RefCell<HashMap<(u32, u16, u32, bool), Option<Typeface>>> = RefCell::default(); }
+    let part = 64;
     let id: u32 = face.unique_id().into();
-    let key = (id, glyph / part, large);
+    let key = (id, glyph / part, size.to_bits(), bent);
+    PARTS.with_borrow_mut(|all| if all.len() > 1024 { all.clear(); });
     PARTS.with_borrow_mut(|all| all.entry(key).or_insert_with(|| {
         if [b"CBDT", b"COLR", b"sbix", b"SVG "].iter().any(|t| face.get_table_size(u32::from_be_bytes(**t)).is_some_and(|n| n > 0)) { return None; }
         let em = face.units_per_em().filter(|n| *n > 0)? as f32;
         read(face, |font, at| {
             let letters = font.outline_glyphs();
             let how = HintingOptions { engine: Engine::AutoFallback, target: Target::Smooth { mode: SmoothMode::Normal, symmetric_rendering: true, preserve_linear_metrics: false } };
-            let bent = if large { HintingInstance::new(&letters, Size::new(162.), at, how).ok() } else { None };
-            let (metrics, scale) = (lettered(face, em, 0), 1. / if bent.is_some() { 162. } else { em });
+            let bent = if bent { HintingInstance::new(&letters, Size::new(size), at, how).ok() } else { None };
+            let (metrics, scale) = (lettered(face, em, 0), 1. / size);
             let mut made = skia_safe::utils::CustomTypefaceBuilder::new();
             made.set_metrics(&metrics.metrics().1, 1. / em).set_font_style(face.font_style());
             let from = u32::from(key.1) * u32::from(part);
-            for g in (from..(from + u32::from(part)).min(face.count_glyphs() as u32)).map(|g| g as u16) {
-                let mut wide = [0f32]; metrics.get_widths(&[g], &mut wide);
+            let mut all: Vec<(u16, skia_safe::Path)> = (from..(from + u32::from(part)).min(face.count_glyphs() as u32)).map(|g| {
                 let mut shape = Shape(skia_safe::PathBuilder::new(), scale);
-                if let Some(l) = letters.get(skrifa::GlyphId::from(g)) { let _ = l.draw(match &bent { Some(b) => DrawSettings::hinted(b, false), None => DrawSettings::unhinted(Size::new(em), at) }, &mut shape); }
-                made.set_glyph(g, wide[0] / em, &shape.0.detach());
+                if let Some(l) = letters.get(skrifa::GlyphId::new(g)) { let _ = l.draw(match &bent { Some(b) => DrawSettings::hinted(b, false), None => DrawSettings::unhinted(Size::new(size), at) }, &mut shape); }
+                (g as u16, shape.0.detach())
+            }).collect();
+            // FontConfig may have asked for a font to be made bold or slanted, and only Skia's own reader does that: its shapes are the right ones if they lie elsewhere.
+            let own = |g: u16| metrics.get_path(g).unwrap_or_default().with_transform(&skia_safe::Matrix::scale((1. / em, 1. / em)));
+            let away = |a: &Rect, b: &Rect| [a.left - b.left, a.top - b.top, a.right - b.right, a.bottom - b.bottom].iter().any(|d| d.abs() > 0.015);
+            if all.iter().filter(|(_, p)| !p.is_empty()).take(40).any(|(g, p)| away(p.bounds(), own(*g).bounds())) { for (g, p) in &mut all { *p = own(*g); } }
+            for (g, path) in all {
+                let mut wide = [0f32]; metrics.get_widths(&[g], &mut wide);
+                made.set_glyph(g, wide[0] / em, &path);
             }
             made.detach()
         })?
@@ -346,8 +357,10 @@ pub fn shape(faces: &[i32], size: f64, text: &str, gap: f64, word: f64, how: i32
     for w in words.into_iter().filter(|w| !w.is_empty()) {
         // Runs of one face, then of one direction.
         let mut runs: Vec<(i32, bool, String)> = vec![];
-        let mut found = vec![];
+        let (mut found, mut signs) = (vec![], false);
         for cluster in w.graphemes(true) {
+            // Coloured signs and what stands between them are pieces of their own, and each looks for fonts anew (run_segmenter.cc). A space goes with what is before it.
+            if cluster != " " && pictured(cluster) != signs { signs = !signs; found.clear(); }
             let (by, back) = (for_letters(faces, &mut found, cluster), if cluster.chars().any(leftward) { true } else if cluster.chars().any(char::is_alphanumeric) { false } else { runs.last().map_or(left, |r| r.1) });
             match runs.last_mut() { Some((f, b, t)) if *f == by && *b == back => t.push_str(cluster), _ => runs.push((by, back, cluster.into())) }
         }
