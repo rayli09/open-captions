@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0}canvas{position:absolute;top:0}</style><canvas id=a width=900 height=900></canvas><canvas id=b width=900 height=900 style="left:950px"></canvas><script>
+const s=document.createElement("canvas");s.width=s.height=256;const g=s.getContext("2d");
+const V="attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}",F="precision mediump float;varying vec2 u;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,u);}";
+const mk=(id)=>{const c=document.getElementById(id).getContext("webgl"),pr=c.createProgram();for(const[k,x]of[[c.VERTEX_SHADER,V],[c.FRAGMENT_SHADER,F]]){const h=c.createShader(k);c.shaderSource(h,x);c.compileShader(h);c.attachShader(pr,h)}c.linkProgram(pr);c.useProgram(pr);c.bindBuffer(c.ARRAY_BUFFER,c.createBuffer());c.bufferData(c.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),c.STATIC_DRAW);c.enableVertexAttribArray(0);c.vertexAttribPointer(0,2,c.FLOAT,false,0,0);c.bindTexture(c.TEXTURE_2D,c.createTexture());for(const k of[c.TEXTURE_MIN_FILTER,c.TEXTURE_MAG_FILTER])c.texParameteri(c.TEXTURE_2D,k,c.LINEAR);return()=>{c.texImage2D(c.TEXTURE_2D,0,c.RGBA,c.RGBA,c.UNSIGNED_BYTE,s);c.drawArrays(c.TRIANGLES,0,3)}};
+const A=mk("a"),B=mk("b");
+stage.draw((t)=>{for(const[f,k]of[[A,"#d33"],[B,"#3a3"],[A,"#36d"]]){g.fillStyle=k;g.fillRect(0,0,256,256);g.fillStyle="#fff";g.fillRect(40+t*50,40,90,90);f()}});
+</script>
