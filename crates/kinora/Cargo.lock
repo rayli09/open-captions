@@ -569,6 +569,7 @@ dependencies = [
  "sha2",
  "skia-bindings",
  "skia-safe",
+ "skrifa",
  "unicode-segmentation",
  "v8",
  "wuff",
@@ -978,6 +979,19 @@ checksum = "9894562d97d380a07521ab5b8820682b23afda047daf1ee6d6c1b6f6e72fcf18"
 dependencies = [
  "bitflags",
  "skia-bindings",
+]
+
+[[package]]
+name = "skrifa"
+version = "0.50.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e85ba678a6023a063d0a78c8770f1c166674ef46af13523d05eff67430f79dfe"
+dependencies = [
+ "bytemuck",
+ "once_cell",
+ "read-fonts",
+ "smallvec",
+ "yoke",
 ]
 
 [[package]]

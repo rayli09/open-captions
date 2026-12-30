@@ -110,7 +110,7 @@ const landing = (i) => i ? on.things - .28 + [0, 3, 1, 5, 2, 6, 4][i] * .15 : .3
 const POUR = X.map((_, i) => on.pour + .05 + i * .13), FLOW = .95;
 const TANK = SMALL * SMALL / H;                                             // so wide that one of wrong is H high and no area is lost
 function things(t, P) {
-  const { m, b } = now(t), s = sheetAt(t), sx = (x) => s.x + x * s.u, sy = (y) => s.y - y * s.u; if (s.u < 1) return;
+  const { m, b } = now(t), s = sheetAt(t), sx = (x) => s.x + x * s.u, sy = (y) => s.y - y * s.u; if (s.u < 1) return put("rule", 0, 0, 0);
   // Two thin axes run out of the first dot that lands.
   const ax = part(t, .5, 1.5), k = s.u / 138; path([[sx(-3 * ax), sy(0)], [sx(3 * ax), sy(0)]], "rgb(244 236 216 / .22)", 2); path([[sx(0), sy(-2.3 * ax)], [sx(0), sy(2.3 * ax)]], "rgb(244 236 216 / .22)", 2);
   const line = part(t, on.straight - .3, on.straight + .55), misses = X.map((x, i) => Y[i] - m * x - b);

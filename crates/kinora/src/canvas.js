@@ -93,7 +93,13 @@
   }
   // [width, ascent, descent, ink left, right, up, down, top of the em, pieces], a piece being [face, size, glyph, x, y, glyph, x, y, ...].
   const faces_by_name = new Set(window.__proven.font.face);
-  const shaped = (f, size, ...how) => { if (f.family === "Courier" && /[^ -~]/.test(how[0])) missing("fillText", `letters of Courier beyond ASCII, which that font keeps in places of its own: ${how[0]}`); if (/\u0644[\u064b-\u065f\u0670]*\u0644[\u064b-\u065f\u0670]+\u0647/.test(how[0])) missing("fillText", "the name of God with its vowels, for which fonts have a sign of its own"); const s = native.shape(f.faces, size, ...how); if (s.length === 1) missing("font", `more than ${s[0]} fonts`); return [...s.slice(0, 8), s.slice(8)]; };
+  // A letter the font lacks but has the parts of ("\u1ed1" from "\u00f4" and an accent) is put together from them before another font is asked, as HarfBuzz does.
+  const ACCENTED = /[\u00c0-\u052f\u1e00-\u1fff]/g, ACCENTS = /[\u00c0-\u052f\u1e00-\u1fff]/, made_of = new Map();
+  const put_together = (f, c) => {
+    const key = `${f.faces[0]}/${c}`; let to = made_of.get(key); if (to !== undefined) return to; const apart = c.normalize("NFD"), only = (t) => { const s = native.shape(f.faces, 100, t, 0, 0, 0).slice(8); return s.length > 0 && s.every((p) => p[0] === f.faces[0] && p.every((g, i) => i < 2 || (i - 2) % 3 || g > 0)); };
+    const last = [...apart].at(-1), step = apart.slice(0, -last.length).normalize("NFC") + last; to = apart === c || only(c) || !only(apart) ? c : only(step) && step.length === last.length + 1 ? step : missing("font", `${c}, put together from more than two parts`); made_of.set(key, to); return to;
+  };
+  const shaped = (f, size, ...how) => { if (f.family === "Courier" && /[^ -~]/.test(how[0])) missing("fillText", `letters of Courier beyond ASCII, which that font keeps in places of its own: ${how[0]}`); if (/\u0644[\u064b-\u065f\u0670]*\u0644[\u064b-\u065f\u0670]+\u0647/.test(how[0])) missing("fillText", "the name of God with its vowels, for which fonts have a sign of its own"); if (ACCENTS.test(how[0])) how[0] = how[0].replace(ACCENTED, (c) => put_together(f, c)); const s = native.shape(f.faces, size, ...how); if (s.length === 1) missing("font", `more than ${s[0]} fonts`); return [...s.slice(0, 8), s.slice(8)]; };
   // Small capitals the font does not have are its large ones, smaller. f.small: 0 for small letters only, 1 for all.
   function small(f, text, gap, word, how) {
     const out = shaped(f, f.size, "", 0, 0, how), parts = f.small ? [text] : text.match(/[\p{Ll}\p{M}]+|[^\p{Ll}]+/gu) ?? [];
@@ -400,7 +406,7 @@
         const p = [[x, y], [x + (r - l) * kx, y], [x, y + (b - t) * ky], [x + (r - l) * kx, y + (b - t) * ky]].map(([a, b]) => [m_[0] * a + m_[2] * b + m_[4], m_[1] * a + m_[3] * b + m_[5]]), X = Math.max(0, Math.floor(Math.min(...p.map((q) => q[0]))) - 1), Y = Math.max(0, Math.floor(Math.min(...p.map((q) => q[1]))) - 1), W = Math.min(this.canvas.width, Math.ceil(Math.max(...p.map((q) => q[0]))) + 1) - X, H = Math.min(this.canvas.height, Math.ceil(Math.max(...p.map((q) => q[1]))) + 1) - Y; if (!(W > 0 && H > 0)) return;
         const c = inside.drawn_as(source.drawing, [width, height], [l, t, r - l, b - t], [x, y, (r - l) * kx, (b - t) * ky], [m_[0], m_[1], m_[2], m_[3], m_[4] - X, m_[5] - Y], W, H); this.save(); this.setTransform(1, 0, 0, 1, 0, 0); this.drawImage(c, X, Y); this.restore(); return;
       }
-      this.#ready(); put(IMAGE, source.id, source.how | (source.element ? 80 : 0) | (source.frame ?? 0) << 7, source.high, this.#smooth, l, t, r, b, x, y, x + (r - l) * kx, y + (b - t) * ky); this.#paint(2);
+      this.#ready(); put(IMAGE, source.id, source.how | (source.element ? 80 : 64) | (source.frame ?? 0) << 7, source.high, this.#smooth, l, t, r, b, x, y, x + (r - l) * kx, y + (b - t) * ky); this.#paint(2);
     }
     getImageData(x, y, w, h) {
       [x, y, w, h] = [x, y, w, h].map(Math.trunc); if (!w || !h) throw wrongly("IndexSizeError", "a size of 0"); if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }

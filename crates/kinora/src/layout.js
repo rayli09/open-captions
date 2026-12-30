@@ -262,15 +262,28 @@
     } return out;
   }
   // text-wrap: pretty. Where a paragraph ends with one short word alone, its last four lines are parted anew (score_line_breaker.cc, after Minikin).
+  // Where lines may end best (score_line_breaker.cc), for the lines a to z of parts. even: for "balance", the last line counts like the others.
+  function best_ends(text, parts, a, z, W, indent, S, even) {
+    for (let k = a; k <= z; k++) if (reach(text, ...parts[k]) > W - (k ? 0 : indent) + 1 / 64) return null;   // a word too long for its line
+    if (S.textAlign === "justify") missing("CSS", `text-wrap: ${S.textWrapStyle} of justified lines`);
+    const { breaks: B } = text, start = parts[a][0], to = parts[z][1], marks = [{ at: start, on: 0, off: 0, more: 0 }];
+    for (let k = start + 1; k < to; k++) if (B[k] === 1 && reach(text, k, to) > 0) marks.push({ at: k, off: reach(text, start, k), on: reach(text, start, k, true), more: 0 }); marks.push({ at: to, off: reach(text, start, to), on: 0, more: 0 }); if (marks.length < 5) return null; marks.at(-2).more = 1e4;
+    const f32 = Math.fround, each = f32(4 * W * S.fontSize), room = (n) => a + n ? W : W - indent, best = [{ score: 0, prev: 0, line: 0 }]; let open = 0;
+    for (let e = 1; e < marks.length; e++) { const E = marks[e], last = e === marks.length - 1; let least = Infinity, prev = 0, hope = 0, line = best[open].line; for (let s = open; s < e; s++) { const B = best[s]; if (B.line !== line) { if (room(B.line) !== room(line)) hope = 0; line = B.line; } if (B.score + hope >= least) continue; const left = room(B.line) - (E.off - marks[s].on), own = left < 0 ? 1e12 : last && !even ? 0 : f32(left * left), score = f32(f32(B.score + own) + (last && !even && left >= 0 ? 4 * marks[s].more : 0)); if (left < 0) open = s + 1; else hope = own; if (score <= least) { least = score; prev = s; } } best.push({ score: f32(f32(least + E.more) + each), prev, line: best[prev].line + 1 }); }
+    const ends = []; for (let i = marks.length - 1; i > 0; i = best[i].prev) ends.unshift(marks[i].at); return ends.length === z - a + 1 ? ends : null;
+  }
   function pretty(text, parts, W, indent, S) {
-    const { all, breaks: B } = text, out = [...parts]; for (let z = 0; z < parts.length; z++) {
+    const { breaks: B } = text, out = [...parts]; for (let z = 0; z < parts.length; z++) {
       if (z + 1 < parts.length && B[parts[z][1]] !== 2) continue; let a = z; while (a > 0 && z - a < 3 && B[parts[a][0]] !== 2) a--; const [from, to] = parts[z], inner = (i, j) => { for (let k = i + 1; k < j; k++) if (B[k] === 1 && reach(text, k, j) > 0) return true; return false; };
-      if (a === z || !(reach(text, from, to) < W / 3) || inner(from, to)) continue; const start = parts[a][0], marks = [{ at: start, on: 0, off: 0, more: 0 }];
-      for (let k = start + 1; k < to; k++) if (B[k] === 1 && reach(text, k, to) > 0) marks.push({ at: k, off: reach(text, start, k), on: reach(text, start, k, true), more: 0 }); marks.push({ at: to, off: reach(text, start, to), on: 0, more: 0 }); if (marks.length < 5) continue; marks.at(-2).more = 1e4;
-      const each = S.textAlign === "justify" ? 0 : 4 * W * S.fontSize, room = (n) => a + n ? W : W - indent, best = [{ score: 0, prev: 0, line: 0 }]; let open = 0;
-      for (let e = 1; e < marks.length; e++) { const E = marks[e], last = e === marks.length - 1; let least = Infinity, prev = 0; for (let s = open; s < e; s++) { const left = room(best[s].line) - (E.off - marks[s].on), score = best[s].score + (left < 0 ? 1e12 : last ? 4 * marks[s].more : left * left); if (left < 0) open = s + 1; if (score <= least) { least = score; prev = s; } } best.push({ score: least + E.more + each, prev, line: best[prev].line + 1 }); }
-      const ends = []; for (let i = marks.length - 1; i > 0; i = best[i].prev) ends.unshift(marks[i].at); if (ends.length === z - a + 1) ends.forEach((end, i) => { out[a + i] = [i ? ends[i - 1] : start, end]; });
+      if (a === z || !(reach(text, from, to) < W / 3) || inner(from, to)) continue; const ends = best_ends(text, parts, a, z, W, indent, S, false);
+      if (ends) ends.forEach((end, i) => { out[a + i] = [i ? ends[i - 1] : parts[a][0], end]; });
     } return out;
+  }
+  // The best ends if there are any, or else the least width that needs no more lines (paragraph_line_breaker.cc).
+  function balanced(text, parts, W, indent, S) {
+    const n = parts.length; if (n < 2 || n > 6) return parts; const ends = best_ends(text, parts, 0, n - 1, W, indent, S, true); if (ends) return ends.map((end, i) => [i ? ends[i - 1] : parts[0][0], end]);
+    let hi = W, lo = Math.round(LU(parts.reduce((sum, [f, t], i) => sum + reach(text, f, t) + (i ? 0 : indent), 0) / n) * .8 * 64) / 64; while (lo + 1 < hi) { const mid = LU((lo + hi) / 2); if (part(text, mid, indent).length <= n) hi = mid; else lo = mid; } const out = part(text, hi, indent);
+    if (out.some(([, t], i) => t !== parts[i]?.[1]) && parts.some(([f, t], i) => reach(text, f, t) > W - (i ? 0 : indent) + 1 / 64)) missing("CSS", "text-wrap: balance beside a word too long for its line"); return out;
   }
   function word_sizes(b) {
     const text = gather(b), { all, breaks: B } = text; const boxes = text.items.filter((i) => i.kind === "box" || i.kind === "block"); for (const i of boxes) edges(i.box, null);
@@ -283,7 +296,7 @@
     const X = b.b[3] + b.p[3], Y = b.b[0] + b.p[0], S = b.S, text = gather(b), { all, items } = text, indent = num(S.textIndent, iw) ?? 0; b.lines = []; b.over = null;
     for (const i of items) { if (i.kind === "block") lay(i.box, iw, b.ph); else if (i.kind === "box") { const k = i.box; edges(k, iw); if (k.inner === "replaced" || k.inner === "svg") lay(k, iw, b.ph); else { const room = iw - outside(k), w = within(k, width_said(k, k.S.width, iw, room) ?? fit(k, room), iw, room); lay(k, iw, b.ph, w); } } else if (i.kind === "open") edges(i.box, iw); if (i.kind === "open") i.box.pieces = []; }
     if (!all.length && !items.some((i) => i.kind === "open" && side(i.box, 1) + side(i.box, 3))) { for (const i of items) if (i.kind === "out") i.box.still = [X, Y, i.box.inl ? "inline" : "block", iw]; if (b.mark) { const [a, d] = lead(S); b.base = b.last = Y + a; return a + d; } if (!alone(b) && !Y && !(b.b[2] + b.p[2]) && !(ih > 0) && !(num(S.minHeight, 0) > 0)) { b.through = true; const m = join(b.st, b.sb); b.st = b.sb = m; } return 0; }
-    let parts = part(text, iw, indent); if (/^balance$/.test(S.textWrapStyle) && all.includes("\n")) missing("CSS", `text-wrap: ${S.textWrapStyle} over a forced end of a line`); if (S.textWrapStyle === "balance" && parts.length > 1 && parts.length <= 6) { let lo = 0, hi = iw; const n = parts.length; for (let k = 0; k < 24 && hi - lo > 1 / 64; k++) { const mid = LU((lo + hi) / 2); if (part(text, mid, indent).length <= n && !part(text, mid, indent).some(([f, t]) => reach(text, f, t) > mid)) hi = mid; else lo = mid + 1 / 64; } parts = part(text, hi, indent); } else if (S.textWrapStyle === "pretty") parts = pretty(text, parts, iw, indent, S);
+    let parts = part(text, iw, indent); if (/^balance$/.test(S.textWrapStyle) && all.includes("\n")) missing("CSS", `text-wrap: ${S.textWrapStyle} over a forced end of a line`); if (S.textWrapStyle === "balance") parts = balanced(text, parts, iw, indent, S); else if (S.textWrapStyle === "pretty") parts = pretty(text, parts, iw, indent, S);
     let y = 0, open = [], hang = null; const shut = b.b[2] + b.p[2] > 0 || ih !== null || alone(b); if (!parts.length) parts = [[0, 0]]; parts.forEach(([from, to], n) => { const l = line(b, text, from, to, open, X + (n || rtl(b) ? 0 : indent), Y + y, iw - (n ? 0 : indent), n === parts.length - 1 || all[to - 1] === "\n" || all[to] === WALL, n === parts.length - 1); open = l.open; if (l.empty) return;
       if (l.block) { const k = l.block; if (k.through || rtl(b)) missing("CSS", "an empty block in a line, or one from right to left"); const s = hang ? join(hang, k.st) : k.st; if (!b.lines.length && !alone(b) && !Y) b.st = join(b.st, s); else y += whole(s); l.move(Y + y); hang = k.sb; } else if (hang) { y += whole(hang); l.move(Y + y); hang = null; }
       y += l.h; b.lines.push(l); if (l.base !== null) { b.base ??= l.base; b.last = l.base; } }); if (hang) if (shut) y += whole(hang); else b.sb = join(b.sb, hang); return y;

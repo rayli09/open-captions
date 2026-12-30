@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><!-- text-wrap: balance and pretty over many words and widths. -->
+<style>body{margin:0;background:#fff}p{position:absolute;margin:0;font:13px/14px Arial;background:#eee}p span{display:inline-block}</style>
+<body><script>
+let seed=7;const r=(n)=>(seed=(seed*48271)%2147483647)%n,W="They want a purchase order number and it has not stopped once in forty-one days of asking nicely for an unremarkable signature".split(" ");
+for(let i=0;i<130;i++){const p=document.createElement("p");p.style.left=i%10*190+6+"px";p.style.top=(i/10|0)*82+4+"px";p.style.width=84+r(94)+"px";p.style.textWrap=i%4===3?"pretty":"balance";if(i%9===4)p.style.textIndent="14px";if(i%5===1)p.style.letterSpacing=".6px";
+ const n=2+r(9),from=r(W.length-n);for(const w of W.slice(from,from+n)){if(i%3===1){const s=document.createElement("span");s.textContent=w;p.append(s," ")}else if(i%3===2&&r(3)===0){const s=document.createElement("b");s.textContent=w;p.append(s," ")}else p.append(w+" ")}document.body.append(p)}
+stage.draw(() => {});</script>

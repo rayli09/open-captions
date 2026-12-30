@@ -5,11 +5,22 @@ use skia_safe::gpu::{self, Budgeted, ContextOptions, DirectContext, Mipmapped, S
 use skia_safe::{AlphaType, BlendMode, ColorSpace, ColorType, Data, FilterMode, Font, Image, ImageInfo, Matrix, MipmapMode, Paint, PixelGeometry, RuntimeEffect, SamplingOptions, Surface, SurfaceProps, SurfacePropsFlags, TileMode, Typeface, runtime_effect::ChildPtr};
 use std::{collections::VecDeque, ffi::c_void, ptr::{null, null_mut}};
 
-/// Chrome's numbers for Linux (skia/config/SkUserConfig.h).
+/// Skia draws letters of 163 to 324 pixels from distances. The ready-made library makes dark ones thinner and light ones thicker on the way (SK_GAMMA_APPLY_TO_A8), Chrome
+/// does so on Android alone. This takes the place of its DistanceFieldAdjustTable::Get(), src/text/gpu/DistanceFieldAdjustTable.cpp of m159, and says "by nothing".
+#[unsafe(export_name = "_ZN6sktext3gpu24DistanceFieldAdjustTable3GetEv")]
+extern "C" fn as_they_are() -> *const c_void {
+    static NOTHING: [f32; 8] = [0.; 8];
+    struct Table([&'static [f32; 8]; 2]);
+    static TABLE: Table = Table([&NOTHING; 2]);
+    (&raw const TABLE.0).cast()
+}
+/// Chrome's numbers for Linux (skia/BUILD.gn).
 pub fn props(lights: PixelGeometry) -> SurfaceProps {
     let or = |name: &str, or: f32| std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(or);
-    SurfaceProps::new_with_text_properties(SurfacePropsFlags::default(), lights, or("KINORA_CONTRAST", 0.5), or("KINORA_GAMMA", 1.4))
+    SurfaceProps::new_with_text_properties(SurfacePropsFlags::default(), lights, or("KINORA_CONTRAST", 0.2), or("KINORA_GAMMA", 1.2))
 }
+/// Where Chrome lets Skia take eight samples a pixel for whatever isn't a simple shape: canvases, and pages of many shapes.
+pub fn sampled(p: SurfaceProps, many: bool) -> SurfaceProps { if many { SurfaceProps::new_with_text_properties(SurfacePropsFlags::DYNAMIC_MSAA, p.pixel_geometry(), p.text_contrast(), p.text_gamma()) } else { p } }
 pub const SOLID: PixelGeometry = PixelGeometry::Unknown;
 pub fn typeface(face: i32) -> Typeface { fonts::with(face, |f| f.skia.clone()) }
 pub fn lettered(face: &Typeface, size: f32) -> Font { fonts::lettered(face, size, 0) }
@@ -26,6 +37,18 @@ const GATHER: &str = "uniform shader picture; uniform float part; half4 main(flo
 const AGAIN: &str = "uniform shader sum; uniform float part; half4 main(float2 p) { return half4(sum.eval(p).rgb * part, 1); }";
 const SHARE: &str = "uniform shader sum; half4 main(float2 p) { float3 v = sum.eval(p).rgb; return half4(mix(1.055 * pow(v, float3(1 / 2.4)) - .055, v * 12.92, step(v, float3(.0031308))), 1); }";
 
+/// ANGLE puts a glClear off until something is drawn, and loses it if nothing is and the texture was last filled from one with several samples a pixel: the old drawing stays.
+/// Emptying one pixel once more, by itself, makes it real (tests/sheets/cleared-canvas.html).
+unsafe extern "C" fn clear(what: u32) { unsafe {
+    let clear = gl!("glClear", fn(u32));
+    clear(what);
+    if what & 0x4000 == 0 || gl!("glIsEnabled", fn(u32) -> u8)(0x0C11) != 0 { return; }
+    let (mut b, cut) = ([0; 4], gl!("glScissor", fn(i32, i32, i32, i32)));
+    gl!("glGetIntegerv", fn(u32, *mut i32))(0x0C10, b.as_mut_ptr());
+    gl!("glEnable", fn(u32))(0x0C11); cut(0, 0, 1, 1);
+    clear(0x4000);
+    gl!("glDisable", fn(u32))(0x0C11); cut(b[0], b[1], b[2], b[3]);
+} }
 /// A frame on its way from the chip.
 struct Coming { buffer: u32, fence: usize, bytes: usize }
 /// How many frames may be on their way at once.
@@ -34,12 +57,12 @@ pub struct Chip { context: DirectContext, ways: [RuntimeEffect; 4], sum: Option<
 impl Chip {
     pub fn new(_: *const c_void, _: *const c_void) -> Option<Self> {
         if let Err(e) = gl::start() { eprintln!("{e}"); return None; }
-        let interface = Interface::new_load_with(|name| if name == "eglGetCurrentDisplay" { null() } else { find(name) })?;
+        let interface = Interface::new_load_with(|name| if name == "eglGetCurrentDisplay" { null() } else if name == "glClear" { clear as *const c_void } else { find(name) })?;
         let mut options = ContextOptions::new();
         // As Chrome asks for it (skia_utils.cc).
         options.disable_coverage_counting_paths = true;
         options.allow_path_mask_caching = false;
-        options.internal_multisample_count = 0;
+        options.internal_multisample_count = 8;
         options.support_bilerp_from_glyph_atlas = true;
         // From 162 pixels on Skia draws letters from distances, after bending them to the grid, and Chrome on a graphics card looks the same. Without a card Chrome
         // draws them with the processor, by their true outlines: KINORA_PATHS=162 does so too, to compare the two there. Not for films.

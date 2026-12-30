@@ -9,7 +9,7 @@ use unicode_segmentation::UnicodeSegmentation;
 #[derive(Clone)]
 pub struct Face { pub skia: Typeface, pub feigned: u8, installed: bool, set: Vec<(u32, f32)>, features: Vec<(Tag, u32)>, shaper: Rc<harfrust::Font>, about: Rc<Vec<u8>> }
 #[derive(Default)]
-struct Fonts { store: Option<FontMgr>, faces: Vec<Face>, names: HashMap<String, i32>, instead: HashMap<(char, i32, bool, String), i32> }
+struct Fonts { store: Option<FontMgr>, faces: Vec<Face>, names: HashMap<String, i32>, instead: HashMap<(char, bool, i32, bool, String), i32> }
 thread_local! { static FONTS: RefCell<Fonts> = RefCell::default(); }
 
 pub fn with<T>(face: i32, f: impl FnOnce(&Face) -> T) -> T { FONTS.with_borrow(|all| f(&all.faces[face as usize])) }
@@ -47,6 +47,51 @@ fn known(skia: &Typeface) -> String { format!("={}", skia.unique_id()) }
 /// What is lacking in a font (font_cache_skia.cc).
 fn lacking(skia: &Typeface, weight: i32, italic: bool) -> u8 { u8::from(weight > 200 + *skia.font_style().weight()) | if italic && !skia.is_italic() { 2 } else { 0 } }
 
+mod config {
+    use std::ffi::{c_char, c_int, c_void};
+    #[link(name = "fontconfig")]
+    unsafe extern "C" {
+        pub fn FcPatternCreate() -> *mut c_void;
+        pub fn FcPatternDestroy(p: *mut c_void);
+        pub fn FcPatternAddString(p: *mut c_void, what: *const c_char, s: *const u8) -> c_int;
+        pub fn FcPatternAddInteger(p: *mut c_void, what: *const c_char, n: c_int) -> c_int;
+        pub fn FcPatternAddBool(p: *mut c_void, what: *const c_char, n: c_int) -> c_int;
+        pub fn FcPatternGetString(p: *const c_void, what: *const c_char, n: c_int, s: *mut *const c_char) -> c_int;
+        pub fn FcConfigSubstitute(c: *mut c_void, p: *mut c_void, kind: c_int) -> c_int;
+        pub fn FcDefaultSubstitute(p: *mut c_void);
+        pub fn FcFontMatch(c: *mut c_void, p: *mut c_void, how: *mut c_int) -> *mut c_void;
+    }
+}
+/// FontConfig always has some font to offer. Chrome takes it if it goes by the name asked for, or by the one FontConfig's settings put in its place, or if its letters
+/// are known to be as wide (SkFontConfigInterface_direct.cpp); otherwise the next family of the list has its turn.
+fn meant(family: &str, style: FontStyle) -> bool {
+    use config::*;
+    const ALIKE: [&[&str]; 7] = [&["Arial", "Arimo", "Liberation Sans"], &["Times New Roman", "Tinos", "Liberation Serif"], &["Courier New", "Cousine", "Liberation Mono"], &["Calibri", "Carlito"], &["Cambria", "Caladea"], &["Georgia", "Gelasio"], &["Arial Narrow", "Liberation Sans Narrow"]];
+    if matches!(family.to_ascii_lowercase().as_str(), "" | "sans" | "serif" | "monospace") { return true; }
+    let Ok(name) = std::ffi::CString::new(family) else { return false };
+    let alike = |f: &str| f.eq_ignore_ascii_case(family) || ALIKE.iter().any(|l| [f, family].iter().all(|n| l.iter().any(|o| o.eq_ignore_ascii_case(n))));
+    // SAFETY: the pattern lives until it is destroyed here, and what is read from it is copied before.
+    unsafe {
+        let said = |p: *const std::ffi::c_void, n: i32| { let mut s = std::ptr::null(); (FcPatternGetString(p, c"family".as_ptr(), n, &mut s) == 0 && !s.is_null()).then(|| std::ffi::CStr::from_ptr(s).to_string_lossy().into_owned()) };
+        let p = FcPatternCreate();
+        FcPatternAddString(p, c"family".as_ptr(), name.as_ptr().cast());
+        // FontConfig counts from 0, thin, to 210, black.
+        let heavy = match *style.weight() { ..=149 => 0, ..=249 => 40, ..=349 => 50, ..=449 => 80, ..=549 => 100, ..=649 => 180, ..=749 => 200, ..=849 => 205, _ => 210 };
+        FcPatternAddInteger(p, c"weight".as_ptr(), heavy);
+        FcPatternAddInteger(p, c"slant".as_ptr(), if style.slant() == Slant::Upright { 0 } else { 100 });
+        FcPatternAddBool(p, c"scalable".as_ptr(), 1);
+        FcConfigSubstitute(std::ptr::null_mut(), p, 0);
+        FcDefaultSubstitute(p);
+        let instead = said(p, 0).unwrap_or_default();
+        let mut how = 0;
+        let m = FcFontMatch(std::ptr::null_mut(), p, &mut how);
+        let good = !m.is_null() && (0..255).map_while(|n| said(m, n)).any(|f| f.eq_ignore_ascii_case(&instead) || alike(&f));
+        if !m.is_null() { FcPatternDestroy(m); }
+        FcPatternDestroy(p);
+        good
+    }
+}
+
 /// -1: no such family; -2: it has no small capitals.
 pub fn face(family: &str, weight: i32, italic: bool, caps: i32, width: f64) -> i32 {
     let name = format!("{family}/{weight}/{italic}/{caps}/{width}");
@@ -56,7 +101,7 @@ pub fn face(family: &str, weight: i32, italic: bool, caps: i32, width: f64) -> i
         let style = FontStyle::new(Weight::from(weight), Width::from(wide), if italic { Slant::Italic } else { Slant::Upright });
         // A family that is not here gives way to the one that is drawn like it, as in Blink (font_cache.cc).
         let instead = [("Arial", "Helvetica"), ("Times New Roman", "Times"), ("Courier New", "Courier")].iter().find_map(|(a, b)| if family.eq_ignore_ascii_case(a) { Some(*b) } else if family.eq_ignore_ascii_case(b) { Some(*a) } else { None });
-        let own = all.store().match_family_style(family, style).or_else(|| all.store().match_family_style(instead?, style));
+        let own = all.store().match_family_style(family, style).filter(|_| meant(family, style)).or_else(|| all.store().match_family_style(instead?, style).filter(|_| meant(instead.unwrap(), style)));
         let n = match own {
             None => -1,
             Some(skia) => {
@@ -137,16 +182,71 @@ pub fn lettered(face: &Typeface, size: f32, feigned: u8) -> Font {
     font.set_embolden(feigned & 1 != 0).set_skew_x(if feigned & 2 != 0 { -0.25 } else { 0. });
     font
 }
+/// The same letters as shapes alone, which Skia then fills itself. Chrome reads fonts with Fontations and has Skia draw them so; FreeType, which this Skia has, fills them a little
+/// differently, and moves large ones to the grid otherwise. None for fonts of pictures. A typeface holds a part of the font's letters: all are read when it is made.
+/// large: for letters of 162 to 324 pixels, which Skia draws from distances: those it bends to the grid of 162 pixels (SubRunControl.cpp), as SkTypeface_fontations.cpp does.
+pub fn shapes(face: &Typeface, glyph: u16, large: bool) -> Option<Typeface> {
+    use skrifa::{MetadataProvider, instance::{LocationRef, Size}, outline::{DrawSettings, Engine, HintingInstance, HintingOptions, SmoothMode, Target}};
+    thread_local! { static PARTS: RefCell<HashMap<(u32, u16, bool), Option<Typeface>>> = RefCell::default(); static FILES: RefCell<HashMap<u32, Option<(Vec<u8>, u32)>>> = RefCell::default(); }
+    let part = if face.count_glyphs() > 4096 { 64 } else { 256 };
+    let id: u32 = face.unique_id().into();
+    let key = (id, glyph / part, large);
+    PARTS.with_borrow_mut(|all| all.entry(key).or_insert_with(|| {
+        if [b"CBDT", b"COLR", b"sbix", b"SVG "].iter().any(|t| face.get_table_size(u32::from_be_bytes(**t)).is_some_and(|n| n > 0)) { return None; }
+        let em = face.units_per_em().filter(|n| *n > 0)? as f32;
+        FILES.with_borrow_mut(|files| {
+            let (bytes, index) = files.entry(id).or_insert_with(|| face.to_font_bytes()).as_ref()?;
+            let font = skrifa::FontRef::from_index(bytes, *index & 0xffff).ok()?;
+            let at = font.axes().location(face.variation_design_position().unwrap_or_default().iter().map(|c| (skrifa::Tag::from_be_bytes((*c.axis).to_be_bytes()), c.value)));
+            let (letters, at) = (font.outline_glyphs(), LocationRef::from(&at));
+            let how = HintingOptions { engine: Engine::AutoFallback, target: Target::Smooth { mode: SmoothMode::Normal, symmetric_rendering: true, preserve_linear_metrics: false } };
+            let bent = if large { HintingInstance::new(&letters, Size::new(162.), at, how).ok() } else { None };
+            let (metrics, scale) = (lettered(face, em, 0), 1. / if bent.is_some() { 162. } else { em });
+            let mut made = skia_safe::utils::CustomTypefaceBuilder::new();
+            made.set_metrics(&metrics.metrics().1, 1. / em).set_font_style(face.font_style());
+            let from = u32::from(key.1) * u32::from(part);
+            for g in (from..(from + u32::from(part)).min(face.count_glyphs() as u32)).map(|g| g as u16) {
+                let mut wide = [0f32]; metrics.get_widths(&[g], &mut wide);
+                let mut shape = Shape(skia_safe::PathBuilder::new(), scale);
+                if let Some(l) = letters.get(skrifa::GlyphId::from(g)) { let _ = l.draw(match &bent { Some(b) => DrawSettings::hinted(b, false), None => DrawSettings::unhinted(Size::new(em), at) }, &mut shape); }
+                made.set_glyph(g, wide[0] / em, &shape.0.detach());
+            }
+            made.detach()
+        })
+    }).clone())
+}
+/// A letter's outline on its way to Skia, and what it is multiplied with.
+struct Shape(skia_safe::PathBuilder, f32);
+impl Shape { fn at(&self, x: f32, y: f32) -> (f32, f32) { (x * self.1, -y * self.1) } }
+impl skrifa::outline::OutlinePen for Shape {
+    fn move_to(&mut self, x: f32, y: f32) { let a = self.at(x, y); self.0.move_to(a); }
+    fn line_to(&mut self, x: f32, y: f32) { let a = self.at(x, y); self.0.line_to(a); }
+    fn quad_to(&mut self, a: f32, b: f32, x: f32, y: f32) { let (a, b) = (self.at(a, b), self.at(x, y)); self.0.quad_to(a, b); }
+    fn curve_to(&mut self, a: f32, b: f32, c: f32, d: f32, x: f32, y: f32) { let (a, b, c) = (self.at(a, b), self.at(c, d), self.at(x, y)); self.0.cubic_to(a, b, c); }
+    fn close(&mut self) { self.0.close(); }
+}
+fn has_pictures(face: &Typeface) -> bool { face.get_table_size(u32::from_be_bytes(*b"CBLC")).is_some_and(|n| n > 0) }
+/// A font of pictures has whole pixels for its heights here, but Chrome's reader (Fontations) takes them from the font's own table.
+fn measures(font: &Font) -> skia_safe::FontMetrics {
+    let (_, mut m) = font.metrics();
+    let face = font.typeface();
+    if has_pictures(&face)
+        && let (Some(h), Some(e)) = (face.copy_table_data(u32::from_be_bytes(*b"hhea")), face.units_per_em().filter(|n| *n > 0)) && h.len() >= 10 {
+        let two = |i: usize| f32::from(i16::from_be_bytes([h[i], h[i + 1]])) * font.size() / e as f32;
+        (m.ascent, m.descent, m.leading) = (-two(4), -two(6), two(8));
+    }
+    m
+}
 /// Ascent and descent in whole pixels (font_metrics.cc). precise: `text-rendering: geometricPrecision`, with which letters may lie between pixels.
 fn up_and_down(font: &Font, precise: bool) -> (f64, f64) {
-    let (_, m) = font.metrics();
+    let m = measures(font);
     let (mut up, mut down) = ((-m.ascent).round(), m.descent.round());
     if precise && down < m.descent && up >= 1. { down += 1.; up -= 1.; }
     (up.into(), down.into())
 }
 /// How far the top of the em lies above the baseline (simple_font_data.cc).
 fn em_ascent(face: &Typeface, font: &Font, size: f64) -> f64 {
-    let (_, m) = font.metrics();
+    let m = measures(font);
     let (mut up, mut down) = (f64::from(-m.ascent), f64::from(m.descent));
     if let Some(t) = face.copy_table_data(u32::from_be_bytes(*b"OS/2")) && t.len() >= 72 {
         let two = |i: usize| f64::from(i16::from_be_bytes([t[i], t[i + 1]]));
@@ -158,7 +258,7 @@ fn em_ascent(face: &Typeface, font: &Font, size: f64) -> f64 {
 pub fn metrics(f: i32, size: f64, precise: bool) -> [f64; 8] {
     with(f, |f| {
         let font = lettered(&f.skia, size as f32, f.feigned);
-        let (_, m) = font.metrics();
+        let m = measures(&font);
         let (up, down) = up_and_down(&font, precise);
         let mut wide = [0f32];
         let zero = f.skia.unichar_to_glyph('0' as i32);
@@ -168,19 +268,34 @@ pub fn metrics(f: i32, size: f64, precise: bool) -> [f64; 8] {
 }
 
 /// Letters are as wide as Skia has them, in 65536ths of a pixel, cut off.
-struct Widths(Font);
+/// How wide letters are, and whether on whole pixels, as Chrome has pictures of a font the page names; those the system finds for a letter are not.
+struct Widths(Font, bool);
 impl FontFuncs for Widths {
-    fn glyph_h_advance(&self, _: &ShaperFont, glyph: GlyphId) -> i32 { let mut w = [0f32]; self.0.get_widths(&[glyph.to_u32() as u16], &mut w); (w[0] * 65536.) as i32 }
+    fn glyph_h_advance(&self, _: &ShaperFont, glyph: GlyphId) -> i32 {
+        let mut w = [0f32];
+        // FreeType rounds a picture's width to a 64th of a pixel, so it is read at a large size.
+        if has_pictures(&self.0.typeface()) && let Some(large) = self.0.with_size(8192.) { large.get_widths(&[glyph.to_u32() as u16], &mut w); w[0] *= self.0.size() / 8192.; }
+        else { self.0.get_widths(&[glyph.to_u32() as u16], &mut w); }
+        ((if self.1 { w[0].round() } else { w[0] }) * 65536.) as i32
+    }
+}
+/// Whether a sign is a colourful one by itself, Unicode 17's Emoji_Presentation, or made so by what follows it: U+FE0F or a colour of skin. U+FE0E makes it plain.
+fn pictured(cluster: &str) -> bool {
+    let first = cluster.chars().next().unwrap() as u32;
+    if cluster.chars().nth(1) == Some('\u{fe0e}') { return false; }
+    cluster.contains('\u{fe0f}') || cluster.chars().skip(1).any(|c| matches!(c as u32, 0x1f3fb..=0x1f3ff)) || matches!(first, 0x231a..=0x231b | 0x23e9..=0x23ec | 0x23f0 | 0x23f3 | 0x25fd..=0x25fe | 0x2614..=0x2615 | 0x2648..=0x2653 | 0x267f | 0x2693 | 0x26a1 | 0x26aa..=0x26ab | 0x26bd..=0x26be | 0x26c4..=0x26c5 | 0x26ce | 0x26d4 | 0x26ea | 0x26f2..=0x26f3 | 0x26f5 | 0x26fa | 0x26fd | 0x2705 | 0x270a..=0x270b | 0x2728 | 0x274c | 0x274e | 0x2753..=0x2755 | 0x2757 | 0x2795..=0x2797 | 0x27b0 | 0x27bf |
+        0x2b1b..=0x2b1c | 0x2b50 | 0x2b55 | 0x1f004 | 0x1f0cf | 0x1f18e | 0x1f191..=0x1f19a | 0x1f1e6..=0x1f1ff | 0x1f201 | 0x1f21a | 0x1f22f | 0x1f232..=0x1f236 | 0x1f238..=0x1f23a | 0x1f250..=0x1f251 | 0x1f300..=0x1f320 | 0x1f32d..=0x1f335 | 0x1f337..=0x1f37c | 0x1f37e..=0x1f393 | 0x1f3a0..=0x1f3ca | 0x1f3cf..=0x1f3d3 | 0x1f3e0..=0x1f3f0 | 0x1f3f4 | 0x1f3f8..=0x1f43e | 0x1f440 | 0x1f442..=0x1f4fc | 0x1f4ff..=0x1f53d | 0x1f54b..=0x1f54e | 0x1f550..=0x1f567 | 0x1f57a | 0x1f595..=0x1f596 | 0x1f5a4 | 0x1f5fb..=0x1f64f |
+        0x1f680..=0x1f6c5 | 0x1f6cc | 0x1f6d0..=0x1f6d2 | 0x1f6d5..=0x1f6d8 | 0x1f6dc..=0x1f6df | 0x1f6eb..=0x1f6ec | 0x1f6f4..=0x1f6fc | 0x1f7e0..=0x1f7eb | 0x1f7f0 | 0x1f90c..=0x1f93a | 0x1f93c..=0x1f945 | 0x1f947..=0x1f9ff | 0x1fa70..=0x1fa7c | 0x1fa80..=0x1fa8a | 0x1fa8e..=0x1fac6 | 0x1fac8 | 0x1facd..=0x1fadc | 0x1fadf..=0x1faea | 0x1faef..=0x1faf8)
 }
 /// The face that has a letter: the first of the list, or whichever the system has.
 /// found: the fonts found so far for this piece of text; Blink tries each on all that is still missing before it looks for another (harfbuzz_shaper.cc).
 fn for_letters(faces: &[i32], found: &mut Vec<i32>, cluster: &str) -> i32 {
     let first = cluster.chars().next().unwrap();
     let has = |f: i32| with(f, |f| f.skia.unichar_to_glyph(first as i32) != 0);
-    let pictures = cluster.contains('\u{fe0f}') || matches!(first as u32, 0x1f000..=0x1faff);
+    let pictures = pictured(cluster);
     if !pictures && let Some(f) = faces.iter().chain(found.iter()).find(|f| has(**f)) { return *f; }
     let (weight, italic, family) = with(faces[0], |f| { let s = f.skia.font_style(); (if f.feigned & 1 != 0 { 700 } else { *s.weight() }, f.skia.is_italic() || f.feigned & 2 != 0, f.skia.family_name()) });
-    let key = (first, weight, italic, family.clone());
+    let key = (first, pictures, weight, italic, family.clone());
     let n = FONTS.with_borrow_mut(|all| {
         if let Some(n) = all.instead.get(&key) { return *n; }
         // Any other font is looked for upright and in its plain weight, and is made bold and slanted (font_cache_linux.cc).
@@ -197,7 +312,8 @@ fn for_letters(faces: &[i32], found: &mut Vec<i32>, cluster: &str) -> i32 {
     if !pictures { found.push(n); }
     n
 }
-fn leftward(c: char) -> bool { matches!(c as u32, 0x590..=0x8ff | 0xfb1d..=0xfdff | 0xfe70..=0xfeff) }
+/// Digits run to the right in Arabic too.
+fn leftward(c: char) -> bool { !matches!(c as u32, 0x660..=0x669 | 0x66b | 0x66c | 0x6f0..=0x6f9) && matches!(c as u32, 0x590..=0x8ff | 0xfb1d..=0xfdff | 0xfe70..=0xfeff) }
 
 /// Width, ascent, descent, ink to the left, right, up and down, the em's top, then a piece for each font: its number, size, and each letter with its place.
 /// how: 1 without kerning, 2 not word by word, and 16 more, only if it kerns by a GPOS table, 4 without joined letters, 8 from right to left.
@@ -226,7 +342,7 @@ pub fn shape(faces: &[i32], size: f64, text: &str, gap: f64, word: f64, how: i32
         if left { runs.reverse(); }
         for (by, back, text) in runs {
             let face = with(by, Face::clone);
-            let own = Widths(lettered(&face.skia, size as f32, face.feigned));
+            let own = Widths(lettered(&face.skia, size as f32, face.feigned), faces.contains(&by) && has_pictures(&face.skia));
             let mut buffer = Buffer::new();
             buffer.push_str(&text);
             buffer.set_direction(if back { Direction::RightToLeft } else { Direction::LeftToRight });

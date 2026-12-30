@@ -1,0 +1,18 @@
+<!-- pictures: 4 -->
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff } canvas { position: absolute; top: 20px; outline: 1px solid red }</style>
+<canvas id=there width=600 height=400 style="left: 20px"></canvas><canvas id=copy width=600 height=400 style="left: 640px"></canvas><canvas id=film width=600 height=400 style="left: 1260px"></canvas>
+<script>
+// Winding shapes in the second picture, and nothing but clearing, or one colour over all, in the others: on the page, copied to another canvas, and as a texture of WebGL's.
+const T = there.getContext("2d"), C = copy.getContext("2d"), H = new OffscreenCanvas(1920, 1080).getContext("2d"), gl = film.getContext("webgl");
+const shader = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(program, x); }, program = gl.createProgram();
+shader(gl.VERTEX_SHADER, "attribute vec2 q; varying vec2 v; void main() { v = q; gl_Position = vec4(q * 2. - 1., 0, 1); }"); shader(gl.FRAGMENT_SHADER, "precision mediump float; varying vec2 v; uniform sampler2D t; void main() { gl_FragColor = texture2D(t, vec2(v.x, 1. - v.y)); }");
+gl.linkProgram(program); gl.useProgram(program); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 2, 0, 0, 2]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+const star = (g, k) => { g.save(); g.scale(k, k); g.lineWidth = 30; g.strokeStyle = "#a40"; g.beginPath(); g.ellipse(300, 200, 240, 150, 0, 0, 7); g.stroke(); g.fillStyle = "#085"; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 60 : 160; g.lineTo(300 + r * Math.sin(i * .6283), 200 + r * Math.cos(i * .6283)); } g.fill(); g.restore(); };
+stage.draw(() => {
+  const n = stage.frame % 4;
+  for (const [g, k] of [[T, 1], [H, 2.7]]) { const { width: w, height: h } = g.canvas; g.clearRect(0, 0, w, h); if (n === 1) star(g, k); if (n === 3) { g.fillStyle = "#cde"; g.fillRect(0, 0, w, h); } }
+  C.clearRect(0, 0, 600, 400); C.drawImage(H.canvas, 0, 0, 600, 400);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, H.canvas); gl.drawArrays(gl.TRIANGLES, 0, 3);
+});
+</script>

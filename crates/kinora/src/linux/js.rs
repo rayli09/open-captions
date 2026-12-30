@@ -82,6 +82,7 @@ fn truly(s: &PinScope, v: Option<Local<Value>>) -> bool { v.is_some_and(|v| v.bo
 
 // ---- What a page calls ----
 fn submit(_: &mut PinScope, a: Args, _: ReturnValue) { gl::ours(); let l: &[f32] = slice(a.get(0)); if unsafe { kinora_submit(l.as_ptr(), l.len()) } != 0 { fault("the engine could not draw this"); } }
+fn bent(_: &mut PinScope, a: Args, mut r: ReturnValue) { r.set_int32(crate::skia::bent(slice(a.get(0)))); }
 fn hit(_: &mut PinScope, a: Args, mut r: ReturnValue) { let l: &[f32] = slice(a.get(0)); r.set_bool(unsafe { kinora_hit(l.as_ptr(), l.len()) } != 0); }
 /// read(canvas, x, y, w, h, into, plain) and write(canvas, x, y, w, h, from, where in it, bytes a row, plain): red, green, blue, alpha. Beside the canvas there is nothing.
 fn read(s: &mut PinScope, a: Args, _: ReturnValue) {
@@ -292,7 +293,7 @@ pub fn open(dir: &str, stage_js: &str, canvas_js: &str) -> Result<About, Failed>
     let about = page!(s => {
         let native = v8::Object::new(s);
         macro_rules! offer { ($to:ident: $($name:literal $f:ident),*) => { $( { let (k, f) = (text(s, $name), Function::new(s, $f).unwrap()); $to.set(s, k, f.into()); } )* } }
-        offer!(native: "submit" submit, "hit" hit, "read" read, "write" write, "file" file, "encode" encode, "decode" decode, "picture" picture, "pixels" pixels, "crossings" crossings, "measure" measure, "font" font, "sound" sound, "voice" voice, "unpack" unpack,
+        offer!(native: "submit" submit, "hit" hit, "bent" bent, "read" read, "write" write, "file" file, "encode" encode, "decode" decode, "picture" picture, "pixels" pixels, "crossings" crossings, "measure" measure, "font" font, "sound" sound, "voice" voice, "unpack" unpack,
             "encoded" encoded, "once" once, "give" give, "feign" feign, "face" face, "shape" shape, "power" power, "plate" plate, "axes" axes, "vary" vary, "metrics" metrics);
         let own = v8::Object::new(s);
         offer!(own: "context" gl_context, "canvas" gl_canvas, "call" gl_call, "use" gl_use, "texture" gl_texture, "after" gl_after, "before" gl_before, "sent" gl_sent, "named" gl_named, "look" gl_look);

@@ -32,7 +32,7 @@ cursors-at-work 2aa8ba46e9238731 unchecked
 cut-open 783597fef646d7af 2
 dead-straight 25d6d03c9bd4337b 2
 decide-once a3495ce5952a1760 3
-downhill c55ccc7d5572c027 unchecked
+downhill 7dfa3ff3880f9f39 1
 drawn-once 9eee7ec7febfa487 3
 drawn-to-scale a3ffa087be2ffc2e unchecked
 edited-while-you-watch 7dc6fbbffc78d099 2

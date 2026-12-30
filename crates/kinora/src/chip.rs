@@ -49,6 +49,8 @@ impl Chip {
 }
 
 /// How letters are drawn: the strength of thin ones, and for canvases without holes the three lights of a pixel.
+/// How many samples a pixel has is not said here on a Mac.
+pub fn sampled(p: SurfaceProps, _: bool) -> SurfaceProps { p }
 pub fn props(lights: PixelGeometry) -> SurfaceProps { SurfaceProps::new_with_text_properties(SurfacePropsFlags::default(), lights, 0., 0.) }
 pub const SOLID: PixelGeometry = PixelGeometry::RGBH;
 /// A face as Skia has it.

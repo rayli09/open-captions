@@ -70,7 +70,7 @@
   const shrunk = ([x, y, w, h], [t, r, b, l]) => [x + l, y + t, Math.max(0, w - l - r), Math.max(0, h - t - b)];
   // ---- What is told to Skia: src/skia.rs reads these ----
   const deep_ = (m) => m.n[3] || m.n[7] || m.n[15] !== 1;
-  const TARGET = 1, RESET = 2, SAVE = 3, RESTORE = 4, WAY = 6, CLIP = 7, RECT = 8, DRAW = 9, TEXT = 10, IMAGE = 11, LAYER = 14, SPACE = 15, CLIP_BOX = 16, BOX = 17, RING = 18, CAST = 21, FAINT = 24;
+  const TARGET = 1, RESET = 2, SAVE = 3, RESTORE = 4, WAY = 6, CLIP = 7, RECT = 8, DRAW = 9, TEXT = 10, IMAGE = 11, LAYER = 14, SPACE = 15, CLIP_BOX = 16, BOX = 17, RING = 18, CAST = 21, FAINT = 24, MANY = 25;
   const OPS = ["normal", "destination-out", "destination-in", "source-in", "source-atop", "destination-over", "plus-lighter", "xor", "copy", "source-out", "destination-atop", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"];
   const four = (r) => r ? r.flat() : [0, 0, 0, 0, 0, 0, 0, 0], BLACK = [0, 0, 0, 1];
   // Draws on one canvas; a style is a colour or the numbers of a brush.
@@ -91,7 +91,10 @@
   };
   class Painter {
     constructor(canvas) { this.canvas = canvas; this.id = canvas.getContext("2d").id; this.m = new DOMMatrix(); this.under = this.m; this.kept = []; this.sheets = []; }
-    begin() { frames.begin(this.id); put(TARGET, this.id, this.canvas.width, this.canvas.height, RESET, SPACE, ...this.m.n); this.on = true; }
+    begin() { frames.begin(this.id); this.many = 0; this.told = frame.n + 2; if (native.bent) put(MANY, this.id, 0); put(TARGET, this.id, this.canvas.width, this.canvas.height, RESET, SPACE, ...this.m.n); this.on = true; }
+    // Chrome draws a page with several samples a pixel once six of its shapes are neither simple nor small (cc, CountSlowPaths and GetMSAASampleCountForRaster).
+    #count(way, stroke) { if (this.many > 5 || !native.bent) return; let k = way.$bent; if (k === undefined || way.$long !== way.v.length) { const l = new frame.constructor(); way.write(l, 0); k = way.$bent = native.bent(l.data.subarray(0, l.n)); way.$long = way.v.length; } this.many += (stroke ? k > 0 : k > 1) + (stroke?.dashes?.length > 0); }
+    end() { if (this.many > 5 && frame.data[this.told - 2] === MANY && frame.data[this.told - 1] === this.id) frame.data[this.told] = 1; }
     // Another canvas was drawn on in between.
     again() { this.#more(); frames.begin(this.id); put(TARGET, this.id, this.canvas.width, this.canvas.height); }
     // What is on a layer is more than one thing that is simply put down.
@@ -119,8 +122,8 @@
     ring([x, y, w, h], r, [X, Y, W, H], R, style, how) { this.#how_far([x, y, x + w, y + h], how); put(RING, x, y, x + w, y + h, ...four(r), X, Y, X + W, Y + H, ...four(R)); this.#pen(style, how); }
     // out: all but what is in it.
     clip([x, y, w, h], r = null, out = false) { this.#more(); put(CLIP_BOX, +out, x, y, x + w, y + h, ...four(r)); }
-    clip_way(way, rule) { this.#more(); put(WAY); way.write(frame, rule === "evenodd" ? 1 : 0); put(CLIP); }
-    draw(way, rule, style, how) { if (this.sheets.length) this.#how_far(way.box(), how); put(WAY); way.write(frame, rule === "evenodd" ? 1 : 0); put(DRAW); this.#pen(style, how); }
+    clip_way(way, rule) { this.#count(way, 1); this.#more(); put(WAY); way.write(frame, rule === "evenodd" ? 1 : 0); put(CLIP); }
+    draw(way, rule, style, how) { this.#count(way, how?.stroke); if (this.sheets.length) this.#how_far(way.box(), how); put(WAY); way.write(frame, rule === "evenodd" ? 1 : 0); put(DRAW); this.#pen(style, how); }
     poly(points, style) { const w = new Way(); points.forEach((p, i) => i ? w.lineTo(...p) : w.moveTo(...p)); w.closePath(); this.draw(w, "nonzero", style); }
     words(s, x, y, style, how) { const all = s[8]; if (!all.length) return; this.#more(); this.#how_far([x + Math.min(0, s[3]), y - Math.max(s[1], s[5]), x + Math.max(s[0], s[4]), y + Math.max(s[2], s[6])], how); put(TEXT); this.#pen(style, how); this.#more(); put(x, y, x + s[3], y - s[5], x + s[4], y + s[6], all.length); for (const [face, size, ...g] of all) { put(face, size, g.length / 3); frame.all(g); } }
     // from: { id, how, high }; smooth: 0 not at all, 1 low, 2 medium, 3 high.
@@ -413,7 +416,7 @@
     const all = own ? gathered(b) : [], low = all.filter((k) => k.z < 0), high = all.filter((k) => k.z >= 0);
     if (b.inner === "inline") { several(g, low, b, o); runs(g, b, o); several(g, high, b, o); return; }
     if (b.up) backs(g, b, S, o); several(g, low, b, o); const inner = () => { below(g, b, o); fronts(g, b, o); rims(g, b, o); };
-    if (b.up && b.inner !== "replaced" && clips(S)) within(g, b, S, o, inner); else inner();
+    if (b.up && !/^(replaced|svg)$/.test(b.inner) && clips(S)) within(g, b, S, o, inner); else inner();
     if (S.visibility === "visible" && b.up) { const [X, Y] = place(b); outline(g, S, [X - o[0], Y - o[1], b.w, b.h]); }
     several(g, high, b, o);
   }
@@ -472,6 +475,7 @@
     const W = pw * k, H = ph * k, [a, b] = spot(S.objectPosition, w - W, h - H, S); return [x + a, y + b, W, H];
   }
   // A canvas is put on the screen by itself (viz), a pixel whole or not at all: where it ends is moved to the pixels' edges and its picture stays where it is.
+  // Without a graphics card Chrome smooths a canvas's edges like any other's; that isn't followed, films are drawn on cards.
   function whole_pixels(g, [a, b, c, d], [x, y, w, h]) {
     const m = g.m, turned = !m.a && !m.d; if (!m.is2D || !turned && (m.b || m.c)) return [[a, b, c, d], [x, y, w, h]];
     const side = (from, size, k, o) => { const p = (v) => (Math.ceil(v * k + o - .5) - o) / k; return [p(from), p(from + size) - p(from)]; }, [X, W] = turned ? side(x, w, m.b, m.f) : side(x, w, m.a, m.e), [Y, H] = turned ? side(y, h, m.c, m.e) : side(y, h, m.d, m.f);
@@ -503,7 +507,7 @@
     const page = inside.tree(), W = window.innerWidth, H = window.innerHeight; const one = page && only_one(page); if (one) return inside.shown(one);
     if (!sheet) sheet = new Painter(plain_canvas(W, H)); const g = sheet; if (page) webgl_first(page); g.m = new DOMMatrix(); g.kept = []; g.sheets = []; g.begin(); g.fill([0, 0, W, H], null, "#fff");
     if (page) { const S = now(page.S); if (S.opacity < 1 || S.filter !== "none" || S.mixBlendMode !== "normal" || S.maskImage !== "none" || S.clipPath !== "none") missing("CSS", "an effect on the whole page"); if (document.body && now(inside.styled(document.body)).zIndex < 0) missing("CSS", "a page behind itself"); const body = document.body?.$box, B = body && now(body.S), bare = (T) => !seen(T.backgroundColor) && T.backgroundImage === "none", T = bare(S) && B ? B : S; root_ground = T === B ? body : null; if (!(seen(T.backgroundColor) && colour(T.backgroundColor)[3] === 1) && T.backgroundImage === "none" && mixes(page)) missing("CSS", "mix-blend-mode on a page without a ground"); if (!bare(T)) { const [x, y] = T === B ? place(body) : [0, 0]; void x; void y; const b = widths(T); void b; if (seen(T.backgroundColor)) { g.fill([0, 0, W, H], null, T.backgroundColor); } if (T.backgroundImage !== "none") { const home = snap([page.x, page.y, page.w, page.h]), k = page.h ? home : [home[0], home[1], home[2], H], pick = (n, i) => { const l = commas(T[n]); return l[i % l.length]; }; commas(T.backgroundImage).map((p, i) => [p, i]).reverse().forEach(([p, i]) => { if (p !== "none") inside.tiles(g, p, { S: T, area: [0, 0, W, H], loose: [0, 0, W, H], round: null, home: pick("backgroundAttachment", i) === "fixed" ? [0, 0, W, H] : k, x: pick("backgroundPositionX", i), y: pick("backgroundPositionY", i), size: pick("backgroundSize", i), repeat: pick("backgroundRepeat", i) }); }); } } stack(g, page, S, [0, 0]); }
-    frames.send(); return g.id;
+    g.end(); frames.send(); return g.id;
   };
   Object.assign(inside, { dress, now_of: now, stack, painted, letters, lines, corners, snap, near, move_of, sight, spot, grouped, now, place_of: place, seen });
 })();

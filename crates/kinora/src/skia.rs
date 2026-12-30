@@ -1,7 +1,7 @@
 //! Plays canvas.js's list with Skia: every call becomes the call that Blink makes of it (canvas_2d_recorder_context.cc).
 //! What it draws with is in chip.rs.
 
-use crate::chip::{Chip, SOLID, lettered, props, typeface};
+use crate::chip::{Chip, SOLID, lettered, props, sampled, typeface};
 use crate::mac::{self, Failed};
 use crate::made::{self, Hasher, Print, made};
 use skia_safe::gradient::{Colors, Gradient, Interpolation, interpolation, shaders};
@@ -60,6 +60,8 @@ pub struct Skia {
     alone: HashSet<u32>,
     /// Canvases without transparency: letters may be drawn on them as for the three lights of a pixel, which changes how strong they are.
     solid: HashSet<u32>,
+    /// Canvases drawn with one sample a pixel: the page, and pictures made for it.
+    plainly: HashSet<u32>,
     cuts: HashMap<u32, Cuts>,
     kept: HashMap<u32, Image>,
     /// Whether what is drawn on now is near.
@@ -131,7 +133,7 @@ impl Skia {
     pub fn new(device: *const std::ffi::c_void, queue: *const std::ffi::c_void) -> Option<ManuallyDrop<Self>> {
         let chip = Chip::new(device, queue)?;
         let props = props(PixelGeometry::Unknown);
-        Some(ManuallyDrop::new(Self { sheets: HashMap::new(), near: HashMap::new(), alone: HashSet::new(), solid: HashSet::new(), cuts: HashMap::new(), here: false, kept: HashMap::new(), pictures: Pictures::default(), faces: HashMap::new(), chip, props, srgb: ColorSpace::new_srgb(), drawn: false, prints: HashMap::new(), names: vec![], besides: vec![], looks: made::looks(), holes: false, through: 0., wide: 0., levels: HashMap::new(), blanks: HashMap::new() }))
+        Some(ManuallyDrop::new(Self { sheets: HashMap::new(), near: HashMap::new(), alone: HashSet::new(), solid: HashSet::new(), plainly: HashSet::new(), cuts: HashMap::new(), here: false, kept: HashMap::new(), pictures: Pictures::default(), faces: HashMap::new(), chip, props, srgb: ColorSpace::new_srgb(), drawn: false, prints: HashMap::new(), names: vec![], besides: vec![], looks: made::looks(), holes: false, through: 0., wide: 0., levels: HashMap::new(), blanks: HashMap::new() }))
     }
 
     /// Hands all that is drawn to the queue.
@@ -149,7 +151,7 @@ impl Skia {
             self.emptied(id, size);
             if self.looks { self.sheets.insert(id, Sheet { surface: skia_safe::surfaces::null((size[0] as i32, size[1] as i32)).ok_or(Failed)?, size }); return Ok(self.sheets.get_mut(&id).unwrap()); }
             let (w, h) = (size[0] as i32, size[1] as i32);
-            let props = if self.solid.contains(&id) { props(SOLID) } else { self.props };
+            let props = sampled(if self.solid.contains(&id) { props(SOLID) } else { self.props }, !self.plainly.contains(&id));
             if self.near.contains_key(&id) {
                 // The byte order for which this build of Skia has its older, whole-number blending, as Chrome has for its own.
                 let info = skia_safe::ImageInfo::new((w, h), ColorType::RGBA8888, AlphaType::Premul, self.srgb.clone());
@@ -569,6 +571,13 @@ impl Skia {
             }
             if op == 20 { let id = r.id(); let near = r.n(); if near != 0. { self.bring(id)?; } else { self.send(id)?; } made(|m| m.tell(id, &[20., near])); surface = None; continue; }
             if op == 22 { let id = r.id(); self.alone.insert(id); made(|m| m.tell(id, &[22.])); continue; }
+            // Whether the page has so many winding shapes that Chrome takes several samples a pixel for it. A canvas always has them.
+            if op == 25 {
+                let (id, many) = (r.id(), r.n());
+                let other = if many != 0. { self.plainly.remove(&id) } else { self.plainly.insert(id) };
+                if other { self.sheets.remove(&id); }
+                made(|m| m.tell(id, &[25., many])); surface = None; continue;
+            }
             if op == 23 { let id = r.id(); self.solid.insert(id); made(|m| m.tell(id, &[23.])); continue; }
             if op == 13 {
                 let [id, from, how, tall] = r.all();
@@ -616,7 +625,8 @@ impl Skia {
                     let pen = self.pen(&mut r);
                     let ([x, y], ink) = (r.all(), r.rect());
                     let mut faces = vec![];
-                    let blobs = text(&mut r, &mut self.faces, c.local_to_device_as_3x3().has_perspective(), &mut faces);
+                    let now = c.local_to_device_as_3x3();
+                    let blobs = text(&mut r, &mut self.faces, now.has_perspective(), if now.has_perspective() { 0. } else { now.max_scale() }, &mut faces);
                     let y = on_a_row(c, faces.first().map_or(0., |f| f.2), x, y);
                     for (at, face, _) in faces { let p = self.print(What::Face, face); self.names.push((at, p)); }
                     if !blobs.is_empty() { self.through += self.wide * put(c, pen, ink, |c, p| { for b in &blobs { c.draw_text_blob(b, (x, y), p); } }); }
@@ -665,7 +675,8 @@ impl Skia {
                     }
                     let flat = m.rect_stays_rect();
                     let (kx, ky) = if m.scale_x() != 0. { (m.scale_x(), m.scale_y()) } else { (m.skew_y(), m.skew_x()) };
-                    pen.paint.set_anti_alias(!hard && (!flat || to.width() * kx.abs() < 1. || to.height() * ky.abs() < 1.));
+                    // A canvas leaves the edges of what stands straight as they fall (ShouldDrawImageAntialiased); the page smooths them.
+                    pen.paint.set_anti_alias(!hard && (!flat || how_flags & 64 == 0 || to.width() * kx.abs() < 1. || to.height() * ky.abs() < 1.));
                     let mut level = fine as u32;
                     let chip = how as u32 & 1 != 0 || how == 0. && !self.near.contains_key(&(id as u32));
                     // From one canvas of the page to another no smaller copies are made in Chrome.
@@ -743,7 +754,14 @@ impl Skia {
                     if b.is_rect() { c.clip_rect(b.rect(), how, kind != 2.); } else { c.clip_rrect(b, how, true); }
                 }
                 17 => { let (b, pen) = (rounded(&mut r), self.pen(&mut r)); self.through += self.wide * put(c, pen, *b.rect(), |c, p| { c.draw_rrect(b, p); }); }
-                18 => { let (a, b, pen) = (rounded(&mut r), rounded(&mut r), self.pen(&mut r)); self.through += self.wide * put(c, pen, *a.rect(), |c, p| { c.draw_drrect(a, b, p); }); }
+                18 => {
+                    let (a, b, mut pen) = (rounded(&mut r), rounded(&mut r), self.pen(&mut r));
+                    let room = *a.rect();
+                    if let Some((mid, wide)) = even(&a, &b) {
+                        pen.paint.set_style(PaintStyle::Stroke).set_stroke_width(wide);
+                        self.through += self.wide * put(c, pen, room, |c, p| { c.draw_rrect(mid, p); });
+                    } else { self.through += self.wide * put(c, pen, room, |c, p| { c.draw_drrect(a, b, p); }); }
+                }
                 // What lies there already, through a filter, in a box.
                 19 => {
                     let (b, alpha, filter) = { let b = rounded(&mut r); (b, r.n(), { let room = *b.rect(); self.filter(&mut r, None, Some(room)) }) };
@@ -797,7 +815,7 @@ fn rounded(r: &mut Read) -> RRect {
 pub fn crossings(list: &[f32]) -> Vec<f32> {
     let mut r = Read { list, at: 0 };
     let [top, low] = r.all();
-    text(&mut r, &mut HashMap::new(), false, &mut vec![]).first().map_or(vec![], |b| b.get_intercepts([top, low], None))
+    text(&mut r, &mut HashMap::new(), false, 0., &mut vec![]).first().map_or(vec![], |b| b.get_intercepts([top, low], None))
 }
 /// A way along an ellipse: its middle, where the way starts and where it is a quarter turn on, both from the middle, and how far round it goes.
 struct Turn { middle: Point, start: Point, on: Point, far: f32 }
@@ -873,8 +891,9 @@ pub fn widths(face: i32, size: f32, glyphs: &[u16], out: &mut [f32]) {
 pub fn ink(face: i32, size: f32, glyph: u16) -> [f32; 4] {
     WIDE.with_borrow_mut(|faces| { let mut b = [Rect::default()]; lettered(faces.entry(face).or_insert_with(|| typeface(face)), size).get_bounds(&[glyph], &mut b, None); [b[0].left, b[0].top, b[0].right, b[0].bottom] })
 }
+/// scale: how much larger the canvas makes it.
 /// Seen in perspective every letter is drawn alone: in one draw the depth of a letter's box comes out a little otherwise than its neighbour's, and one cuts the other.
-fn text(r: &mut Read, faces: &mut HashMap<i32, Typeface>, alone: bool, used: &mut Vec<(usize, u32, f32)>) -> Vec<skia_safe::TextBlob> {
+fn text(r: &mut Read, faces: &mut HashMap<i32, Typeface>, alone: bool, scale: f32, used: &mut Vec<(usize, u32, f32)>) -> Vec<skia_safe::TextBlob> {
     let (mut blob, mut out) = (TextBlobBuilder::new(), vec![]);
     for _ in 0..r.id() {
         let (face, size, n) = (r.n() as i32, r.n(), r.n() as usize);
@@ -885,6 +904,20 @@ fn text(r: &mut Read, faces: &mut HashMap<i32, Typeface>, alone: bool, used: &mu
         font.set_embolden(bold).set_skew_x(if slanted { -0.25 } else { 0. });
         if thin { font.set_hinting(skia_safe::FontHinting::None); }
         if grey { font.set_edging(Edging::AntiAlias); }
+        #[cfg(target_os = "linux")]
+        {
+            let large = (162. ..=324.).contains(&(size * scale));
+            let all: Vec<(u16, Point, Typeface)> = (0..n).map(|_| { let [g, x, y] = r.all(); (g as u16, Point::new(x, y), mac::fonts::shapes(face, g as u16, large).unwrap_or_else(|| face.clone())) }).collect();
+            for run in all.chunk_by(|a, b| !alone && a.2.unique_id() == b.2.unique_id()) {
+                font.set_typeface(run[0].2.clone());
+                let (glyphs, at) = blob.alloc_run_pos(&font, run.len(), None);
+                for (i, (g, p, _)) in run.iter().enumerate() { glyphs[i] = *g; at[i] = *p; }
+                if alone { out.extend(blob.make()); }
+            }
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = scale;
+        #[cfg(not(target_os = "linux"))]
         for _ in 0..if alone { n } else { 1 } {
             let (glyphs, at) = blob.alloc_run_pos(&font, if alone { 1 } else { n }, None);
             for i in 0..glyphs.len() { let [g, x, y] = r.all(); glyphs[i] = g as u16; at[i] = Point::new(x, y); }
@@ -1065,6 +1098,26 @@ fn stroke(paint: &mut Paint, r: &mut Read) {
     if dashes > 0. { paint.set_path_effect(PathEffect::dash(r.some(dashes as usize), phase)); }
 }
 /// Whether a point lies in a path, or on its line. The list: the point, the path, 0 or 1 for a line, its matrix and how it is drawn.
+/// The line that a border as wide everywhere is, which is how Blink draws one (IsSimpleDRRect).
+fn even(a: &RRect, b: &RRect) -> Option<(RRect, f32)> {
+    use skia_safe::rrect::Corner::*;
+    let (o, i) = (a.rect(), b.rect());
+    let same = |x: f32, y: f32| (x - y).abs() <= f32::EPSILON;
+    let wide = i.left - o.left;
+    if !(wide > 0. && same(wide / (i.top - o.top), 1.) && same(wide, o.right - i.right) && same(i.top - o.top, o.bottom - i.bottom)) { return None; }
+    for k in [UpperLeft, UpperRight, LowerRight, LowerLeft] {
+        let (p, q) = (a.radii(k), b.radii(k));
+        if (p.x, p.y, q.x, q.y) != (0., 0., 0., 0.) && !(same(p.x, p.y) && same(q.x, q.y) && same(p.x, q.x + wide)) { return None; }
+    }
+    Some((a.with_inset((wide / 2., wide / 2.)), wide))
+}
+/// A path that turns both ways: 1, or 2 if it is 64 pixels wide or tall.
+#[cfg(target_os = "linux")]
+pub fn bent(list: &[f32]) -> i32 {
+    let p = path_of(&way(&mut Read { list, at: 0 }));
+    let b = p.bounds();
+    if p.is_convex() { 0 } else if b.width() < 64. && b.height() < 64. { 1 } else { 2 }
+}
 pub fn hit(list: &[f32]) -> bool {
     let mut r = Read { list, at: 0 };
     let [x, y] = r.all();
