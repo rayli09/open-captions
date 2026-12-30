@@ -24,6 +24,9 @@ changes many times a day, checks every download, and builds the player to `/opt/
 put the right archives into a folder and set `CACHE` to it. On a Mac, take the same commit (it is in the script), run
 `./scripts/bloodshot setup --no-oidn` there and build `player.blood` with it.
 
+Where `studio-bloodshot` is in PATH, it is already set up: run `studio-bloodshot ...` for the player (it unpacks on first use),
+and `studio-bloodshot build FILM.blood` for a film with its own code.
+
 ## A film without new code
 
 [player.blood](player.blood) films two files, which any language can write:
