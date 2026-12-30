@@ -1,6 +1,7 @@
 //! Fonts on Linux, as Blink has them there: FontConfig finds them, HarfBuzz's port to Rust lines the letters up, and Skia says how wide each one is.
 
 use harfrust::{Buffer, Direction, Feature, FontFuncs, GlyphId, ShapeOptions, ShaperFont, Tag};
+use skrifa::{MetadataProvider, instance::{LocationRef, Size}};
 use skia_safe::{Font, FontArguments, FontHinting, FontMgr, FontStyle, FourByteTag, Rect, Typeface, font::Edging, font_arguments::{VariationPosition, variation_position::Coordinate}, font_style::{Slant, Weight, Width}};
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 use unicode_segmentation::UnicodeSegmentation;
@@ -182,23 +183,32 @@ pub fn lettered(face: &Typeface, size: f32, feigned: u8) -> Font {
     font.set_embolden(feigned & 1 != 0).set_skew_x(if feigned & 2 != 0 { -0.25 } else { 0. });
     font
 }
+/// A font through Fontations, set as this typeface is.
+fn read<T>(face: &Typeface, f: impl FnOnce(&skrifa::FontRef, LocationRef) -> T) -> Option<T> {
+    thread_local! { static FILES: RefCell<HashMap<u32, Option<(Vec<u8>, u32, skrifa::instance::Location)>>> = RefCell::default(); }
+    FILES.with_borrow_mut(|files| {
+        let (bytes, index, at) = files.entry(face.unique_id().into()).or_insert_with(|| {
+            let (bytes, index) = face.to_font_bytes()?;
+            let at = skrifa::FontRef::from_index(&bytes, index & 0xffff).ok()?.axes().location(face.variation_design_position().unwrap_or_default().iter().map(|c| (skrifa::Tag::from_be_bytes((*c.axis).to_be_bytes()), c.value)));
+            Some((bytes, index & 0xffff, at))
+        }).as_ref()?;
+        Some(f(&skrifa::FontRef::from_index(bytes, *index).ok()?, LocationRef::from(at)))
+    })
+}
 /// The same letters as shapes alone, which Skia then fills itself. Chrome reads fonts with Fontations and has Skia draw them so; FreeType, which this Skia has, fills them a little
 /// differently, and moves large ones to the grid otherwise. None for fonts of pictures. A typeface holds a part of the font's letters: all are read when it is made.
 /// large: for letters of 162 to 324 pixels, which Skia draws from distances: those it bends to the grid of 162 pixels (SubRunControl.cpp), as SkTypeface_fontations.cpp does.
 pub fn shapes(face: &Typeface, glyph: u16, large: bool) -> Option<Typeface> {
-    use skrifa::{MetadataProvider, instance::{LocationRef, Size}, outline::{DrawSettings, Engine, HintingInstance, HintingOptions, SmoothMode, Target}};
-    thread_local! { static PARTS: RefCell<HashMap<(u32, u16, bool), Option<Typeface>>> = RefCell::default(); static FILES: RefCell<HashMap<u32, Option<(Vec<u8>, u32)>>> = RefCell::default(); }
+    use skrifa::outline::{DrawSettings, Engine, HintingInstance, HintingOptions, SmoothMode, Target};
+    thread_local! { static PARTS: RefCell<HashMap<(u32, u16, bool), Option<Typeface>>> = RefCell::default(); }
     let part = if face.count_glyphs() > 4096 { 64 } else { 256 };
     let id: u32 = face.unique_id().into();
     let key = (id, glyph / part, large);
     PARTS.with_borrow_mut(|all| all.entry(key).or_insert_with(|| {
         if [b"CBDT", b"COLR", b"sbix", b"SVG "].iter().any(|t| face.get_table_size(u32::from_be_bytes(**t)).is_some_and(|n| n > 0)) { return None; }
         let em = face.units_per_em().filter(|n| *n > 0)? as f32;
-        FILES.with_borrow_mut(|files| {
-            let (bytes, index) = files.entry(id).or_insert_with(|| face.to_font_bytes()).as_ref()?;
-            let font = skrifa::FontRef::from_index(bytes, *index & 0xffff).ok()?;
-            let at = font.axes().location(face.variation_design_position().unwrap_or_default().iter().map(|c| (skrifa::Tag::from_be_bytes((*c.axis).to_be_bytes()), c.value)));
-            let (letters, at) = (font.outline_glyphs(), LocationRef::from(&at));
+        read(face, |font, at| {
+            let letters = font.outline_glyphs();
             let how = HintingOptions { engine: Engine::AutoFallback, target: Target::Smooth { mode: SmoothMode::Normal, symmetric_rendering: true, preserve_linear_metrics: false } };
             let bent = if large { HintingInstance::new(&letters, Size::new(162.), at, how).ok() } else { None };
             let (metrics, scale) = (lettered(face, em, 0), 1. / if bent.is_some() { 162. } else { em });
@@ -212,7 +222,7 @@ pub fn shapes(face: &Typeface, glyph: u16, large: bool) -> Option<Typeface> {
                 made.set_glyph(g, wide[0] / em, &shape.0.detach());
             }
             made.detach()
-        })
+        })?
     }).clone())
 }
 /// A letter's outline on its way to Skia, and what it is multiplied with.
@@ -273,8 +283,10 @@ struct Widths(Font, bool);
 impl FontFuncs for Widths {
     fn glyph_h_advance(&self, _: &ShaperFont, glyph: GlyphId) -> i32 {
         let mut w = [0f32];
-        // FreeType rounds a picture's width to a 64th of a pixel, so it is read at a large size.
-        if has_pictures(&self.0.typeface()) && let Some(large) = self.0.with_size(8192.) { large.get_widths(&[glyph.to_u32() as u16], &mut w); w[0] *= self.0.size() / 8192.; }
+        // FreeType rounds a picture's width, so it is read at the size the pictures have (CBLC, ppemY of the first strike).
+        if let Some(t) = self.0.typeface().copy_table_data(u32::from_be_bytes(*b"CBLC")).filter(|t| t.len() > 53) && let Some(own) = self.0.with_size(f32::from(t[53])) { own.get_widths(&[glyph.to_u32() as u16], &mut w); w[0] *= self.0.size() / own.size(); }
+        // FreeType rounds a variable font's widths to whole units of the font.
+        else if let Some(Some(own)) = read(&self.0.typeface(), |f, at| f.glyph_metrics(Size::new(self.0.size()), at).advance_width(skrifa::GlyphId::new(glyph.to_u32()))) { w[0] = own; }
         else { self.0.get_widths(&[glyph.to_u32() as u16], &mut w); }
         ((if self.1 { w[0].round() } else { w[0] }) * 65536.) as i32
     }

@@ -175,10 +175,8 @@
     checkVisibility() { return inside.box(this, "seen"); }
   }
   give(Element, beside); give(Element, within);
-  // How many whole pixels a box covers from where it stands: 267.6 wide are 267 pixels if it begins at .7 (SnapSizeToPixel).
-  const span = (n, i) => { const o = inside.box(n, "offset"), k = inside.styled(n).magnified, w = o[i + 2] / k, at = n.$box?.inner === "inline" ? 0 : o[i] / k % 1; return Math.round(at + w) - Math.round(at) || (w > 4 / 64 ? 1 : 0); };
   class HTMLElement extends Element {
-    get offsetWidth() { return span(this, 0); } get offsetHeight() { return span(this, 1); } get offsetLeft() { return Math.round(inside.box(this, "offset")[0] / inside.styled(this).magnified); } get offsetTop() { return Math.round(inside.box(this, "offset")[1] / inside.styled(this).magnified); } get offsetParent() { return inside.box(this, "parent"); }
+    get offsetWidth() { return Math.round(inside.box(this, "border")[2] / inside.styled(this).magnified); } get offsetHeight() { return Math.round(inside.box(this, "border")[3] / inside.styled(this).magnified); } get offsetLeft() { return Math.round(inside.box(this, "offset")[0] / inside.styled(this).magnified); } get offsetTop() { return Math.round(inside.box(this, "offset")[1] / inside.styled(this).magnified); } get offsetParent() { return inside.box(this, "parent"); }
     get hidden() { return this.hasAttribute("hidden"); } set hidden(v) { this.toggleAttribute("hidden", !!v); } get title() { return this.getAttribute("title") ?? ""; } set title(v) { this.setAttribute("title", v); }
     get lang() { return this.getAttribute("lang") ?? ""; } set lang(v) { this.setAttribute("lang", v); } get dir() { return this.getAttribute("dir") ?? ""; } set dir(v) { this.setAttribute("dir", v); }
     click() { this.dispatchEvent(new Event("click", { bubbles: true, cancelable: true })); } focus() {} blur() {}
