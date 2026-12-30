@@ -121,6 +121,9 @@ unsafe fn forget(image: Ref) { let display = ALL.with_borrow(|a| a.display as Re
 pub fn texture(n: i32, id: u32, ours: Option<u32>, again: u64) -> u32 {
     let known = ALL.with_borrow(|a| a.pages[n as usize].canvases.get(&id).copied());
     if let Some((name, turn)) = known && again != 0 && turn == again { return name; }
+    // ANGLE makes no second image of a texture as long as another context holds the first. One of ours is only copied from, so there it is done with.
+    let others: Vec<_> = if again != 0 { vec![] } else { ALL.with_borrow_mut(|a| a.pages.iter_mut().enumerate().filter(|(m, _)| *m != n as usize).filter_map(|(m, p)| p.canvases.remove(&id).map(|(name, _)| (m as i32, name))).collect()) };
+    for (m, name) in others { theirs(m); unsafe { gl!("glDeleteTextures", fn(i32, *const u32))(1, &name); } }
     theirs(n);
     unsafe {
         if let Some((name, _)) = known { gl!("glDeleteTextures", fn(i32, *const u32))(1, &name); }

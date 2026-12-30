@@ -249,8 +249,9 @@ fn gl_use(s: &mut PinScope, a: Args, _: ReturnValue) { NOW.set(int(s, a.get(0)))
 fn gl_texture(s: &mut PinScope, a: Args, mut r: ReturnValue) {
     let (id, now) = (int(s, a.get(0)) as u32, NOW.get());
     let (from, again) = if let Some(o) = gl::own(id) { (Some(o.name), o.turn) } else if unsafe { made_looks() } != 0 { (None, 0) } else { (crate::with_skia(|k| k.name(id)), 0) };
-    if from.is_none() && unsafe { made_looks() } == 0 { eprintln!("WebGL: canvas {id} was never drawn on"); r.set_uint32(0); return; }
+    if from.is_none() && unsafe { made_looks() } == 0 { fault(format!("WebGL: canvas {id} was never drawn on")); r.set_uint32(0); return; }
     let name = gl::texture(now, id, from, again);
+    if name == 0 { fault(format!("WebGL cannot read canvas {id}")); }
     unsafe { made_canvas(now, name, id) };
     r.set_uint32(name);
 }
