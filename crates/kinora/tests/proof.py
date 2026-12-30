@@ -270,7 +270,7 @@ def again(kinora, only=None):
         for f in (store / "stages").iterdir(): f.unlink()   # that looking was for nothing once says nothing here
     new = lambda a, b, page=page: dict(html=page.replace(a, b, 1))
     change("nothing", 150)
-    for name, spared, what in [("a word", 90, new('"word"', '"other"')), ("a colour", 90, new("#c04020", "#4020c0")), ("a canvas", 90, new("#806020", "#208060")), ("a picture", 90, dict(colour="#a03060")), ("the footage", 90, dict(clip="two.mp4")), ("where the footage begins", 90, dict(begins=.5)),
+    for name, spared, what in [("a word", 90, new('"word"', '"other"')), ("a colour", 90, new("#c04020", "#4020c0")), ("a read colour", 90, new('READS = "#3070a0"', 'READS = "#a07030"')), ("a canvas", 90, new("#806020", "#208060")), ("a picture", 90, dict(colour="#a03060")), ("the footage", 90, dict(clip="two.mp4")), ("where the footage begins", 90, dict(begins=.5)),
                                ("the font", 120, dict(font=other_o)), ("a number in a shader", 120, new("* .5 + .5", "* .6 + .4")), ("a colour in WebGL", 120, new("60% 50%)", "40% 50%)")), ("a uniform", 120, new("SHIFT = 0", "SHIFT = .3")), ("how a texture is read", 120, new("gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl", "gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl")),
                                ("all later", 0, new("LATER = 0", "LATER = .5")), ("the sound", 150, new("LOUD = .2", "LOUD = .1"))]: change(name, spared, **what)
     small = page.replace("3, -1, -1, 3", "1, -1, -1, 1"); change("a shape", 120, old=dict(html=small), **new("1, -1, -1, 1", "1, -1, 1, 1", small))
@@ -348,10 +348,10 @@ LEFT_OUT = {
     "WebGL's buffers": ("a shape", [("src/made.rs", "Some((from, to)) => gl.of_part(one.buffer, from, to), None => gl.of_buffer(one.buffer) }),", "_ => 0 }),")]),
     "WebGL's textures": ("a colour in WebGL", [("src/made.rs", "if let Some(c) = t.canvas { h = h.print(canvases(c)); }", "let _ = canvases;"), ("src/made.rs", "h = h.numbers(&[k.0, k.1, l.size.0, l.size.1, l.form]).print(l.print()); }\n", "h = h.numbers(&[k.0, k.1, l.size.0, l.size.1, l.form]); }\n")]),
     "how WebGL reads a texture": ("how a texture is read", [("src/made.rs", "for (k, v) in &t.set { h = h.numbers(&[*k, *v]); }", "")]),
-    "what the page reads back": ("a colour", [("src/made.rs", 'Hasher::new("pixels").print(m.of(id))', 'Hasher::new("pixels")')]),
+    "what the page reads back": ("a read colour", [("src/made.rs", 'Hasher::new("pixels").print(m.of(id))', 'Hasher::new("pixels")')]),
     "frames each second": ("frames each second", [("src/main.rs", "about.fps.to_bits() as i64, ask.shutter", "ask.shutter")]),
-    "the shutter": ("a shutter", [("src/main.rs", "ask.shutter.to_bits() as i64, ask.samples.into()", ""), ("src/main.rs", "print = print.print(made(|m| m.of(shown)));", "if k == 0 { print = print.print(made(|m| m.of(shown))); }")]),
-    "all samples but the first": ("more samples", [("src/main.rs", "ask.shutter.to_bits() as i64, ask.samples.into()", ""), ("src/main.rs", "print = print.print(made(|m| m.of(shown)));", "if k == 0 { print = print.print(made(|m| m.of(shown))); }")]),
+    "the shutter": ("a shutter", [("src/main.rs", "ask.shutter.to_bits() as i64, ask.samples.into()", ""), ("src/main.rs", "print = print.print(seen);", "if at == 0 { print = print.print(seen); }")]),
+    "all samples but the first": ("more samples", [("src/main.rs", "ask.shutter.to_bits() as i64, ask.samples.into()", ""), ("src/main.rs", "print = print.print(seen);", "if at == 0 { print = print.print(seen); }")]),
     "this program": ("another build", [("src/main.rs", '.add(&own).add(system', '.add(&own[..9]).add(system')]),
     "the system and the chip": ("another system", [("src/main.rs", ".add(system.as_bytes())", "")]),
     "the sound's numbers": ("the sound", [("src/main.rs", 'Hasher::new("sound").add(made::bytes_of(&list))', 'Hasher::new("sound")')]),

@@ -176,6 +176,8 @@ static NSArray *shape(NSArray *list, double size, NSString *s, double gap, doubl
   NSMutableArray *out = [NSMutableArray arrayWithObjects:@0, @(up), @(down), @0, @0, @0, @0, @(em_ascent(font, size)), nil]; CGRect ink = CGRectNull; NSMutableArray *piece = nil;
   // What the letters of other fonts are to look like too, and the fonts of the list that lack it.
   BOOL heavy = CTFontGetSymbolicTraits(font) & kCTFontTraitBold || feigned[f] & 1, aslant = CTFontGetSymbolicTraits(font) & kCTFontTraitItalic || feigned[f] & 2; NSMutableDictionary *listed = [NSMutableDictionary new];
+  // A font macOS found for one missing sign is tried on the others too, as Blink does (harfbuzz_shaper.cc).
+  NSMutableArray<NSNumber *> *found = [NSMutableArray array];
   NSMutableDictionary *way = [@{(id)kCTFontAttributeName: (__bridge id)font, (id)kCTLigatureAttributeName: @(!apart)} mutableCopy]; if (loose) way[(id)kCTKernAttributeName] = @0;
   if (whole) { CTWritingDirection to = left ? kCTWritingDirectionRightToLeft : kCTWritingDirectionLeftToRight; CTParagraphStyleSetting set = {kCTParagraphStyleSpecifierBaseWritingDirection, sizeof to, &to}; way[(id)kCTParagraphStyleAttributeName] = CFBridgingRelease(CTParagraphStyleCreate(&set, 1)); }
   for (NSUInteger from = 0, to; from < s.length; from = to) {
@@ -183,9 +185,19 @@ static NSArray *shape(NSArray *list, double size, NSString *s, double gap, doubl
     NSMutableAttributedString *a = [[NSMutableAttributedString alloc] initWithString:[s substringWithRange:NSMakeRange(from, to - from)] attributes:way];
     for (NSUInteger i = from, n; i < to; i += n) {
       NSRange one = [s rangeOfComposedCharacterSequenceAtIndex:i]; n = one.length; UniChar c[2] = {[s characterAtIndex:i], n > 1 ? [s characterAtIndex:i + 1] : 0}; CGGlyph g[2]; CFIndex wide = CFStringIsSurrogateHighCharacter(c[0]) ? 2 : 1; if (CTFontGetGlyphsForCharacters(font, c, g, wide)) continue;
+      // Emoji and their variation selector are looked for anew each time, never in a font found for another sign.
+      uint32_t first = wide == 2 ? 0x10000 + ((uint32_t)c[0] - 0xD800) * 0x400 + ((uint32_t)c[1] - 0xDC00) : c[0]; BOOL pictures = (first >= 0x1F000 && first <= 0x1FAFF); for (NSUInteger k = i; !pictures && k < i + n; k++) if ([s characterAtIndex:k] == 0xFE0F) pictures = YES;
       CTFontRef other = NULL; for (NSUInteger k = 1; !other && k < list.count; k++) if (CTFontGetGlyphsForCharacters(faces[[list[k] intValue]], c, g, wide)) { other = CTFontCreateCopyWithAttributes(faces[[list[k] intValue]], size, NULL, NULL); listed[(__bridge_transfer NSString *)CTFontCopyPostScriptName(other)] = list[k]; }
-      // What macOS finds is a regular one: beside bold letters its family's bold is taken, if that has the letter.
-      if (!other) { other = CTFontCreateForString(font, (CFStringRef)s, CFRangeMake(i, n)); if (heavy && !(CTFontGetSymbolicTraits(other) & kCTFontTraitBold)) { CTFontRef bold = CTFontCreateCopyWithSymbolicTraits(other, size, NULL, kCTFontTraitBold, kCTFontTraitBold); if (bold && CTFontGetGlyphsForCharacters(bold, c, g, wide)) { CFRelease(other); other = bold; } else if (bold) CFRelease(bold); } }
+      if (!other) {
+        // What macOS finds is a regular one: beside bold letters its family's bold is taken, if that has the letter.
+        CTFontRef system = CTFontCreateForString(font, (CFStringRef)s, CFRangeMake(i, n)); if (heavy && !(CTFontGetSymbolicTraits(system) & kCTFontTraitBold)) { CTFontRef bold = CTFontCreateCopyWithSymbolicTraits(system, size, NULL, kCTFontTraitBold, kCTFontTraitBold); if (bold && CTFontGetGlyphsForCharacters(bold, c, g, wide)) { CFRelease(system); system = bold; } else if (bold) CFRelease(bold); }
+        BOOL colour = (CTFontGetSymbolicTraits(system) & kCTFontTraitColorGlyphs) != 0;
+        // An emoji, drawn by a font of pictures, starts the next stretch of text with no fonts found for the last.
+        if (pictures || colour) [found removeAllObjects];
+        if (!pictures && !colour) for (NSUInteger k = 0; !other && k < found.count; k++) if (CTFontGetGlyphsForCharacters(faces[found[k].intValue], c, g, wide)) other = CTFontCreateCopyWithAttributes(faces[found[k].intValue], size, NULL, NULL);
+        if (!other) { other = system; system = NULL; if (!pictures && !colour) { int fi = stand_in(other); if (fi >= 0 && ![found containsObject:@(fi)]) [found addObject:@(fi)]; } }
+        if (system) CFRelease(system);
+      }
       [a addAttribute:(id)kCTFontAttributeName value:(__bridge id)other range:NSMakeRange(i - from, n)]; CFRelease(other);
     }
     // Upright letters take the forms made for lines from top to bottom, but for Latin's, which would be those that lie on their side.
@@ -208,6 +220,13 @@ static NSArray *shape(NSArray *list, double size, NSString *s, double gap, doubl
         CFRelease(sure); continue;
       }
       CTFontGetAdvancesForGlyphs(used, kCTFontOrientationHorizontal, g, step, n); float real[n]; if (isnan(closer)) kinora_widths(by, size, g, real, n); if (isnan(closer) && has(used, kCTFontTableFvar) && !has(used, kCTFontTableHVAR)) for (CFIndex i = 0; i < n; i++) real[i] = floor(real[i] / unit + .5) * unit;   // HarfBuzz reads those of a font with axes itself, in whole units
+      // Chrome shapes with HarfBuzz, which does not use Apple's mark positioning: combining marks stand at the pen after their base, not lifted by it.
+      if (!(CTFontGetSymbolicTraits(used) & kCTFontTraitColorGlyphs) && has(used, kCTFontTableMorx) && !offers(used, kCTFontTableGPOS, 'mark')) {
+        static NSCharacterSet *combining; if (!combining) combining = [NSCharacterSet nonBaseCharacterSet];
+        #define COMBINING(k) ((k) < n && from + of[k] < s.length && [combining characterIsMember:[s characterAtIndex:from + of[k]]])
+        for (CFIndex i = 0; i < n; i++) if (COMBINING(i)) { CFIndex j = i + 1; while (j < n && COMBINING(j)) j++; if (j < n) p[i].x = p[j].x; else { double pen = 0; for (CFIndex k = i - 1; k >= 0; k--) if (!COMBINING(k)) { pen = p[k].x + step[k].width; break; } p[i].x = pen; } p[i].y = 0; }
+        #undef COMBINING
+      }
       for (CFIndex i = 0; i < n; i++) {
         if (!last) begin = left ? MIN(0, p[i].x) : 0;   // spaces at the end of a line that runs to the left hang out of it
         if (i || last) x += onward(own + shift, (tied ? own : p[i].x - before) + shift) + more;

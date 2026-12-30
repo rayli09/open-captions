@@ -9,7 +9,7 @@
 </style>
 <canvas data-layer="plate" id="plate" width="480" height="270"></canvas><canvas id="c" width="480" height="270"></canvas><canvas id="gl" width="120" height="90" style="left: 340px; top: 160px"></canvas><div id="tag"></div>
 <script>
-  const WORD = "word", COLOUR = "#c04020", LATER = 0, LOUD = .2, SOFT = "#806020", SHIFT = 0;
+  const WORD = "word", COLOUR = "#c04020", READS = "#3070a0", LATER = 0, LOUD = .2, SOFT = "#806020", SHIFT = 0;
   const c = document.getElementById("c"), g = c.getContext("2d"), gl = document.getElementById("gl").getContext("webgl", { alpha: false });
   const soft = document.createElement("canvas").getContext("2d"); soft.canvas.width = soft.canvas.height = 40;
   const own = document.createElement("canvas").getContext("2d"); own.canvas.width = own.canvas.height = 40;
@@ -27,7 +27,7 @@
     document.getElementById("plate").style.display = part === 1 ? "block" : "none"; document.getElementById("gl").style.display = part === 2 ? "block" : "none";
     g.reset(); g.fillStyle = "#246"; g.fillRect(t * 60, 200, 30, 30);
     if (part === 0) { g.font = "60px Helvetica"; g.fillText(WORD, 40, 120); g.drawImage(picture, 300, 20, 100, 100); soft.fillStyle = SOFT; soft.fillRect(0, 0, 40, 40); g.drawImage(soft.canvas, 300, 140); }
-    if (part === 1) { g.fillStyle = COLOUR; g.fillRect(20, 20, 100, 60); own.fillStyle = COLOUR; own.fillRect(0, 0, 40, 40); g.fillStyle = `rgb(${own.getImageData(5, 5, 1, 1).data.slice(0, 3)})`; g.fillRect(200, 20, 60, 60); }
+    if (part === 1) { g.fillStyle = COLOUR; g.fillRect(20, 20, 100, 60); own.fillStyle = READS; own.fillRect(0, 0, 40, 40); g.fillStyle = `rgb(${own.getImageData(5, 5, 1, 1).data.slice(0, 3)})`; g.fillRect(200, 20, 60, 60); }
     document.getElementById("tag").textContent = part === 2 ? "Own letters" : "";
     if (part === 2) { own.fillStyle = `hsl(${t * 50} 60% 50%)`; own.fillRect(0, 0, 40, 40); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, own.canvas); gl.uniform1f(gl.getUniformLocation(program, "t"), t + SHIFT); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   });

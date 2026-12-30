@@ -157,7 +157,7 @@
     if (!seen(s.colour) || !s.blur && !s.x && !s.y && !s.more) return; const [x, y, w, h] = box, m = s.more, to = [x - m, y - m, w + 2 * m, h + 2 * m]; if (!(to[2] > 0 && to[3] > 0)) return;
     // Corners grow with the box, less so the smaller they are.
     const grow = (v) => { if (!v) return 0; if (m <= 0 || v >= m) return Math.max(0, v + m); const k = v / m - 1; return v + m * (1 + k * k * k); }, R = r && r.map(([a, b]) => [grow(a), grow(b)]);
-    g.save(); g.clip(box, r, true); g.fill(to, R, "#000", { shadow: s }); g.restore();
+    g.save(); g.clip(box, r, 2); g.fill(to, R, "#000", { shadow: s }); g.restore();
   }
   function inner_shadow(g, box, r, s) {
     if (!seen(s.colour) || !(box[2] && box[3])) return; const [x, y, w, h] = box, m = s.more, hole = [x + m, y + m, w - 2 * m, h - 2 * m]; if (!(hole[2] > 0 && hole[3] > 0)) return g.fill(box, r, s.colour);
@@ -478,7 +478,7 @@
   // Without a graphics card Chrome smooths a canvas's edges like any other's; that isn't followed, films are drawn on cards.
   function whole_pixels(g, [a, b, c, d], [x, y, w, h]) {
     const m = g.m, turned = !m.a && !m.d; if (!m.is2D || !turned && (m.b || m.c)) return [[a, b, c, d], [x, y, w, h]];
-    const side = (from, size, k, o) => { const p = (v) => (Math.ceil(v * k + o - .5) - o) / k; return [p(from), p(from + size) - p(from)]; }, [X, W] = turned ? side(x, w, m.b, m.f) : side(x, w, m.a, m.e), [Y, H] = turned ? side(y, h, m.c, m.e) : side(y, h, m.d, m.f);
+    const side = (from, size, k, o) => { const p = (v) => (Math.ceil(v * k + o - .5 - 1e-4) - o) / k; return [p(from), p(from + size) - p(from)]; }, [X, W] = turned ? side(x, w, m.b, m.f) : side(x, w, m.a, m.e), [Y, H] = turned ? side(y, h, m.c, m.e) : side(y, h, m.d, m.f);
     return [[a + (X - x) * c / w, b + (Y - y) * d / h, W * c / w, H * d / h], [X, Y, W, H]];
   }
   const drawing_size = ({ drawing: { own: [w, h, r] } }, room) => w !== null && h !== null ? [w, h] : r ? room[2] / room[3] > r ? [room[3] * r, room[3]] : [room[2], room[2] / r] : [w ?? room[2], h ?? room[3]];
