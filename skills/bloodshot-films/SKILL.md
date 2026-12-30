@@ -15,7 +15,7 @@ Measured on Underway, a model city, 1920x1080, 16 samples, 2026-12-28:
 | Mac mini, its graphics card | 2.4 to 2.6 s a picture | 8.9 s |
 | Cloud machine, 4 cores, no graphics card | 87 s | 127 s |
 
-So stills are made anywhere, and films where there is a graphics card. A rented NVIDIA card hasn't been tried.
+So stills are made anywhere, and films where there is a graphics card. On the studio's machine `studio-bloodshot` renders on a rented NVIDIA card at RunPod by default.
 
 ## Set up
 
@@ -24,8 +24,12 @@ changes many times a day, checks every download, and builds the player to `/opt/
 put the right archives into a folder and set `CACHE` to it. On a Mac, take the same commit (it is in the script), run
 `./scripts/bloodshot setup --no-oidn` there and build `player.blood` with it.
 
-Where `studio-bloodshot` is in PATH, it is already set up: run `studio-bloodshot ...` for the player (it unpacks on first use),
-and `studio-bloodshot build FILM.blood` for a film with its own code.
+Where `studio-bloodshot` is in PATH, it is already set up. On the studio's machine it sends the player (`model.glb` and
+`film.json` in the current folder) to a RunPod graphics card through the studio: `studio-bloodshot --stills look --at f0,f45`
+for stills, `--still FILE --at T` for one, and `--render OUT.mp4` for a film. Wear in `looks` (`mottle`, `micro_bump`,
+`roughness_breakup`, `streaks`, `grime`, `corners`) is baked into textures on the card automatically. `BLOODSHOT_LOCAL=1` runs
+the local processor player instead (it unpacks on first use). `studio-bloodshot build FILM.blood` builds a film with its own
+Blood code locally; the card runs the player only.
 
 ## A film without new code
 
@@ -43,7 +47,7 @@ nothing but numpy. Blender's Python (`pip install bpy`) can build finer shapes a
 
 ```sh
 python3 make.py
-BLOODSHOT_SPP=8 /opt/bloodshot-films/player --size 640x360 --scale 1 --stills look --at f0,f45,f89
+BLOODSHOT_SPP=8 studio-bloodshot --size 640x360 --scale 1 --stills look --at f0,f45,f89
 ```
 
 [underway](../../examples/bloodshot/underway) is a whole film made this way, with code of its own (`underway.blood`) because its haze,
@@ -118,8 +122,10 @@ same renderer and looks like a film. What changed was never the renderer. Each p
 
 ## On a graphics card under Linux
 
-Bloodshot can't work out wear there and falls back to the processor. `python3 bake.py model.glb film.json OUT` puts the wear into
-picture tiles inside the model. Tried with Mesa's software Vulkan: the picture then matches the processor's. Speed on a real card is unknown.
+Bloodshot can't work out wear there and falls back to the processor; `studio-bloodshot` on the studio's machine runs `bake.py`
+automatically before sending a film to RunPod. To do it by hand, `python3 bake.py model.glb film.json OUT` puts the wear into
+picture tiles inside the model (streaks, grime and dark corners are left out). Tried with Mesa's software Vulkan: the picture
+then matches the processor's.
 
 ## In this order
 
@@ -135,4 +141,5 @@ picture tiles inside the model. Tried with Mesa's software Vulkan: the picture t
 
 Bloodshot brings its own skill, and it is good: `/opt/bloodshot-films/bloodshot/skills/bloodshot/SKILL.md` with its references on
 materials, light, cameras, cloth, water, breaking things and sound. Read the reference for the job before writing Blood code; its commands
-run in `/opt/bloodshot-films/bloodshot` through `/opt/bloodshot-films/as.sh`. `/opt/bloodshot-films/build FILM.blood` builds a film with code of its own.
+run in `/opt/bloodshot-films/bloodshot` through `/opt/bloodshot-films/as.sh` (on the studio's machine, `studio-bloodshot as ...`).
+`studio-bloodshot build FILM.blood` builds a film with code of its own.
