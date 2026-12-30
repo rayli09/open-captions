@@ -22,7 +22,7 @@ use std::{cell::{Cell, RefCell}, collections::BTreeSet, io::{PipeReader, PipeWri
 
 /// Skia and what it has done so far. The page calls it while it draws, as often as it has to.
 #[derive(Default)]
-struct Drawing { skia: Option<std::mem::ManuallyDrop<skia::Skia>>, reading: Duration, handing: Duration, file: Vec<u8>, clip: Option<sound::Clip>, playing: Option<std::thread::JoinHandle<Vec<f32>>> }
+struct Drawing { skia: Option<std::mem::ManuallyDrop<skia::Skia>>, reading: Duration, handing: Duration, submits: u32, file: Vec<u8>, clip: Option<sound::Clip>, playing: Option<std::thread::JoinHandle<Vec<f32>>> }
 thread_local! { static DRAWING: RefCell<Drawing> = RefCell::default(); }
 
 fn with_skia<T>(f: impl FnOnce(&mut skia::Skia) -> T) -> T { DRAWING.with_borrow_mut(|d| f(d.skia.as_mut().unwrap())) }
@@ -35,6 +35,7 @@ extern "C" fn kinora_submit(list: *const f32, n: usize) -> i32 {
         let t = Instant::now();
         let done = d.skia.as_mut().unwrap().play(list);
         d.reading += t.elapsed();
+        d.submits += 1;
         i32::from(done.is_err())
     })
 }

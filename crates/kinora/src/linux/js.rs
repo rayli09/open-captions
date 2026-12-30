@@ -1,7 +1,7 @@
 //! The page's script runs in V8, Chrome's own engine; here is what it can call. src/mac.m and src/gl.m do the same with the Mac's JavaScriptCore.
 
 use super::{ALL, About, Failed, Score, fonts, footage, gl::{self, find, gl}};
-use std::{cell::RefCell, collections::HashSet, ffi::{CString, c_char, c_void}, path::PathBuf, ptr::null, time::Instant};
+use std::{cell::{Cell, RefCell}, collections::HashSet, ffi::{CString, c_char, c_void}, path::PathBuf, ptr::null, time::{Duration, Instant}};
 use v8::{Array, ArrayBufferView, Function, FunctionCallbackArguments as Args, Local, PinScope, ReturnValue, Value};
 
 #[repr(C)]
@@ -24,6 +24,7 @@ unsafe extern "C" {
 struct Page { isolate: *mut v8::OwnedIsolate, context: v8::Global<v8::Context>, stage: PathBuf, seek: Option<v8::Global<Function>>, fps: f64 }
 thread_local! {
     static PAGE: RefCell<Option<Page>> = const { RefCell::new(None) };
+    static GL_TIME: Cell<Duration> = const { Cell::new(Duration::ZERO) };
     static FAULT: RefCell<Option<String>> = const { RefCell::new(None) };
     /// Which WebGL context the page has in use; frames can be drawn while the score's sound is made.
     static NOW: std::cell::Cell<i32> = const { std::cell::Cell::new(-1) }; static MAY_WAIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -168,6 +169,8 @@ type Any = unsafe extern "C" fn(u64, u64, u64, u64, u64, u64, f32, f32, f32, f32
 #[cfg(not(target_arch = "x86_64"))]
 compile_error!("how the arguments beyond the registers are laid out is written for x86-64 only");
 fn call_gl(s: &mut PinScope, a: Args, mut r: ReturnValue) {
+    static LOG: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let began = (*LOG.get_or_init(|| std::env::var_os("OPEN_CAPTIONS_KINORA_LOG").is_some())).then(Instant::now);
     let k = unsafe { &*Local::<v8::External>::try_from(a.data()).unwrap().value().cast::<Call>() };
     let now = NOW.get();
     gl::theirs(now);
@@ -212,6 +215,7 @@ fn call_gl(s: &mut PinScope, a: Args, mut r: ReturnValue) {
     if how == 4 { unsafe { kept_new(to.at, to.n) }; }
     if k.error { unsafe { made_error(out as u32) }; }
     match k.back { 0 => {} b'b' => r.set_bool(out & 0xff != 0), b'u' => r.set_uint32(out as u32), b'p' => r.set_double(out as f64), _ => r.set_int32(out as i32) }
+    if let Some(began) = began { GL_TIME.with(|t| t.set(t.get() + began.elapsed())); }
 }
 /// What a program reads from, as made.rs wants to know it.
 fn tell_program(now: i32) {
@@ -336,6 +340,10 @@ pub fn open(dir: &str, stage_js: &str, canvas_js: &str) -> Result<About, Failed>
             run(s, &code, &name);
         }
         lap("scripts");
+        if log {
+            let (ok, read, many) = crate::DRAWING.with_borrow(|d| (d.skia.is_some(), d.reading.as_millis(), d.submits));
+            eprintln!("open scripts work skia={ok} reading={read} ms submits={many} gl={} ms", GL_TIME.with(|t| t.get().as_millis()));
+        }
         if !broken() { call(s, "__ready", &[]); }
         lap("ready");
         let zero = number(s, 0.);
