@@ -61,8 +61,9 @@ What Blink does before Skia, learned by comparing, not to be undone:
 - Pictures are read by the finest way only where they grow both ways; a smaller copy sent to the chip serves until the frame ends.
 - A filtered shape on a canvas kept in memory (`willReadFrequently`) draws on a layer cut to what it draws; on the chip its layer keeps the whole canvas, as cutting it shifts the answer by a level or so.
 
-- A video is made in pieces of 60 frames, each complete in itself, shared among `--hands` processes (`film` in main.rs): the script of a page runs on one core only. Each hand runs the page's start-up again, so expensive start-up is paid in every hand. The encoder may not look ahead,
+- A video is made in pieces, each complete in itself, shared among `--hands` processes (`film` in main.rs): the script of a page runs on one core only. With a kept store pieces are 60 frames; without one on Linux cards a part gets up to 3 hands and one piece per hand, sized from the part's frames. The encoder may not look ahead,
   else the same pictures come out otherwise each time.
+- On Linux a part loads its page first and starts its hands after, so they read ANGLE's program and pipeline blob cache in `/tmp/kinora-blob-cache` (`src/linux/gl.rs`) instead of compiling the same shaders again. `KINORA_BLOB_CACHE` names another folder. Page start-up phases log with `OPEN_CAPTIONS_KINORA_LOG=1`.
 - A page whose pictures' numbers hang on earlier frames (it never clears its canvas, or sorts only now and then) is not drawn anew: with several hands each piece begins in the middle in any case, so the
   pieces are kept as `shared` under the number that the run from the beginning gives. `--hands 1` draws from the beginning, never takes those, and says "depends on what was drawn before it".
 - `KINORA_PRINTS=1` draws nothing and tells for each frame what it is made of. Compare a run from the beginning with one from the middle (`--from`) to see what a page remembers.
