@@ -321,6 +321,12 @@ impl Skia {
             self.pictures.sizes.insert(id, (width as i32, height as i32, whole));
             return Some((width as i32, height as i32, whole));
         }
+        #[cfg(not(target_os = "macos"))]
+        if let Some((width, height)) = avif(&from) {
+            self.pictures.from.insert(id, from);
+            self.pictures.sizes.insert(id, (width, height, true));
+            return Some((width, height, true));
+        }
         let about = opened(&from)?;
         let (size, whole) = (about.dimensions(), about.info().alpha_type() == AlphaType::Opaque);
         let turned = about.origin().swaps_width_height();
@@ -916,7 +922,30 @@ fn webp(from: &From) -> Option<image_webp::WebPDecoder<std::io::Cursor<Vec<u8>>>
     };
     image_webp::WebPDecoder::new(std::io::Cursor::new(bytes)).ok()
 }
+/// Nor AVIF, which ffmpeg reads here. Its size, if it is one plain picture: nothing see-through, turned, in tiles or brighter than a screen.
+#[cfg(not(target_os = "macos"))]
+fn avif(from: &From) -> Option<(i32, i32)> {
+    let mut head = vec![];
+    match from { From::File(p) => { std::io::Read::read_to_end(&mut std::io::Read::take(std::fs::File::open(p).ok()?, 4096), &mut head).ok()?; } From::Bytes(b) => head.extend(&b[..b.len().min(4096)]) }
+    if head.len() < 16 || &head[4..12] != b"ftypavif" { return None; }
+    let find = |what: &[u8]| head.windows(what.len()).position(|w| w == what);
+    if [&b"auxC"[..], b"irot", b"imir", b"clap", b"grid", b"iovl"].iter().any(|k| find(k).is_some()) { return None; }
+    if let Some(at) = find(b"nclx") && matches!(head.get(at + 7), Some(16 | 18)) { return None; }
+    let at = find(b"ispe")? + 8;
+    let n = |at: usize| Some(u32::from_be_bytes(head.get(at..at + 4)?.try_into().ok()?) as i32);
+    Some((n(at)?, n(at + 4)?))
+}
 fn decoded(from: &From) -> Option<Image> {
+    #[cfg(not(target_os = "macos"))]
+    if let Some((width, height)) = avif(from) {
+        use std::{io::{Seek, Write}, process::{Command, Stdio}};
+        // Through a file, as ffmpeg jumps about in it.
+        let file = match from { From::File(p) => std::fs::File::open(p).ok()?, From::Bytes(b) => { let mut f = tempfile()?; f.write_all(b).ok()?; f.rewind().ok()?; f } };
+        let out = Command::new("ffmpeg").args(["-v", "fatal", "-i", "/dev/stdin", "-frames:v", "1", "-vf", "scale=flags=bilinear+accurate_rnd+full_chroma_int,format=rgba", "-f", "rawvideo", "-"]).stdin(Stdio::from(file)).stderr(Stdio::null()).output().ok()?.stdout;
+        if out.len() != width as usize * height as usize * 4 { return None; }
+        let info = skia_safe::ImageInfo::new((width, height), ColorType::RGBA8888, AlphaType::Opaque, ColorSpace::new_srgb());
+        return skia_safe::images::raster_from_data(&info, skia_safe::Data::new_copy(&out), width as usize * 4);
+    }
     if let Some(mut w) = webp(from) {
         let ((width, height), alpha) = (w.dimensions(), w.has_alpha());
         let mut b = vec![0; w.output_buffer_size()?];
@@ -936,6 +965,15 @@ fn decoded(from: &From) -> Option<Image> {
     let mut s = skia_safe::surfaces::raster(&i.image_info().with_dimensions(size), None, None)?;
     s.canvas().concat(&origin.to_matrix(size)).draw_image(&i, (0, 0), None);
     Some(s.image_snapshot())
+}
+/// A file without a name, gone once closed.
+#[cfg(not(target_os = "macos"))]
+fn tempfile() -> Option<std::fs::File> {
+    static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let path = std::env::temp_dir().join(format!("kinora-{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    let f = std::fs::File::options().read(true).write(true).create_new(true).open(&path).ok()?;
+    std::fs::remove_file(path).ok()?;
+    Some(f)
 }
 /// The ones nobody asked for the longest go first.
 fn make_room<K: Copy + Eq + std::hash::Hash>(all: &mut HashMap<K, (u64, Image)>, more: &Image) {
