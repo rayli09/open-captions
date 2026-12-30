@@ -94,6 +94,9 @@ fn attempt(
     let frame = 1.0 / stage.fps();
     let blur: Vec<String> = stage.blur.iter().map(|b| format!("{}-{}:{}", b.from, b.to, b.long)).collect();
     let mut draws = order(&film.0);
+    if let Some(hands) = std::env::var("OPEN_CAPTIONS_HANDS").ok().and_then(|v| v.parse::<u32>().ok()) {
+        draws.args(["--hands", &hands.to_string()]);
+    }
     draws
         // A little early: it takes the frame that is nearest.
         .args(["--from", &(f64::from(part.start) * frame).to_string()])
@@ -130,6 +133,7 @@ fn start(mut order: Command, say: Sender<Said>) -> Result<Running, String> {
     let told = child.stderr.take().ok_or("Kinora has no voice")?;
     let child = Arc::new(Mutex::new(child));
     let ends = child.clone();
+    let log = std::env::var_os("OPEN_CAPTIONS_KINORA_LOG").is_some();
     std::thread::spawn(move || {
         let mut last = String::new();
         let mut lines = BufReader::new(told);
@@ -141,6 +145,7 @@ fn start(mut order: Command, say: Sender<Said>) -> Result<Running, String> {
                 let _ = say.send(Said::No(text));
                 return;
             }
+            if log { eprintln!("kinora: {text}"); }
             last = text;
         }
         // It has closed its mouth, so it ends now.
