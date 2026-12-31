@@ -19,6 +19,12 @@
   stage.footage                {width, height} of the layers: the page may have
                                another size
   stage.draw(t => ...)         runs at every moment drawn
+  HyperFrames pages work too: put data-start (and data-duration or data-end) on
+  clips to show them only inside their window; register a paused GSAP timeline
+  under window.__timelines, lottie-web on window.__hfLottie, anime.js on
+  window.__hfAnime; or listen for the window "hf-seek" event
+  ({time, waitUntil}) for a custom renderer and put setup promises on
+  window.__hf.buildReady. Bundle their scripts and fonts in this folder: no CDN.
   stage.cue("a few words")     when they are said, on a whole frame, so that moves hang
                                on the voice and not on numbers. The second argument
                                is the time to search from. If a word came out wrong

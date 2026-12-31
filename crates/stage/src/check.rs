@@ -171,6 +171,57 @@ pub enum Work {
     Draw,
 }
 
+/// Things in a page that make a frame depend on something other than its time, or that
+/// need the HyperFrames adapters to know about a library. These are notes, never failures.
+fn frame_lints(path: &Path) -> Vec<String> {
+    let Ok(source) = std::fs::read_to_string(path) else {
+        return Vec::new();
+    };
+    lint_source(&source)
+}
+
+/// The same, for text already read.
+fn lint_source(source: &str) -> Vec<String> {
+    let mut notes = Vec::new();
+    let has = |needle: &str| source.contains(needle);
+    if has("gsap.timeline(") && !has("__timelines") {
+        notes.push(
+            "GSAP is used but window.__timelines is never set: register the timeline, e.g. window.__timelines = { main: tl }, so the stage can seek it".to_string(),
+        );
+    }
+    if (has("repeat: -1") || has("repeat:-1") || has("repeat: Infinity") || has("repeat:Infinity"))
+        && has("gsap")
+    {
+        notes.push(
+            "a GSAP tween repeats forever: use a finite repeat, Math.floor(duration / cycle) - 1, so the film has an end".to_string(),
+        );
+    }
+    if has("lottie.loadAnimation(") && !has("__hfLottie") {
+        notes.push(
+            "a lottie animation is loaded but not registered: set autoplay: false and push it to window.__hfLottie so the stage can seek it".to_string(),
+        );
+    }
+    if (has("anime.animate(") || has("anime.createTimeline(")) && !has("__hfAnime") {
+        notes.push(
+            "an anime.js animation is created but not registered: set autoplay: false and push it to window.__hfAnime so the stage can seek it".to_string(),
+        );
+    }
+    if has("setInterval(") {
+        notes.push(
+            "setInterval runs on the clock, not on the frames: drive motion from t, stage.draw or hf-seek".to_string(),
+        );
+    }
+    for pattern in ["src=\"http://", "src=\"https://", "src='http://", "src='https://"] {
+        if source.contains(pattern) {
+            notes.push(
+                "the page loads a file from the network: pages render offline, so bring it into the stage folder".to_string(),
+            );
+            break;
+        }
+    }
+    notes
+}
+
 /// Runs a page through and measures its text every `every` seconds. What needs every frame is
 /// told from `film`, the page rendered, if there is one: then only the frames that are measured
 /// are drawn. Tells `progress` how far it is in each part of the work, and of how many frames.
@@ -181,7 +232,7 @@ pub fn check(
     film: Option<&Path>,
     mut progress: impl FnMut(Work, u32, u32),
 ) -> Result<Check, String> {
-    let mut notes = Vec::new();
+    let mut notes = frame_lints(&stage.dir.join(name));
     if let Some(film) = film {
         let long = video::probe(film)?.duration;
         if (long - stage.duration()).abs() > 0.1 {
@@ -1304,6 +1355,24 @@ fn words(stage: &Stage, said: &[Said]) -> Vec<Shown> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lint_names_timers_network_and_unregistered_runtimes() {
+        let notes = lint_source(
+            "<script>gsap.timeline({ repeat: -1 }); lottie.loadAnimation({}); anime.animate('.x'); setInterval(f, 10);</script><img src=\"https://cdn.test/x.png\">",
+        );
+        let said = notes.join("\n");
+        assert!(said.contains("__timelines"), "{said}");
+        assert!(said.contains("repeats forever"), "{said}");
+        assert!(said.contains("__hfLottie"), "{said}");
+        assert!(said.contains("__hfAnime"), "{said}");
+        assert!(said.contains("setInterval"), "{said}");
+        assert!(said.contains("network"), "{said}");
+        // Registered runtimes and local files are quiet.
+        let fine = "<script>window.__timelines = { main: tl }; lottie.loadAnimation({}); window.__hfLottie = [a]; anime.animate('.x'); window.__hfAnime = [a];</script><img src=\"assets/x.png\">";
+        let quiet = lint_source(fine);
+        assert!(quiet.is_empty(), "{quiet:?}");
+    }
 
     #[test]
     fn words_match_by_sound() {

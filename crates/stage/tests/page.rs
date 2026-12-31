@@ -1470,6 +1470,53 @@ fn a_draft_is_the_same_picture_with_fewer_points() {
 }
 
 #[test]
+fn hyperframes_clips_show_only_inside_their_window() {
+    let page = "<style>body{margin:0;background:#000}div{position:absolute;inset:0}</style>
+        <div style='background:#f00' data-start='0' data-duration='0.25'></div>
+        <div style='background:#0f0' data-start='0.25' data-duration='0.25'></div>";
+    let (stage, _folder) = blank("hfclips", page);
+    let mut page = Page::open(&stage, "index.html").unwrap();
+    let first = page.frame(0, Shutter::OFF).unwrap().get_pixel(160, 90).0;
+    let last = page.frame(12, Shutter::OFF).unwrap().get_pixel(160, 90).0;
+    assert!(first[0] > 200 && first[1] < 30, "{first:?}");
+    assert!(last[1] > 200 && last[0] < 30, "{last:?}");
+    assert_eq!(page.faults(), Vec::<String>::new());
+}
+
+#[test]
+fn hyperframes_timelines_events_and_adapters_are_seeked() {
+    let page = "<style>body{margin:0;background:#000}i{position:absolute;left:0;width:10px;height:10px}</style>
+        <i id=tl style='top:0'></i><i id=ev style='top:20px'></i>
+        <i id=lo style='top:40px'></i><i id=an style='top:60px'></i>
+        <script>
+        document.addEventListener('DOMContentLoaded', () => {
+          const set = (id, on) => document.getElementById(id).style.background = on ? '#f00' : '#0f0';
+          window.__timelines = { main: { pause() {}, totalDuration() { return 5; }, totalTime(t) { set('tl', t < 0.25); } } };
+          window.__hfLottie = [{ totalFrames: 30, frameRate: 30, loop: false, goToAndStop(frame) { set('lo', frame < 15); } }];
+          window.__hfAnime = [{ pause() {}, seek(ms) { set('an', ms < 250); } }];
+          window.addEventListener('hf-seek', (e) => {
+            e.detail.waitUntil(Promise.resolve().then(() => set('ev', e.detail.time < 0.25)));
+          });
+        });
+        </script>";
+    let (stage, _folder) = blank("hfadapters", page);
+    let mut page = Page::open(&stage, "index.html").unwrap();
+    for (frame, early) in [(0, true), (9, false)] {
+        let shot = page.frame(frame, Shutter::OFF).unwrap();
+        for (y, what) in [(2, "timeline"), (22, "hf-seek"), (42, "lottie"), (62, "anime")] {
+            let pixel = shot.get_pixel(2, y).0;
+            let red = pixel[0] > 200 && pixel[1] < 30;
+            let green = pixel[1] > 200 && pixel[0] < 30;
+            assert!(
+                if early { red } else { green },
+                "{what} at frame {frame}: {pixel:?}"
+            );
+        }
+    }
+    assert_eq!(page.faults(), Vec::<String>::new());
+}
+
+#[test]
 fn a_page_draws_the_trails_that_calm_its_film() {
     // Bars race past from 1 s to 2.2 s, five a second at every spot.
     let page = "<body><style>body{margin:0;background:#fff}i{position:absolute;top:0;width:24px;height:180px;background:#444}</style><script>

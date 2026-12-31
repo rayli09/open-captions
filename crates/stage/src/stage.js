@@ -226,7 +226,7 @@
   // <div data-scene="title"> shows only while a scene of that name plays, and its CSS
   // animations and var(--time) count from the scene's start.
   const hidden = new CSSStyleSheet();
-  hidden.replaceSync("[data-scene][data-off] { opacity: 0 !important; }");
+  hidden.replaceSync("[data-scene][data-off] { opacity: 0 !important; } [data-hf-clip-hidden] { visibility: hidden !important; }");
   function clock(el) {
     const name = el.dataset.scene, all = scenes.filter((s) => s.name === name);
     if (!all.length) throw new Error(`no scene "${name}": this page has ${scenes.map((s) => s.name).join(", ") || "none"}`);
@@ -240,6 +240,123 @@
       el.toggleAttribute("data-off", !on);
       el.style.setProperty("--time", time - from);
     }
+  }
+
+  // HyperFrames-style clips: [data-start] shows from data-start for data-duration
+  // seconds (or until data-end). A clip outside its window is hidden without
+  // changing its layout, so data-start and data-duration work on any element.
+  function hfClips() {
+    if (!document.adoptedStyleSheets.includes(hidden)) document.adoptedStyleSheets.push(hidden);
+    for (const el of document.querySelectorAll("[data-start]")) {
+      const start = Number(el.getAttribute("data-start"));
+      if (!Number.isFinite(start)) continue;
+      const end = el.hasAttribute("data-end")
+        ? Number(el.getAttribute("data-end"))
+        : el.hasAttribute("data-duration")
+          ? start + Number(el.getAttribute("data-duration"))
+          : Infinity;
+      el.toggleAttribute("data-hf-clip-hidden", !(time >= start && time < end));
+    }
+  }
+
+  // HyperFrames-style seekable runtimes. Pages may bring their own GSAP,
+  // lottie-web, anime.js or Three.js locally and register them the HyperFrames way.
+  window.__hf = window.__hf || {};
+  const unique = (items) => [...new Set(items)];
+  let hfBuilt = false;
+  async function hfBuild() {
+    if (hfBuilt) return;
+    const ready = window.__hf?.buildReady;
+    if (ready && typeof ready === "object") {
+      const waits = Object.values(ready).filter((p) => p && typeof p.then === "function");
+      if (waits.length) await Promise.all(waits);
+    }
+    hfBuilt = true;
+  }
+
+  function lottieList() {
+    const out = window.__hfLottie ?? (window.__hfLottie = []);
+    try {
+      const found = window.lottie?.getRegisteredAnimations?.();
+      if (Array.isArray(found)) for (const anim of found) if (!out.includes(anim)) out.push(anim);
+    } catch {}
+    return out;
+  }
+
+  function seekLottie(anim, to) {
+    const t = Math.max(0, to);
+    try {
+      if (typeof anim.goToAndStop === "function") {
+        const frames = Number(anim.totalFrames) || 0;
+        const fps = Number(anim.frameRate) || 30;
+        const frame = t * fps;
+        const loop = anim.loop === true;
+        if (frames > 0 && loop) anim.goToAndStop(((frame % frames) + frames) % frames, true);
+        else if (frames > 0 && frame >= frames) anim.goToAndStop(frames - 1, true);
+        else anim.goToAndStop(t * 1000, false);
+      } else if (typeof anim.setFrame === "function") {
+        const frames = Number(anim.totalFrames) || 0;
+        const duration = Number(anim.duration) || 0;
+        if (frames > 0 && duration > 0) {
+          const frame = (t * frames) / duration;
+          const loop = anim.loop === true;
+          anim.setFrame(Math.min(loop ? ((frame % frames) + frames) % frames : frame, frames - 1));
+        }
+      } else if (typeof anim.setCurrentRawFrameValue === "function") {
+        const frames = Number(anim.totalFrames) || 0;
+        const fps = Number(anim.frameRate) || 30;
+        if (frames > 0) {
+          const frame = t * fps;
+          const loop = anim.loop === true;
+          anim.setCurrentRawFrameValue(Math.min(loop ? frame % frames : frame, frames - 1));
+        }
+      } else if (typeof anim.seek === "function") {
+        const duration = Number(anim.duration) || 0;
+        if (duration > 0) {
+          const loop = anim.loop === true;
+          anim.seek(Math.min(100, ((loop ? t % duration : t) / duration) * 100));
+        }
+      }
+      anim.pause?.();
+    } catch {}
+  }
+
+  async function hfSeek(to) {
+    await hfBuild();
+    for (const timeline of unique(Object.values(window.__timelines ?? {}))) {
+      if (!timeline || typeof timeline !== "object") continue;
+      timeline.pause?.();
+      const end = typeof timeline.totalDuration === "function" ? Number(timeline.totalDuration()) : NaN;
+      const at = Number.isFinite(end) && end > 0 ? Math.min(to, end) : to;
+      if (typeof timeline.totalTime === "function") timeline.totalTime(at, false);
+      else if (typeof timeline.seek === "function") timeline.seek(at, false);
+      else if (typeof timeline.time === "function") timeline.time(at, false);
+    }
+    for (const anim of window.__hfAnime ?? []) {
+      try {
+        anim.pause?.();
+        anim.seek?.(Math.max(0, to) * 1000);
+      } catch {}
+    }
+    for (const anim of lottieList()) seekLottie(anim, to);
+    window.__hfThreeTime = to;
+    window.__hfTypegpuTime = to;
+    const waits = [];
+    let accepting = true;
+    try {
+      window.dispatchEvent(new CustomEvent("hf-seek", {
+        detail: {
+          time: to,
+          waitUntil(promise) {
+            if (!accepting) throw new Error("hf-seek waitUntil() must be called synchronously from the event listener");
+            waits.push(promise);
+          },
+        },
+      }));
+    } finally {
+      accepting = false;
+    }
+    if (waits.length) await Promise.all(waits);
   }
 
   // The browser's own easing, read off an animation of nothing.
@@ -712,7 +829,9 @@ ${tail}`);
     seed = Math.imul(frame + 1, 0x9e3779b1);
     document.documentElement.style.setProperty("--time", to);
     set();
+    hfClips();
     hold();
+    await hfSeek(to);
     const due = queue;
     queue = [];
     for (const fn of due) if (fn) fn(time * 1000);

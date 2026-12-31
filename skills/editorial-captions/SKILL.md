@@ -43,7 +43,10 @@ of the ready looks, `oc stage --style NAME` and edit its page.
    wall, or with `--on` on one thing that moves, `letters` for a font's curves as
    shapes, `layer` to bring in a render from Blender or another 3D tool.
    `shot/index.html` explains itself in its comment: any HTML, CSS, SVG,
-   canvas or WebGL.
+   canvas or WebGL. A HyperFrames block or composition can be copied into the stage too:
+   keep its libraries and fonts local (no CDN), and its data-start clips, GSAP
+   timelines, lottie/anime adapters and `hf-seek` events are seeked by the stage
+   ([HyperFrames pages](../../docs/hyperframes.md)).
    Music and effects are part of it: `stage.score`.
 5. **See it and fix it**, round after round. Keep `oc play` running in the background
    and give the user its link: they watch it move, with sound, as you save. They can
