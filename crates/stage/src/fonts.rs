@@ -76,11 +76,28 @@ pub fn stand_ins() -> Option<std::path::PathBuf> {
     KEPT.get_or_init(keep).clone()
 }
 
+/// The rules that hold without ours. A program started by `oc` has ours already, and adding them to
+/// themselves would make a longer chain with every start, each with all the fonts once more.
+#[cfg(not(target_os = "macos"))]
+fn before(dir: &Path, mut system: String) -> String {
+    for _ in 0..1000 {
+        let ours = Path::new(&system).parent().is_some_and(|fonts| {
+            fonts.parent() == Some(dir) && fonts.file_name().is_some_and(|n| n.to_string_lossy().starts_with("fonts-"))
+        });
+        let text = if ours { std::fs::read_to_string(&system).unwrap_or_default() } else { return system };
+        let Some((_, rest)) = text.split_once("<include ignore_missing=\"yes\">") else { return system };
+        let Some((from, _)) = rest.split_once("</include>") else { return system };
+        system = from.to_string();
+    }
+    system
+}
+
 #[cfg(not(target_os = "macos"))]
 fn unpack(dir: &Path) -> std::io::Result<std::path::PathBuf> {
     use std::hash::{Hash, Hasher};
     const FILES: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/fonts.rs"));
     let system = std::env::var("FONTCONFIG_FILE").unwrap_or("/etc/fonts/fonts.conf".into());
+    let system = before(dir, system);
     let mut hash = std::hash::DefaultHasher::new();
     (FILES, STAND_INS, &system).hash(&mut hash);
     let fonts = dir.join(format!("fonts-{:x}", hash.finish()));
@@ -124,4 +141,27 @@ pub fn share(dir: &Path) {
     }
     #[cfg(not(target_os = "macos"))]
     let _ = dir;
+}
+
+#[cfg(all(test, not(target_os = "macos")))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rules_are_not_added_to_themselves() {
+        let dir = std::env::temp_dir().join(format!("oc-fonts-{}", std::process::id()));
+        let conf = |n: &str, from: &str| {
+            let at = dir.join(n);
+            std::fs::create_dir_all(&at).unwrap();
+            let at = at.join("fonts.conf");
+            std::fs::write(&at, format!("<fontconfig>\n<include ignore_missing=\"yes\">{from}</include>\n</fontconfig>\n")).unwrap();
+            at.display().to_string()
+        };
+        let first = conf("fonts-1", "/etc/fonts/own.conf");
+        let second = conf("fonts-2", &first);
+        assert_eq!(before(&dir, second), "/etc/fonts/own.conf");
+        assert_eq!(before(&dir, first), "/etc/fonts/own.conf");
+        assert_eq!(before(&dir, "/etc/fonts/fonts.conf".into()), "/etc/fonts/fonts.conf");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
