@@ -1,0 +1,23 @@
+[
+  {
+    "file": "fonts/rubik-latin-700-normal.woff2",
+    "title": "Rubik 700",
+    "by": "The Rubik Project Authors",
+    "from": "https://github.com/googlefonts/rubik",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/rubik-latin-800-normal.woff2",
+    "title": "Rubik 800",
+    "by": "The Rubik Project Authors",
+    "from": "https://github.com/googlefonts/rubik",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Pineapple Rag, arranged for this film",
+    "by": "Scott Joplin, 1908; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen",
+    "from": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1899",
+    "licence": "Music and the Mutopia Project's edition in the public domain, instruments MIT"
+  }
+]

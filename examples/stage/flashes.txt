@@ -142,6 +142,7 @@ one-cat ffcbe9ff7440fcec 2
 one-customer-two-stories 5779433f113f90c7 2
 one-dot f09342104b3a42a9 3
 one-horizon 51d0229073a2f443 2
+one-in-the-pack 454cf6ce3ad8a5d7 3
 one-is-loose d99d3341fb39eb12 3
 one-more-try a109742b89bcffb7 3
 one-ostrich-please c04e977534d14255 3
@@ -249,6 +250,7 @@ which-way-from-here f298c4732514054e 3
 while-you-slept 06c3954576c0b9c4 3
 who-approved-the-chair e2b0b0ba8d4e8631 3
 who-ate-my-yogurt acdbc69a848ccfd4 3
+whos-a-good-dog bc0f5414b58e8b0a 3
 why-did-it-stop 0424382b3f17ba7e 3
 why-is-my-coffee-cold 64ad5f691f0def60 3
 with-regret 9d7e814b11455d73 3

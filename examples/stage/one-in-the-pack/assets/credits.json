@@ -1,0 +1,23 @@
+[
+  {
+    "file": "fonts/lilita-one-latin-400-normal.woff2",
+    "title": "Lilita One",
+    "by": "Juan Montoreano",
+    "from": "https://fonts.google.com/specimen/Lilita+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/rubik-latin-700-normal.woff2",
+    "title": "Rubik 700",
+    "by": "The Rubik Project Authors",
+    "from": "https://github.com/googlefonts/rubik",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "Toccata and Fugue in D minor and Jesu, Joy of Man's Desiring, arranged for this film",
+    "by": "Johann Sebastian Bach (BWV 565, BWV 147); notes written out, arranged and played by tune/make.py, instruments from FluidR3 GM by Frank Wen",
+    "from": "https://en.wikipedia.org/wiki/Toccata_and_Fugue_in_D_minor,_BWV_565",
+    "licence": "Music in the public domain, instruments MIT"
+  }
+]

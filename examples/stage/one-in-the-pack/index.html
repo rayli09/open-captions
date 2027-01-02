@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Graciously</title>
+<!--
+  For: launch, winner | Told by: series, reveal | Look: solid, drawn | Needs: sound
+  A 35 second launch film that opens a pack of trading cards. "Every Monday, a new pack." Five customers are inside, each a little monster that pops out of its card: one shouts WHERE IS MY ORDER, one looks over the edge nine times since breakfast, one writes 2,300 words without a question, one sends a photo of a photo of a screen.
+  Then everything stops. The last card has its back to us. It turns, and it is the rarest of all: "Says thank you. One in 4,816." The product answers the first four, one stamp each, "So you get more of these.", and a whole hand of thank-yous opens.
+  Suits customer support, and anything that comes in kinds: features, bugs, meetings, plans, a team, a week of releases.
+  Why it works: everybody knows what a pack feels like. Each card is a new joke at the same place, and the pause before the last one promises something better.
+  Change first: `js/words.js`. It holds the name, a place for a logo, what is printed on the pack, the five cards (name, kind, number, what it does, the two lines beside it), the nine nudges, the long letter and the stamp.
+  Pieces to reuse: `js/cards.js` (cards with a foil whose colours shift when they turn, a foil pack that is cut open, a stamp), `js/monsters.js` (five creatures with a busy and a calm face),
+  the sky in `js/film.js` (slow rays, and the next colour opens from behind the card instead of a hard cut).
+  Craft: every frame is photographed 26 times with the light, the lens and the moment moved a little.
+  Rights: everything seen is drawn by code. Music: Bach, arranged in `tune/make.py`. Lilita One and Rubik (OFL).
+  Good to know: "One in 4,816" is a joke. Put a real number where a viewer could take it for a claim.
+-->
+<style>body { margin: 0; overflow: hidden; background: #3a1763; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>
