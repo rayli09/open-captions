@@ -115,10 +115,10 @@ static int stand_in(CTFontRef used) {
 // Like Blink, word by word: nothing is kerned with a space. The ink is that of the outlines (skia_text_metrics.cc).
 // list: the fonts to look for each letter in; what is in none macOS finds. word: what every space gets besides; how: 1 without kerning, 2 not word by word, and 16 more, only if it kerns by a GPOS table, 4 without joined letters, 8 from right to left, 32 upright, one under the other: the width is how far down they reach.
 static BOOL has(CTFontRef font, CTFontTableTag table) { return (__bridge_transfer NSData *)CTFontCopyTable(font, table, kCTFontTableOptionNoOptions) != nil; }
-// A font with axes and a table of how much closer its letters stand at a size (trak): HarfBuzz rounds each letter's width to whole units and adds the table's value
-// as it is, Core Text cuts the value off and leaves the width. How many units the table adds; NAN: the font is none of these.
+// A font with a table of how much closer its letters stand at a size (trak): HarfBuzz rounds each letter's width to whole units and adds the table's value
+// as it is, Core Text cuts the value off and leaves the width, or in a font without axes (PingFang) adds nothing at all. How many units the table adds; NAN: the font is none of these.
 static double tracked(CTFontRef font, double size) {
-  NSData *t = CFBridgingRelease(CTFontCopyTable(font, kCTFontTableTrak, kCTFontTableOptionNoOptions)); if (t.length < 12 || !has(font, kCTFontTableFvar) || !has(font, kCTFontTableHVAR)) return NAN; const uint8_t *p = t.bytes;
+  NSData *t = CFBridgingRelease(CTFontCopyTable(font, kCTFontTableTrak, kCTFontTableOptionNoOptions)); if (t.length < 12 || has(font, kCTFontTableSbix) || has(font, kCTFontTableFvar) && !has(font, kCTFontTableHVAR)) return NAN; const uint8_t *p = t.bytes;
   uint32_t (^two)(uint32_t) = ^uint32_t(uint32_t i) { return i + 2 <= t.length ? p[i] << 8 | p[i + 1] : 0; }; double (^four)(uint32_t) = ^double(uint32_t i) { return (int32_t)(two(i) << 16 | two(i + 2)) / 65536.; };
   uint32_t at = two(6); if (!at) return NAN; uint32_t tracks = two(at), sizes = two(at + 2), list = two(at + 4) << 16 | two(at + 6), row = 0; for (uint32_t i = 0; i < tracks; i++) if (!four(at + 8 + i * 8)) row = two(at + 8 + i * 8 + 6);
   if (!row || !sizes) return NAN; double (^value)(uint32_t) = ^double(uint32_t i) { return (int16_t)two(row + i * 2); }; uint32_t i = 0; while (i < sizes && four(list + i * 4) < size) i++; double v;
@@ -154,12 +154,28 @@ static CGSize standing(CTFontRef font, CGGlyph g, double size) {
   NSUInteger n = two(head, 34); double deep = two(rows, MIN((NSUInteger)g, n - 1) * 4) * unit; if (own.length >= 8) { int at = (int16_t)two(own, 4); for (int i = 0, all = two(own, 6); i < all; i++) if (two(own, 8 + i * 4) == g) at = (int16_t)two(own, 10 + i * 4); return CGSizeMake(deep, at * unit); }
   double top = (int16_t)two(rows, g < n ? g * 4 + 2 : n * 4 + (g - n) * 2) * unit; CGRect b = CTFontGetBoundingRectsForGlyphs(font, kCTFontOrientationHorizontal, &g, NULL, 1); return CGSizeMake(deep, CGRectGetMaxY(b) + top);
 }
+// Blink reads a letter's outline at 64 pixels, as Skia hands out outlines, and multiplies, all in single precision (SkFont::getPath).
+static CGRect told_box(CGRect b, double size) {
+  float k = (float)size / 64, l = (float)CGRectGetMinX(b) * k, r = (float)CGRectGetMaxX(b) * k, d = (float)CGRectGetMinY(b) * k, u = (float)CGRectGetMaxY(b) * k; return CGRectMake(l, d, (double)r - l, (double)u - d);
+}
+// It keeps a box as its near corner, width and height, so the far edge comes out a little beside what was measured. That a size is one step larger where the sum misses the edge
+// is read off Chrome's own numbers: 13 letters in six sizes and fonts agree to the last digit.
+static float far_edge(float from, float to) { float w = to - from; if ((float)(from + w) != to) w = nextafterf(w, INFINITY); return from + w; }
 // The room a letter takes that is made bold, by a line of a 32nd of its size around it, or slanted.
 static CGRect spread(CGPathRef path, double size, int how) {
   CGAffineTransform lean = CGAffineTransformMake(1, 0, how & 2 ? .25 : 0, 1, 0, 0); CGPathRef edge = how & 1 ? CGPathCreateCopyByStrokingPath(path, NULL, size / 32, kCGLineCapButt, kCGLineJoinMiter, 4) : CGPathRetain(path), leant = CGPathCreateCopyByTransformingPath(edge, &lean);
   CGRect b = CGPathGetPathBoundingBox(leant); CGPathRelease(edge); CGPathRelease(leant); return b;
 }
 void kinora_ink(int face, float size, uint16_t glyph, float *out); void kinora_widths(int face, float size, const uint16_t *glyphs, float *out, size_t n);   // main.rs: how wide Skia has them, whose word Blink takes
+// A space of a set width that a font lacks, and how wide it is then: HarfBuzz takes the font's own space instead of looking in other fonts (hb-ot-shape-normalize.cc, hb-ot-shape-fallback.cc). NAN: as wide as the space itself; -1: no such space.
+static double odd_space(CTFontRef font, double size, UniChar c) {
+  CGFloat (^first)(const UniChar *, CFIndex) = ^CGFloat(const UniChar *of, CFIndex n) { for (CFIndex i = 0; i < n; i++) { CGGlyph g; CGSize a; if (CTFontGetGlyphsForCharacters(font, of + i, &g, 1)) { CTFontGetAdvancesForGlyphs(font, kCTFontOrientationHorizontal, &g, &a, 1); return a.width; } } return NAN; };
+  switch (c) {
+    case 0xA0: return NAN; case 0x2000: case 0x2002: return size / 2; case 0x2001: case 0x2003: case 0x3000: return size; case 0x2004: return size / 3; case 0x2005: return size / 4; case 0x2006: return size / 6;
+    case 0x2007: { const UniChar of[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'}; return first(of, 10); } case 0x2008: { const UniChar of[] = {'.', ','}; return first(of, 2); }
+    case 0x2009: return size / 5; case 0x200A: return size / 16; case 0x202F: { const UniChar of[] = {' '}; return first(of, 1) / 2; } case 0x205F: return size * 4 / 18; default: return -1;
+  }
+}
 static NSArray *shape(NSArray *list, double size, NSString *s, double gap, double word, int how) {
   int f = [list[0] intValue];
   BOOL loose = how & 1, whole = how & 2, apart = how & 4 || gap, left = how & 8, tall = how & 32;
@@ -185,6 +201,7 @@ static NSArray *shape(NSArray *list, double size, NSString *s, double gap, doubl
     NSMutableAttributedString *a = [[NSMutableAttributedString alloc] initWithString:[s substringWithRange:NSMakeRange(from, to - from)] attributes:way];
     for (NSUInteger i = from, n; i < to; i += n) {
       NSRange one = [s rangeOfComposedCharacterSequenceAtIndex:i]; n = one.length; UniChar c[2] = {[s characterAtIndex:i], n > 1 ? [s characterAtIndex:i + 1] : 0}; CGGlyph g[2]; CFIndex wide = CFStringIsSurrogateHighCharacter(c[0]) ? 2 : 1; if (CTFontGetGlyphsForCharacters(font, c, g, wide)) continue;
+      if (n == 1 && !tall && odd_space(font, size, c[0]) != -1) { const UniChar plain = ' '; if (CTFontGetGlyphsForCharacters(font, &plain, g, 1)) { [a replaceCharactersInRange:NSMakeRange(i - from, 1) withString:@" "]; continue; } }
       // Emoji and their variation selector are looked for anew each time, never in a font found for another sign.
       uint32_t first = wide == 2 ? 0x10000 + ((uint32_t)c[0] - 0xD800) * 0x400 + ((uint32_t)c[1] - 0xDC00) : c[0]; BOOL pictures = (first >= 0x1F000 && first <= 0x1FAFF); for (NSUInteger k = i; !pictures && k < i + n; k++) if ([s characterAtIndex:k] == 0xFE0F) pictures = YES;
       CTFontRef other = NULL; for (NSUInteger k = 1; !other && k < list.count; k++) if (CTFontGetGlyphsForCharacters(faces[[list[k] intValue]], c, g, wide)) { other = CTFontCreateCopyWithAttributes(faces[[list[k] intValue]], size, NULL, NULL); listed[(__bridge_transfer NSString *)CTFontCopyPostScriptName(other)] = list[k]; }
@@ -219,7 +236,7 @@ static NSArray *shape(NSArray *list, double size, NSString *s, double gap, doubl
         }
         CFRelease(sure); continue;
       }
-      CTFontGetAdvancesForGlyphs(used, kCTFontOrientationHorizontal, g, step, n); float real[n]; if (isnan(closer)) kinora_widths(by, size, g, real, n); if (isnan(closer) && has(used, kCTFontTableFvar) && !has(used, kCTFontTableHVAR)) for (CFIndex i = 0; i < n; i++) real[i] = floor(real[i] / unit + .5) * unit;   // HarfBuzz reads those of a font with axes itself, in whole units
+      CTFontGetAdvancesForGlyphs(used, kCTFontOrientationHorizontal, g, step, n); BOOL fixed = !has(used, kCTFontTableFvar); float real[n]; if (isnan(closer) || fixed) kinora_widths(by, size, g, real, n); if (isnan(closer) && has(used, kCTFontTableFvar) && !has(used, kCTFontTableHVAR)) for (CFIndex i = 0; i < n; i++) real[i] = floor(real[i] / unit + .5) * unit;   // HarfBuzz reads those of a font with axes itself, in whole units
       // Chrome shapes with HarfBuzz, which does not use Apple's mark positioning: combining marks stand at the pen after their base, not lifted by it.
       if (!(CTFontGetSymbolicTraits(used) & kCTFontTraitColorGlyphs) && has(used, kCTFontTableMorx) && !offers(used, kCTFontTableGPOS, 'mark')) {
         static NSCharacterSet *combining; if (!combining) combining = [NSCharacterSet nonBaseCharacterSet];
@@ -227,21 +244,23 @@ static NSArray *shape(NSArray *list, double size, NSString *s, double gap, doubl
         for (CFIndex i = 0; i < n; i++) if (COMBINING(i)) { CFIndex j = i + 1; while (j < n && COMBINING(j)) j++; if (j < n) p[i].x = p[j].x; else { double pen = 0; for (CFIndex k = i - 1; k >= 0; k--) if (!COMBINING(k)) { pen = p[k].x + step[k].width; break; } p[i].x = pen; } p[i].y = 0; }
         #undef COMBINING
       }
+      CTFontRef plain = CTFontCreateCopyWithAttributes(used, 64, NULL, NULL);
       for (CFIndex i = 0; i < n; i++) {
         if (!last) begin = left ? MIN(0, p[i].x) : 0;   // spaces at the end of a line that runs to the left hang out of it
         if (i || last) x += onward(own + shift, (tied ? own : p[i].x - before) + shift) + more;
-        more = gap + (from + of[i] && [s characterAtIndex:from + of[i]] == ' ' ? word : 0); before = p[i].x; own = step[i].width; shift = isnan(closer) ? real[i] - own : (floor(own / unit - floor(closer) + .501) + closer) * unit - own; last = YES; if (apple) { NSUInteger a = of[i], z = i + 1 < n ? of[i + 1] : a + 1; tied = z > a + 1 && NSMaxRange([a_text rangeOfComposedCharacterSequenceAtIndex:a]) < z; }
+        more = gap + (from + of[i] && [s characterAtIndex:from + of[i]] == ' ' ? word : 0); before = p[i].x; own = step[i].width; shift = isnan(closer) ? real[i] - own : (fixed ? floor(real[i] / unit + .5) + closer : floor(own / unit - floor(closer) + .501) + closer) * unit - own; last = YES; if ([a_text characterAtIndex:of[i]] == ' ') { double odd = odd_space(used, size, [s characterAtIndex:from + of[i]]); if (odd >= 0) shift = odd - own; } if (apple) { NSUInteger a = of[i], z = i + 1 < n ? of[i + 1] : a + 1; tied = z > a + 1 && NSMaxRange([a_text rangeOfComposedCharacterSequenceAtIndex:a]) < z; }
         int gives = half ? gives_way(s, from + of[i], whole && !(how & 16) && [(__bridge_transfer NSString *)CTFontCopyPostScriptName(used) hasPrefix:@"PingFang"]) : 0; if (gives == 1) pull -= size / 2; double at = x + pull; if (gives == 2) pull -= size / 2; [piece addObject:@(g[i])]; [piece addObject:@(at)]; [piece addObject:@(-p[i].y)];
         if (CTFontGetSymbolicTraits(used) & kCTFontTraitColorGlyphs) { float q[4]; kinora_ink(by, size, g[i], q); ink = CGRectUnion(ink, CGRectMake(at + q[0], p[i].y - q[3], q[2] - q[0], q[3] - q[1])); continue; }
-        CGPathRef path = CTFontCreatePathForGlyph(used, g[i], NULL); if (!path) continue;
-        CGRect b = feigned[by] & 3 ? spread(path, size, feigned[by]) : CGPathGetBoundingBox(path); CGPathRelease(path); if (!CGRectIsEmpty(b)) ink = CGRectUnion(ink, CGRectOffset(b, at, p[i].y));
+        CGPathRef path = CTFontCreatePathForGlyph(plain, g[i], NULL); if (!path) continue;
+        CGRect b = feigned[by] & 3 ? spread(path, 64, feigned[by]) : CGPathGetBoundingBox(path); CGPathRelease(path); if (!CGRectIsEmpty(b)) ink = CGRectUnion(ink, CGRectOffset(told_box(b, size), at, p[i].y));
       }
+      CFRelease(plain);
     }
     if (tall) { CFRelease(line); continue; }
     wide = x + onward(own + shift, CTLineGetTypographicBounds(line, NULL, NULL, NULL) + begin - before + shift) + more; CFRelease(line);
   }
   out[0] = @(wide + pull);
-  if (!CGRectIsNull(ink)) { out[3] = @(CGRectGetMinX(ink)); out[4] = @(CGRectGetMaxX(ink)); out[5] = @(CGRectGetMaxY(ink)); out[6] = @(-CGRectGetMinY(ink)); }
+  if (!CGRectIsNull(ink)) { float l = CGRectGetMinX(ink), up = -CGRectGetMaxY(ink); out[3] = @(l); out[4] = @(far_edge(l, CGRectGetMaxX(ink))); out[5] = @(-up); out[6] = @(far_edge(up, -CGRectGetMinY(ink))); }
   CFRelease(font); return out;
 }
 static NSData *digest(NSData *d) { NSMutableData *out = [NSMutableData dataWithLength:CC_SHA256_DIGEST_LENGTH]; CC_SHA256(d.bytes, (CC_LONG)d.length, out.mutableBytes); return out; }
