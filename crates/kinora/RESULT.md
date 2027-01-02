@@ -7,8 +7,9 @@ a Chrome that draws with the processor gives other edges and letters and is the 
 
 | what | result |
 |---|---|
-| `tests/sheets`, 276 pictures | 148 same, 64 edges, 54 a shade off at edges, 10 more: see below |
-| 344 pages mixed by chance from the styles of our films | 109 same, 218 a shade off at edges, 16 refused, 1 wrong by 21 pixels |
+| `tests/sheets`, 277 pictures | 190 same, 37 edges, 45 a shade off at edges, 5 more: see below |
+| 344 pages mixed by chance from the styles of our films | 196 same, 131 a shade off at edges, 16 refused, 1 wrong by 21 pixels |
+| 2,961 of the browser makers' own tests (WPT) | 1,525 same, 79 a shade off, 1,344 refused, 7 stopped, 1 without Chrome's picture, 5 differ: one line of pixels in `position-relative-empty-inline` and `line-through-vertical`; in three (two of SVG's `use`, `singular-scale-sibling-opacity`) ours is what the test asks for |
 | films, six stills each | being compared |
 
 Causes that were found and mended are in `AGENTS.md`. What is known and left:

@@ -57,6 +57,9 @@ What Blink does before Skia, learned by comparing, not to be undone:
 - One line, one rectangle or one `arc()` circle alone in a path is handed to Skia as such and has a worked-out edge; every other path gets four samples a pixel.
 - `clearRect` is without soft edges.
 - Font sizes are cut to hundredths, letter widths and gaps to 65536ths of a pixel; ink is measured on the outlines.
+- Letters are read at the size Skia makes of font size and canvas scale, that scale rounded to 1024ths (`sk_relax`). Their points lie on 64ths of a pixel, often just between two samples, so they have to
+  come out of Skia exactly as they went in (`part` in linux/fonts.rs). `skrifa` in Cargo.toml has to be the version in Chrome's `third_party/rust/chromium_crates_io/Cargo.lock`.
+- WebGL takes an `<img>` from its file, with the colours of see-through points, not from what is drawn; an ImageBitmap goes as it was made, whatever `UNPACK_FLIP_Y_WEBGL` and `UNPACK_PREMULTIPLY_ALPHA_WEBGL` say (sheet gl-pictures).
 - A see-through layer with one plain drawing in it is no layer: the drawing itself is made see-through (`lone` in paint.js).
 - Pictures are read by the finest way only where they grow both ways; a smaller copy sent to the chip serves until the frame ends.
 - A filtered shape on a canvas kept in memory (`willReadFrequently`) draws on a layer cut to what it draws; on the chip its layer keeps the whole canvas, as cutting it shifts the answer by a level or so.
