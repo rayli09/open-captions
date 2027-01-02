@@ -1,5 +1,27 @@
 # Kinora: where it stands
 
+## On Linux, for cards (2 January 2027)
+
+The measure is Chrome drawing through the card. Without a card that is a headless shell on SwiftShader's Vulkan (its `--version` ends in "ss card");
+a Chrome that draws with the processor gives other edges and letters and is the wrong measure.
+
+| what | result |
+|---|---|
+| `tests/sheets`, 276 pictures | 148 same, 64 edges, 54 a shade off at edges, 10 more: see below |
+| 344 pages mixed by chance from the styles of our films | 109 same, 218 a shade off at edges, 16 refused, 1 wrong by 21 pixels |
+| films, six stills each | being compared |
+
+Causes that were found and mended are in `AGENTS.md`. What is known and left:
+- A canvas that scripts read back once per frame: Chrome moves it to the processor from its second reading on, so its edges depend on how many frames that
+  Chrome drew before. Here every frame starts anew, so that a frame is the same whoever draws it (beside-canvas-17 and -18).
+- canvas-edges: one edge a pixel further in. SwiftShader knows a 16th of a pixel, cards a 256th.
+- effortless: its thousands of beads are strewn by what it reads from a canvas, so a shade there strews some otherwise. Not to be told apart by eye.
+- every-circle: a canvas of 8192 x 8192, which SwiftShader doesn't take from Skia. To be looked at on a card.
+
+Mac mini, with be35560: 275 of 276 sheets right; twelve stills of 260 films: 203 good, 49 with a difference, 7 refused, 1 stopped.
+
+## Before: the Mac
+
 24 December 2026. This file is the checkpoint: goal, what is done, what is left. How to work here is in `AGENTS.md`.
 
 **Goal:** kinora draws every page in `examples/stage/` whole, with footage, words, sound and data files, passes `tools/compare.py` against
