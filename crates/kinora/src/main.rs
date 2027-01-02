@@ -73,7 +73,7 @@ extern "C" fn kinora_encoded(rgba: *const u8, w: i32, h: i32, quality: i32, out:
 /// Its colours, for WebGL and scripts.
 #[unsafe(no_mangle)]
 extern "C" fn kinora_pixels(id: u32, out: *mut u8, n: usize, plain: i32) -> i32 {
-    DRAWING.with_borrow_mut(|d| d.skia.as_mut().unwrap().pixels(id, unsafe { std::slice::from_raw_parts_mut(out, n) }, plain != 0)).is_some().into()
+    DRAWING.with_borrow_mut(|d| d.skia.as_mut().unwrap().pixels(id, unsafe { std::slice::from_raw_parts_mut(out, n) }, plain)).is_some().into()
 }
 /// Part of a canvas that lies in memory. 0: it is not one of those.
 #[unsafe(no_mangle)]

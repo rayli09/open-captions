@@ -246,7 +246,11 @@
       return missing("texImage2D", `a picture as numbers of type ${type}${whole ? ", whole" : ""}`);
     }
     #tight(f) { const old = this.int(N.UNPACK_ALIGNMENT), set = C("glPixelStorei", "ii"); set(N.UNPACK_ALIGNMENT, 1); f(); set(N.UNPACK_ALIGNMENT, old); }
-    texImage2D(t, level, inner, ...r) {
+    // A bitmap goes as it was made, whatever the page asked for: neither turned nor multiplied (webgl_rendering_context_base.cc).
+    #asked(from, f) { if (!(from instanceof window.ImageBitmap)) return f(); const { flip, multiply } = this; this.flip = false; this.multiply = !from.$plain; try { return f(); } finally { this.flip = flip; this.multiply = multiply; } }
+    texImage2D(t, level, inner, ...r) { return this.#asked(r.length <= 3 ? r[2] : r[5], () => this.#image(t, level, inner, ...r)); }
+    texSubImage2D(t, level, x, y, ...r) { return this.#asked(r.length <= 3 ? r[2] : r[4], () => this.#part(t, level, x, y, ...r)); }
+    #image(t, level, inner, ...r) {
       this.use(); const all = C("glTexImage2D", "iiiiiiiip"), old = this.version < 2 && (this.found.OES_texture_float || this.found.WEBGL_color_buffer_float);
       // In the older WebGL a picture of 32-bit numbers can be drawn on only if its size is told, as Blink does.
       const f = (t, level, inner, w, h, border, form, type, data) => all(t, level, old && type === N.FLOAT ? { [N.RGBA]: 0x8814, [N.RGB]: 0x8815 }[inner] ?? inner : inner, w, h, border, form, type, data);
@@ -254,14 +258,16 @@
       const [w, h, border, form, type, from = null, at] = r; if (picture(from)) { const [data] = this.#sent(from, form, type); this.#tight(() => f(t, level, inner, w, h, border, form, type, data)); return; }
       f(t, level, inner, w, h, border, form, type, from === null || typeof from === "number" ? from : this.#numbers(from, w, h, form, type, at));
     }
-    texSubImage2D(t, level, x, y, ...r) {
+    #part(t, level, x, y, ...r) {
       this.use(); const f = C("glTexSubImage2D", "iiiiiiiip");
       if (r.length <= 3) { const [form, type, from] = r, p = frames.picture(from); if (p && this.#copy(t, level, form, type, from, [x, y, 0, 0, from.width, from.height])) return; const [data, w, h] = this.#sent(from, form, type); this.#tight(() => f(t, level, x, y, w, h, form, type, data)); return; }
       const [w, h, form, type, from, at] = r; if (picture(from)) { const [data] = this.#sent(from, form, type); this.#tight(() => f(t, level, x, y, w, h, form, type, data)); return; }
       f(t, level, x, y, w, h, form, type, typeof from === "number" ? from : this.#numbers(from, w, h, form, type, at));
     }
-    texImage3D(t, level, inner, w, h, d, border, form, type, from = null, at = 0) { this.use(); const f = C("glTexImage3D", "iiiiiiiiip"); if (picture(from)) { const [data] = this.#sent(from, form, type); return this.#tight(() => f(t, level, inner, w, h, d, border, form, type, data)); } if (from && typeof from !== "number" && (this.flip || this.multiply)) missing("texImage3D", "numbers turned or multiplied"); f(t, level, inner, w, h, d, border, form, type, from === null || typeof from === "number" ? from : view(from, at)); }
-    texSubImage3D(t, level, x, y, z, w, h, d, form, type, from, at = 0) { this.use(); const f = C("glTexSubImage3D", "iiiiiiiiiip"); if (picture(from)) { const [data] = this.#sent(from, form, type); return this.#tight(() => f(t, level, x, y, z, w, h, d, form, type, data)); } if (from && typeof from !== "number" && (this.flip || this.multiply)) missing("texSubImage3D", "numbers turned or multiplied"); f(t, level, x, y, z, w, h, d, form, type, typeof from === "number" ? from : view(from, at)); }
+    texImage3D(t, level, inner, w, h, d, border, form, type, from = null, at = 0) { this.#asked(from, () => this.#image3(t, level, inner, w, h, d, border, form, type, from, at)); }
+    #image3(t, level, inner, w, h, d, border, form, type, from, at) { this.use(); const f = C("glTexImage3D", "iiiiiiiiip"); if (picture(from)) { const [data] = this.#sent(from, form, type); return this.#tight(() => f(t, level, inner, w, h, d, border, form, type, data)); } if (from && typeof from !== "number" && (this.flip || this.multiply)) missing("texImage3D", "numbers turned or multiplied"); f(t, level, inner, w, h, d, border, form, type, from === null || typeof from === "number" ? from : view(from, at)); }
+    texSubImage3D(t, level, x, y, z, w, h, d, form, type, from, at = 0) { this.#asked(from, () => this.#part3(t, level, x, y, z, w, h, d, form, type, from, at)); }
+    #part3(t, level, x, y, z, w, h, d, form, type, from, at) { this.use(); const f = C("glTexSubImage3D", "iiiiiiiiiip"); if (picture(from)) { const [data] = this.#sent(from, form, type); return this.#tight(() => f(t, level, x, y, z, w, h, d, form, type, data)); } if (from && typeof from !== "number" && (this.flip || this.multiply)) missing("texSubImage3D", "numbers turned or multiplied"); f(t, level, x, y, z, w, h, d, form, type, typeof from === "number" ? from : view(from, at)); }
     compressedTexImage2D(t, level, inner, w, h, border, data, from = 0, n) { this.use(); const a = view(data, from, n); C("glCompressedTexImage2D", "iiiiiiip")(t, level, inner, w, h, border, a.byteLength, a); }
     compressedTexSubImage2D(t, level, x, y, w, h, form, data, from = 0, n) { this.use(); const a = view(data, from, n); C("glCompressedTexSubImage2D", "iiiiiiiip")(t, level, x, y, w, h, form, a.byteLength, a); }
     compressedTexImage3D(t, level, inner, w, h, d, border, data, from = 0, n) { this.use(); const a = view(data, from, n); C("glCompressedTexImage3D", "iiiiiiiip")(t, level, inner, w, h, d, border, a.byteLength, a); }

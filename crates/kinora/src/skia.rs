@@ -342,7 +342,7 @@ impl Skia {
         let p = &mut self.pictures;
         p.turn += 1;
         if let Some((turn, i)) = p.read.get_mut(&id) { *turn = p.turn; return Some(i.clone()); }
-        let i = decoded(p.from.get(&id)?)?;
+        let i = decoded(p.from.get(&id)?, AlphaType::Premul)?;
         make_room(&mut p.read, &i);
         p.read.insert(id, (p.turn, i.clone()));
         Some(i)
@@ -362,10 +362,11 @@ impl Skia {
     }
     /// The page draws another frame: which sizes of its pictures went to the chip is forgotten.
     pub fn turn(&mut self) { self.pictures.sent.clear(); }
-    /// A picture's colours: red, green, blue, alpha. plain: not multiplied by alpha.
-    pub fn pixels(&mut self, id: u32, out: &mut [u8], plain: bool) -> Option<()> {
-        let i = self.read(id)?;
-        let info = skia_safe::ImageInfo::new(i.dimensions(), ColorType::RGBA8888, if plain { AlphaType::Unpremul } else { AlphaType::Premul }, self.srgb.clone());
+    /// A picture's colours: red, green, blue, alpha. plain, 1: not multiplied by alpha; 2: as they are in the file, where a see-through point may have a colour too.
+    pub fn pixels(&mut self, id: u32, out: &mut [u8], plain: i32) -> Option<()> {
+        let mut i = self.read(id)?;
+        if plain == 2 && !i.is_opaque() { i = decoded(self.pictures.from.get(&id)?, AlphaType::Unpremul)?; }
+        let info = skia_safe::ImageInfo::new(i.dimensions(), ColorType::RGBA8888, if plain != 0 { AlphaType::Unpremul } else { AlphaType::Premul }, self.srgb.clone());
         #[allow(deprecated)]
         i.read_pixels(&info, out, i.width() as usize * 4, (0, 0), skia_safe::image::CachingHint::Disallow).then_some(())
     }
@@ -987,7 +988,8 @@ fn avif(from: &From) -> Option<(i32, i32)> {
     let n = |at: usize| Some(u32::from_be_bytes(head.get(at..at + 4)?.try_into().ok()?) as i32);
     Some((n(at)?, n(at + 4)?))
 }
-fn decoded(from: &From) -> Option<Image> {
+/// holes: whether the colours of one with holes are multiplied by it.
+fn decoded(from: &From, holes: AlphaType) -> Option<Image> {
     #[cfg(not(target_os = "macos"))]
     if let Some((width, height)) = avif(from) {
         use std::{io::{Seek, Write}, process::{Command, Stdio}};
@@ -1003,13 +1005,13 @@ fn decoded(from: &From) -> Option<Image> {
         let mut b = vec![0; w.output_buffer_size()?];
         w.read_image(&mut b).ok()?;
         if !alpha { b = b.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect(); }
-        else { for p in b.chunks_exact_mut(4) { let a = u32::from(p[3]); for c in &mut p[..3] { *c = ((u32::from(*c) * a + 127) / 255) as u8; } } }
-        let info = skia_safe::ImageInfo::new((width as i32, height as i32), ColorType::RGBA8888, if alpha { AlphaType::Premul } else { AlphaType::Opaque }, ColorSpace::new_srgb());
+        else if holes == AlphaType::Premul { for p in b.chunks_exact_mut(4) { let a = u32::from(p[3]); for c in &mut p[..3] { *c = ((u32::from(*c) * a + 127) / 255) as u8; } } }
+        let info = skia_safe::ImageInfo::new((width as i32, height as i32), ColorType::RGBA8888, if alpha { holes } else { AlphaType::Opaque }, ColorSpace::new_srgb());
         return skia_safe::images::raster_from_data(&info, skia_safe::Data::new_copy(&b), width as usize * 4);
     }
     let mut codec = opened(from)?;
     let own = codec.info();
-    let info = skia_safe::ImageInfo::new(own.dimensions(), ColorType::RGBA8888, if own.alpha_type() == AlphaType::Opaque { AlphaType::Opaque } else { AlphaType::Premul }, ColorSpace::new_srgb());
+    let info = skia_safe::ImageInfo::new(own.dimensions(), ColorType::RGBA8888, if own.alpha_type() == AlphaType::Opaque { AlphaType::Opaque } else { holes }, ColorSpace::new_srgb());
     let i = codec.get_image(info, None).ok()?;
     let origin = codec.origin();
     if origin == skia_safe::EncodedOrigin::TopLeft { return Some(i); }

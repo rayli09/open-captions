@@ -124,7 +124,7 @@ fn picture(s: &mut PinScope, a: Args, mut r: ReturnValue) {
     if ok { r.set(list(s, size.map(f64::from))); } else { r.set_null(); }
 }
 fn encoded(s: &mut PinScope, a: Args, mut r: ReturnValue) { let ((p, n), w, h, q) = (bytes(a.get(0)), int(s, a.get(1)), int(s, a.get(2)), int(s, a.get(3))); if n < w as usize * h as usize * 4 { return; } let mut out = null(); let b = unsafe { let n = kinora_encoded(p, w, h, q, &mut out); copy(out, n) }; r.set(bytes_for(s, b)); }
-fn pixels(s: &mut PinScope, a: Args, mut r: ReturnValue) { let (p, n) = bytes(a.get(1)); r.set_bool(unsafe { kinora_pixels(int(s, a.get(0)) as u32, p, n, a.get(2).boolean_value(s).into()) } != 0); }
+fn pixels(s: &mut PinScope, a: Args, mut r: ReturnValue) { let (p, n) = bytes(a.get(1)); r.set_bool(unsafe { kinora_pixels(int(s, a.get(0)) as u32, p, n, int(s, a.get(2))) } != 0); }
 fn numbers_from<'s>(s: &PinScope<'s, '_>, ask: unsafe extern "C" fn(*const f32, usize, *mut f32, usize) -> usize, v: Local<Value>) -> Local<'s, Value> { let (l, mut out): (&[f32], _) = (slice(v), [0f32; 512]); let n = unsafe { ask(l.as_ptr(), l.len(), out.as_mut_ptr(), 512) }; list(s, out[..n].iter().map(|v| f64::from(*v))) }
 fn crossings(s: &mut PinScope, a: Args, mut r: ReturnValue) { r.set(numbers_from(s, kinora_crossings, a.get(0))); }
 fn measure(s: &mut PinScope, a: Args, mut r: ReturnValue) { r.set(numbers_from(s, kinora_measure, a.get(0))); }

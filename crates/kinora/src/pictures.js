@@ -34,8 +34,8 @@
   window.ImageBitmap = ImageBitmap;
   window.createImageBitmap = async (from, ...rest) => {
     const how = typeof rest.at(-1) === "object" ? rest.pop() : {}, [x, y, w, h] = rest; for (const k in how) if (!["default", "none", "from-image", undefined].includes(how[k]) && !(k === "premultiplyAlpha" && how[k] === "premultiply")) missing("createImageBitmap", `${k}: ${how[k]}`);
-    let p; if (from instanceof Blob) { p = read(from.$bytes); if (!p) throw wrongly("InvalidStateError", "The source image could not be decoded."); if (w === undefined) return new ImageBitmap(p); from = new ImageBitmap(p); }
-    if (w === undefined && from.$picture?.id !== undefined) return new ImageBitmap(from.$picture);
+    let p; if (from instanceof Blob) { p = read(from.$bytes); if (!p) throw wrongly("InvalidStateError", "The source image could not be decoded."); if (w === undefined) return Object.assign(new ImageBitmap(p), { $plain: how.premultiplyAlpha === "none" }); from = new ImageBitmap(p); }
+    if (w === undefined && from.$picture?.id !== undefined) return Object.assign(new ImageBitmap(from.$picture), { $plain: how.premultiplyAlpha === "none" });
     // Of anything else, a copy as it is now.
     const W = Math.abs(w ?? from.naturalWidth ?? from.width), H = Math.abs(h ?? from.naturalHeight ?? from.height), c = inside.plain_canvas(W, H), g = c.getContext("2d"); if (from instanceof ImageData) g.putImageData(from, -(x ?? 0), -(y ?? 0)); else g.drawImage(from, -(x ?? 0), -(y ?? 0)); const b = new ImageBitmap({ canvas: c, width: W, height: H }); return b;
   };
