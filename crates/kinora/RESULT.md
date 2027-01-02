@@ -7,10 +7,10 @@ a Chrome that draws with the processor gives other edges and letters and is the 
 
 | what | result |
 |---|---|
-| `tests/sheets`, 285 pictures | 196 same, 39 edges, 45 a shade off at edges, 5 more: see below |
+| `tests/sheets`, 286 pictures | 197 same, 39 edges, 45 a shade off at edges, 5 more: see below |
 | 344 pages mixed by chance from the styles of our films | 198 same, 130 a shade off at edges, 16 refused, none wrong |
 | random pages compared by every box's place, 13 seeds of 150 | 4 pages off by more than half a pixel, about 40 in 150 refused |
-| 2,961 of the browser makers' own tests (WPT) | 1,525 same, 79 a shade off, 1,344 refused, 7 stopped, 1 without Chrome's picture, 5 differ: one line of pixels in `position-relative-empty-inline` and `line-through-vertical`; in three (two of SVG's `use`, `singular-scale-sibling-opacity`) ours is what the test asks for |
+| 2,961 of the browser makers' own tests (WPT) | 1,526 same, 79 a shade off, 1,341 refused, 7 stopped, 8 differ: one line of pixels in `position-relative-empty-inline` and `line-through-vertical`; three of SVG's `use` and `singular-scale-sibling-opacity`, where ours is what the test asks for; three `text-transform-upperlower`, whose font Chrome wasn't given because it lay behind a link out of the folder |
 | 265 films, six stills each | 114 same, 43 a shade off at edges, 4 with a difference one has to look for (founder-to-camera, knock-knock, made-to-measure, not-kevin), 2 refused or stopped for what they use, 16 whose footage or spoken words this machine only had a stand-in for, 86 too heavy without a card |
 
 Causes that were found and mended are in `AGENTS.md`. What is known and left:
