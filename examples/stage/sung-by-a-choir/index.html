@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Heartily</title>
+<!--
+  For: launch, winner, music | Told by: voice, counting, acting | Look: type, drawn | Needs: sound
+  A 49 second year in review, sung. A choir in white ruffs stands up and sings, very seriously, what customers asked this year. "Most asked question? Where's my order? Where is it now? And now?" "38,000 of them. All answered!" "Longest message? Four pages. About a spoon." "Busiest hour? 3 a.m. Go to bed, Linda."
+  "Loudest message? WHERE IS MY KETTLE!" The camera falls into the mouth of the woman who sings it, and it is dark and quiet. "Nicest message?" A small old man with a kettle: "Thank you." Eyes in the dark: "Gerald?" And then everybody sings "Thank you, Gerald!" on the four notes of Handel's Hallelujah.
+  Suits anybody with numbers about a year: support, shops, apps, teams, clubs. Bring five true numbers, one of them silly, and one customer who comes back at the end.
+  Why it works: the letters are the singers. Each syllable swells while it is sung, each new line pushes the others away, and no number stays longer than a breath.
+  Change first: `js/words.js`. It holds every line, the name, a place for a logo, the colours and the two things held up. A dot inside a word shows where a new note starts. Rows stretch to fill the picture, so long words need no other change.
+  Other words need other singing: set SOUND to "score-la.mp3", the same choir on "la". Or sing them anew: `tune/score.py` holds words and notes, `tune/sung.py` makes the voices (needs Kokoro and WORLD), then `tune/make.py` adds the band.
+  Another story: pictures and their beats are in CUTS and SCENE in `js/film.js`; when each syllable is sung is in `js/notes.js`.
+  Pieces to reuse: `rubber()` in `js/kit.js` (any words stretched between two curves, letter by letter), `js/people.js` (an endless choir: nine kinds of hair, ruffs, nightcaps, mouths that follow vowels, arms that hold things up, and a spoon, kettle, box, phone, heart and cup), the circle that opens out of a mouth.
+  Rights: everything seen is drawn by code. The song is our own, with four notes after Handel's Messiah (1741). Voices: Kokoro (Apache 2.0), made to sing with WORLD. Bowlby One (OFL).
+-->
+<style>body { margin: 0; overflow: hidden; background: #1a1030; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>

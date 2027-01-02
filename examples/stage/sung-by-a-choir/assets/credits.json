@@ -1,0 +1,30 @@
+[
+  {
+    "file": "fonts/bowlby-one-latin-400-normal.woff2",
+    "title": "Bowlby One",
+    "by": "Vernon Adams",
+    "from": "https://fonts.google.com/specimen/Bowlby+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "letters.json",
+    "title": "Rubber letters: outlines taken from Bowlby One, stretched by this page",
+    "by": "Vernon Adams",
+    "from": "https://fonts.google.com/specimen/Bowlby+One",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "What did everybody ask us?",
+    "by": "Song, singing and arrangement by tune/make.py and tune/sung.py; four notes after George Frideric Handel, 1741; voices Kokoro 82M by hexgrad, instruments from FluidR3 GM by Frank Wen",
+    "from": "https://en.wikipedia.org/wiki/Messiah_(Handel)",
+    "licence": "Our own song, Handel in the public domain, voices Apache 2.0, instruments MIT"
+  },
+  {
+    "file": "sounds/score-la.mp3",
+    "title": "The same song on la la la",
+    "by": "Song, singing and arrangement by tune/make.py and tune/sung.py; four notes after George Frideric Handel, 1741; voices Kokoro 82M by hexgrad, instruments from FluidR3 GM by Frank Wen",
+    "from": "https://en.wikipedia.org/wiki/Messiah_(Handel)",
+    "licence": "Our own song, Handel in the public domain, voices Apache 2.0, instruments MIT"
+  }
+]

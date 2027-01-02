@@ -1,0 +1,1 @@
+score.py: words and notes. sung.py with sing.py: Kokoro says every line, WORLD stretches the vowels onto the notes, twelve voices in four parts; writes choir.ogg, solo.ogg and notes for js/notes.js. The paths to Kokoro at the top of sing.py are from our machine. make.py: the band.
