@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Serenely</title>
+<!--
+  For: launch, winner | Told by: voice, acting, change | Look: solid, type | Needs: sound
+  A 33 second launch film that pretends to be an advert for a medicine. Everything is grey. "Do you have one password for everything? Is it the dog?" The dog turns round, a note with its name on its head. "You are not alone."
+  "Ask your admin about Serenely." On the name the colour spreads from the pack, a capsule opens and ninety keys with wings fly out. Then a meadow, and a very fast voice: "Side effects may include sleeping, weekends, logging in on the first try, and forgetting the name of your dog." Each one happens while it is read.
+  "If calm lasts longer than four days, this is normal. Kevin is not a doctor." The next morning: "Good morning... you." The dog looks at us, behind a bowl that says BISCUIT.
+  Suits security, and any product whose effect is that something annoying stops. Side effects are the list of benefits, so nobody has to be told them.
+  Why it works: everybody knows these adverts, so the joke is understood in a second, and each side effect is half a second of a small scene.
+  Change first: `js/words.js`. It holds the name, a place for a logo, the colours, what is printed on the pack, the notes, the signs, the very small print under each picture and every spoken line with its time.
+  Changing what is said: put a new recording in `assets/sounds/voice`, run `tune/voice.py` (how long it is, and how far a mouth opens) and `tune/make.py` (the sound). The name is spoken twice; `score-no-name.mp3` leaves it out, words.js says how. A side effect with another scene goes into SCENE in `js/film.js`.
+  Pieces to reuse: `js/figures.js` (people who sit, stand, wave, smile, frown and cry; a dog, a cat, a parrot, a goldfish in its bowl and a tortoise with eyelids), `js/sets.js` (a kitchen, a long sofa, a cupboard of computers, a meadow with grass, flowers and butterflies, a capsule, a pack, keys with wings, a snail),
+  the circle of colour in `js/world.js` (`tone`: a grey world in which colour spreads from one point).
+  Craft: every frame is photographed 28 times with the light, the lens and the moment moved a little.
+  Rights: everything seen is drawn by code. Music: Humoresque No. 7 by Dvorak (1894), arranged in `tune/make.py`. Voices made with Kokoro. Quicksand and Nunito (OFL).
+  Good to know: it is a joke about adverts, not about illness. Keep "Not a medicine." and do not promise anything about health.
+-->
+<style>body { margin: 0; overflow: hidden; background: #8f9698; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>
