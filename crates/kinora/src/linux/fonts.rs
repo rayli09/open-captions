@@ -215,12 +215,12 @@ pub fn shapes(face: &Typeface, glyph: u16, size: f32, bent: bool) -> Option<Type
             let letters = font.outline_glyphs();
             let how = HintingOptions { engine: Engine::AutoFallback, target: Target::Smooth { mode: SmoothMode::Normal, symmetric_rendering: true, preserve_linear_metrics: false } };
             let bent = if bent { HintingInstance::new(&letters, Size::new(size), at, how).ok() } else { None };
-            let (metrics, scale) = (lettered(face, em, 0), 1. / size);
+            let metrics = lettered(face, em, 0);
             let mut made = skia_safe::utils::CustomTypefaceBuilder::new();
             made.set_metrics(&metrics.metrics().1, 1. / em).set_font_style(face.font_style());
             let from = u32::from(key.1) * u32::from(part);
             let drawn = |g: u32, bent: Option<&HintingInstance>| {
-                let mut shape = Shape(skia_safe::PathBuilder::new(), scale);
+                let mut shape = Shape(skia_safe::PathBuilder::new(), size);
                 if let Some(l) = letters.get(skrifa::GlyphId::new(g)) { let _ = l.draw(match bent { Some(b) => DrawSettings::hinted(b, false), None => DrawSettings::unhinted(Size::new(size), at) }, &mut shape); }
                 (g as u16, shape.0.detach())
             };
@@ -238,9 +238,17 @@ pub fn shapes(face: &Typeface, glyph: u16, size: f32, bent: bool) -> Option<Type
         })?
     }).clone())
 }
-/// A letter's outline on its way to Skia, and what it is multiplied with.
+/// A letter's outline on its way to Skia, and how many pixels tall it was read.
+/// Skia multiplies it with that again, and has to get the same numbers: a 64th of a pixel lies often just between two of its samples, where the smallest mistake decides.
 struct Shape(skia_safe::PathBuilder, f32);
-impl Shape { fn at(&self, x: f32, y: f32) -> (f32, f32) { (x * self.1, -y * self.1) } }
+impl Shape {
+    fn at(&self, x: f32, y: f32) -> (f32, f32) { (self.part(x), self.part(-y)) }
+    /// Where no number gives the same, the next larger one: Skia cuts off what is beyond its grid.
+    fn part(&self, v: f32) -> f32 {
+        let (v, sign) = (v.abs(), v.signum()); let p = v / self.1; let near = [p.next_down(), p, p.next_up(), p.next_up().next_up()];
+        sign * near.into_iter().find(|p| p * self.1 >= v).unwrap_or(p)
+    }
+}
 impl skrifa::outline::OutlinePen for Shape {
     fn move_to(&mut self, x: f32, y: f32) { let a = self.at(x, y); self.0.move_to(a); }
     fn line_to(&mut self, x: f32, y: f32) { let a = self.at(x, y); self.0.line_to(a); }

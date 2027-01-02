@@ -910,8 +910,10 @@ fn text(r: &mut Read, faces: &mut HashMap<i32, Typeface>, alone: bool, now: &Mat
             // Skia draws letters from a picture of their very size (as SkScalerContextRec::computeMatrices finds it), from 162 pixels on from distances, which are taken from letters
             // of 162 pixels moved to the grid, and beyond 324 as shapes, read at 64 (SubRunControl.cpp, SkFontPriv::kCanonicalTextSizeForPaths).
             // The processor (near) knows no distances: up to 256 pixels a picture of their very size, beyond that shapes (SkStrikeSpec::ShouldDrawAsPath).
-            let (tall, wide) = (size * now.max_scale(), (now.scale_x().powi(2) + now.skew_y().powi(2)).sqrt());
-            let own = size * ((now.scale_x() * now.scale_y() - now.skew_x() * now.skew_y()) / wide).abs();
+            let tall = size * now.max_scale();
+            // Skia rounds what the canvas does to letters to 1024ths (sk_relax in SkScalerContext.cpp).
+            let [sx, kx, ky, sy] = [now.scale_x(), now.skew_x(), now.skew_y(), now.scale_y()].map(|v| (v * 1024. + 0.5).floor() / 1024.);
+            let own = if kx == 0. && ky == 0. { size * sy.abs() } else { size * ((sx * sy - kx * ky) / sx.hypot(ky)).abs() };
             let (read, bent) = if now.has_perspective() || !(own > 0. && own.is_finite()) || tall > if near { 256. } else { 324. } { (64., false) } else if tall >= 162. && !near { (162., true) } else { (own, false) };
             let all: Vec<(u16, Point, Typeface)> = (0..n).map(|_| { let [g, x, y] = r.all(); (g as u16, Point::new(x, y), mac::fonts::shapes(face, g as u16, read, bent).unwrap_or_else(|| face.clone())) }).collect();
             for run in all.chunk_by(|a, b| !alone && a.2.unique_id() == b.2.unique_id()) {
