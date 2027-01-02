@@ -201,12 +201,13 @@ fn read<T>(face: &Typeface, f: impl FnOnce(&skrifa::FontRef, LocationRef) -> T) 
 /// The same letters as shapes alone, which Skia then fills itself. Chrome reads fonts with Fontations and has Skia draw them so; FreeType, which this Skia has, fills them a little
 /// differently, and moves large ones to the grid otherwise. None for fonts of pictures. A typeface holds a part of the font's letters: all are read when it is made.
 /// size: how many pixels tall they are read, as SkTypeface_fontations.cpp does it: every point lies on a 64th of a pixel. bent: moved to the grid of pixels.
-pub fn shapes(face: &Typeface, glyph: u16, size: f32, bent: bool) -> Option<Typeface> {
+/// told: what Skia multiplies the points with, so they are divided by it.
+pub fn shapes(face: &Typeface, glyph: u16, size: f32, bent: bool, told: f32) -> Option<Typeface> {
     use skrifa::outline::{DrawSettings, Engine, HintingInstance, HintingOptions, SmoothMode, Target};
-    thread_local! { static PARTS: RefCell<HashMap<(u32, u16, u32, bool), Option<Typeface>>> = RefCell::default(); }
+    thread_local! { static PARTS: RefCell<HashMap<(u32, u16, u32, bool, u32), Option<Typeface>>> = RefCell::default(); }
     let part = 64;
     let id: u32 = face.unique_id().into();
-    let key = (id, glyph / part, size.to_bits(), bent);
+    let key = (id, glyph / part, size.to_bits(), bent, told.to_bits());
     PARTS.with_borrow_mut(|all| if all.len() > 1024 { all.clear(); });
     PARTS.with_borrow_mut(|all| all.entry(key).or_insert_with(|| {
         if [b"CBDT", b"COLR", b"sbix", b"SVG "].iter().any(|t| face.get_table_size(u32::from_be_bytes(**t)).is_some_and(|n| n > 0)) { return None; }
@@ -219,17 +220,17 @@ pub fn shapes(face: &Typeface, glyph: u16, size: f32, bent: bool) -> Option<Type
             let mut made = skia_safe::utils::CustomTypefaceBuilder::new();
             made.set_metrics(&metrics.metrics().1, 1. / em).set_font_style(face.font_style());
             let from = u32::from(key.1) * u32::from(part);
-            let drawn = |g: u32, bent: Option<&HintingInstance>| {
-                let mut shape = Shape(skia_safe::PathBuilder::new(), size);
+            let drawn = |g: u32, bent: Option<&HintingInstance>, told: f32| {
+                let mut shape = Shape(skia_safe::PathBuilder::new(), told);
                 if let Some(l) = letters.get(skrifa::GlyphId::new(g)) { let _ = l.draw(match bent { Some(b) => DrawSettings::hinted(b, false), None => DrawSettings::unhinted(Size::new(size), at) }, &mut shape); }
                 (g as u16, shape.0.detach())
             };
-            let mut all: Vec<(u16, skia_safe::Path)> = (from..(from + u32::from(part)).min(face.count_glyphs() as u32)).map(|g| drawn(g, bent.as_ref())).collect();
+            let mut all: Vec<(u16, skia_safe::Path)> = (from..(from + u32::from(part)).min(face.count_glyphs() as u32)).map(|g| drawn(g, bent.as_ref(), told)).collect();
             // FontConfig may have asked for a font to be made bold or slanted, and only Skia's own reader does that: its shapes are the right ones if they lie elsewhere.
             let own = |g: u16| metrics.get_path(g).unwrap_or_default().with_transform(&skia_safe::Matrix::scale((1. / em, 1. / em)));
             let away = |a: &Rect, b: &Rect| [a.left - b.left, a.top - b.top, a.right - b.right, a.bottom - b.bottom].iter().any(|d| d.abs() > 0.015);
             // The grid may move a letter as far, so that is left out here.
-            if all.iter().filter(|(_, p)| !p.is_empty()).take(40).any(|(g, _)| away(drawn((*g).into(), None).1.bounds(), own(*g).bounds())) { for (g, p) in &mut all { *p = own(*g); } }
+            if all.iter().filter(|(_, p)| !p.is_empty()).take(40).any(|(g, _)| away(drawn((*g).into(), None, size).1.bounds(), own(*g).bounds())) { for (g, p) in &mut all { *p = own(*g).with_transform(&skia_safe::Matrix::scale((size / told, size / told))); } }
             for (g, path) in all {
                 let mut wide = [0f32]; metrics.get_widths(&[g], &mut wide);
                 made.set_glyph(g, wide[0] / em, &path);
@@ -238,15 +239,16 @@ pub fn shapes(face: &Typeface, glyph: u16, size: f32, bent: bool) -> Option<Type
         })?
     }).clone())
 }
-/// A letter's outline on its way to Skia, and how many pixels tall it was read.
-/// Skia multiplies it with that again, and has to get the same numbers: a 64th of a pixel lies often just between two of its samples, where the smallest mistake decides.
+/// A letter's outline on its way to Skia, and what Skia multiplies it with.
+/// Skia has to get the same numbers: a 64th of a pixel lies often just between two of its samples, where the smallest mistake decides.
+/// A power of two gives every number exactly, so skia.rs sees to one where it can.
 struct Shape(skia_safe::PathBuilder, f32);
 impl Shape {
     fn at(&self, x: f32, y: f32) -> (f32, f32) { (self.part(x), self.part(-y)) }
-    /// Where no number gives the same, the next larger one: Skia cuts off what is beyond its grid.
+    /// Where no number gives the same, the one a little further right or down: Skia moves the letter into its box and cuts off what is beyond its grid.
     fn part(&self, v: f32) -> f32 {
-        let (v, sign) = (v.abs(), v.signum()); let p = v / self.1; let near = [p.next_down(), p, p.next_up(), p.next_up().next_up()];
-        sign * near.into_iter().find(|p| p * self.1 >= v).unwrap_or(p)
+        let p = v / self.1; let near = [p, p.next_down(), p.next_up(), p.next_up().next_up()];
+        near.into_iter().find(|p| p * self.1 == v).or_else(|| near.into_iter().filter(|p| p * self.1 > v).min_by(f32::total_cmp)).unwrap_or(p)
     }
 }
 impl skrifa::outline::OutlinePen for Shape {

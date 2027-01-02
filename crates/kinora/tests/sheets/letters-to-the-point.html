@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#234}canvas{display:block}</style><canvas id="o" width="1920" height="1080"></canvas>
+<script>
+// Letters on canvases drawn by the processor and by the chip, at every size, then at scales. Their points lie on 64ths of a pixel, often just between two samples: a whole row of an edge turns on the smallest mistake.
+const SCALES = [1, 1, .5, .731, 1.5, 2.37, 1.13, 1 / 3];
+stage.draw(() => { const i = stage.frame, near = i !== 1, k = SCALES[i], c = document.createElement("canvas"); c.width = 1920; c.height = 1080; const g = c.getContext("2d", { willReadFrequently: near });
+  g.fillStyle = "#1f5f5b"; g.fillRect(0, 0, 1920, 1080); g.fillStyle = "#f4e8cf"; g.textAlign = "center"; let y = 30;
+  for (let z = 10; z < 35; z++) { for (let j = 0; j < 6; j++) { g.setTransform(Math.abs(k), 0, 0, k, 160 + j * 320 + j * .17, y); g.font = `800 ${z}px Inter`; g.fillText("jigil 1859 eyrie", 0, 0); } y += Math.floor(z * 1.9); }
+  o.getContext("2d").drawImage(c, 0, 0); });
+</script><!-- pictures: 8 -->

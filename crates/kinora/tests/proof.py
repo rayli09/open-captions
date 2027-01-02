@@ -135,7 +135,7 @@ def sheets(kinora):
         html = page.read_text(); frames = int((re.search(r"<!-- pictures: (\d+) -->", html) or [0, 1])[1])
         folder = stage(f"sheet-{page.stem}", html, frames); about = json.loads((folder / "stage.json").read_text())
         (folder / "stage.json").write_text(json.dumps(about | dict(source=None, rate="30/1", width=1920, height=1080, footage=[1920, 1080])))
-        mine, _, no, said = ours(folder, kinora); theirs = key(folder, frames)
+        mine, _, no, said = ours(folder, kinora); theirs = key(folder, frames, frames) # all by one page, as a film's are
         for i in range(frames):
             mark, m = one((mine / f"{i:05}.png", theirs / f"{i:05}.png"))
             if mark in sums and not no: sums[mark] += 1

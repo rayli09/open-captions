@@ -7,15 +7,16 @@ a Chrome that draws with the processor gives other edges and letters and is the 
 
 | what | result |
 |---|---|
-| `tests/sheets`, 286 pictures | 197 same, 39 edges, 45 a shade off at edges, 5 more: see below |
-| 344 pages mixed by chance from the styles of our films | 198 same, 130 a shade off at edges, 16 refused, none wrong |
+| `tests/sheets`, 305 pictures | 250 same, 28 edges, 26 a shade off at edges, 1 more: see below |
+| 344 pages mixed by chance from the styles of our films | 256 same, 72 a shade off at edges, 16 refused, none wrong |
 | random pages compared by every box's place, 13 seeds of 150 | 4 pages off by more than half a pixel, about 40 in 150 refused |
 | 2,961 of the browser makers' own tests (WPT) | 1,526 same, 79 a shade off, 1,341 refused, 7 stopped, 8 differ: one line of pixels in `position-relative-empty-inline` and `line-through-vertical`; three of SVG's `use` and `singular-scale-sibling-opacity`, where ours is what the test asks for; three `text-transform-upperlower`, whose font Chrome wasn't given because it lay behind a link out of the folder |
 | 265 films, six stills each | 114 same, 43 a shade off at edges, 4 with a difference one has to look for (founder-to-camera, knock-knock, made-to-measure, not-kevin), 2 refused or stopped for what they use, 16 whose footage or spoken words this machine only had a stand-in for, 86 too heavy without a card |
 
 Causes that were found and mended are in `AGENTS.md`. What is known and left:
-- A canvas that scripts read back once per frame: Chrome moves it to the processor from its second reading on, so its edges depend on how many frames that
-  Chrome drew before. Here every frame starts anew, so that a frame is the same whoever draws it (beside-canvas-17 and -18).
+- pictures-of-odd-sizes: large pictures shown on the page itself (`<img>`) at less than half their size differ a little where the size isn't divided evenly,
+  in fine noise by up to 60 levels, four times smaller by at most 23. Cause not found. On a canvas they are right.
+- Mirrored letters at a scale that isn't a plain number: single rows of an edge differ by up to 67 levels (Chrome multiplies their points with size times 1/size, which isn't quite 1).
 - canvas-edges: one edge a pixel further in. SwiftShader knows a 16th of a pixel, cards a 256th.
 - effortless: its thousands of beads are strewn by what it reads from a canvas, so a shade there strews some otherwise. Not to be told apart by eye.
 - every-circle: a canvas of 8192 x 8192, which SwiftShader doesn't take from Skia. To be looked at on a card.

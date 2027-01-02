@@ -153,8 +153,8 @@ impl Skia {
             let (w, h) = (size[0] as i32, size[1] as i32);
             let props = sampled(if self.solid.contains(&id) { props(SOLID) } else { self.props }, !self.plainly.contains(&id));
             if self.near.contains_key(&id) {
-                // The byte order for which this build of Skia has its older, whole-number blending, as Chrome has for its own.
-                let info = skia_safe::ImageInfo::new((w, h), ColorType::RGBA8888, AlphaType::Premul, self.srgb.clone());
+                // Not the byte order for which this build of Skia has its older, whole-number blending: that comes out a level off Chrome's in every second soft edge.
+                let info = skia_safe::ImageInfo::new((w, h), ColorType::BGRA8888, AlphaType::Premul, self.srgb.clone());
                 let surface = skia_safe::surfaces::raster(&info, None, Some(&props)).ok_or(Failed)?;
                 self.sheets.insert(id, Sheet { surface, size });
                 return Ok(self.sheets.get_mut(&id).unwrap());
@@ -354,7 +354,7 @@ impl Skia {
         let (turn, key) = (self.pictures.turn + 1, (id, halved * 2 + u32::from(small)));
         if let Some((t, i)) = self.pictures.there.get_mut(&key) { *t = turn; self.pictures.turn = turn; return Some(i.clone()); }
         let mut read = self.read(id)?;
-        if halved > 0 { let (w, h) = (read.width(), read.height()); read = shrunk(&read, skia_safe::IRect::from_wh(w, h), ((w >> halved).max(1), (h >> halved).max(1)), small)?; }
+        if halved > 0 { let (w, h) = (read.width(), read.height()); read = shrunk(&read, skia_safe::IRect::from_wh(w, h), halves((w, h), halved), small)?; }
         let i = self.chip.there(&read, small)?;
         make_room(&mut self.pictures.there, &i);
         self.pictures.there.insert(key, (turn, i.clone()));
@@ -789,7 +789,7 @@ impl Skia {
     fn halved(&mut self, i: &Image, times: u32) -> Option<Image> {
         let mut i = i.clone();
         for _ in 0..times {
-            let info = skia_safe::ImageInfo::new(((i.width() / 2).max(1), (i.height() / 2).max(1)), ColorType::RGBA8888, AlphaType::Premul, self.srgb.clone());
+            let info = skia_safe::ImageInfo::new(halves((i.width(), i.height()), 1), ColorType::RGBA8888, AlphaType::Premul, self.srgb.clone());
             let mut s = self.chip.sheet(&info)?;
             s.canvas().draw_image_rect_with_sampling_options(&i, None, Rect::from_isize(info.dimensions()), smooth(1), &Paint::default());
             i = self.chip.image(&mut s, false)?;
@@ -919,9 +919,14 @@ fn text(r: &mut Read, faces: &mut HashMap<i32, Typeface>, alone: bool, now: &Mat
             let [sx, kx, ky, sy] = [now.scale_x(), now.skew_x(), now.skew_y(), now.scale_y()].map(|v| (v * 1024. + 0.5).floor() / 1024.);
             let own = if kx == 0. && ky == 0. { size * sy.abs() } else { size * ((sx * sy - kx * ky) / sx.hypot(ky)).abs() };
             let (read, bent) = if now.has_perspective() || !(own > 0. && own.is_finite()) || tall > if near { 256. } else { 324. } { (64., false) } else if tall >= 162. && !near { (162., true) } else { (own, false) };
-            let all: Vec<(u16, Point, Typeface)> = (0..n).map(|_| { let [g, x, y] = r.all(); (g as u16, Point::new(x, y), mac::fonts::shapes(face, g as u16, read, bent).unwrap_or_else(|| face.clone())) }).collect();
-            for run in all.chunk_by(|a, b| !alone && a.2.unique_id() == b.2.unique_id()) {
-                font.set_typeface(run[0].2.clone());
+            // The shapes are read for this size alone, so Skia may be told another one for them: one that comes to a power of two, which gives back every point exactly. Made bold, a letter's thickness hangs on the size told.
+            let (told, unit) = if kx == 0. && ky == 0. && sx.abs() == sy.abs() && read == own && !bold && !bent {
+                let unit = own.log2().floor().exp2(); let t = unit / sy.abs(); [t, t.next_up(), t.next_down()].into_iter().find(|t| t * sy.abs() == unit).map_or((size, read), |t| (t, unit))
+            } else { (size, read) };
+            let all: Vec<(u16, Point, Option<Typeface>)> = (0..n).map(|_| { let [g, x, y] = r.all(); (g as u16, Point::new(x, y), mac::fonts::shapes(face, g as u16, read, bent, unit)) }).collect();
+            let id = |t: &Option<Typeface>| t.as_ref().map(|t| t.unique_id());
+            for run in all.chunk_by(|a, b| !alone && id(&a.2) == id(&b.2)) {
+                font.set_typeface(run[0].2.clone().unwrap_or_else(|| face.clone())); font.set_size(if run[0].2.is_some() { told } else { size });
                 let (glyphs, at) = blob.alloc_run_pos(&font, run.len(), None);
                 for (i, (g, p, _)) in run.iter().enumerate() { glyphs[i] = *g; at[i] = *p; }
                 if alone { out.extend(blob.make()); }
@@ -1160,7 +1165,7 @@ fn half(image: &Image, from: Rect, scale: (f32, f32)) -> Option<(Image, Rect)> {
     let (tw, th) = ((w as f32 * scale.0).round() as i32, (h as f32 * scale.1).round() as i32);
     // Sizes are rounded up here, on the chip down.
     let mut level = 0;
-    while { let (x, y) = halves((w, h), level + 1); tw > 0 && th > 0 && x >= tw && y >= th && (x, y) != (1, 1) } { level += 1; }
+    while { let (x, y) = halves((w, h), level + 1); tw > 0 && th > 0 && x >= tw && y >= th && halves((w, h), level) != (1, 1) } { level += 1; }
     if level == 0 { return None; }
     let i = shrunk(image, part, halves((w, h), level), true)?;
     // Divided first: its far edge must be exactly the picture's.
@@ -1168,10 +1173,10 @@ fn half(image: &Image, from: Rect, scale: (f32, f32)) -> Option<(Image, Rect)> {
     let from = Rect::new(x(from.left), y(from.top), x(from.right), y(from.bottom));
     Some((i, from))
 }
-/// How often a picture can be halved and still has all that is asked for.
+/// How often a picture can be halved and still has all that is asked for. Odd sizes go up (mipmap_util.cc).
 fn level_for((w, h): (i32, i32), (tw, th): (i32, i32)) -> u32 {
     let mut level = 0;
-    if tw > 0 && th > 0 { while { let (x, y) = ((w >> (level + 1)).max(1), (h >> (level + 1)).max(1)); x >= tw && y >= th && (x, y) != (1, 1) } { level += 1; } }
+    if tw > 0 && th > 0 { while { let (x, y) = halves((w, h), level + 1); x >= tw && y >= th && halves((w, h), level) != (1, 1) } { level += 1; } }
     level
 }
 fn halves((w, h): (i32, i32), level: u32) -> (i32, i32) { let one = |v: i32| (v + (1 << level) - 1) >> level; (one(w), one(h)) }
@@ -1211,6 +1216,8 @@ fn blended_the_old_way(c: &Canvas, image: &Image, from: Rect, to: Rect, paint: &
     let Some(map) = Matrix::rect_2_rect(from, to, None) else { return false };
     let whole = Matrix::concat(&m, &map);
     let Some(back) = whole.invert() else { return false };
+    // For what is turned only the processors of phones and Macs have it.
+    if !cfg!(target_arch = "aarch64") && !whole.is_scale_translate() { return false; }
     if m.has_perspective() || whole.is_translate() && whole.translate_x().fract() == 0. && whole.translate_y().fract() == 0. { return false; }
     let room = around(m.map_rect(to).0);
     let Some(room) = skia_safe::IRect::intersect(&room, &c.device_clip_bounds().unwrap_or_default()) else { return true };
@@ -1224,6 +1231,7 @@ fn blended_the_old_way(c: &Canvas, image: &Image, from: Rect, to: Rect, paint: &
     #[allow(deprecated)]
     if !image.read_pixels(&info, bytes, w * 4, (used.left, used.top), skia_safe::image::CachingHint::Allow) { return false; }
     let fixed = |v: f32| (f64::from(v) * 4_294_967_296.) as i64;
+    let clear = u32::from(paint.alpha()) + 1;
     let (dx, dy) = (fixed(back.scale_x()), fixed(back.skew_y()));
     let mut out = Vec::with_capacity(room.width() as usize * room.height() as usize * 4);
     for y in room.top..room.bottom {
@@ -1238,6 +1246,7 @@ fn blended_the_old_way(c: &Canvas, image: &Image, from: Rect, to: Rect, paint: &
                 low = low.wrapping_add((p & 0xff00ff).wrapping_mul(part));
                 high = high.wrapping_add((p >> 8 & 0xff00ff).wrapping_mul(part));
             }
+            let (low, high) = ((low >> 8 & 0xff00ff) * clear, (high >> 8 & 0xff00ff) * clear);
             out.extend_from_slice(&((low >> 8 & 0xff00ff) | (high & 0xff00_ff00)).to_le_bytes());
             fx += dx;
             fy += dy;
@@ -1247,6 +1256,7 @@ fn blended_the_old_way(c: &Canvas, image: &Image, from: Rect, to: Rect, paint: &
     let Some(made) = skia_safe::images::raster_from_data(&info, skia_safe::Data::new_copy(&out), room.width() as usize * 4) else { return false };
     let Some(home) = m.invert() else { return false };
     let mut p = paint.clone();
+    p.set_alpha(255);
     p.set_shader(made.to_shader((TileMode::Clamp, TileMode::Clamp), smooth(0), &Matrix::concat(&home, &Matrix::translate((room.left, room.top)))));
     c.draw_rect(to, &p);
     true

@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>body{margin:0;background:#101010}</style>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// A ring on a canvas that was to be read often, but the chip draws it: something from the chip lies on it. Read back and shown five times as large: what a page that looks at its own pixels sees.
+const small = Object.assign(document.createElement("canvas"), { width: 384, height: 216 }), e = small.getContext("2d", { willReadFrequently: true });
+const g = document.getElementById("c").getContext("2d");
+const wc=Object.assign(document.createElement("canvas"),{width:384,height:216}),w=wc.getContext("webgl2");w.clearColor(.2,.4,.6,1);w.clear(w.COLOR_BUFFER_BIT);
+const back=Object.assign(document.createElement("canvas"),{width:384,height:216}),bk=back.getContext("2d",{willReadFrequently:true});
+bk.drawImage(wc,0,0);e.drawImage(back,0,0);e.globalCompositeOperation="source-over";e.clearRect(0,0,384,216);e.lineWidth=7;e.strokeStyle="#fff";e.beginPath();e.arc(192,159,200.1,0,7);e.stroke();
+const d = e.getImageData(0, 0, 384, 216).data, big = g.createImageData(1920, 1080);
+for (let y = 0; y < 1080; y++) for (let x = 0; x < 1920; x++) { const o = ((y / 5 | 0) * 384 + (x / 5 | 0)) * 4, p = (y * 1920 + x) * 4; big.data[p] = big.data[p + 1] = big.data[p + 2] = d[o + 3]; big.data[p + 3] = 255; }
+g.putImageData(big, 0, 0);
+</script>

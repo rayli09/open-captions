@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>body{margin:0;background:#888}canvas{position:absolute;left:0;top:0}img{position:absolute}</style>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// Pictures whose sides can't be halved evenly, made much smaller, on a canvas and on the page. Never decode(): then Chrome may keep the whole picture and draw from that, once so, once otherwise.
+const g = document.getElementById("c").getContext("2d"), sizes = [[731, 405], [1001, 597], [1283, 877], [640, 333]];
+const made = Promise.all(sizes.map(([w, h], n) => { const c = Object.assign(document.createElement("canvas"), { width: w, height: h }), k = c.getContext("2d"); for (let i = 0; i < 900; i++) { k.fillStyle = `hsl(${i * 47 + n * 30} 80% ${30 + i % 5 * 12}%)`; k.fillRect((i * 379) % w, (i * 211) % h, 9 + i % 37, 5 + i % 23); } k.fillStyle = "#fff"; k.font = "700 120px Helvetica"; k.fillText("Odd one", 40, h / 2); const i = new Image(); return new Promise((yes) => { i.onload = () => yes(i); i.src = c.toDataURL(); }); }));
+let put = false;
+stage.draw(async () => {
+  const all = await made; g.clearRect(0, 0, 1920, 1080);
+  all.forEach((i, n) => { let x = 20.3; for (const k of [.5, .251, .2, .125, .0986, .06]) { g.drawImage(i, x, 20 + n * 260.4, i.width * k * .6, i.height * k * .6); x += i.width * k * .6 + 12; } });
+  if (!put) { put = true; all.forEach((i, n) => { let x = 1100; for (const k of [.24, .124, .07]) { const e = i.cloneNode(); e.style.cssText = `left:${x}px;top:${20 + n * 262}px;width:${i.width * k}px;height:${i.height * k}px`; document.body.append(e); x += i.width * k + 14; } }); await Promise.all([...document.images].map((e) => e.complete || new Promise((yes) => { e.onload = yes; }))); }
+});
+</script>

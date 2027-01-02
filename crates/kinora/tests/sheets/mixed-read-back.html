@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>body{margin:0;background:#101010}</style>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// Half clear things one over the other, gradients, letters, pictures and shadows on a canvas that the processor draws, read back and shown five times as large: what a page that looks at its own pixels sees.
+const small = Object.assign(document.createElement("canvas"), { width: 384, height: 216 }), e = small.getContext("2d", { willReadFrequently: true });
+const g = document.getElementById("c").getContext("2d");
+const pic = Object.assign(document.createElement("canvas"), { width: 64, height: 48 }), p2 = pic.getContext("2d", { willReadFrequently: true });
+for (let y = 0; y < 48; y++) for (let x = 0; x < 64; x++) { p2.fillStyle = `rgba(${x * 4},${y * 5},${(x * y) % 256},${.3 + (x + y) % 5 / 7})`; p2.fillRect(x, y, 1, 1); }
+e.fillStyle = "#234"; e.fillRect(0, 0, 200, 216);
+for (let i = 0; i < 9; i++) { e.fillStyle = `rgba(${i * 28},${200 - i * 20},${90 + i * 9},${.15 + i * .09})`; e.beginPath(); e.arc(30.4 + i * 14.3, 40.2 + i * 3.1, 26.7, 0, 7); e.fill(); e.fillRect(170.4 + i * 17, 5.3 + i * 4, 40.5, 30.2); }
+let c = e.createLinearGradient(10, 90, 180, 140); c.addColorStop(0, "#f40"); c.addColorStop(.5, "rgba(0,200,255,.4)"); c.addColorStop(1, "#fe0"); e.fillStyle = c; e.beginPath(); e.ellipse(95, 110, 84, 22, .1, 0, 7); e.fill();
+c = e.createRadialGradient(290, 110, 4, 290, 110, 50); c.addColorStop(0, "#fff"); c.addColorStop(1, "rgba(255,0,80,0)"); e.fillStyle = c; e.fillRect(230, 60, 120, 100);
+e.fillStyle = "rgba(255,255,255,.8)"; e.font = "italic 700 23.5px Georgia"; e.fillText("Read me back", 12.3, 160.4); e.font = "13px Helvetica"; e.fillText("and small ones too", 12.3, 178.6);
+e.drawImage(pic, 170.3, 150.2, 90.5, 50.4); e.drawImage(pic, 270, 165); e.globalAlpha = .5; e.drawImage(pic, 340, 160, 31, 23); e.save(); e.translate(360, 60); e.rotate(.5); e.drawImage(pic, -20, -20, 50, 40); e.restore(); e.globalAlpha = 1;
+e.globalCompositeOperation = "multiply"; e.fillStyle = "#c8a"; e.fillRect(60.5, 130.5, 130, 30); e.globalCompositeOperation = "lighter"; e.fillRect(300.5, 10.5, 30, 60); e.globalCompositeOperation = "destination-out"; e.beginPath(); e.arc(210, 120, 17.5, 0, 7); e.fill(); e.globalCompositeOperation = "source-over";
+const d = e.getImageData(0, 0, 384, 216).data, big = g.createImageData(1920, 1080);
+for (let y = 0; y < 1080; y++) for (let x = 0; x < 1920; x++) { const o = ((y / 5 | 0) * 384 + (x / 5 | 0)) * 4, p = (y * 1920 + x) * 4; const a = y % 5 === 4 ? 1 : 0; for (let k = 0; k < 3; k++) big.data[p + k] = a ? d[o + 3] : d[o + k]; big.data[p + 3] = 255; }
+g.putImageData(big, 0, 0);
+</script>

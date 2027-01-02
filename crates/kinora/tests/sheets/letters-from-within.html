@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#234}canvas{position:absolute;left:0;top:0}</style><canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// A film that flies into a letter draws it larger and larger. Each picture: one letter, an edge of it in the middle.
+const g = c.getContext("2d"), sizes = [60000, 80000, 80262.7, 95000, 110000, 120000], marks = ["R", "e", "S", "&", "8", "a"], at = [[51.2, 30], [18.87, 20], [45.2, 55], [39.3, 40], [25.5, 30], [51.8, 25]];
+const draw = () => { const i = stage.frame, s = sizes[i] / 100; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#f4ead8"; g.fillRect(0, 0, 1920, 1080); g.setTransform(s, 0, 0, s, 960 - at[i][0] * s, 540 + at[i][1] * s); g.font = "700 100px Inter, sans-serif"; g.fillStyle = "#b3261e"; g.fillText(marks[i], 0, 0); g.fillStyle = "#1d3c8c99"; g.fillText(marks[i], .5, 0); };
+stage.draw(draw);
+</script><!-- pictures: 6 -->

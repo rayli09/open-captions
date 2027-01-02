@@ -266,9 +266,13 @@
     // solid: it was asked for without transparency, and is black where nothing is.
     constructor(canvas, often, solid = false) { this.#solid = solid; this.canvas = canvas; this.id = canvases++; if (solid) { begin(this.id); put(SOLID, this.id); target = -1; } if (canvas.$alone) { begin(this.id); put(ALONE, this.id); target = -1; } this.#often = often; if (often) this.#bring(); this.#plain(); }
     #bring(near = true) { this.near = near; begin(this.id); put(NEAR, this.id, near ? 1 : 0); target = -1; }
-    #often = false; #reads = 0; #moment = 0; #touched = false;
-    // What a frame does after it has read a canvas twice is drawn by the processor; in the next one the chip draws again.
-    #back() { if (this.#moment !== inside.moment) { this.#moment = inside.moment; this.#reads = 0; if (this.near && !this.#often) this.#bring(false); } }
+    #often = false; #reads = 0; #touched = false; #stays = false;
+    // Once a page has read a canvas twice, the processor draws it from then on.
+    // As soon as something that lies on the chip is drawn on it, the chip draws it from then on (WillDrawImage), also one that was asked for with willReadFrequently.
+    #sees(from) {
+      const c = from?.__context ?? (from instanceof window.ImageBitmap ? from.canvas?.__context : null); if (!this.near || this.canvas.$alone || !c || c.near) return;
+      if (this.#often) { this.#often = false; this.#stays = true; } this.#bring(false);
+    }
     #plain() {
       const { width, height } = this.canvas; check("canvas", { width, height }); if (Math.max(width, height) > 16384) missing("canvas", `${width}x${height}, more than the graphics chip takes`);
       Object.assign(this, PLAIN); this.#font = UNSET; this.#saved = []; this.#dashes = []; this.#grained = 0; this.#m = FLAT; this.#moved = false; this.#way = new Way(); target = this.id; begin(this.id); put(TARGET, this.id, width, height, RESET); if (this.#solid) this.#black(0, 0, width, height);
@@ -284,7 +288,7 @@
     // The same words again change nothing, not even what fontVariantCaps and fontStretch said since.
     set font(text) { const em = /[\d.](em|ex|%)/i.test(text = String(text)) && this.canvas.isConnected ? inside.styled(this.canvas).fontSize : 10, f = text === this.#font.text && this.#font !== UNSET && em === 10 ? null : font(text, null, "", null, em); if (f) this.#font = f.em === em ? f : Object.assign(f, { em }); }
 
-    #here() { this.#back(); this.#touched = true; if (target !== this.id) { target = this.id; begin(this.id); put(TARGET, this.id, this.canvas.width, this.canvas.height); } }
+    #here() { this.#touched = true; if (target !== this.id) { target = this.id; begin(this.id); put(TARGET, this.id, this.canvas.width, this.canvas.height); } }
     #ready() { this.#here(); if (this.#moved) { this.#moved = false; put(MATRIX, ...this.#m); } }
     // reader: the context that draws it; null: somebody wants its texture now.
     give(reader) { if (reader) uses.push([reader.id, this.id]); else send_one(this.id); }
@@ -407,11 +411,11 @@
         const p = [[x, y], [x + (r - l) * kx, y], [x, y + (b - t) * ky], [x + (r - l) * kx, y + (b - t) * ky]].map(([a, b]) => [m_[0] * a + m_[2] * b + m_[4], m_[1] * a + m_[3] * b + m_[5]]), X = Math.max(0, Math.floor(Math.min(...p.map((q) => q[0]))) - 1), Y = Math.max(0, Math.floor(Math.min(...p.map((q) => q[1]))) - 1), W = Math.min(this.canvas.width, Math.ceil(Math.max(...p.map((q) => q[0]))) + 1) - X, H = Math.min(this.canvas.height, Math.ceil(Math.max(...p.map((q) => q[1]))) + 1) - Y; if (!(W > 0 && H > 0)) return;
         const c = inside.drawn_as(source.drawing, [width, height], [l, t, r - l, b - t], [x, y, (r - l) * kx, (b - t) * ky], [m_[0], m_[1], m_[2], m_[3], m_[4] - X, m_[5] - Y], W, H); this.save(); this.setTransform(1, 0, 0, 1, 0, 0); this.drawImage(c, X, Y); this.restore(); return;
       }
-      this.#ready(); put(IMAGE, source.id, source.how | (source.element ? 80 : 64) | (source.frame ?? 0) << 7, source.high, this.#smooth, l, t, r, b, x, y, x + (r - l) * kx, y + (b - t) * ky); this.#paint(2);
+      this.#sees(from); this.#ready(); put(IMAGE, source.id, source.how | (source.element ? 80 : 64) | (source.frame ?? 0) << 7, source.high, this.#smooth, l, t, r, b, x, y, x + (r - l) * kx, y + (b - t) * ky); this.#paint(2);
     }
     getImageData(x, y, w, h) {
       [x, y, w, h] = [x, y, w, h].map(Math.trunc); if (!w || !h) throw wrongly("IndexSizeError", "a size of 0"); if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
-      check("getImageData", { width: w, height: h }); this.#back(); send_one(this.id); const out = new ImageData(w, h); native.read(this.id, x, y, w, h, out.data, 1); if (this.#touched && !this.near && !this.canvas.$alone && ++this.#reads === 2) this.#bring(); return out;
+      check("getImageData", { width: w, height: h }); send_one(this.id); const out = new ImageData(w, h); native.read(this.id, x, y, w, h, out.data, 1); if (this.#touched && !this.near && !this.#stays && !this.canvas.$alone && ++this.#reads >= 2) this.#bring(); return out;
     }
     // Straight into the canvas, whatever its clip, mixing and matrix.
     putImageData(from, x, y, a = 0, b = 0, w = from.width, h = from.height) {

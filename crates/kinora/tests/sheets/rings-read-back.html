@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>body{margin:0;background:#101010}</style>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// Rings on a canvas that the processor draws, read back and shown five times as large: what a page that looks at its own pixels sees.
+const small = Object.assign(document.createElement("canvas"), { width: 384, height: 216 }), e = small.getContext("2d", { willReadFrequently: true });
+const g = document.getElementById("c").getContext("2d");
+const rings = [[192, 159, 117.3, 7], [192, 159, 133.3, 2.5], [60.3, 50.7, 41.2, 1], [330, 40, 30.1, 4.3], [330, 130, 260.9, 3]];
+e.strokeStyle = e.fillStyle = "#fff";
+for (const [x, y, r, w] of rings) { e.lineWidth = w; e.beginPath(); e.arc(x, y, r, 0, 7); e.stroke(); }
+e.beginPath(); e.arc(40, 180, 22.4, 0, 7); e.fill(); e.beginPath(); e.ellipse(100, 30, 30, 12, .4, 0, 7); e.fill();
+e.lineWidth = 3; e.beginPath(); e.moveTo(120, 20); e.bezierCurveTo(180, 90, 200, -40, 260, 60); e.stroke();
+const d = e.getImageData(0, 0, 384, 216).data, big = g.createImageData(1920, 1080);
+for (let y = 0; y < 1080; y++) for (let x = 0; x < 1920; x++) { const o = ((y / 5 | 0) * 384 + (x / 5 | 0)) * 4, p = (y * 1920 + x) * 4; big.data[p] = big.data[p + 1] = big.data[p + 2] = d[o + 3]; big.data[p + 3] = 255; }
+g.putImageData(big, 0, 0);
+</script>

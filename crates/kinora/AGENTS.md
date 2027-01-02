@@ -58,11 +58,13 @@ What Blink does before Skia, learned by comparing, not to be undone:
 - `clearRect` is without soft edges.
 - Font sizes are cut to hundredths, letter widths and gaps to 65536ths of a pixel; ink is measured on the outlines.
 - Letters are read at the size Skia makes of font size and canvas scale, that scale rounded to 1024ths (`sk_relax`). Their points lie on 64ths of a pixel, often just between two samples, so they have to
-  come out of Skia exactly as they went in (`part` in linux/fonts.rs). `skrifa` in Cargo.toml has to be the version in Chrome's `third_party/rust/chromium_crates_io/Cargo.lock`.
+  come out of Skia exactly as they went in (`part` in linux/fonts.rs). As Skia multiplies them with the font size, it is told a size that comes to a power of two: at 21, 23 or 25 pixels a fifth of the points had no exact number before, and whole rows of edges were off by a quarter (tests/sheets/letters-to-the-point). `skrifa` in Cargo.toml has to be the version in Chrome's `third_party/rust/chromium_crates_io/Cargo.lock`.
 - WebGL takes an `<img>` from its file, with the colours of see-through points, not from what is drawn; an ImageBitmap goes as it was made, whatever `UNPACK_FLIP_Y_WEBGL` and `UNPACK_PREMULTIPLY_ALPHA_WEBGL` say (sheet gl-pictures).
 - A see-through layer with one plain drawing in it is no layer: the drawing itself is made see-through (`lone` in paint.js).
 - Pictures are read by the finest way only where they grow both ways; a smaller copy sent to the chip serves until the frame ends.
 - A filtered shape on a canvas kept in memory (`willReadFrequently`) draws on a layer cut to what it draws; on the chip its layer keeps the whole canvas, as cutting it shifts the answer by a level or so.
+- Where a canvas is drawn decides its edges, its blending and how pictures on it are shrunk, so `canvas.js` follows Chrome in it: by the processor with `willReadFrequently`, or from the second `getImageData` on, and it stays there for the frames after; back to the chip as soon as something that lies on the chip (a WebGL canvas, a canvas drawn there) is drawn onto it, attribute or not, but not for an OffscreenCanvas or a pattern. The processor's canvas is BGRA: as RGBA every second soft edge came out a level brighter. The older shrinking (16ths) works turned pictures too on ARM, not on x86.
+- Smaller copies of a picture are rounded up at each halving, not down: `halves()`. (tests/sheets/rings-read-back, mixed-read-back, rings-after-the-chip, pictures-of-odd-sizes)
 
 - A video is made in pieces, each complete in itself, shared among `--hands` processes (`film` in main.rs): the script of a page runs on one core only. With a kept store pieces are 60 frames; without one on Linux cards a part gets up to 3 hands and one piece per hand, sized from the part's frames. The encoder may not look ahead,
   else the same pictures come out otherwise each time.
