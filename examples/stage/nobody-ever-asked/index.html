@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cordially</title>
+<!--
+  For: launch, winner | Told by: acting, voice, reveal | Look: solid, type | Needs: sound
+  A 43 second launch film in a dollhouse. At dinner a stranger sits between Ana and Ben and eats their spaghetti. "Ben. Who is that?" "That's Gary. He left in 2019." "He's eating." "Well, he still has a key." The agency is in the bathtub, the interns are in the wardrobe, and Gary says good night from the middle of the bed.
+  The camera pulls back: 41 people who left still live in the house. Ana sends a card, "You are all cordially invited to leave." Gary reads it: "Oh. Nobody ever asked." 41 keys come home, everybody marches out with their luggage, the rooms go dark. "It's so quiet." Then the letter slot opens: "I forgot my spoon."
+  Suits security, access and offboarding, licences and seats, subscriptions, storage, and anything that finds what was forgotten and is still there.
+  Why it works: nobody pictures an old account. Everybody pictures a man who eats their dinner. The owners are too polite to ask, and the product only asks.
+  Change first: `js/words.js`. It holds the name, a place for a logo, the colours, how many strangers there are, the tag of each guest, the card with its rows, the counter, and every spoken line with its time.
+  Changing what is said: put a new recording in `assets/sounds/voice`, run `tune/voice.py` (how far each mouth opens) and `tune/make.py` (the sound). Only "cordially" is tied to the name; `score-no-name.mp3` says "warmly", words.js says how.
+  Pieces to reuse: `js/figures.js` (wooden dolls of any hair, coat, size and glasses, with eyes, lids, brows, a smile, a mouth that follows a voice and hands that reach for a place),
+  `js/sets.js` (a dollhouse with nine furnished rooms whose front swings open and whose rooms go dark one by one, a garden at night, a board of keys, a card on a quilt, key, letter, tub, wardrobe, bed, stairs).
+  Craft: every frame is photographed 28 times with the light, the lens and the moment moved a little. Grain is painted on every piece, so a close look still finds wood.
+  Rights: everything seen is drawn by code. Music: March of the Wooden Soldiers from Tchaikovsky's Album for the Young (1878), arranged in `tune/make.py`. Voices made with Kokoro. Gloock and Figtree (OFL).
+  Good to know: each room is one joke and under four seconds. The march is loud because the kitchen after it is silent.
+-->
+<style>body { margin: 0; overflow: hidden; background: #0d1433; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>

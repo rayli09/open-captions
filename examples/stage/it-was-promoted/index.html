@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Thankfully</title>
+<!--
+  For: launch, winner | Told by: voice, acting, change | Look: solid, type | Needs: sound
+  A 43 second launch film set in a museum. A robot takes six small robots through the Hall of Humans. "This is an office. From the year 2026." "What is it doing?" "Moving a number. From this box... to that box." "But why?" "We don't know."
+  It did it again every Monday, grew old, "Was it being punished?" "No. It was promoted.", then nine of them sat down and looked at the number. "Was it right?" "No." In the next case the number moves by itself and the chair is empty.
+  "And the humans?" "They went outside." The class leaves, one small robot stays, the human takes a bite and winks: "It moved!" Then the name.
+  Suits data tools, finance, reporting, integrations, back office, and anything that ends a job people will one day find hard to believe.
+  Why it works: seen by somebody who has never been to work, copying a number needs no exaggeration. The children only ask what a buyer should have asked.
+  Change first: `js/words.js`. It holds the name, a place for a logo, the colours, the number and its two boxes, the card under each exhibit, the years, the brass plate, the product's screen, and every spoken line with its time.
+  Changing what is said: put a new recording in `assets/sounds/voice`, run `tune/voice.py` (how far each mouth opens) and `tune/make.py` (the sound). Only the name is spoken once; `score-no-name.mp3` leaves it out, words.js says how.
+  Pieces to reuse: `js/figures.js` (seven enamel robots with eyes, lids, hands and a mouth that follows a voice, and humans that sit or stand, of any age, hair and shirt, whose hands reach for a place),
+  `js/sets.js` (the hall, an office with old computers, four desks of one career, a meeting of nine, an empty office with a live screen, a meadow with a dog, a kite and a sandwich).
+  Craft: every frame is photographed 28 times with the light, the lens and the moment moved a little. Whoever asks is seen from inside the exhibit, looking in, so the warm light of the case is on their face.
+  Rights: everything seen is drawn by code. Music: the Promenade from Mussorgsky's Pictures at an Exhibition (1874), arranged in `tune/make.py`. Voices made with Kokoro. DM Serif Display and DM Sans (OFL).
+  Good to know: the humans stay almost still, so one wink at the end is an event. Each question is under a second and has a picture of its own.
+-->
+<style>body { margin: 0; overflow: hidden; background: #0a201d; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>
