@@ -1,0 +1,163 @@
+[
+  {
+    "file": "fonts/gloock-latin-400-normal.woff2",
+    "title": "Gloock",
+    "by": "Duarte Pinto, the Gloock Project Authors",
+    "from": "https://github.com/duartp/gloock",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/figtree-latin-700-normal.woff2",
+    "title": "Figtree Bold",
+    "by": "Erik Kennedy, the Figtree Project Authors",
+    "from": "https://github.com/erikdkennedy/figtree",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "March of the Wooden Soldiers, Op. 39 No. 5, arranged for this film, with the voices",
+    "by": "Pyotr Ilyich Tchaikovsky, 1878; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen; voices Kokoro 82M by hexgrad",
+    "from": "https://www.mutopiaproject.org/cgibin/make-table.cgi?searchingfor=wooden+soldiers",
+    "licence": "Music and the Mutopia Project's edition in the public domain, instruments MIT, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/score-no-name.mp3",
+    "title": "March of the Wooden Soldiers, Op. 39 No. 5, arranged for this film, with the voices",
+    "by": "Pyotr Ilyich Tchaikovsky, 1878; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen; voices Kokoro 82M by hexgrad",
+    "from": "https://www.mutopiaproject.org/cgibin/make-table.cgi?searchingfor=wooden+soldiers",
+    "licence": "Music and the Mutopia Project's edition in the public domain, instruments MIT, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/a0.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/a1.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/a2.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/a3.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/a4.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/a5.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/a6.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/a7.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/a8.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/b1.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/b2.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/b3.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/b4.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/b5.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/b6.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/g1.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/g2.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/g3.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  },
+  {
+    "file": "sounds/voice/i1.mp3",
+    "title": "A spoken line of this film",
+    "by": "Made for this film with Kokoro 82M by hexgrad",
+    "from": "https://huggingface.co/hexgrad/Kokoro-82M",
+    "licence": "Ours, voice model Apache 2.0"
+  }
+]
