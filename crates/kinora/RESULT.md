@@ -7,9 +7,11 @@ a Chrome that draws with the processor gives other edges and letters and is the 
 
 | what | result |
 |---|---|
-| `tests/sheets`, 276 pictures | 148 same, 64 edges, 54 a shade off at edges, 10 more: see below |
-| 344 pages mixed by chance from the styles of our films | 109 same, 218 a shade off at edges, 16 refused, 1 wrong by 21 pixels |
-| films, six stills each | being compared |
+| `tests/sheets`, 285 pictures | 196 same, 39 edges, 45 a shade off at edges, 5 more: see below |
+| 344 pages mixed by chance from the styles of our films | 198 same, 130 a shade off at edges, 16 refused, none wrong |
+| random pages compared by every box's place, 13 seeds of 150 | 4 pages off by more than half a pixel, about 40 in 150 refused |
+| 2,961 of the browser makers' own tests (WPT) | 1,525 same, 79 a shade off, 1,344 refused, 7 stopped, 1 without Chrome's picture, 5 differ: one line of pixels in `position-relative-empty-inline` and `line-through-vertical`; in three (two of SVG's `use`, `singular-scale-sibling-opacity`) ours is what the test asks for |
+| 265 films, six stills each | 114 same, 43 a shade off at edges, 4 with a difference one has to look for (founder-to-camera, knock-knock, made-to-measure, not-kevin), 2 refused or stopped for what they use, 16 whose footage or spoken words this machine only had a stand-in for, 86 too heavy without a card |
 
 Causes that were found and mended are in `AGENTS.md`. What is known and left:
 - A canvas that scripts read back once per frame: Chrome moves it to the processor from its second reading on, so its edges depend on how many frames that
@@ -18,7 +20,10 @@ Causes that were found and mended are in `AGENTS.md`. What is known and left:
 - effortless: its thousands of beads are strewn by what it reads from a canvas, so a shade there strews some otherwise. Not to be told apart by eye.
 - every-circle: a canvas of 8192 x 8192, which SwiftShader doesn't take from Skia. To be looked at on a card.
 
-Mac mini, with be35560: 275 of 276 sheets right; twelve stills of 260 films: 203 good, 49 with a difference, 7 refused, 1 stopped.
+Mac mini, 2 January 2027, with e1919ab9 and 72919490: 283 of 284 sheets right, the last one off by 10 levels. Twelve stills of each of 265 films: 213 good, 44 with a
+difference, 7 refused, 1 stopped. In pictures made four times smaller 7 stills of about 3,200 differ by more than 40 levels: two are faulty pictures of Chrome's
+(skip-skip-skip 781, five-desks 936), four are lines at edges or a few small discs (every-circle, looks-like-your-business, open-to-sit, i-like-work), and one is a fault of ours:
+two small squares in totality 682, gone when the frame is drawn again. Chrome has such squares too, in about one still of 900. Where they come from is not known.
 
 ## Before: the Mac
 

@@ -57,6 +57,9 @@ What Blink does before Skia, learned by comparing, not to be undone:
 - One line, one rectangle or one `arc()` circle alone in a path is handed to Skia as such and has a worked-out edge; every other path gets four samples a pixel.
 - `clearRect` is without soft edges.
 - Font sizes are cut to hundredths, letter widths and gaps to 65536ths of a pixel; ink is measured on the outlines.
+- Letters are read at the size Skia makes of font size and canvas scale, that scale rounded to 1024ths (`sk_relax`). Their points lie on 64ths of a pixel, often just between two samples, so they have to
+  come out of Skia exactly as they went in (`part` in linux/fonts.rs). `skrifa` in Cargo.toml has to be the version in Chrome's `third_party/rust/chromium_crates_io/Cargo.lock`.
+- WebGL takes an `<img>` from its file, with the colours of see-through points, not from what is drawn; an ImageBitmap goes as it was made, whatever `UNPACK_FLIP_Y_WEBGL` and `UNPACK_PREMULTIPLY_ALPHA_WEBGL` say (sheet gl-pictures).
 - A see-through layer with one plain drawing in it is no layer: the drawing itself is made see-through (`lone` in paint.js).
 - Pictures are read by the finest way only where they grow both ways; a smaller copy sent to the chip serves until the frame ends.
 - A filtered shape on a canvas kept in memory (`willReadFrequently`) draws on a layer cut to what it draws; on the chip its layer keeps the whole canvas, as cutting it shifts the answer by a level or so.
@@ -71,6 +74,8 @@ What Blink does before Skia, learned by comparing, not to be undone:
   that shows it and a line in `LEFT_OUT` that leaves it out. When it is not sure, `doubts` draws everything.
 - A number in a transform is kept in single precision; whether turned words in a filter come out crisp or soft hangs on it.
 - A turned box with a canvas in it, clipped, filtered or mixed, is drawn straight first and put down turned (`straight` in paint.js).
+- Layout was checked in numbers, not only in pictures: random pages of ten or so boxes, every box's place asked of Chrome and of Kinora (getClientRects), and a page that differs cut down until only the cause is left. `tests/sheets/small-causes.html` holds those. What that taught: a width by what is in it takes whole words, and the closing padding behind a piece of text goes on top of its widest word; room in a flex line is shared out from the last item to the first; `aspect-ratio` speaks of the border box under `box-sizing: border-box` unless it says `auto`; `min-height` and `max-height` pass through the shape to the width, not where the box is stretched; grid columns are sized twice if a stretched item has a shape; gaps in percent of a height count only once that height is known; a line too long for its box spills to the side its text runs to; kerning with the space at a line's end stays for text aligned to its start, not otherwise; half the leading is cut to 64ths, then floored; with `text-wrap: balance` only the lines up to the first forced break are balanced.
+- On a Mac ink is measured on Skia's own outline (`kinora_outline`). Core Text gave none for a copy of a font with axes at 64 pixels, and a letter without ink that stands on whole pixels is left out as lying outside.
 
 Not copied on purpose: beside a canvas, Chrome's compositor may draw turned or scaled words straight and turn the picture, so they come out softer than ours.
 

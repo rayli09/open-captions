@@ -892,6 +892,10 @@ pub fn widths(face: i32, size: f32, glyphs: &[u16], out: &mut [f32]) {
 pub fn ink(face: i32, size: f32, glyph: u16) -> [f32; 4] {
     WIDE.with_borrow_mut(|faces| { let mut b = [Rect::default()]; lettered(faces.entry(face).or_insert_with(|| typeface(face)), size).get_bounds(&[glyph], &mut b, None); [b[0].left, b[0].top, b[0].right, b[0].bottom] })
 }
+/// The box around a letter's outline, as Skia hands it out: read at 64 pixels and multiplied, in single precision.
+pub fn outline(face: i32, size: f32, glyph: u16) -> [f32; 4] {
+    WIDE.with_borrow_mut(|faces| lettered(faces.entry(face).or_insert_with(|| typeface(face)), size).get_path(glyph).map_or([0.; 4], |p| { let b = p.bounds(); [b.left, b.top, b.right, b.bottom] }))
+}
 /// now: what the canvas does to it.
 /// Seen in perspective every letter is drawn alone: in one draw the depth of a letter's box comes out a little otherwise than its neighbour's, and one cuts the other.
 fn text(r: &mut Read, faces: &mut HashMap<i32, Typeface>, alone: bool, now: &Matrix, near: bool, used: &mut Vec<(usize, u32, f32)>) -> Vec<skia_safe::TextBlob> {

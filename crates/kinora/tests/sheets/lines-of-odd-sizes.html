@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><style>body { margin: 0; background: #fff; font-family: Inter, Arial } span { position: absolute; white-space: pre; background: #0001 } i { display: inline-block; width: 0; height: 0 }</style><body><script>
+// A line's height is its font's size, rounded to a 64th of a pixel, times a number: the numbers measured are drawn.
+const rows = []; for (let n = 0; n < 60; n++) { const size = 9 + n * 7.3137, high = [1, 1.16, 1.3, "normal", "118%"][n % 5], s = document.createElement("span"); s.style.cssText = `font-size:${size}px;line-height:${high}`; s.innerHTML = "<b>Ag</b>\n<u>Ag</u><i></i>"; document.body.append(s); const r = s.getBoundingClientRect(), b = s.lastChild.getBoundingClientRect().bottom; rows.push(`${size.toFixed(4)} ${high}: ${r.height.toFixed(4)} ${b.toFixed(4)}`); s.remove(); }
+rows.forEach((t, i) => { const s = document.createElement("span"); s.style.cssText = `font-size:15px;left:${20 + 470 * Math.floor(i / 15)}px;top:${10 + 27 * (i % 15)}px`; s.textContent = t; document.body.append(s); });
+stage.draw(() => {});
+</script>

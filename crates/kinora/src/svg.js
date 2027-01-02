@@ -199,7 +199,7 @@
   inside.draw_svg = (g, b, S, o) => {
     if (S.boxShadow !== "none") missing("SVG", "box-shadow"); if (said(b.node, "transform")) missing("SVG", "transform on <svg>"); if (/auto|scroll/.test(S.overflowX + S.overflowY)) missing("SVG", "overflow: auto");
     const [X, Y] = inside.place_of(b), box = [X - o[0], Y - o[1], b.w, b.h]; if (S.visibility === "visible") inside.dress(g, S, box, b.node); if (!(b.w > 0 && b.h > 0)) return; const [m, V, room] = inner_of(b, S), [x, y] = snap(box); if (!(room[2] > 0 && room[3] > 0) || view_box(b.node)?.some((v, i) => i > 1 && !v)) return;
-    g.save(); if (S.overflowX !== "visible" || S.overflowY !== "visible") g.clip(snap([box[0] + room[0], box[1] + room[1], room[2], room[3]])); g.turn(M(1, 0, 0, 1, x, y).multiply(m)); for (const k of b.node.$kids) if (k.nodeType === 1 && k.namespaceURI === SVG) draw(g, k, V); g.restore();
+    g.save(); if (S.overflowX !== "visible" || S.overflowY !== "visible") g.clip(snap([box[0] + room[0], box[1] + room[1], room[2], room[3]]), inside.round_in(S, b)); g.turn(M(1, 0, 0, 1, x, y).multiply(m)); for (const k of b.node.$kids) if (k.nodeType === 1 && k.namespaceURI === SVG) draw(g, k, V); g.restore();
   };
   // ---- An SVG file as a picture: a document of its own, with its own sheets and nothing from elsewhere ----
   inside.svg_picture = (text) => {
