@@ -323,14 +323,14 @@ impl Skia {
             self.pictures.sizes.insert(id, (width as i32, height as i32, whole));
             return Some((width as i32, height as i32, whole));
         }
-        if let Some((width, height)) = avif(&from) {
+        if let Some((width, height, _)) = avif(&from) {
             self.pictures.from.insert(id, from);
             self.pictures.sizes.insert(id, (width, height, true));
             return Some((width, height, true));
         }
         let about = opened(&from)?;
         let (size, whole) = (about.dimensions(), about.info().alpha_type() == AlphaType::Opaque);
-        if about.origin() != skia_safe::codec::EncodedOrigin::TopLeft || turned_png(&from) { return Some((-1, 0, false)); }
+        if about.origin() != skia_safe::codec::EncodedOrigin::TopLeft || turned_png(&from) || cicp(&from).is_err() { return Some((-1, 0, false)); }
         self.pictures.from.insert(id, from);
         let about = (size.width, size.height, whole);
         self.pictures.sizes.insert(id, about);
@@ -966,11 +966,7 @@ fn opened(from: &From) -> Option<skia_safe::Codec<'static>> {
 }
 /// Whether a PNG says that it was taken turned (its eXIf part, orientation).
 fn turned_png(from: &From) -> bool {
-    let mut head = vec![];
-    match from {
-        From::Bytes(b) => head.extend_from_slice(&b[..b.len().min(1 << 16)]),
-        From::File(p) => { let Ok(f) = std::fs::File::open(p) else { return false }; let _ = std::io::Read::read_to_end(&mut std::io::Read::take(f, 1 << 16), &mut head); }
-    }
+    let head = head(from, 1 << 16);
     if !head.starts_with(b"\x89PNG") { return false; }
     let Some(at) = head.windows(4).position(|w| w == b"eXIf") else { return false };
     let part = &head[at..];
@@ -985,40 +981,85 @@ fn webp(from: &From) -> Option<image_webp::WebPDecoder<std::io::Cursor<Vec<u8>>>
     };
     image_webp::WebPDecoder::new(std::io::Cursor::new(bytes)).ok()
 }
-/// Nor AVIF, which ffmpeg reads here. Its size, if it is one plain picture: nothing see-through, turned, in tiles or brighter than a screen.
-fn avif(from: &From) -> Option<(i32, i32)> {
+/// The first n bytes of a file.
+fn head(from: &From, n: usize) -> Vec<u8> {
     let mut head = vec![];
-    match from { From::File(p) => { std::io::Read::read_to_end(&mut std::io::Read::take(std::fs::File::open(p).ok()?, 4096), &mut head).ok()?; } From::Bytes(b) => head.extend(&b[..b.len().min(4096)]) }
-    if head.len() < 16 || &head[4..12] != b"ftypavif" { return None; }
+    match from { From::Bytes(b) => head.extend_from_slice(&b[..b.len().min(n)]), From::File(p) => { if let Ok(f) = std::fs::File::open(p) { let _ = std::io::Read::read_to_end(&mut std::io::Read::take(f, n as u64), &mut head); } } }
+    head
+}
+/// Nor AVIF, which ffmpeg reads here. Its size, if it is one plain picture: nothing see-through, turned, in tiles or brighter than a screen; and what its colours mean, if that isn't sRGB.
+/// Chrome takes the transfer of television for that of sRGB here (GetColorSpace in avif_image_decoder.cc, ui/gfx/color_space.cc), and not in a PNG.
+fn avif(from: &From) -> Option<(i32, i32, Option<ColorSpace>)> {
+    use skia_safe::{named_gamut, named_transfer_fn};
+    if head(from, 12).get(4..12)? != b"ftypavif" { return None; }
+    let head = head(from, 1 << 20); let end = head.windows(4).position(|w| w == b"mdat").unwrap_or(head.len()); let head = &head[..end];
     let find = |what: &[u8]| head.windows(what.len()).position(|w| w == what);
     if [&b"auxC"[..], b"irot", b"imir", b"clap", b"grid", b"iovl"].iter().any(|k| find(k).is_some()) { return None; }
-    if let Some(at) = find(b"nclx") && matches!(head.get(at + 7), Some(16 | 18)) { return None; }
-    let at = find(b"ispe")? + 8;
     let n = |at: usize| Some(u32::from_be_bytes(head.get(at..at + 4)?.try_into().ok()?) as i32);
-    Some((n(at)?, n(at + 4)?))
+    let profile = find(b"colrprof").or_else(|| find(b"colrrICC"));
+    let space = if let Some(at) = profile { Some(ColorSpace::new_icc(head.get(at + 8..at - 4 + n(at - 4)? as usize)?)?) } else if let Some(at) = find(b"colrnclx") {
+        if !matches!(head.get(at + 11)?, 1 | 2 | 6 | 13 | 14 | 15) { return None; }
+        let wide = |gamut| ColorSpace::new_rgb(&named_transfer_fn::SRGB, gamut);
+        match head.get(at + 9)? { 1 | 2 => None, 9 => wide(&named_gamut::REC2020), 12 => wide(&named_gamut::DISPLAY_P3), _ => return None }
+    } else { None };
+    let at = find(b"ispe")? + 8;
+    Some((n(at)?, n(at + 4)?, space))
+}
+/// What a PNG's cICP says its colours mean: it goes before its other words on that, and the PNG reader here doesn't know it. Err: nothing for a screen.
+fn cicp(from: &From) -> Result<Option<ColorSpace>, ()> {
+    use skia_safe::{named_primaries::CicpId as P, named_transfer_fn::CicpId as T};
+    let b = head(from, 1 << 16); if !b.starts_with(b"\x89PNG") { return Ok(None); }
+    let mut at = 8;
+    while let Some(h) = b.get(at..at + 8) {
+        let (n, kind) = (u32::from_be_bytes([h[0], h[1], h[2], h[3]]) as usize, &h[4..8]);
+        if kind == b"IDAT" { break; }
+        if kind == b"cICP" {
+            let Some(&[p, t, 0, 1]) = b.get(at + 8..at + 12) else { return Err(()) };
+            let p = match p { 1 => P::Rec709, 5 => P::Rec470SystemBG, 6 => P::Rec601, 9 => P::Rec2020, 12 => P::SMPTE_EG_432_1, _ => return Err(()) };
+            let t = match t { 1 => T::Rec709, 4 => T::Rec470SystemM, 5 => T::Rec470SystemBG, 6 => T::Rec601, 8 => T::Linear, 13 => T::IEC61966_2_1, 14 => T::Rec2020_10bit, 15 => T::Rec2020_12bit, _ => return Err(()) };
+            return ColorSpace::new_cicp(p, t).map(Some).ok_or(());
+        }
+        at += 12 + n;
+    }
+    Ok(None)
+}
+/// Colours that mean something else than sRGB's, as sRGB's. They are not multiplied by alpha yet.
+fn in_srgb(pixels: &[u8], (w, h): (i32, i32), space: ColorSpace, alpha: AlphaType) -> Option<Image> {
+    let info = |alpha, space| skia_safe::ImageInfo::new((w, h), ColorType::RGBA8888, alpha, Some(space)); let row = w as usize * 4;
+    let own = skia_safe::images::raster_from_data(&info(if alpha == AlphaType::Opaque { alpha } else { AlphaType::Unpremul }, space), skia_safe::Data::new_copy(pixels), row)?;
+    let (to, mut out) = (info(alpha, ColorSpace::new_srgb()), vec![0; row * h as usize]);
+    own.read_pixels(&to, &mut out, row, (0, 0), skia_safe::image::CachingHint::Disallow).then(|| skia_safe::images::raster_from_data(&to, skia_safe::Data::new_copy(&out), row))?
 }
 /// holes: whether the colours of one with holes are multiplied by it.
 fn decoded(from: &From, holes: AlphaType) -> Option<Image> {
-    if let Some((width, height)) = avif(from) {
+    if let Some((width, height, space)) = avif(from) {
         use std::{io::{Seek, Write}, process::{Command, Stdio}};
         // Through a file, as ffmpeg jumps about in it.
         let file = match from { From::File(p) => std::fs::File::open(p).ok()?, From::Bytes(b) => { let mut f = tempfile()?; f.write_all(b).ok()?; f.rewind().ok()?; f } };
         let out = Command::new("ffmpeg").args(["-v", "fatal", "-i", "/dev/stdin", "-frames:v", "1", "-vf", "scale=flags=bilinear+accurate_rnd+full_chroma_int,format=rgba", "-f", "rawvideo", "-"]).stdin(Stdio::from(file)).stderr(Stdio::null()).output().ok()?.stdout;
         if out.len() != width as usize * height as usize * 4 { return None; }
+        if let Some(space) = space { return in_srgb(&out, (width, height), space, AlphaType::Opaque); }
         let info = skia_safe::ImageInfo::new((width, height), ColorType::RGBA8888, AlphaType::Opaque, ColorSpace::new_srgb());
         return skia_safe::images::raster_from_data(&info, skia_safe::Data::new_copy(&out), width as usize * 4);
     }
     if let Some(mut w) = webp(from) {
         let ((width, height), alpha) = (w.dimensions(), w.has_alpha());
+        let space = w.icc_profile().ok().flatten().and_then(|p| ColorSpace::new_icc(&p));
         let mut b = vec![0; w.output_buffer_size()?];
         w.read_image(&mut b).ok()?;
         if !alpha { b = b.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect(); }
-        else if holes == AlphaType::Premul { for p in b.chunks_exact_mut(4) { let a = u32::from(p[3]); for c in &mut p[..3] { *c = ((u32::from(*c) * a + 127) / 255) as u8; } } }
+        if let Some(space) = space.filter(|s| !s.is_srgb()) { return in_srgb(&b, (width as i32, height as i32), space, if alpha { holes } else { AlphaType::Opaque }); }
+        if alpha && holes == AlphaType::Premul { for p in b.chunks_exact_mut(4) { let a = u32::from(p[3]); for c in &mut p[..3] { *c = ((u32::from(*c) * a + 127) / 255) as u8; } } }
         let info = skia_safe::ImageInfo::new((width as i32, height as i32), ColorType::RGBA8888, if alpha { holes } else { AlphaType::Opaque }, ColorSpace::new_srgb());
         return skia_safe::images::raster_from_data(&info, skia_safe::Data::new_copy(&b), width as usize * 4);
     }
     let mut codec = opened(from)?;
     let own = codec.info();
+    if let Some(space) = cicp(from).ok()? {
+        let alpha = if own.alpha_type() == AlphaType::Opaque { AlphaType::Opaque } else { AlphaType::Unpremul };
+        let i = codec.get_image(skia_safe::ImageInfo::new(own.dimensions(), ColorType::RGBA8888, alpha, own.color_space()), None).ok()?;
+        return in_srgb(i.peek_pixels()?.bytes()?, (i.width(), i.height()), space, if alpha == AlphaType::Opaque { alpha } else { holes });
+    }
     let info = skia_safe::ImageInfo::new(own.dimensions(), ColorType::RGBA8888, if own.alpha_type() == AlphaType::Opaque { AlphaType::Opaque } else { holes }, ColorSpace::new_srgb());
     let i = codec.get_image(info, None).ok()?;
     let origin = codec.origin();
