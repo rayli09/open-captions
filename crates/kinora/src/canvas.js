@@ -75,7 +75,8 @@
   // caps: what fontVariantCaps says, if not what the text does. more: features and axes, "tnum=1 opsz:32". wide: what fontStretch says, if not what the text does.
   function font(text, caps = null, more = "", wide = null, em = 10) {
     const key = caps === null && !more && wide === null && em === 10 ? text : `${caps}/${more}/${wide}/${em}/${text}`; let f = fonts.get(key);
-    if (f) return f; const asked = parts(text, em); if (!asked) return null; const { weight, italic, size, names, plain, told } = asked, width = wide ?? asked.width; caps ??= asked.caps;
+    if (f) return f; const asked = parts(text, em); if (!asked) return null; const { italic, size, names, plain, told } = asked, [weight, width] = [asked.weight, wide ?? asked.width].map((v) => Math.trunc(v * 4) / 4);   // Chrome keeps them in quarters (FontSelectionValue)
+    caps ??= asked.caps;
     // Every font of the list may give letters that those before it lack, at last the one Chrome is set to.
     let face = -1, family, small; const faces = [], wants = [];
     for (const name of [...names, "Times New Roman"]) {
