@@ -1,0 +1,23 @@
+[
+  {
+    "file": "fonts/cinzel-latin-700-normal.woff2",
+    "title": "Cinzel Bold",
+    "by": "Natanael Gama, the Cinzel project authors",
+    "from": "https://github.com/NDISCOVER/Cinzel",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "fonts/jost-latin-600-normal.woff2",
+    "title": "Jost SemiBold",
+    "by": "Owen Earl, the Jost project authors",
+    "from": "https://github.com/indestructible-type/Jost",
+    "licence": "SIL Open Font License 1.1"
+  },
+  {
+    "file": "sounds/score.mp3",
+    "title": "After the Dies irae (Requiem) and the Sixth Symphony, arranged for this film",
+    "by": "Giuseppe Verdi, 1874, and Ludwig van Beethoven, 1808; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen",
+    "from": "https://en.wikipedia.org/wiki/Requiem_(Verdi)",
+    "licence": "Music in the public domain, its notes written out by hand, instruments MIT"
+  }
+]

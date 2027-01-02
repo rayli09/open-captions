@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Shortly</title>
+<!--
+  For: launch, winner | Told by: journey, reveal, acting | Look: solid, type | Needs: sound
+  A 39 second launch film told like the first chapter of an old, very serious book. "In the beginning, there was the report." One black slab, nine metres high, stands in a desert, on a moor, in the ice and in a storm at sea. "412 pages."
+  They come from every department. Sales are on the phone, finance count with a penguin, legal arrive in a rowing boat ("SEE CLAUSE 9"). Somebody touches it and should not have. Everybody says "interesting". Colin gets to page 3 and sits there through three seasons until a bird lives on his head.
+  "Nobody ever finished it." The music stops. At night, somebody small puts a hand up: "So... are we doing well?" The slab folds, and folds, and folds, the sun rises, and what is left is a clear card: "Yes. Except Thursdays."
+  Suits data, and any product that turns a lot into very little: reports, notes, meetings, contracts, search.
+  Why it works: everybody has worshipped a document that nobody read. The slab keeps its place while the world behind it changes, so four places are understood in three seconds.
+  Change first: `js/words.js`. It holds the name, a place for a logo, the colours, what is written on the slab, the number beside it, the sign in the boat, every big line, the question and the answer. No voice says anything, so new words need no new recording.
+  Another story: pictures and their bars are in CUTS and SCENE in `js/film.js`. `hit("ice", "ice", 0)` puts the slab into another place.
+  Pieces to reuse: `js/sets.js` (a desert, a moor, ice, a sea with waves and rain, a field with three seasons, the earth from above, a lake between wooded hills that stands on its head in the water, `slab()` which folds any number of times, a penguin, a rowing boat, a clear card),
+  the sky in `js/world.js` (three colours, sun, clouds, stars, and air that takes the colour of the horizon), `walk` in `js/figures.js`.
+  Craft: every frame is photographed 28 times with the light, the lens and the moment moved a little.
+  Rights: everything seen is drawn by code. Music: after the Dies irae of Verdi's Requiem (1874) and the first theme of Beethoven's Sixth (1808), arranged in `tune/make.py`. Cinzel and Jost (OFL).
+-->
+<style>body { margin: 0; overflow: hidden; background: #1a1d24; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>
