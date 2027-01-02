@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Blurs under a tenth of a pixel, and words that begin far outside the picture</title>
+<style>body { margin: 0; background: #fff } canvas { display: block }</style><canvas id="c" width="1200" height="900"></canvas>
+<script>
+  const g = c.getContext("2d"); let i = 0;
+  for (const b of [.0001, .003, .0116, .03, .05, .08, .1, .15]) { const x = 20 + i % 4 * 295, y = 20 + Math.floor(i / 4) * 170; g.save(); g.filter = `blur(${b}px)`; g.fillStyle = ["#d22", "#26c", "#173"][i % 3]; g.beginPath(); g.arc(x + 50, y + 60.3, 45, 0, 7); g.fill(); g.fillRect(x + 110.4, y + 20.6, 60, 80); g.font = "700 40px Inter"; g.fillText("Ab", x + 185, y + 80); g.strokeStyle = "#000"; g.lineWidth = 1; g.strokeRect(x + .5, y + 120.5, 200, 20); g.restore(); i++; }
+  // A word a film flies through: its own start lies hundreds of thousands of pixels away, one letter fills the picture.
+  const far = (y, k, reach, text, line) => { g.save(); g.beginPath(); g.rect(20, y, 1160, 150); g.clip(); g.fillStyle = "#e9eef6"; g.fillRect(20, y, 1160, 150); g.translate(-reach, y + 75); g.scale(k, k); g.font = "800 100px Inter"; g.textBaseline = "middle"; g.fillStyle = g.strokeStyle = "#123"; g.lineWidth = .3; const w = g.measureText(text).width * k, n = Math.round(reach / w * 1000) / 1000; g[line ? "strokeText" : "fillText"](text, (reach + 600) / k - 30, 0); g.restore(); };
+  far(370, 40, 605157, "OHO"); far(540, 12, 900000, "ROLL", true); far(710, 300, 1900000, "SX");
+</script>

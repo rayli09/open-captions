@@ -249,7 +249,7 @@ function picture(n) {
     onPage(); const y0 = pick(700, 1240), q = g.createLinearGradient(0, y0, 0, pick(H, 1620)); q.addColorStop(0, "rgba(7,8,14,0)"); q.addColorStop(1, `rgba(7,8,14,${pick(.75, 1)})`); g.fillStyle = q; g.fillRect(0, y0, PW, PH - y0);
     const w = WORDS.find((x) => n >= x[1] && n <= x[2]); if (w) { const alpha = n > 306 ? 1 - (n - 306) / 6 : 1; TALL ? say(w[0], { alpha }) : big(w[0], { alpha, size: Math.min(150, 150 * 1728 / wide(w[0], 150)) }); }
     if (n >= 214 && n < 263) TALL ? counted(n, 1540) : tally(n, 96, 880, 170);
-    if (n >= 242 && n < 263) { g.save(); onPage(); g.font = `500 ${pick(34, 46)}px Mono`; g.fillStyle = "#aab4c4"; g.fillText(`${ROLL} ${Math.min(100, 80 + n - 242)}%`, pick(100, 84), pick(110, 170)); g.restore(); }
+    if (n >= 242 && n < 263) { g.save(); onPage(); g.font = `500 ${pick(34, 46)}px Mono`; g.letterSpacing = "0px"; g.fillStyle = "#aab4c4"; g.fillText(`${ROLL} ${Math.min(100, 80 + n - 242)}%`, pick(100, 84), pick(110, 170)); g.restore(); }
   }
   grain(n);
 }
