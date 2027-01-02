@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Lines up to 6,000 pixels wide</title>
+<style>body { margin: 0; background: #fff } canvas { position: absolute }</style>
+<body></body>
+<script>
+  // Each shows a piece of a line far wider than the picture: an arc as a ring that wipes the page, a straight line, a curve, a dash.
+  const C = (i, draw) => { const c = document.createElement("canvas"); c.width = 470; c.height = 350; c.style.cssText = `left:${i % 4 * 480}px;top:${Math.floor(i / 4) * 360}px`; document.body.append(c); const g = c.getContext("2d"); g.strokeStyle = ["#d33", "#26c", "#184"][i % 3]; draw(g); };
+  let i = 0;
+  for (const w of [1499, 1528.81, 2400, 3999.5, 5990]) C(i++, (g) => { g.lineWidth = w; g.beginPath(); g.arc(235, 175, w / 2 + 60, 0, Math.PI * 2); g.stroke(); });
+  for (const w of [1700, 4200]) C(i++, (g) => { g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(-w / 2 + 100, 100); g.lineTo(-w / 2 + 200, 260); g.stroke(); });
+  for (const w of [1900, 5200]) C(i++, (g) => { g.lineWidth = w; g.globalAlpha = .5; g.beginPath(); g.moveTo(-200, w / 2 + 120); g.quadraticCurveTo(235, w / 2 + 20, 700, w / 2 + 220); g.stroke(); });
+  C(i++, (g) => { g.scale(20, 20); g.lineWidth = 180; g.setLineDash([3, 2]); g.beginPath(); g.moveTo(1, 5); g.lineTo(22, 8); g.stroke(); });
+  C(i++, (g) => { g.lineWidth = 2600; g.lineJoin = "round"; g.beginPath(); g.moveTo(-1200, -900); g.lineTo(-1080, 200); g.lineTo(-1500, 900); g.stroke(); });
+  C(i++, (g) => { g.lineWidth = 3000; g.beginPath(); g.ellipse(235, 175, 1560, 1610, .3, 0, 5); g.stroke(); });
+</script>

@@ -307,7 +307,8 @@ impl FontFuncs for Widths {
         // FreeType rounds a picture's width, so it is read at the size the pictures have (CBLC, ppemY of the first strike).
         if let Some(t) = self.0.typeface().copy_table_data(u32::from_be_bytes(*b"CBLC")).filter(|t| t.len() > 53) && let Some(own) = self.0.with_size(f32::from(t[53])) { own.get_widths(&[glyph.to_u32() as u16], &mut w); w[0] *= self.0.size() / own.size(); }
         // FreeType rounds a variable font's widths to whole units of the font.
-        else if let Some(Some(own)) = read(&self.0.typeface(), |f, at| f.glyph_metrics(Size::new(self.0.size()), at).advance_width(skrifa::GlyphId::new(glyph.to_u32()))) { w[0] = own; }
+        // Letters over 256 pixels are measured at 64, as Skia does with what it draws as shapes (SkStrikeSpec::MakeCanonicalized).
+        else if let Some((by, Some(own))) = { let size = self.0.size(); let big = size > 256.; read(&self.0.typeface(), |f, at| (if big { size / 64. } else { 1. }, f.glyph_metrics(Size::new(if big { 64. } else { size }), at).advance_width(skrifa::GlyphId::new(glyph.to_u32())))) } { w[0] = own * by; }
         else { self.0.get_widths(&[glyph.to_u32() as u16], &mut w); }
         ((if self.1 { w[0].round() } else { w[0] }) * 65536.) as i32
     }
@@ -357,7 +358,8 @@ pub fn shape(faces: &[i32], size: f64, text: &str, gap: f64, word: f64, how: i32
     if whole && how & 16 != 0 && !left && first.skia.copy_table_data(u32::from_be_bytes(*b"GPOS")).is_none() && !text.chars().any(leftward) { whole = false; }
     let font = lettered(&first.skia, size as f32, first.feigned);
     let (up, down) = up_and_down(&font, false);
-    let mut x = 0i64;
+    // The width as a whole is the sum of those of the runs in single precision (ShapeResult::width_, PlainTextNode::AccumulateInlineSize).
+    let (mut x, mut wide) = (0i64, 0f32);
     let mut ink: Option<Rect> = None;
     let mut pieces: Vec<(i32, Vec<f64>)> = vec![];
     let part = |v: i64| v as f64 / 65536.;
@@ -376,6 +378,7 @@ pub fn shape(faces: &[i32], size: f64, text: &str, gap: f64, word: f64, how: i32
         }
         if left { runs.reverse(); }
         for (by, back, text) in runs {
+            let begun = x;
             let face = with(by, Face::clone);
             let own = Widths(lettered(&face.skia, size as f32, face.feigned), faces.contains(&by) && has_pictures(&face.skia));
             let mut buffer = Buffer::new();
@@ -405,8 +408,9 @@ pub fn shape(faces: &[i32], size: f64, text: &str, gap: f64, word: f64, how: i32
                     x += ((gap + if space { word } else { 0. }) * 65536.).round() as i64;
                 }
             }
+            wide += part(x - begun) as f32;
         }
     }
     let b = ink.unwrap_or_default();
-    (vec![part(x), up, down, b.left.into(), b.right.into(), (-b.top).into(), b.bottom.into(), em_ascent(&first.skia, &font, size)], pieces)
+    (vec![wide.into(), up, down, b.left.into(), b.right.into(), (-b.top).into(), b.bottom.into(), em_ascent(&first.skia, &font, size)], pieces)
 }

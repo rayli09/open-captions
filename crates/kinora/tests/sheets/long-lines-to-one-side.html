@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Lines too long for their box, to the right, in the middle, and from right to left</title>
+<style>body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#fff;font:16px/1.2 sans-serif}
+.of{position:absolute;width:400px;height:90px;outline:1px solid #ccc}.of div{background:#0a58ca33}.of span{background:#d6338444}</style>
+<div class="of" style="left:160px;top:20px"><div style="width:100px;text-align:right;white-space:nowrap">some long words that go <span>on</span></div></div>
+<div class="of" style="left:740px;top:20px"><div style="width:100px;text-align:right;white-space:nowrap;text-indent:5px"><span>some long words that go on</span></div></div>
+<div class="of" style="left:1320px;top:20px"><div style="width:100px;text-align:center;white-space:nowrap">some long words that go <span>on</span></div></div>
+<div class="of" style="left:160px;top:140px"><div style="width:100px;text-align:right;white-space:nowrap">some long words that go <span style="display:inline-block">on</span></div></div>
+<div class="of" style="left:740px;top:140px"><div style="width:100px;text-align:center;white-space:nowrap">some long words that go <span style="display:inline-block">on and so on</span> again <span style="display:inline-block">on and so on</span></div></div>
+<div class="of" style="left:1320px;top:140px"><div style="display:flex;width:100px"><div style="text-align:right;white-space:nowrap;max-width:80px">some long words that go <span>on</span></div></div></div>
+<div class="of" style="left:160px;top:260px"><div style="display:flex;width:400px"><div style="display:flex;border:3px solid"><div style="flex:1">some long words</div><div style="flex:1">some</div></div></div></div>
+<div class="of" style="left:740px;top:260px"><div style="display:flex;width:400px;flex-wrap:wrap"><div style="flex:none"><div style="display:flex;gap:10px"><div style="flex:1">some long words</div><div style="flex:2">some</div><div>more</div></div></div></div></div>
+<div class="of" style="left:1320px;top:260px"><div style="width:100px;text-align:justify;white-space:nowrap">some long words that go <span>on</span></div></div>
+<div class="of" style="left:160px;top:380px"><div style="width:100px;text-align:right">incomprehensibilities <span>on</span></div></div>
+<div class="of" style="left:740px;top:380px"><div style="width:100px;text-align:center">incomprehensibilities <span>on</span></div></div>
+<div class="of" style="left:1320px;top:380px"><div dir="rtl" style="width:100px;text-align:right;white-space:nowrap">some long words that go <span>on</span></div></div>
+<div class="of" style="left:160px;top:500px"><div dir="rtl" style="width:100px;text-align:left;white-space:nowrap">some long words that go <span>on</span></div></div>
+<div class="of" style="left:740px;top:500px"><div dir="rtl" style="width:100px;text-align:center;white-space:nowrap">some long words that go <span>on</span></div></div>
+<div class="of" style="left:1320px;top:500px"><div dir="rtl" style="width:100px;text-align:end;white-space:nowrap">some <span>on</span></div></div>
+<div class="of" style="left:160px;top:620px"><div dir="rtl" style="width:100px;text-align:start">some <span>on</span></div></div>
+<div class="of" style="left:740px;top:620px"><div dir="rtl" style="width:100px;text-align:justify">some words that go on <span>on</span></div></div>
+<div class="of" style="left:1320px;top:620px"><div style="width:100px;text-align:end;white-space:nowrap">some long words that go <span>on</span></div></div>
+<div class="of" style="left:160px;top:740px"><div style="width:200px"><center>some <span>on</span></center><div align="right">some long words <span>on</span></div></div></div>

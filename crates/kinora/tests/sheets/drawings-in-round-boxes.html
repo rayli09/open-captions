@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>An SVG in the page is cut to the round corners of its box</title>
+<style>body { margin: 0; width: 1280px; height: 720px; background: #fff; display: flex; flex-wrap: wrap; gap: 30px; padding: 30px; box-sizing: border-box; align-content: flex-start } svg { width: 160px; height: 160px; flex: none }</style>
+<body></body>
+<script>
+  const face = '<circle cx="28" cy="28" r="28" fill="#f2a24a"/><circle cx="28" cy="24" r="10" fill="#ffe2c8"/><path d="M8 56c0-12 9-20 20-20s20 8 20 20z" fill="#ffe2c8"/><path d="M-20-20h30v30h-30z" fill="#2a5"/>';
+  for (const s of ["border-radius:50%", "border-radius:50%;overflow:visible", "border-radius:50%;padding:12px", "border-radius:40px 0 60px 10px;border:8px solid #15c", "border-radius:50%;border:30px solid #15c8", "border-radius:50%;background:#333;padding:20px 5px;box-sizing:border-box", "border-radius:50%;transform:rotate(20deg)", "border-radius:20px;opacity:.6", "border-radius:50%;width:100.5px;height:80.25px;margin:.4px", "border-radius:30px;overflow:hidden;clip-path:inset(20px)", "border-radius:50%;outline:3px solid red", "border-radius:0 80px"])
+    document.body.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 56 56" style="${s}">${face}</svg>`);
+</script>

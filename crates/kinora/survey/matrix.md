@@ -13,7 +13,7 @@
 | translate | 171 | proven | any value | 1 same |
 | measureText | 169 | proven | any value | 1 same |
 | textAlign | 167 | proven | value: start, left, center, right, end | 5 same |
-| lineWidth | 166 | proven | pixels: 0 to 1,500 | 10 same, 1 refused, as it should be |
+| lineWidth | 166 | proven | pixels: 0 to 6,000 | 10 same, 1 refused, as it should be |
 | strokeStyle | 164 | proven | form: 11 of them: hex, rgb, hsl, hwb, lab, lch, oklab, oklch, color, color-mix, name | 11 same |
 | stroke | 159 | proven | matrix: plain, uneven, mirrored, turned, skewed, flat | 56 same |
 | globalAlpha | 158 | proven | value: 0 to 1 | 10 same |

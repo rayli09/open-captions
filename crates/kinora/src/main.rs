@@ -89,6 +89,8 @@ extern "C" fn kinora_write(id: u32, x: i32, y: i32, w: i32, h: i32, from: *const
 /// The ink of one letter that is a picture: left, up, right and down.
 #[unsafe(no_mangle)]
 extern "C" fn kinora_ink(face: i32, size: f32, glyph: u16, out: *mut f32) { unsafe { std::slice::from_raw_parts_mut(out, 4) }.copy_from_slice(&skia::ink(face, size, glyph)); }
+#[unsafe(no_mangle)]
+extern "C" fn kinora_outline(face: i32, size: f32, glyph: u16, out: *mut f32) { unsafe { std::slice::from_raw_parts_mut(out, 4) }.copy_from_slice(&skia::outline(face, size, glyph)); }
 /// Where letters reach into a stripe, from and to by turns; gives how many numbers that are.
 #[unsafe(no_mangle)]
 extern "C" fn kinora_widths(face: i32, size: f32, glyphs: *const u16, out: *mut f32, n: usize) {

@@ -23,7 +23,7 @@
   "roundRect": {"width": [0, 16000], "height": [0, 16000], "matrix": ["plain", "uneven", "mirrored", "turned", "skewed", "flat"]},
   "quadraticCurveTo": {},
   "bezierCurveTo": {},
-  "lineWidth": {"pixels": [0, 1500]},
+  "lineWidth": {"pixels": [0, 6000]},
   "lineCap": {"value": ["butt", "round", "square"]},
   "lineJoin": {"value": ["miter", "round", "bevel"]},
   "miterLimit": {"value": [1, 20]},
