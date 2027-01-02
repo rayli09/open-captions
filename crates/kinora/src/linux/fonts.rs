@@ -219,15 +219,17 @@ pub fn shapes(face: &Typeface, glyph: u16, size: f32, bent: bool) -> Option<Type
             let mut made = skia_safe::utils::CustomTypefaceBuilder::new();
             made.set_metrics(&metrics.metrics().1, 1. / em).set_font_style(face.font_style());
             let from = u32::from(key.1) * u32::from(part);
-            let mut all: Vec<(u16, skia_safe::Path)> = (from..(from + u32::from(part)).min(face.count_glyphs() as u32)).map(|g| {
+            let drawn = |g: u32, bent: Option<&HintingInstance>| {
                 let mut shape = Shape(skia_safe::PathBuilder::new(), scale);
-                if let Some(l) = letters.get(skrifa::GlyphId::new(g)) { let _ = l.draw(match &bent { Some(b) => DrawSettings::hinted(b, false), None => DrawSettings::unhinted(Size::new(size), at) }, &mut shape); }
+                if let Some(l) = letters.get(skrifa::GlyphId::new(g)) { let _ = l.draw(match bent { Some(b) => DrawSettings::hinted(b, false), None => DrawSettings::unhinted(Size::new(size), at) }, &mut shape); }
                 (g as u16, shape.0.detach())
-            }).collect();
+            };
+            let mut all: Vec<(u16, skia_safe::Path)> = (from..(from + u32::from(part)).min(face.count_glyphs() as u32)).map(|g| drawn(g, bent.as_ref())).collect();
             // FontConfig may have asked for a font to be made bold or slanted, and only Skia's own reader does that: its shapes are the right ones if they lie elsewhere.
             let own = |g: u16| metrics.get_path(g).unwrap_or_default().with_transform(&skia_safe::Matrix::scale((1. / em, 1. / em)));
             let away = |a: &Rect, b: &Rect| [a.left - b.left, a.top - b.top, a.right - b.right, a.bottom - b.bottom].iter().any(|d| d.abs() > 0.015);
-            if all.iter().filter(|(_, p)| !p.is_empty()).take(40).any(|(g, p)| away(p.bounds(), own(*g).bounds())) { for (g, p) in &mut all { *p = own(*g); } }
+            // The grid may move a letter as far, so that is left out here.
+            if all.iter().filter(|(_, p)| !p.is_empty()).take(40).any(|(g, _)| away(drawn((*g).into(), None).1.bounds(), own(*g).bounds())) { for (g, p) in &mut all { *p = own(*g); } }
             for (g, path) in all {
                 let mut wide = [0f32]; metrics.get_widths(&[g], &mut wide);
                 made.set_glyph(g, wide[0] / em, &path);
