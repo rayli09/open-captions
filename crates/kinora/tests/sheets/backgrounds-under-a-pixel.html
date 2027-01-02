@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Gradients behind a box, less than a pixel wide or high</title>
+<style>body { margin: 0; width: 1920px; height: 1080px; background: #fff } div { position: absolute; transform-origin: 0 0 }</style>
+<body></body>
+<script>
+  // A marker that has just begun to run over a word.
+  const grad = "linear-gradient(90deg, #d22, #26c)", flat = "linear-gradient(#ff6b1c55, #ff6b1c55)"; let i = 0;
+  for (const image of [grad, flat]) for (const size of [".5px 20px", "20px .5px", ".05px 20px", ".7px .7px", "1% 100%", "100% 2%", "4.5% 100%", "31.3% 40%"]) for (const at of ["0 0", "100% 100%", "0 60%"]) for (const rep of ["no-repeat", "repeat-x", "repeat-y"]) put(24, 24, image, size, rep, at);
+  function put(w, h, image, size, rep, at) { const d = document.createElement("div"); d.style.cssText = `left:${i % 24 * 79 + 4.3}px;top:${Math.floor(i / 24) * 150 + 5}px;width:${w}px;height:${h}px;background:${rep} ${at}/${size};transform:scale(${w > 10 ? 1.3 : 8},${h > 10 ? 2 : 8})`; d.style.backgroundImage = image; document.body.append(d); i++; }
+</script>
