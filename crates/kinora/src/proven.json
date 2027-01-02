@@ -67,6 +67,6 @@
   "imageSmoothingEnabled": {},
   "imageSmoothingQuality": {},
   "setLineDash": {"count": [2, 16]},
-  "lineDashOffset": {"value": [-1000, 1000]},
+  "lineDashOffset": {"value": [-10000, 10000]},
   "strokeText": {"size": [0.5, 9000], "matrix": ["plain", "uneven", "mirrored", "turned", "skewed", "flat"], "reach": [0, 600000], "mixing": ["source-over", "destination-out", "destination-in", "source-in", "source-atop", "destination-over", "lighter", "xor", "copy", "source-out", "destination-atop", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"]}
 }

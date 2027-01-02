@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Dashes that begin far along their pattern</title>
+<style>body { margin: 0; background: #fff }</style><canvas id="c" width="1200" height="760"></canvas>
+<script>
+  const g = c.getContext("2d"); let i = 0;
+  for (const far of [-1000, -1283.5, -4321.25, -9999, 1283.5, 2500.75, 9999]) for (const dash of [[40, 24], [1400, 1400], [7, 3, 1]]) {
+    const x = 20 + i % 3 * 395, y = 30 + Math.floor(i / 3) * 105; g.strokeStyle = ["#d22", "#26c", "#173"][i % 3]; g.lineWidth = 4 + i % 5 * 3; g.lineCap = ["butt", "round", "square"][Math.floor(i / 3) % 3]; g.setLineDash(dash); g.lineDashOffset = far;
+    g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 100, y + 110, x + 250, y - 90, x + 350, y + 50); g.stroke(); i++;
+  }
+</script>
