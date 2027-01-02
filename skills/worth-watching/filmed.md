@@ -36,8 +36,9 @@ Checked in December 2026, a few takes each. Try again when models change.
   mid-word, overlapping talk, shouting, long work with the hands, and reading anything.
 - So put the turn in the words or in the cut, let one person stay flat while the situation goes mad, and make each reaction its own take.
 - For something that happens, ask for 5 to 8 seconds with **one physical change in the middle**, and keep the take whole. It gives you a shot that can run.
-- **For somebody who talks,** give the whole speech as one paragraph of running sentences, no times beside the lines, and say how they talk: "fast, one thought tumbling into the next, starts to speak
-  in the very first instant". Muse Video 2.0 then reached 230 to 300 words a minute at once. Lines with times beside them come back as a play, with a silence after each.
+- **For somebody who talks,** keep the speech apart from the directions: the whole of it as one paragraph of running sentences, with no times beside the lines. Say how they talk: "fast, one thought
+  tumbling into the next, starts to speak in the very first instant". Muse Video 2.0 then reached 230 to 300 words a minute at once. Times beside the lines come back as a play, with a silence after each.
+  Times for what the body does belong in a paragraph of their own, and do help (January 2027, fourteen takes). Never quote a spoken word there, or it is said twice.
 - Ask for 9 to 14 seconds and up to 45 words a take. With 130 words in 30 seconds it mixed up the lines after about 14, and with more time than words it makes up some at the start.
   Film a longer story in parts that start from the same picture. The jumps look like a creator's own cuts.
 - For a founder in a launch film, who may leave a silence and isn't racing, see [founder.md](founder.md).
