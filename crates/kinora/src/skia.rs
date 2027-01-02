@@ -626,7 +626,7 @@ impl Skia {
                     let ([x, y], ink) = (r.all(), r.rect());
                     let mut faces = vec![];
                     let now = c.local_to_device_as_3x3();
-                    let blobs = text(&mut r, &mut self.faces, now.has_perspective(), &now, &mut faces);
+                    let blobs = text(&mut r, &mut self.faces, now.has_perspective(), &now, self.here, &mut faces);
                     let y = on_a_row(c, faces.first().map_or(0., |f| f.2), x, y);
                     for (at, face, _) in faces { let p = self.print(What::Face, face); self.names.push((at, p)); }
                     if !blobs.is_empty() { self.through += self.wide * put(c, pen, ink, self.here, |c, p| { for b in &blobs { c.draw_text_blob(b, (x, y), p); } }); }
@@ -815,7 +815,7 @@ fn rounded(r: &mut Read) -> RRect {
 pub fn crossings(list: &[f32]) -> Vec<f32> {
     let mut r = Read { list, at: 0 };
     let [top, low] = r.all();
-    text(&mut r, &mut HashMap::new(), false, &Matrix::default(), &mut vec![]).first().map_or(vec![], |b| b.get_intercepts([top, low], None))
+    text(&mut r, &mut HashMap::new(), false, &Matrix::default(), false, &mut vec![]).first().map_or(vec![], |b| b.get_intercepts([top, low], None))
 }
 /// A way along an ellipse: its middle, where the way starts and where it is a quarter turn on, both from the middle, and how far round it goes.
 struct Turn { middle: Point, start: Point, on: Point, far: f32 }
@@ -893,7 +893,7 @@ pub fn ink(face: i32, size: f32, glyph: u16) -> [f32; 4] {
 }
 /// now: what the canvas does to it.
 /// Seen in perspective every letter is drawn alone: in one draw the depth of a letter's box comes out a little otherwise than its neighbour's, and one cuts the other.
-fn text(r: &mut Read, faces: &mut HashMap<i32, Typeface>, alone: bool, now: &Matrix, used: &mut Vec<(usize, u32, f32)>) -> Vec<skia_safe::TextBlob> {
+fn text(r: &mut Read, faces: &mut HashMap<i32, Typeface>, alone: bool, now: &Matrix, near: bool, used: &mut Vec<(usize, u32, f32)>) -> Vec<skia_safe::TextBlob> {
     let (mut blob, mut out) = (TextBlobBuilder::new(), vec![]);
     for _ in 0..r.id() {
         let (face, size, n) = (r.n() as i32, r.n(), r.n() as usize);
@@ -908,9 +908,10 @@ fn text(r: &mut Read, faces: &mut HashMap<i32, Typeface>, alone: bool, now: &Mat
         {
             // Skia draws letters from a picture of their very size (as SkScalerContextRec::computeMatrices finds it), from 162 pixels on from distances, which are taken from letters
             // of 162 pixels moved to the grid, and beyond 324 as shapes, read at 64 (SubRunControl.cpp, SkFontPriv::kCanonicalTextSizeForPaths).
+            // The processor (near) knows no distances: up to 256 pixels a picture of their very size, beyond that shapes (SkStrikeSpec::ShouldDrawAsPath).
             let (tall, wide) = (size * now.max_scale(), (now.scale_x().powi(2) + now.skew_y().powi(2)).sqrt());
             let own = size * ((now.scale_x() * now.scale_y() - now.skew_x() * now.skew_y()) / wide).abs();
-            let (read, bent) = if now.has_perspective() || !(own > 0. && own.is_finite()) || tall > 324. { (64., false) } else if tall >= 162. { (162., true) } else { (own, false) };
+            let (read, bent) = if now.has_perspective() || !(own > 0. && own.is_finite()) || tall > if near { 256. } else { 324. } { (64., false) } else if tall >= 162. && !near { (162., true) } else { (own, false) };
             let all: Vec<(u16, Point, Typeface)> = (0..n).map(|_| { let [g, x, y] = r.all(); (g as u16, Point::new(x, y), mac::fonts::shapes(face, g as u16, read, bent).unwrap_or_else(|| face.clone())) }).collect();
             for run in all.chunk_by(|a, b| !alone && a.2.unique_id() == b.2.unique_id()) {
                 font.set_typeface(run[0].2.clone());
