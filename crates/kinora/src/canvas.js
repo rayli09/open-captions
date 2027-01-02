@@ -58,7 +58,7 @@
   const fonts = new Map(), shapes = new Map();
   const CAPITALS = ["normal", "small-caps", "all-small-caps", "petite-caps", "all-petite-caps", "unicase", "titling-caps"];
   const cut_size = (v) => Math.fround(Math.floor(Math.fround(Math.fround(v) * 100)) / 100);
-  const GENERIC = native.generic ?? { serif: "Times", "sans-serif": "Helvetica", monospace: "Menlo", cursive: "Apple Chancery", fantasy: "Papyrus", "system-ui": ".AppleSystemUIFont", BlinkMacSystemFont: ".AppleSystemUIFont" };
+  const GENERIC = native.generic ?? { serif: "Times New Roman", "sans-serif": "Arial", monospace: "Menlo", cursive: "Script", fantasy: "Impact", "system-ui": ".AppleSystemUIFont", BlinkMacSystemFont: ".AppleSystemUIFont" };   // what the headless Chrome sets on a Mac (web_preferences.cc), not what the one with windows does
   const WIDTHS = inside.font_widths = { "ultra-condensed": 50, "extra-condensed": 62.5, condensed: 75, "semi-condensed": 87.5, "semi-expanded": 112.5, expanded: 125, "extra-expanded": 150, "ultra-expanded": 200 };
   const WEIGHTS = { normal: 400, bold: 700, bolder: 700, lighter: 100 }, INCHES = { px: 1, pt: 4 / 3, pc: 16, in: 96, cm: 96 / 2.54, mm: 96 / 25.4, q: 96 / 101.6 };
   const told_name = ([name, plain]) => plain || /^-?[a-z_][\w-]*$/i.test(name) && !(name in GENERIC) ? name : `"${name.replace(/["\\]/g, "\\$&")}"`;
