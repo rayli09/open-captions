@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Placidly</title>
+<!--
+  For: launch, winner | Told by: acting, reveal, journey | Look: solid, screen | Needs: sound
+  A 41 second launch film in one shot, without a cut. A scruffy dog sits in an old car, on the dashboard, above a screen: "Don't worry. My human is at lunch."
+  Then everything happens outside the window. "You're on the news": a crowd, the dog squeezes the horn, and they stand in line. "41,000 tries to log in": four burglars at the glass, the dog moves the wipers. "Server 3 is on fire": the window washer. "The cloud is down": it lies there and cries, until the dog turns on a little fan. "Somebody shipped on a Friday": three steps, something green with horns looks in, and the dog says its only word.
+  The human comes back with a cup and asks "Anything happen?" Behind the human stand all of them. The screen says "No."
+  Suits whatever looks after things while you are away: monitoring, security, support, agents, backups.
+  Why it works: the camera and the dog stay where they are, so every new trouble is understood at once. All of them stay in the picture, and the last answer needs them.
+  Change first: `js/words.js`. It holds the name, a place for a logo, the colours, both lines of every trouble, the clock, the question, the answer, the number of the server, the sign on the café and the colours of the dog. Only "Anything happen?" is spoken; for another question record `assets/sounds/ask.mp3` again and run `tune/make.py`.
+  Another story: when things happen is in AT in `js/film.js`, where the dog looks is in TURN, EX, LID and BROW. Each trouble is one function.
+  Pieces to reuse: `js/fur.js` (real hair: `fur([{ at, r, n, len, comb, drop, col }])` grows it on any egg shape, with wind), `js/beasts.js` (a dog with eyes, lids, brows, ears and a jaw, in any colours and any size, and its paws), `js/car.js` (the car, a horn, a lever, a button, a fan, a car park with a café, a server on two legs with a face, fire, a cloud with a face, burglars).
+  Craft: every frame is photographed 24 times with the light, the lens and the moment moved a little.
+  Rights: everything seen is drawn by code. Music: Minuet in G by Christian Petzold (1725), arranged in `tune/make.py`. Voice: Kokoro (Apache 2.0). Bricolage Grotesque (OFL).
+-->
+<style>body { margin: 0; overflow: hidden; background: #24595a; } canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }</style>
+<canvas id="film"></canvas>
+<script type="module" src="js/film.js"></script>

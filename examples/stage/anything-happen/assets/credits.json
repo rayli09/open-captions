@@ -1,0 +1,6 @@
+[
+  { "file": "fonts/bricolage-grotesque-latin-700-normal.woff2", "title": "Bricolage Grotesque Bold", "by": "Mathieu Triay, the Bricolage Grotesque project authors", "from": "https://github.com/ateliertriay/bricolage", "licence": "SIL Open Font License 1.1" },
+  { "file": "fonts/bricolage-grotesque-latin-500-normal.woff2", "title": "Bricolage Grotesque Medium", "by": "Mathieu Triay, the Bricolage Grotesque project authors", "from": "https://github.com/ateliertriay/bricolage", "licence": "SIL Open Font License 1.1" },
+  { "file": "sounds/score.mp3", "title": "Minuet in G, arranged for this film, with its sounds and one spoken question", "by": "Christian Petzold, in the Notebook for Anna Magdalena Bach, 1725; arrangement and sounds by tune/make.py, instruments from FluidR3 GM by Frank Wen; voice Kokoro 82M by hexgrad", "from": "https://imslp.org/wiki/Minuet_in_G_major,_BWV_Anh.114_(Petzold,_Christian)", "licence": "Music in the public domain, its notes written out by hand, instruments MIT, voice model Apache 2.0" },
+  { "file": "sounds/ask.mp3", "title": "Anything happen?", "by": "Kokoro 82M by hexgrad", "from": "https://huggingface.co/hexgrad/Kokoro-82M", "licence": "Apache 2.0" }
+]
