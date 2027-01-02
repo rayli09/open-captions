@@ -45,7 +45,7 @@
 | bezierCurveTo | 43 | proven | any value | 9 same |
 | getImageData | 38 | proven | width: 1 to 16,384; height: 1 to 16,384 | 20 same, 2 refused, as it should be |
 | setLineDash | 32 | proven | count: 2 to 16 | 17 same, 1 refused, as it should be |
-| strokeText | 32 | proven | size: 0.5 to 9,000; matrix: plain, uneven, mirrored, turned, skewed, flat; reach: 0 to 2,000,000; mixing: 26 of them: source-over, destination-out, destination-in, source-in, source-atop, destination-over, lighter, xor, copy, source-out, destination-atop, multiply, screen, overlay, darken, lighten, color-dodge, color-burn, hard-light, soft-light, difference, exclusion, hue, saturation, color, luminosity | 51 same, 2 refused, as it should be |
+| strokeText | 32 | proven | size: 0.5 to 20,000; matrix: plain, uneven, mirrored, turned, skewed, flat; reach: 0 to 2,000,000; mixing: 26 of them: source-over, destination-out, destination-in, source-in, source-atop, destination-over, lighter, xor, copy, source-out, destination-atop, multiply, screen, overlay, darken, lighten, color-dodge, color-burn, hard-light, soft-light, difference, exclusion, hue, saturation, color, luminosity | 51 same, 2 refused, as it should be |
 | imageSmoothingQuality | 30 | proven | any value | 1 same |
 | putImageData | 30 | proven | any value | 1 same |
 | strokeRect | 30 | proven | width: 0 to 16,384; height: 0 to 16,384; matrix: plain, uneven, mirrored, turned, skewed, flat | 29 same, 2 refused, as it should be |

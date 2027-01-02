@@ -154,7 +154,9 @@ impl Skia {
             let props = sampled(if self.solid.contains(&id) { props(SOLID) } else { self.props }, !self.plainly.contains(&id));
             if self.near.contains_key(&id) {
                 // Not the byte order for which this build of Skia has its older, whole-number blending: that comes out a level off Chrome's in every second soft edge.
-                let info = skia_safe::ImageInfo::new((w, h), ColorType::BGRA8888, AlphaType::Premul, self.srgb.clone());
+                // On the Mac it is that order which comes out as Chrome's.
+                let order = if cfg!(target_os = "macos") { ColorType::RGBA8888 } else { ColorType::BGRA8888 };
+                let info = skia_safe::ImageInfo::new((w, h), order, AlphaType::Premul, self.srgb.clone());
                 let surface = skia_safe::surfaces::raster(&info, None, Some(&props)).ok_or(Failed)?;
                 self.sheets.insert(id, Sheet { surface, size });
                 return Ok(self.sheets.get_mut(&id).unwrap());

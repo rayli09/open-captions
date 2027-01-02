@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#fff}canvas{position:absolute;left:0;top:0}</style><canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// Words from right to left whose last letter has a dot, which is the first thing from the left: each with a box as wide as measureText says, and one row fitted to a width by it.
+const WORDS = ["ظ", "ت", "ن", "ب", "ش", "بيت", "كتاب", "تحفظ", "الوقت", "يقرأ", "سلام", "بنت وولد", "صوت. ", "ملاحظ!", "שָׁלוֹם", "בַּיִת"], g = c.getContext("2d");
+stage.draw(() => { g.fillStyle = "#fff"; g.fillRect(0, 0, 1920, 1080); ["sans-serif", "Geeza Pro, serif", "bold Arial, sans-serif"].forEach((face, j) => WORDS.forEach((w, i) => {
+  const x = 30 + i % 8 * 235, y = 80 + j * 350 + Math.floor(i / 8) * 100; g.font = face.startsWith("bold ") ? `bold 50px ${face.slice(5)}` : `50px ${face}`; const m = g.measureText(w); g.fillStyle = "#ffd9a0"; g.fillRect(x, y - 50, m.width, 70); g.strokeStyle = "#1d3c8c"; g.strokeRect(x - m.actualBoundingBoxLeft, y - m.actualBoundingBoxAscent, m.actualBoundingBoxLeft + m.actualBoundingBoxRight, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent); g.fillStyle = "#111"; g.fillText(w, x, y);
+  g.font = g.font.replace("50px", (50 * 90 / m.width).toFixed(2) + "px"); if (i < 8) g.fillText(w, x, y + 220); })); });
+</script>

@@ -370,16 +370,20 @@ pub fn shape(faces: &[i32], size: f64, text: &str, gap: f64, word: f64, how: i32
     if whole { words.push(text); } else { let mut rest = text; while !rest.is_empty() { let to = if rest.starts_with(' ') { 1 } else { rest.find(' ').unwrap_or(rest.len()) }; words.push(&rest[..to]); rest = &rest[to..]; } }
     for w in words.into_iter().filter(|w| !w.is_empty()) {
         // Runs of one face, then of one direction.
-        let mut runs: Vec<(i32, bool, String)> = vec![];
+        // Which way each letter runs: even levels to the right, odd ones to the left.
+        let levels = if left || w.chars().any(leftward) { let all = unicode_bidi::BidiInfo::new(w, Some(if left { unicode_bidi::Level::rtl() } else { unicode_bidi::Level::ltr() })); all.paragraphs.iter().flat_map(|p| all.reordered_levels(p, p.range.clone())[p.range.clone()].to_vec()).map(|l| l.number()).collect() } else { vec![0; w.len()] };
+        let mut runs: Vec<(i32, u8, String)> = vec![];
         let (mut found, mut signs) = (vec![], false);
-        for cluster in w.graphemes(true) {
+        for (at, cluster) in w.grapheme_indices(true) {
             // Coloured signs and what stands between them are pieces of their own, and each looks for fonts anew (run_segmenter.cc). A space goes with what is before it.
             if cluster != " " && pictured(cluster) != signs { signs = !signs; found.clear(); }
-            let (by, back) = (for_letters(faces, &mut found, cluster), if cluster.chars().any(leftward) { true } else if cluster.chars().any(char::is_alphanumeric) { false } else { runs.last().map_or(left, |r| r.1) });
-            match runs.last_mut() { Some((f, b, t)) if *f == by && *b == back => t.push_str(cluster), _ => runs.push((by, back, cluster.into())) }
+            let (by, level) = (for_letters(faces, &mut found, cluster), levels[at]);
+            match runs.last_mut() { Some((f, l, t)) if *f == by && *l == level => t.push_str(cluster), _ => runs.push((by, level, cluster.into())) }
         }
-        if left { runs.reverse(); }
-        for (by, back, text) in runs {
+        // As they stand, from the left: every stretch from a level up is turned round, the highest first.
+        for v in (1..=runs.iter().map(|r| r.1).max().unwrap_or(0)).rev() { let mut i = 0; while i < runs.len() { let n = runs[i..].iter().take_while(|r| r.1 >= v).count(); runs[i..i + n].reverse(); i += n.max(1); } }
+        for (by, level, text) in runs {
+            let back = level % 2 == 1;
             let begun = x;
             let face = with(by, Face::clone);
             let own = Widths(lettered(&face.skia, size as f32, face.feigned), faces.contains(&by) && has_pictures(&face.skia));

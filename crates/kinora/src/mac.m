@@ -243,7 +243,7 @@ static NSArray *shape(NSArray *list, double size, NSString *s, double gap, doubl
         #undef COMBINING
       }
       for (CFIndex i = 0; i < n; i++) {
-        if (!last) begin = left ? MIN(0, p[i].x) : 0;   // spaces at the end of a line that runs to the left hang out of it
+        if (!last) { begin = left ? MIN(0, p[i].x) : 0; if (left) x += MAX(0, p[i].x); }   // spaces at the end of a line that runs to the left hang out of it; the dot of a last letter comes before it and stands further right
         if (i || last) x += onward(own + shift, (tied ? own : p[i].x - before) + shift) + more;
         more = gap + (from + of[i] && [s characterAtIndex:from + of[i]] == ' ' ? word : 0); before = p[i].x; own = step[i].width; shift = isnan(closer) ? real[i] - own : (floor(own / unit - (lone ? 0 : floor(closer)) + .501) + closer) * unit - own; last = YES; if ([a_text characterAtIndex:of[i]] == ' ') { double odd = odd_space(used, size, [s characterAtIndex:from + of[i]]); if (odd >= 0) shift = odd - own; } if (apple) { NSUInteger a = of[i], z = i + 1 < n ? of[i + 1] : a + 1; tied = z > a + 1 && NSMaxRange([a_text rangeOfComposedCharacterSequenceAtIndex:a]) < z; }
         int gives = half ? gives_way(s, from + of[i], whole && !(how & 16) && [(__bridge_transfer NSString *)CTFontCopyPostScriptName(used) hasPrefix:@"PingFang"]) : 0; if (gives == 1) pull -= size / 2; double at = x + pull; if (gives == 2) pull -= size / 2; [piece addObject:@(g[i])]; [piece addObject:@(at)]; [piece addObject:@(-p[i].y)];
